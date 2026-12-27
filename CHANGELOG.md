@@ -6,6 +6,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ## [Unreleased]
 
+### Security
+
+- **Fixed versions of packages with known vulnerabilities.** .NET packages move to 10.0.16, which fixes three
+  denial-of-service problems (CVE-2026-136581, CVE-2026-133289 and CVE-2026-128145). Servers installed without
+  Docker also need the ASP.NET Core 10.0.16 runtime. The mobile project uses fixed versions of `glob`,
+  `minimatch` and `parse5`, which its build and test tools need.
+
 ### Fixed
 
 - **Old files are deleted where they are stored.** After an installation changed its storage provider without

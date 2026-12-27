@@ -4,7 +4,7 @@
 
 | Tool | Version | Notes |
 | --- | --- | --- |
-| .NET SDK | 10.0.404 or a later 10.0 feature band | Pinned in `global.json`. |
+| .NET SDK | 10.0.405 or a later 10.0 feature band | Pinned in `global.json`. |
 | Node.js | 22.12+ (24 LTS used during development) | npm ships with Node. |
 | PostgreSQL | 15+ (optional) | Only for the PostgreSQL profile. 18 was used for validation. |
 

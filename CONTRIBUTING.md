@@ -19,7 +19,7 @@ Follow [docs/development/getting-started.md](docs/development/getting-started.md
 
 **Prerequisites**
 
-- .NET SDK 10.0.404+ (pinned in `global.json`);
+- .NET SDK 10.0.405+ (pinned in `global.json`);
 - Node.js 22.12+;
 - optionally PostgreSQL for the PostgreSQL tests.
 

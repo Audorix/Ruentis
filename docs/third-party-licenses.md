@@ -13,12 +13,13 @@ build only), nginx (BSD-2-Clause), PostgreSQL (PostgreSQL License), Docker image
 `mcr.microsoft.com`, `node`, `nginxinc/nginx-unprivileged`, `postgres` and `axllent/mailpit`
 (development only) under their own licenses.
 
-## .NET packages in the API (59)
+## .NET packages in the API (61)
 
-Licenses: MIT (41), Apache-2.0 (14), PostgreSQL (2), see LICENSE.txt in the package (1), see https://github.com/dotnet/corefx/blob/master/LICENSE.TXT (1).
+Licenses: MIT (42), Apache-2.0 (15), PostgreSQL (2), see LICENSE.txt in the package (1), see https://github.com/dotnet/corefx/blob/master/LICENSE.TXT (1).
 
 | Package | Version | License |
 | --- | --- | --- |
+| Anthropic | 13.25.0 | Apache-2.0 |
 | Apache.Arrow | 22.1.0 | see LICENSE.txt in the package |
 | Azure.Core | 1.60.0 | MIT |
 | Azure.Storage.Blobs | 12.30.1 | MIT |
@@ -26,23 +27,24 @@ Licenses: MIT (41), Apache-2.0 (14), PostgreSQL (2), see LICENSE.txt in the pack
 | MailKit | 5.0.0 | MIT |
 | MessagePack | 2.5.303 | MIT |
 | MessagePack.Annotations | 2.5.303 | MIT |
-| Microsoft.AspNetCore.Authentication.Google | 10.0.15 | MIT |
-| Microsoft.AspNetCore.Authentication.MicrosoftAccount | 10.0.15 | MIT |
-| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.15 | MIT |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 | MIT |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.15 | MIT |
-| Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
-| Microsoft.AspNetCore.SignalR.StackExchangeRedis | 10.0.15 | MIT |
+| Microsoft.AspNetCore.Authentication.Google | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Authentication.MicrosoftAccount | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.16 | MIT |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | MIT |
+| Microsoft.AspNetCore.OpenApi | 10.0.16 | MIT |
+| Microsoft.AspNetCore.SignalR.StackExchangeRedis | 10.0.16 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT |
-| Microsoft.Bcl.Cryptography | 10.0.2 | MIT |
-| Microsoft.Data.Sqlite.Core | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore.Abstractions | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore.Analyzers | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore.Sqlite.Core | 10.0.15 | MIT |
-| Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT |
+| Microsoft.Data.Sqlite.Core | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore.Abstractions | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore.Analyzers | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore.Sqlite.Core | 10.0.16 | MIT |
+| Microsoft.Extensions.AI.Abstractions | 10.5.1 | MIT |
+| Microsoft.Extensions.DependencyModel | 10.0.16 | MIT |
 | Microsoft.Identity.Client | 4.84.2 | MIT |
 | Microsoft.Identity.Client.Extensions.Msal | 4.84.2 | MIT |
 | Microsoft.IdentityModel.Abstractions | 8.19.2 | MIT |
@@ -67,10 +69,10 @@ Licenses: MIT (41), Apache-2.0 (14), PostgreSQL (2), see LICENSE.txt in the pack
 | Serilog.Sinks.Console | 6.1.1 | Apache-2.0 |
 | Serilog.Sinks.Debug | 3.0.0 | Apache-2.0 |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 |
-| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.13 | Apache-2.0 |
-| SQLitePCLRaw.core | 2.1.13 | Apache-2.0 |
-| SQLitePCLRaw.lib.e_sqlite3 | 2.1.13 | Apache-2.0 |
-| SQLitePCLRaw.provider.e_sqlite3 | 2.1.13 | Apache-2.0 |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 | Apache-2.0 |
+| SQLitePCLRaw.core | 2.1.14 | Apache-2.0 |
+| SQLitePCLRaw.lib.e_sqlite3 | 2.1.14 | Apache-2.0 |
+| SQLitePCLRaw.provider.e_sqlite3 | 2.1.14 | Apache-2.0 |
 | StackExchange.Redis | 2.7.27 | MIT |
 | Swashbuckle.AspNetCore.SwaggerUI | 11.0.1 | MIT |
 | System.ClientModel | 1.14.0 | MIT |
@@ -115,9 +117,9 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | whatwg-url | 5.0.0 | MIT |
 | ws | 7.5.14 | MIT |
 
-## npm packages in the mobile app (520)
+## npm packages in the mobile app (524)
 
-Licenses: MIT (461), ISC (22), MPL-2.0 (12), BSD-3-Clause (5), Apache-2.0 (4), Unlicense (3), BlueOak-1.0.0 (3), BSD-2-Clause (3), (MIT OR CC0-1.0) (2), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), (BSD-3-Clause OR GPL-2.0) (1).
+Licenses: MIT (464), ISC (22), MPL-2.0 (12), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), BSD-2-Clause (3), (MIT OR CC0-1.0) (2), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), (BSD-3-Clause OR GPL-2.0) (1).
 
 This list is everything the app's dependencies reach, so it includes Expo's command-line and
 bundler tooling, which builds the app but is not part of it. The entries that are not permissive
@@ -230,6 +232,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | @expo/sudo-prompt | 9.3.2 | MIT |
 | @expo/ws-tunnel | 2.1.1 | MIT |
 | @expo/xcpretty | 4.4.7 | MIT |
+| @isaacs/nonrecursive-glob-match | 1.1.13 | BlueOak-1.0.0 |
 | @isaacs/ttlcache | 1.4.1 | ISC |
 | @jest/schemas | 29.6.3 | MIT |
 | @jest/types | 29.6.3 | MIT |
@@ -319,13 +322,14 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | babel-plugin-syntax-hermes-parser | 0.36.1 | MIT |
 | babel-plugin-transform-flow-enums | 0.0.2 | MIT |
 | babel-preset-expo | 58.0.29 | MIT |
+| badgin | 1.2.3 | MIT |
 | balanced-match | 4.0.4 | MIT |
 | base64-js | 1.5.1 | MIT |
 | baseline-browser-mapping | 2.11.43 | Apache-2.0 |
 | big-integer | 1.6.52 | Unlicense |
 | bplist-creator | 0.1.0 | MIT |
 | bplist-parser | 0.3.1 | MIT |
-| brace-expansion | 5.1.4 | MIT |
+| brace-expansion | 5.1.6 | MIT |
 | browserslist | 4.29.6 | MIT |
 | bser | 2.1.2 | MIT |
 | buffer-from | 1.1.2 | MIT |
@@ -377,6 +381,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | event-target-shim | 5.0.1 | MIT |
 | eventsource | 2.0.2 | MIT |
 | expo | 58.1.2 | MIT |
+| expo-application | 58.1.2 | MIT |
 | expo-asset | 58.0.21 | MIT |
 | expo-build-properties | 58.0.12 | MIT |
 | expo-constants | 58.0.16 | MIT |
@@ -393,6 +398,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | expo-modules-core | 58.2.1 | MIT |
 | expo-modules-jsi | 58.0.24 | MIT |
 | expo-modules-macros | 0.33.0 | MIT |
+| expo-notifications | 58.1.11 | MIT |
 | expo-router | 58.0.35 | MIT |
 | expo-secure-store | 58.0.4 | MIT |
 | expo-server | 58.1.1 | MIT |
@@ -501,7 +507,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | mime-types | 3.0.2 | MIT |
 | mime-types | 2.1.35 | MIT |
 | mimic-fn | 1.2.0 | MIT |
-| minimatch | 10.2.6 | BlueOak-1.0.0 |
+| minimatch | 11.0.27 | BlueOak-1.0.0 |
 | ms | 2.1.3 | MIT |
 | ms | 2.0.0 | MIT |
 | multitars | 1.0.3 | MIT |

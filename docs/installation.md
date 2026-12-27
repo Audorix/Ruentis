@@ -16,7 +16,7 @@ Knock Twice is one ASP.NET Core API plus a static web app. Choose:
 
 | Component | Version |
 | --- | --- |
-| .NET | SDK 10.0.404+ to build; the ASP.NET Core 10 runtime to run |
+| .NET | SDK 10.0.405+ to build; the ASP.NET Core 10 runtime to run |
 | Node.js | 22.12+ (only to build the web app) |
 | Database | SQLite (bundled) or PostgreSQL 15+ |
 | Reverse proxy | nginx, Caddy or similar, with HTTPS (sign-in cookies are `Secure` outside Development) |
