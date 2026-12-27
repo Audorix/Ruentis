@@ -85,6 +85,12 @@ Signing in and accounts (Phase 134):
   [Sign in with Apple](development/configuration.md#authentication-external-sign-in) too.
 - **Forgot your password?** and **Create an account** open the server's pages. **Delete my account…** is in the settings.
 
+App and server versions (Phase 135):
+
+- The app asks the server whether they work together. When one is too old, a page says which one to update; before that, a
+  notice announces it. Both work for 12 months after a release, and the app needs Knock Twice 2.0 or newer. See
+  [App and server versions](development/app-versions.md).
+
 Offline and ended sessions (Phase 133):
 
 - Without a connection, the app opens with the chat list and the newest 50 messages of the 30 chats you opened last on

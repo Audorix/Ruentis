@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiClient } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { isConfiguration, knockTwice } from '@/api/knockTwice';
 import { normalizeServerAddress } from '@/api/serverAddress';
 import { CopyrightNotice, ErrorText, Field, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
@@ -28,7 +28,7 @@ export default function ServerScreen() {
     setError(null);
     try {
       const config = await knockTwice.config(new ApiClient(normalized));
-      if (!config || typeof config.passwordMinimumLength !== 'number') throw new Error('not knock twice');
+      if (!isConfiguration(config)) throw new Error('not knock twice');
       await chooseServer(normalized);
       router.replace('/sign-in');
     } catch {

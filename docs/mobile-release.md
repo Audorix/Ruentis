@@ -70,6 +70,9 @@ Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) me
 | `APP_STORE_CONNECT_KEY` | The text of the `.p8` API key (only for uploads) |
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | Shown next to the key |
 
+Also add the repository **variable** `APPLE_APP_ID`: the number under **App Information → Apple ID** in App Store
+Connect. An app that is too old for a server then opens its store page.
+
 The certificate and the profile expire after a year. Renew both and replace the secrets.
 
 ## Make a build
@@ -161,7 +164,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] CI is green on `master`, and `CHANGELOG.md` describes the release.
 - [ ] The version in `mobile/app.config.ts` and `mobile/package.json` is raised if the last one is
       already public.
-- [ ] The server version the app needs is released, or the app works with the previous one.
+- [ ] The app works with the servers of the last 12 months, and `released` in `mobile/src/versions.ts` is filled in for every
+      released server version ([rules](development/app-versions.md)). For the first public app: Knock Twice 2.0 is released.
 - [ ] The certificate and profile for iOS have not expired.
 
 **On the test build, on a real Android phone and a real iPhone**
@@ -169,6 +173,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Fresh install: enter the server address, sign in, sign out, sign in again.
 - [ ] Sign in with each provider the server offers, and with an organization; cancel once; reset a password; create an
       account and delete it in the app.
+- [ ] Against the oldest server the app still works with: sign in, write, open every screen. An older one shows the page about
+      the server.
 - [ ] Update over the previous build: still signed in, drafts still there.
 - [ ] Send and receive messages, a photo and a file; open a thread; react; pin.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.

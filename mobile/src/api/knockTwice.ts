@@ -33,6 +33,10 @@ import { ApiError, type ApiClient } from './client';
 
 const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/transcript`;
 
+/** Whether the answer is a Knock Twice server's configuration, of any version. */
+export const isConfiguration = (config: AuthConfigurationResponse | undefined): config is AuthConfigurationResponse =>
+  typeof config?.passwordMinimumLength === 'number';
+
 /** The calls the app makes, typed with the web app's contracts. */
 export const knockTwice = {
   /** Answers only on a Knock Twice server: used to check the address before signing in. */

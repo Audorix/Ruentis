@@ -48,6 +48,19 @@ export interface AuthConfigurationResponse {
   brandingRemoved?: boolean;
   /** The server can hand a sign-in made in the phone's browser to the mobile app (Phase 134). */
   appSignIn?: boolean;
+  /** Which versions of the mobile app work with this server (Phase 135); absent before 2.0. */
+  app?: AppCompatibilityResponse | null;
+}
+
+/** What the mobile app checks before it offers something (Phase 135). */
+export interface AppCompatibilityResponse {
+  /** Rises with each release that adds something the app depends on. */
+  apiLevel: number;
+  minimumVersion: string;
+  /** Announced early; null when no change is planned. */
+  nextMinimumVersion: string | null;
+  /** YYYY-MM-DD */
+  nextMinimumFrom: string | null;
 }
 
 /** The organization that signs in the addresses of an email domain (Phase 134). */

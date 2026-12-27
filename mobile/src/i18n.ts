@@ -163,6 +163,18 @@ const texts = {
     saved: 'Saved.',
     account: 'Account',
     signedInAs: (name: string, server: string) => `${name} on ${server}`,
+    appVersion: (version: string) => `App version ${version}`,
+    appTooOldTitle: 'Update the app',
+    appTooOld: (server: string, needs: string, has: string) => `${server} needs version ${needs} of the app or newer. You have ${has}.`,
+    updateApp: 'Update the app',
+    updateInStore: 'Open the App Store and update Knock Twice.',
+    updateElsewhere: 'If you did not get the app from a store, ask the person who gave it to you.',
+    serverTooOldTitle: 'The server is too old for this app',
+    serverTooOld: (server: string, needs: string) => `This app needs Knock Twice ${needs} or newer on ${server}. Ask the person who runs the server to update it. Until then, use Knock Twice in a browser.`,
+    unsentKept: 'Messages that were not sent yet stay on this phone until you sign out.',
+    checkAgain: 'Check again',
+    appAging: (needs: string, from: string | null) => `Update the app soon: ${from ? `from ${from} on, ` : ''}this server needs version ${needs} or newer.`,
+    serverAging: (needs: string, from: string | null) => `Update this server soon: ${from ? `from ${from} on, ` : ''}new versions of the app need Knock Twice ${needs} or newer.`,
   },
   es: {
     appName: 'Knock Twice',
@@ -319,6 +331,18 @@ const texts = {
     saved: 'Guardado.',
     account: 'Cuenta',
     signedInAs: (name: string, server: string) => `${name} en ${server}`,
+    appVersion: (version: string) => `Versión de la aplicación: ${version}`,
+    appTooOldTitle: 'Actualice la aplicación',
+    appTooOld: (server: string, needs: string, has: string) => `${server} necesita la versión ${needs} de la aplicación o una más reciente. Usted tiene la ${has}.`,
+    updateApp: 'Actualizar la aplicación',
+    updateInStore: 'Abra el App Store y actualice Knock Twice.',
+    updateElsewhere: 'Si no obtuvo la aplicación en una tienda, pregunte a quien se la dio.',
+    serverTooOldTitle: 'El servidor es demasiado antiguo para esta aplicación',
+    serverTooOld: (server: string, needs: string) => `Esta aplicación necesita Knock Twice ${needs} o una versión más reciente en ${server}. Pida a quien administra el servidor que lo actualice. Mientras tanto, use Knock Twice en el navegador.`,
+    unsentKept: 'Los mensajes que aún no se enviaron permanecen en este teléfono hasta que cierre la sesión.',
+    checkAgain: 'Comprobar de nuevo',
+    appAging: (needs: string, from: string | null) => `Actualice la aplicación pronto: ${from ? `a partir del ${from}, ` : ''}este servidor necesitará la versión ${needs} o una más reciente.`,
+    serverAging: (needs: string, from: string | null) => `Actualice este servidor pronto: ${from ? `a partir del ${from}, ` : ''}las nuevas versiones de la aplicación necesitarán Knock Twice ${needs} o una versión más reciente.`,
   },
 } as const;
 
@@ -333,6 +357,10 @@ export const t = texts[language];
 const translations = texts;
 
 const webErrors: Record<Language, Record<string, string>> = { en: webEn.errors, es: webEs.errors };
+
+/** A day such as 2028-01-31, written out. */
+export const shortDate = (day: string, lang: Language = language): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** A message for a failed call: the server's error code when it has one, otherwise network or unexpected. */
 export function errorText(error: unknown, lang: Language = language): string {

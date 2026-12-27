@@ -189,6 +189,8 @@ jobs:
             echo "KNOCKTWICE_IOS_PROFILE=$name"
           } >> "$GITHUB_ENV"
       - run: npx expo prebuild --platform ios
+        env:
+          KNOCKTWICE_APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
       - name: Archive
         working-directory: mobile/ios
         run: |

@@ -46,6 +46,10 @@ public sealed class AppSignInTests
 
         var config = await JsonAsync(await app.Client.GetAsync(Uri("/api/v1/auth/config"), Ct));
         Assert.True(config.GetProperty("appSignIn").GetBoolean());
+        // Phase 135: before signing in, the app learns whether it and this server work together.
+        Assert.Equal(1, config.GetProperty("app").GetProperty("apiLevel").GetInt32());
+        Assert.Equal("1.3.0", config.GetProperty("app").GetProperty("minimumVersion").GetString());
+        Assert.Equal(JsonValueKind.Null, config.GetProperty("app").GetProperty("nextMinimumVersion").ValueKind);
 
         var challenge = await browser.Client.GetAsync(Uri($"/api/v1/auth/external/google?app={Challenge}"), Ct);
         // The browser may be signed in at Google: it must still ask which account.

@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { pushTarget, setUpNotifications } from '@/push';
 import { SessionProvider, useSession } from '@/session';
 import { usePalette } from '@/theme';
+import { VersionGate } from '@/VersionGate';
 
 setUpNotifications(t.notificationsChannel);
 
@@ -51,13 +52,15 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <NotificationLinks />
         <LeaveWhenEnded />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: palette.bg },
-            headerTintColor: palette.text,
-            contentStyle: { backgroundColor: palette.bg },
-          }}
-        />
+        <VersionGate>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: palette.bg },
+              headerTintColor: palette.text,
+              contentStyle: { backgroundColor: palette.bg },
+            }}
+          />
+        </VersionGate>
       </SessionProvider>
     </SafeAreaProvider>
   );

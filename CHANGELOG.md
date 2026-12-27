@@ -56,6 +56,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **App and server versions (Phase 135).** The mobile app says when it or the server is too old, and which one to update.
+  App and server work together for 12 months after a release. The first public app needs Knock Twice 2.0, so servers on
+  1.2.1 or older have to be upgraded before the app can be used with them
+  ([release note](docs/releases/phase-135-app-and-server-versions.md)).
 - **Every way to sign in to the mobile app (Phase 134).** Google, Microsoft, Apple and an organization's own sign-in work
   through the phone's browser. People can create an account, reset a password and delete their account in the app. Sign in
   with Apple is new on the web too, once `Authentication:Apple` is configured. The app needs a new build for this

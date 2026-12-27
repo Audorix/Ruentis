@@ -4,7 +4,7 @@ import { Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
 import { knockTwice } from '@/api/knockTwice';
-import { deletionText, errorText, languageName, t, translationLanguages, webText } from '@/i18n';
+import { deletionText, errorText, languageName, shortDate, t, translationLanguages, webText } from '@/i18n';
 import { disablePush, enablePush, phoneTimeZone, quietTime } from '@/push';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -14,7 +14,7 @@ import { usePalette } from '@/theme';
  * server, so they apply on every device), and signing out.
  */
 export default function SettingsScreen() {
-  const { api, server, user, push, setPush, setUser, signOut, brandingRemoved } = useSession();
+  const { api, server, user, push, setPush, setUser, signOut, brandingRemoved, appVersion, versions } = useSession();
   const palette = usePalette();
   const quiet = user?.preferences.quietHours;
   const [quietOn, setQuietOn] = useState(quiet?.enabled ?? false);
@@ -160,6 +160,8 @@ export default function SettingsScreen() {
       <Text style={{ color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>
       <LinkButton title={t.signOut} onPress={() => void signOut().then(() => router.replace('/sign-in'))} />
       <LinkButton title={deletionText('start')} onPress={() => router.push('/delete-account')} />
+      {appVersion && <Text style={help}>{t.appVersion(appVersion)}</Text>}
+      {versions.state === 'appAging' && <Text style={help}>{t.appAging(versions.needs, versions.from ? shortDate(versions.from) : null)}</Text>}
       <CopyrightNotice hidden={brandingRemoved} />
     </ScrollView>
   );

@@ -14,7 +14,8 @@ import type { ExpoConfig } from 'expo/config';
  *
  * Store releases (Phase 75, docs/mobile-release.md): KNOCKTWICE_BUILD_NUMBER is the Android version
  * code and the iOS build number; the stores refuse a number they have already seen. Signing comes
- * from plugins/withStoreSigning.js. KNOCKTWICE_STORE_BUILD=1 refuses settings that are only for
+ * from plugins/withStoreSigning.js. KNOCKTWICE_APPLE_APP_ID, the number App Store Connect gives the
+ * app, lets an outdated app on an iPhone open its store page. KNOCKTWICE_STORE_BUILD=1 refuses settings that are only for
  * development.
  */
 const allowHttp = process.env.KNOCKTWICE_ALLOW_HTTP === '1';
@@ -70,6 +71,8 @@ const config: ExpoConfig = {
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
     ['./plugins/withStoreSigning', { teamId: process.env.KNOCKTWICE_IOS_TEAM_ID, profile: process.env.KNOCKTWICE_IOS_PROFILE }],
   ],
+  // An app that is too old for a server links to its store page (Phase 135).
+  extra: { appleId: process.env.KNOCKTWICE_APPLE_APP_ID || null },
 };
 
 export default config;

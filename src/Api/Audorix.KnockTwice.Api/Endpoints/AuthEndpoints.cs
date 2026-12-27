@@ -36,7 +36,7 @@ internal static class AuthEndpoints
     {
         var auth = v1.MapGroup("/auth").WithTags("Authentication");
 
-        auth.MapGet("/config", GetConfiguration).WithSummary("Public sign-in configuration (captcha site key, enabled providers).");
+        auth.MapGet("/config", GetConfiguration).WithSummary("Public sign-in configuration (captcha site key, enabled providers) and the mobile app versions this server works with.");
         auth.MapGet("/csrf", GetCsrfToken).WithSummary("Issues the antiforgery token required on state-changing requests.");
 
         var limited = auth.MapGroup(string.Empty).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
@@ -87,7 +87,8 @@ internal static class AuthEndpoints
             demo.Value.Enabled,
             settings.EffectiveRegistrationMode,
             branding.Evaluate().Removed,
-            AppSignIn: true));
+            AppSignIn: true,
+            App: AppCompatibility.Describe()));
     }
 
     private static Ok<CsrfTokenResponse> GetCsrfToken(HttpContext context, IAntiforgery antiforgery)

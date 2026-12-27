@@ -34,7 +34,7 @@ be set with **Forgot your password?**.
 ## Upgrading
 
 The database does not change. The app needs a **new build**: it contains two new Expo packages, `expo-web-browser` and
-`expo-crypto`. The new app also works with older servers and offers only the email address and password there.
+`expo-crypto`. Since [Phase 135](phase-135-app-and-server-versions.md), it also needs a server with that phase.
 
 Google, Microsoft and organizations need no new settings: the redirect addresses are the same as for the web.
 

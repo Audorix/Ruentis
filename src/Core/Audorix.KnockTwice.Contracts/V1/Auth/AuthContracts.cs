@@ -4,6 +4,7 @@ namespace Audorix.KnockTwice.Contracts.V1.Auth;
 /// <param name="AutoConfirmEmail">Development mode: registration creates a confirmed account and sends no email.</param>
 /// <param name="BrandingRemoved">A branding removal key covers this installation: hide the copyright notice.</param>
 /// <param name="AppSignIn">The server can hand a sign-in made in the phone's browser to the mobile app (Phase 134).</param>
+/// <param name="App">Which versions of the mobile app work with this server (Phase 135).</param>
 public sealed record AuthConfigurationResponse(
     bool RegistrationEnabled,
     bool RequireConfirmedEmail,
@@ -14,7 +15,15 @@ public sealed record AuthConfigurationResponse(
     bool DemoDataEnabled,
     string RegistrationMode = "open",
     bool BrandingRemoved = false,
-    bool AppSignIn = false);
+    bool AppSignIn = false,
+    AppCompatibilityResponse? App = null);
+
+/// <summary>What the mobile app checks before it offers something (Phase 135).</summary>
+/// <param name="ApiLevel">Rises with each release that adds something the app depends on.</param>
+/// <param name="MinimumVersion">The oldest app version this server works with.</param>
+/// <param name="NextMinimumVersion">The oldest version after the next change; null when none is planned.</param>
+/// <param name="NextMinimumFrom">When that change is planned.</param>
+public sealed record AppCompatibilityResponse(int ApiLevel, string MinimumVersion, string? NextMinimumVersion, DateOnly? NextMinimumFrom);
 
 /// <summary>The organization that signs in the addresses of an email domain (Phase 134).</summary>
 public sealed record OrganizationSsoSignInResponse(Guid OrganizationId, string Name);

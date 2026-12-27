@@ -968,6 +968,22 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Consequences:** With an organization's sign-in or Apple's, the provider decides whether it asks again. Apple's sign-in needs a developer account for each installation. If Redis is down, a code could be used twice within its two minutes, but only with the app's secret.
 
+## ADR-060: How long app and server versions work together
+
+**Status:** Accepted (Phase 135, 2026-12-27)
+
+**Context:** Stores update the app by themselves, while everybody upgrades their own server when they like. An app that offers what the server does not have fails in confusing ways.
+
+**Decision:**
+
+- *12 months in both directions* (owner's choice). An app works with the servers released in the 12 months before it, and a server with the apps of the 12 months before it.
+- *Too old means stop, with an explanation* (owner's choice), announced before by a notice. The app says which side to update, and unsent messages stay on the phone.
+- *The first public app needs Knock Twice 2.0* (owner's choice), so the next release of the server is 2.0. Older servers cannot send notifications to phones or take reports, which the stores expect.
+- *An API level, not the version.* The server announces a number that rises when the app gets something new to use, and the oldest app it accepts. Its exact version stays hidden from people who are not signed in.
+- *The app decides, the server refuses nothing.* An app that cannot read a version does not lock anybody out.
+
+**Consequences:** What an app of the last 12 months uses has to stay in the API. Servers on 1.x have to be upgraded before the app can be used with them. The rules for developers are in [App and server versions](development/app-versions.md).
+
 ## Decision register requiring product input
 
 | Decision | Current source / uncertainty | Recommended point of resolution |

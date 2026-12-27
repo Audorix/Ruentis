@@ -45,6 +45,9 @@ confirmation, password reset and external sign-in (Google, Microsoft, Apple) are
 3. `POST /api/v1/auth/app/session` with `{ "code", "verifier": "<secret>" }` sets the app's session cookie and returns the
    user. A code works once, for two minutes; otherwise 400 `app_sign_in_invalid`.
 
+The `app` object of `auth/config` says which versions of the mobile app the server works with
+([App and server versions](../development/app-versions.md)).
+
 Website-chat visitors are the exception: `/api/v1/widget/*` uses bearer session tokens and no
 cookies or CSRF (see [the widget section](#website-chat-widget)).
 

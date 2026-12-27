@@ -1,10 +1,11 @@
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { AuthConfigurationResponse, CurrentUserResponse } from '@contracts';
 import { ApiClient, ApiError } from './api/client';
-import { knockTwice } from './api/knockTwice';
+import { isConfiguration, knockTwice } from './api/knockTwice';
 import type { BlockedIds } from './blocking';
 import { finishSignIn, onArrived, openSignIn, takeArrived } from './browserSignIn';
 import { clearDownloads } from './files';
@@ -15,7 +16,9 @@ import { Outbox } from './outbox';
 import { forgetDevice, onTokenChange, syncPush, type PushState } from './push';
 import { Realtime } from './realtime/realtime';
 import { answerWithin, checkSession, type SessionState } from './sessionCheck';
+import { checkVersions, type VersionState } from './versions';
 
+const appVersion = Constants.expoConfig?.version ?? null;
 const serverKey = 'knocktwice.server';
 /** The server a person signed out of without a connection: it is told at the next start. */
 const signOutKey = 'knocktwice.signout';
@@ -52,6 +55,12 @@ interface Session {
   brandingRemoved: boolean;
   /** The server's sign-in configuration; null until it answered. */
   config: AuthConfigurationResponse | null;
+  /** This app's version; null when the build does not say. */
+  appVersion: string | null;
+  /** Phase 135: whether the app and the server work together. */
+  versions: VersionState;
+  /** Asks the server again, after an update of it or of the app. */
+  reloadConfig: () => Promise<void>;
   chooseServer: (address: string) => Promise<void>;
   forgetServer: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
@@ -77,6 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
   const [config, setConfig] = useState<AuthConfigurationResponse | null>(null);
   const brandingRemoved = config?.brandingRemoved === true;
+  const versions = useMemo(() => checkVersions(config, appVersion), [config]);
   const [browserError, setBrowserError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<BlockedIds>(nobody);
   const [push, setPush] = useState<PushState | null>(null);
@@ -202,17 +212,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [api, server, realtime, confirmed, endSession]);
 
-  useEffect(() => {
+  /** The server the configuration belongs to: a late answer of another one is not used. */
+  const asked = useRef<ApiClient | null>(null);
+  const reloadConfig = useCallback(async () => {
     if (!api) return;
-    let mounted = true;
-    const load = () => void knockTwice.config(api).then((next) => mounted && setConfig(next ?? null), () => undefined);
-    load();
-    const off = realtime?.onReconnected(load);
-    return () => {
-      mounted = false;
-      off?.();
-    };
-  }, [api, realtime]);
+    asked.current = api;
+    try {
+      const next = await knockTwice.config(api);
+      // Something else that answered in its place says nothing about the server.
+      if (asked.current === api && isConfiguration(next)) setConfig(next);
+    } catch {
+      // Offline: what was known stays.
+    }
+  }, [api]);
+
+  useEffect(() => {
+    asked.current = null;
+    void reloadConfig();
+    return realtime?.onReconnected(() => void reloadConfig());
+  }, [reloadConfig, realtime]);
 
   useEffect(() => {
     if (!realtime) return;
@@ -355,8 +373,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: CurrentUserResponse) => server && confirmed(server, next), [server, confirmed]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut }),
-    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, appVersion, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut }),
+    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
