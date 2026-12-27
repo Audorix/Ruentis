@@ -25,6 +25,12 @@ describe('pushTarget', () => {
     expect(pushTarget('/contacts?tab=blocked')).toBeNull();
   });
 
+  it('opens the invitations', () => {
+    expect(pushTarget('/organizations?show=invitations')).toEqual({ pathname: '/invitations' });
+    expect(pushTarget('/channels?show=invitations')).toEqual({ pathname: '/invitations' });
+    expect(pushTarget('/channels?org=o1')).toBeNull();
+  });
+
   it('decodes values', () => {
     expect(pushTarget('/conversations?id=a%2Fb')).toEqual({ pathname: '/conversations/[id]', params: { id: 'a/b' } });
   });

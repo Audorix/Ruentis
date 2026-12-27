@@ -139,6 +139,16 @@ const texts = {
     replyDone: 'Done, no reply needed',
     directMessage: 'Direct message',
     muted: 'muted',
+    newGroup: 'New group',
+    findByName: 'Find by name',
+    selectedPeople: (n: number) => (n === 1 ? '1 person selected' : `${n} people selected`),
+    editGroup: 'Edit name and description',
+    makeRole: { owner: 'Make owner', administrator: 'Make administrator', manager: 'Make manager', member: 'Make member' } as Record<string, string>,
+    invitations: 'Invitations',
+    invitationsEmpty: 'No invitations are waiting for you.',
+    acceptInvitationTo: (name: string) => `Accept the invitation to ${name}`,
+    declineInvitationTo: (name: string) => `Decline the invitation to ${name}`,
+    joinedOrganization: (name: string) => `You joined ${name}. You find its channels under Channels.`,
     settings: 'Settings',
     notifications: 'Notifications',
     notificationsChannel: 'Messages',
@@ -307,6 +317,16 @@ const texts = {
     replyDone: 'Hecho, sin respuesta',
     directMessage: 'Mensaje directo',
     muted: 'silenciada',
+    newGroup: 'Nuevo grupo',
+    findByName: 'Buscar por nombre',
+    selectedPeople: (n: number) => (n === 1 ? '1 persona elegida' : `${n} personas elegidas`),
+    editGroup: 'Editar nombre y descripción',
+    makeRole: { owner: 'Hacer propietario', administrator: 'Hacer administrador', manager: 'Hacer gestor', member: 'Hacer miembro' } as Record<string, string>,
+    invitations: 'Invitaciones',
+    invitationsEmpty: 'No tiene invitaciones pendientes.',
+    acceptInvitationTo: (name: string) => `Aceptar la invitación a ${name}`,
+    declineInvitationTo: (name: string) => `Rechazar la invitación a ${name}`,
+    joinedOrganization: (name: string) => `Ahora forma parte de ${name}. Sus canales están en Canales.`,
     settings: 'Ajustes',
     notifications: 'Notificaciones',
     notificationsChannel: 'Mensajes',
@@ -401,6 +421,55 @@ export function deletionText(key: keyof typeof webEn.account.deletion, values: R
 export function deletionError(password: boolean, lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).fieldErrors[password ? 'password_incorrect' : 'confirmation_mismatch'];
 }
+
+type Counted = 'participants' | 'members' | 'invitations';
+type GroupText =
+  | 'details' | 'scope' | 'groupName' | 'description' | 'createGroup' | 'personal' | 'scopePersonalHint' | 'scopeOrganizationHint' | 'noCandidates' | 'choosePeople' | 'addPeople' | 'remove' | 'leave';
+type ChannelText =
+  | 'title' | 'noOrganization' | 'organization' | 'workspace' | 'partnerRoom' | 'hostedBy' | 'host' | 'join' | 'joinNamed' | 'openNamed' | 'leaveChannel' | 'findPlaceholder' | 'noMatches'
+  | 'archivedNotice' | 'privacyNote' | 'guestInvitation' | 'guestHint' | 'guestNotice';
+
+/** The web app's texts about groups, channels and invitations (Phase 136). */
+export function groupText(key: GroupText, lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).conversations[key];
+}
+export function channelText(key: ChannelText, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).channels[key], values);
+}
+export const channelLists = (language === 'es' ? webEs : webEn).channels.tabs;
+export const channelVisibility = (language === 'es' ? webEs : webEn).channels.visibility;
+export const emptyChannels = (language === 'es' ? webEs : webEn).channels.empty.all;
+export const levelTexts = (language === 'es' ? webEs : webEn).conversations.levels;
+export const removedNotice = (language === 'es' ? webEs : webEn).conversations.removedNotice;
+/** Not to be confused with archiving a channel for everyone. */
+export const archiveChannelText = (language === 'es' ? webEs : webEn).conversations.archive.addChannel;
+export const roleText = (role: string, lang: Language = language): string => {
+  const web = lang === 'es' ? webEs : webEn;
+  return ({ ...web.conversations.roles, ...web.channels.roles } as Record<string, string>)[role] ?? role;
+};
+export function countText(what: Counted, count: number, lang: Language = language): string {
+  const web = lang === 'es' ? webEs : webEn;
+  const [one, other] =
+    what === 'participants'
+      ? [web.conversations.participants_one, web.conversations.participants_other]
+      : what === 'members'
+        ? [web.channels.members_one, web.channels.members_other]
+        : [web.notifications.invitations_one, web.notifications.invitations_other];
+  return fillIn(count === 1 ? one : other, { count: String(count) });
+}
+export function confirmText(what: 'leaveConversation' | 'leaveChannel' | 'removeRoomGuest', name: string, lang: Language = language) {
+  const web = (lang === 'es' ? webEs : webEn).confirm;
+  const action = what === 'removeRoomGuest' ? web.removeGuest.action : web[what].action;
+  return { title: fillIn(web[what].title, { name }), text: web[what].text, action };
+}
+export function organizationInvitationText(name: string | undefined, organization: string, lang: Language = language): string {
+  const web = lang === 'es' ? webEs : webEn;
+  return fillIn(web.notifications.invitationTo, { name: name ?? web.conversations.someone, organization });
+}
+export const invitedAs = (role: string, lang: Language = language): string => {
+  const web = (lang === 'es' ? webEs : webEn).organizations;
+  return fillIn(web.invitedAs, { role: (web.roles as Record<string, string>)[role] ?? role });
+};
 
 /** The web app's texts about blocking and reporting (Phase 131). */
 export function blockText(key: keyof typeof webEn.confirm.block, values: Record<string, string> = {}, lang: Language = language): string {

@@ -144,6 +144,55 @@ public sealed class RealtimeTests
         await HeardAsync(benEvents);
     }
 
+    /// <summary>Phase 136: the invited person's open apps hear about invitations; the person inviting hears nothing.</summary>
+    [Theory]
+    [MemberData(nameof(ContactProviders))]
+    public async Task Invitations_reach_the_open_apps_of_the_invited_person(string provider)
+    {
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, FastTimers);
+        var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, _) = await SignedInAsync(api, "ben@example.org", "Ben");
+        using var _1 = ana;
+        using var _2 = ben;
+        await using var anaHub = await HubDevice.ConnectAsync(api, "ana@example.org");
+        await using var benHub = await HubDevice.ConnectAsync(api, "ben@example.org");
+        var anaHeard = 0;
+        var events = System.Threading.Channels.Channel.CreateUnbounded<int>();
+        anaHub.Hub.On<Contracts.V1.Realtime.InvitationsChangedEvent>("InvitationsChanged", _ => Interlocked.Increment(ref anaHeard));
+        benHub.Hub.On<Contracts.V1.Realtime.InvitationsChangedEvent>("InvitationsChanged", e => events.Writer.TryWrite(e.Version));
+        async Task HeardAsync() => Assert.Equal(1, await events.Reader.ReadAsync(Ct).AsTask().WaitAsync(TimeSpan.FromSeconds(20), Ct));
+
+        var org = (await JsonAsync(await ana.PostAsync("/api/v1/organizations", new { name = "Acme" }))).GetProperty("id").GetGuid();
+        var invitations = $"/api/v1/organizations/{org}/invitations";
+        async Task<Guid> InviteAsync() =>
+            (await JsonAsync(await ana.PostAsync(invitations, new { email = "Ben@example.org", role = "member" }))).GetProperty("id").GetGuid();
+
+        var first = await InviteAsync();
+        await HeardAsync();
+        AssertStatus(HttpStatusCode.NoContent, await ana.SendAsync(HttpMethod.Delete, $"{invitations}/{first}"));
+        await HeardAsync();
+        var second = await InviteAsync();
+        await HeardAsync();
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync($"/api/v1/organizations/invitations/{second}/decline"));
+        await HeardAsync();
+
+        // An address without an account answers the same and tells nobody.
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync(invitations, new { email = "nobody@example.org", role = "member" }));
+
+        // An invitation as a guest of a partner room, accepted.
+        var workspace = (await JsonAsync(await ana.GetAsync($"/api/v1/organizations/{org}/workspaces")))[0].GetProperty("id").GetGuid();
+        var room = (await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{org}/workspaces/{workspace}/channels", new { name = "partners", visibility = "private", partnerRoom = true })))
+            .GetProperty("channel").GetProperty("id").GetGuid();
+        var guest = (await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{org}/guests/invitations", new { channelId = room, email = "ben@example.org" }))).GetProperty("id").GetGuid();
+        await HeardAsync();
+        AssertStatus(HttpStatusCode.OK, await ben.PostAsync($"/api/v1/guest-invitations/{guest}/accept"));
+        await HeardAsync();
+        await Task.Delay(300, Ct);
+        Assert.False(events.Reader.TryRead(out _));
+        Assert.Equal(0, Volatile.Read(ref anaHeard));
+    }
+
     public static TheoryData<string> ContactProviders => ["Sqlite", "PostgreSql"];
 
     [Fact]

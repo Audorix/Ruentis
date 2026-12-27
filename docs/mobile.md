@@ -39,7 +39,17 @@ Files, threads, reactions and pins (Phase 72):
 
 The app asks for no camera or microphone permission.
 
-Your own archive (Phase 77): **Archive** at the top of a conversation takes it off your list, for you
+Groups, channels and invitations (Phase 136):
+
+- **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.
+- **Channels**, above the chats, lists the channels of a workspace. **Join** adds you to a public one.
+- A line above the chats says when invitations are waiting, to an organization or as a guest to a room.
+- **Details** at the top of a conversation has what notifies you, the people and their roles, **Archive** and **Leave**.
+  Those who manage a group or channel add and remove people and change roles there.
+
+Creating channels, their settings, teams and inviting people stay on the web.
+
+Your own archive (Phase 77): **Archive** in a conversation's **Details** takes it off your list, for you
 only. **Archive (n)** at the end of the list opens the archive; **Unarchive** in the conversation puts
 it back, and so does a new message unless you muted the conversation.
 

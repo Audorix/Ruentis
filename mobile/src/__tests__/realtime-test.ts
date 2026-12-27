@@ -60,6 +60,18 @@ describe('Realtime', () => {
     expect(changes).toBe(1);
   });
 
+  it('says when invitations changed', async () => {
+    const fake = fakeHub();
+    const realtime = new Realtime('https://x', () => fake.hub);
+    let changes = 0;
+    const off = realtime.onInvitationsChanged(() => changes++);
+    await realtime.start();
+    fake.handlers.get('InvitationsChanged')!({ version: 1 });
+    off();
+    fake.handlers.get('InvitationsChanged')!({ version: 1 });
+    expect(changes).toBe(1);
+  });
+
   it('passes reaction changes on', async () => {
     const fake = fakeHub();
     const realtime = new Realtime('https://x', () => fake.hub);

@@ -298,8 +298,12 @@ function AppNavigation() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
-  const { unread, invitations, contactRequests, mentions, dueReminders, openReports } = useNotifications();
+  const { unread, invitations, contactRequests, organizationInvitations, guestInvitations, mentions, dueReminders, openReports } = useNotifications();
   const organizationReports = openReports.organizations.reduce((sum, o) => sum + o.open, 0);
+  const organizationsLabel = [
+    organizationInvitations > 0 && t('notifications.invitations', { count: organizationInvitations }),
+    organizationReports > 0 && t('reporting.waiting', { count: organizationReports }),
+  ].filter(Boolean).join(', ');
   const activity = mentions + dueReminders;
   const supportDesk = useSupportDesk(user?.id);
   if (!user) return null;
@@ -311,13 +315,13 @@ function AppNavigation() {
     { to: '/conversations', label: t('nav.chats'), icon: 'chats', active: pathname === '/conversations', badge: unread, badgeLabel: t('notifications.unread', { count: unread }) },
     { to: '/mentions', label: t('nav.mentions'), icon: 'at', active: pathname === '/mentions', badge: activity, badgeLabel: t('notifications.activity', { count: activity }) },
     { to: '/search', label: t('nav.search'), icon: 'search', active: pathname === '/search' },
-    { to: '/channels', label: t('nav.channels'), icon: 'hash', active: pathname === '/channels' || pathname === '/channel' },
+    { to: '/channels', label: t('nav.channels'), icon: 'hash', active: pathname === '/channels' || pathname === '/channel', badge: guestInvitations, badgeLabel: t('notifications.invitations', { count: guestInvitations }) },
     ...(supportDesk ? [{ to: '/support', label: t('nav.support'), icon: 'headset' as const, active: pathname === '/support', more: true }] : []),
     { to: '/private', label: t('nav.private'), icon: 'lock', active: pathname === '/private', badge: invitations, badgeLabel: t('notifications.invitations', { count: invitations }), more: true },
   ];
   const workspace: Item[] = [
     { to: '/contacts', label: t('nav.contacts'), icon: 'people', active: pathname === '/contacts', badge: contactRequests, badgeLabel: t('notifications.contactRequests', { count: contactRequests }) },
-    { to: '/organizations', label: t('nav.organizations'), icon: 'building', active: pathname === '/organizations' || pathname === '/organization', badge: organizationReports, badgeLabel: t('reporting.waiting', { count: organizationReports }) },
+    { to: '/organizations', label: t('nav.organizations'), icon: 'building', active: pathname === '/organizations' || pathname === '/organization', badge: organizationReports + organizationInvitations, badgeLabel: organizationsLabel },
     ...(canAdminister(user.permissions) ? [{ to: '/admin', label: t('nav.admin'), icon: 'shield' as const, active: pathname === '/admin', badge: openReports.installation, badgeLabel: t('reporting.waiting', { count: openReports.installation }), more: true }] : []),
   ];
   const more = [...communicate, ...workspace].filter((item) => item.more);

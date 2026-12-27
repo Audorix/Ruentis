@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { navigate, useLocation } from '../../app/router';
-import type { ConversationEntryResponse, ConversationSummaryResponse, OpenReportsResponse, QuietHours } from '../../shared/api/contracts';
+import type { ConversationEntryResponse, ConversationSummaryResponse, MyGuestInvitationResponse, MyInvitationResponse, OpenReportsResponse, QuietHours } from '../../shared/api/contracts';
 import { useAuth } from '../auth/AuthContext';
 import { countUnreadMentions, listConversations } from '../conversations/conversationsApi';
 import { blockedChanged, listBlocked, listRequests } from '../contacts/contactsApi';
 import { countOpenReports } from '../moderation/moderationApi';
+import { listMyGuestInvitations, listMyInvitations } from '../organizations/invitationsApi';
 import { listReminders } from '../planning/planningApi';
 import { listPrivateChats } from '../private/privateChatsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
@@ -34,6 +35,9 @@ interface NotificationsState {
   invitations: number;
   /** Phase 130: contact requests waiting for your answer. */
   contactRequests: number;
+  /** Phase 136: invitations to an organization, and as a guest to a room, waiting for your answer. */
+  organizationInvitations: number;
+  guestInvitations: number;
   /** Phase 17: mentions of you in unread messages. */
   mentions: number;
   /** Phase 20: reminders that came due and are not done yet. */
@@ -48,7 +52,8 @@ interface NotificationsState {
 
 const nobody: ReadonlySet<string> = new Set();
 const noReports: OpenReportsResponse = { installation: 0, organizations: [] };
-const empty: NotificationsState = { unread: 0, invitations: 0, contactRequests: 0, mentions: 0, dueReminders: 0, blocked: nobody, openReports: noReports, toasts: [], dismiss: () => undefined };
+const noInvitations = { organizations: 0, guests: 0 };
+const empty: NotificationsState = { unread: 0, invitations: 0, contactRequests: 0, organizationInvitations: 0, guestInvitations: 0, mentions: 0, dueReminders: 0, blocked: nobody, openReports: noReports, toasts: [], dismiss: () => undefined };
 
 /** Whether a message mentions the user: by name, @everyone, or @here (only online people receive it live). */
 export function mentionsUser(entry: ConversationEntryResponse, userId: string): boolean {
@@ -97,6 +102,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<ConversationSummaryResponse[]>([]);
   const [invitations, setInvitations] = useState(0);
   const [contactRequests, setContactRequests] = useState(0);
+  const [invited, setInvited] = useState(noInvitations);
   const [mentions, setMentions] = useState(0);
   const [dueReminders, setDueReminders] = useState(0);
   const [blocked, setBlocked] = useState<ReadonlySet<string>>(nobody);
@@ -122,6 +128,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     setContactRequests(incoming.length);
     return before ? incoming.filter((r) => !before.has(r.id)) : [];
   }, []);
+
+  /** The same for invitations to organizations and rooms (Phase 136). */
+  const knownInvitations = useRef<Set<string> | null>(null);
+  const loadInvitations = useCallback(async () => {
+    const [organizations, guests] = await Promise.all([listMyInvitations(), listMyGuestInvitations()]);
+    const before = knownInvitations.current;
+    knownInvitations.current = new Set([...organizations, ...guests].map((i) => i.id));
+    setInvited({ organizations: organizations.length, guests: guests.length });
+    const isNew = (i: { id: string }) => before !== null && !before.has(i.id);
+    return { organizations: organizations.filter(isNew), guests: guests.filter(isNew) };
+  }, []);
+  const reloadInvitations = useCallback(() => void loadInvitations().catch(() => undefined), [loadInvitations]);
 
   const loadBlocked = useCallback(() => {
     listBlocked().then((people) => setBlocked(new Set(people.map((p) => p.user.id))), () => undefined);
@@ -179,6 +197,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setInvitations(0);
       setContactRequests(0);
       knownRequests.current = null;
+      setInvited(noInvitations);
+      knownInvitations.current = null;
       setMentions(0);
       setDueReminders(0);
       setBlocked(nobody);
@@ -191,6 +211,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     loadBlocked();
     window.addEventListener(blockedChanged, loadBlocked);
     loadReports();
+    reloadInvitations();
     let pending: ReturnType<typeof setTimeout> | undefined;
     const soon = () => {
       if (pending) return;
@@ -230,6 +251,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         soon();
         loadBlocked();
         loadReports();
+        reloadInvitations();
       }),
       client.onReportsChanged(loadReports),
       // Phase 130: somebody wants to add you as a contact (the contacts page shows it by itself).
@@ -242,6 +264,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
               const body = t('notifications.contactRequestFrom', { name: request.user.displayName });
               notify({ id: `contact-request-${request.id}`, title: t('notifications.contactRequest'), body, href: '/contacts?tab=requests', isPrivate: false }, body);
             }
+          },
+          () => undefined,
+        );
+      }),
+      // Phase 136: somebody invites you to an organization or a room (its page shows it by itself).
+      client.onInvitationsChanged(() => {
+        loadInvitations().then(
+          (added) => {
+            const tell = (id: string, href: string, body: string) => {
+              if (where.current.pathname === href && document.visibilityState === 'visible') return;
+              notify({ id: `invitation-${id}`, title: t('notifications.invitation'), body, href, isPrivate: false }, body);
+            };
+            const nameOf = (i: MyInvitationResponse | MyGuestInvitationResponse) => i.invitedBy?.displayName ?? t('conversations.someone');
+            for (const i of added.organizations) tell(i.id, '/organizations', t('notifications.invitationTo', { name: nameOf(i), organization: i.organizationName }));
+            for (const i of added.guests) tell(i.id, '/channels', t('channels.guestInvitation', { name: nameOf(i), channel: i.channelName, organization: i.organizationName }));
           },
           () => undefined,
         );
@@ -301,7 +338,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(blockedChanged, loadBlocked);
       off.forEach((o) => o());
     };
-  }, [user, client, reload, loadBlocked, loadReports, loadRequests, notify, t]);
+  }, [user, client, reload, loadBlocked, loadReports, loadRequests, loadInvitations, reloadInvitations, notify, t]);
 
   // Reading a conversation changes the counts; refresh when the open conversation changes.
   useEffect(() => {
@@ -316,7 +353,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     document.title = unread > 0 ? `(${unread > 99 ? '99+' : unread}) ${base}` : base;
   }, [unread, i18n.language, t]);
 
-  const value = useMemo(() => ({ unread, invitations, contactRequests, mentions, dueReminders, blocked, openReports, toasts, dismiss }), [unread, invitations, contactRequests, mentions, dueReminders, blocked, openReports, toasts, dismiss]);
+  const value = useMemo(
+    () => ({
+      unread, invitations, contactRequests, organizationInvitations: invited.organizations, guestInvitations: invited.guests,
+      mentions, dueReminders, blocked, openReports, toasts, dismiss,
+    }),
+    [unread, invitations, contactRequests, invited, mentions, dueReminders, blocked, openReports, toasts, dismiss],
+  );
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 

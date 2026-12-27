@@ -69,6 +69,7 @@ public sealed class GuestService(
         var invitation = GuestInvitation.Create(Guid.CreateVersion7(now), organizationId, channelId, address, userId, now, accessDays);
         store.Add(invitation);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await organizations.TellInvitedAsync(invitation.Email, cancellationToken).ConfigureAwait(false);
         return invitation;
     }
 
@@ -115,6 +116,7 @@ public sealed class GuestService(
 
         invitation.Revoke(time.GetUtcNow());
         await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await organizations.TellInvitedAsync(invitation.Email, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Open guest invitations addressed to the caller's confirmed email address.</summary>
@@ -178,6 +180,7 @@ public sealed class GuestService(
         invitation.Accept(now);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         await conversations.AddGuestToChannelAsync(invitation.InvitedByUserId, invitation.ConversationId, userId, accessExpiresAt, cancellationToken).ConfigureAwait(false);
+        await organizations.TellInvitationsChangedAsync(userId, cancellationToken).ConfigureAwait(false);
         return invitation.ConversationId;
     }
 
@@ -186,6 +189,7 @@ public sealed class GuestService(
         var invitation = await RequireOwnInvitationAsync(userId, invitationId, cancellationToken).ConfigureAwait(false);
         invitation.Decline(time.GetUtcNow());
         await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await organizations.TellInvitationsChangedAsync(userId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Active guests and the channels they take part in (owners and administrators).</summary>

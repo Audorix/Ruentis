@@ -367,6 +367,16 @@ public sealed class ChatXDbContext(DbContextOptions<ChatXDbContext> options)
             pushes.Add(new Notifications.PushQueueItem { EntryId = entry.Entity.Id, EnqueuedAtTicks = now.UtcTicks });
         }
 
+        // Phase 136: so are invitations to an organization, or to a partner room as a guest.
+        foreach (var (id, createdAt) in ChangeTracker.Entries<Domain.Organizations.OrganizationInvitation>().Where(i => i.State == EntityState.Added).Select(i => (i.Entity.Id, i.Entity.CreatedAtUtc))
+            .Concat(ChangeTracker.Entries<Domain.Organizations.GuestInvitation>().Where(i => i.State == EntityState.Added).Select(i => (i.Entity.Id, i.Entity.CreatedAtUtc))))
+        {
+            if (now - createdAt < TimeSpan.FromMinutes(5))
+            {
+                pushes.Add(new Notifications.PushQueueItem { EntryId = id, EnqueuedAtTicks = now.UtcTicks });
+            }
+        }
+
         // Linking attachments changes the indexed text (file names) of a message added in the same save.
         foreach (var entry in ChangeTracker.Entries<Domain.Attachments.Attachment>())
         {

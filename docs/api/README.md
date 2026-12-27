@@ -638,6 +638,7 @@ payload.
 | `TypingStatusChanged` | `{ conversationId, userId, isTyping, expiresAtUtc }`. |
 | `UserPresenceChanged` | `{ userId, status: online/offline, atUtc }`. |
 | `ContactsChanged` | `{}`: your contacts or contact requests changed (Phase 130). Load them again. The person who asked is not told about a refusal. |
+| `InvitationsChanged` | `{}`: the organization or guest invitations addressed to you changed (Phase 136). Load `GET /api/v1/organizations/invitations` and `GET /api/v1/guest-invitations` again. |
 | `ReportsChanged` | `{}`: reports you review changed (Phase 131). Load `GET /api/v1/reports/open` again. |
 | `PrivateChatChanged`, `PrivateMessageCreated` | Private chats. They are never stored; forget everything when `status` is `ended`. |
 

@@ -1444,6 +1444,8 @@
     "unread_other": "{{count}} mensajes sin leer",
     "invitations_one": "{{count}} invitación",
     "invitations_other": "{{count}} invitaciones",
+    "invitation": "Invitación",
+    "invitationTo": "{{name}} le invita a unirse a {{organization}}",
     "contactRequest": "Solicitud de contacto",
     "contactRequestFrom": "{{name}} quiere añadirle como contacto",
     "contactRequests_one": "{{count}} solicitud de contacto",

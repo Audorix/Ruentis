@@ -56,6 +56,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Groups, channels and invitations in the mobile app (Phase 136).** Create groups and manage who is in them, find and
+  join channels, accept invitations, leave, and choose what notifies you. Invitations also appear at once in the web app,
+  and arrive as a push notification while Knock Twice is closed
+  ([release note](docs/releases/phase-136-groups-channels-invitations.md)).
 - **App and server versions (Phase 135).** The mobile app says when it or the server is too old, and which one to update.
   App and server work together for 12 months after a release. The first public app needs Knock Twice 2.0, so servers on
   1.2.1 or older have to be upgraded before the app can be used with them

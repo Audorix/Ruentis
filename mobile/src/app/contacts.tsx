@@ -5,7 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ContactRequestResponse, ContactResponse, UserSummary } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
-import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
+import { CopyrightNotice, ErrorText, LinkButton, OutlineButton } from '@/components';
 import { contactText, errorText, formatTime, hiddenText, requestsTab, t } from '@/i18n';
 import { colleaguesOf, incomingRequests, peopleLists, type Colleague, type Person } from '@/people';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
@@ -280,6 +280,7 @@ export default function ContactsScreen() {
             style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: palette.text, backgroundColor: palette.surface }}
           />
           <Text style={{ color: palette.muted, fontSize: 12 }}>{contactText('searchHint')}</Text>
+          <OutlineButton title={t.newGroup} onPress={() => router.push('/new-group')} />
         </View>
       )}
       {(error || notice) && (

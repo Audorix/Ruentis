@@ -42,7 +42,7 @@ export function colleaguesOf(
 }
 
 /** Lower case without accents, so "jose" finds "José". */
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
  * Everyone matching what was typed. Contacts and colleagues match by name on the phone; `found` is

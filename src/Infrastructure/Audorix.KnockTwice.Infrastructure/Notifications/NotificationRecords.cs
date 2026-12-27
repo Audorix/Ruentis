@@ -10,7 +10,7 @@ public sealed class PushQueueItem
 {
     public long Id { get; set; }
 
-    /// <summary>The message or assignment, or a contact request (Phase 130): ids are unique across them.</summary>
+    /// <summary>The message or assignment, a contact request (Phase 130) or an invitation (Phase 136): ids are unique across them.</summary>
     public Guid EntryId { get; set; }
 
     public long EnqueuedAtTicks { get; set; }

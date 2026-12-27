@@ -4,7 +4,6 @@ import type {
   ChannelVisibility,
   GuestInvitationResponse,
   GuestResponse,
-  MyGuestInvitationResponse,
   OrganizationMemberResponse,
   OrganizationResponse,
   ConversationHistoryResponse,
@@ -146,16 +145,6 @@ export async function setPartnerRoomHost(channelId: string, userId: string): Pro
 
 export const revokeGuestInvitation = (organizationId: string, invitationId: string) =>
   sendJson('DELETE', `${org(organizationId)}/guests/invitations/${id(invitationId)}`);
-
-export async function listMyGuestInvitations(): Promise<MyGuestInvitationResponse[]> {
-  return (await getJson<MyGuestInvitationResponse[]>('/api/v1/guest-invitations')).body ?? [];
-}
-
-export async function acceptGuestInvitation(invitationId: string): Promise<string> {
-  return (await sendJson<{ conversationId: string }>('POST', `/api/v1/guest-invitations/${id(invitationId)}/accept`))!.conversationId;
-}
-
-export const declineGuestInvitation = (invitationId: string) => sendJson('POST', `/api/v1/guest-invitations/${id(invitationId)}/decline`);
 
 // ---- Support ------------------------------------------------------------------------------------
 

@@ -264,6 +264,68 @@ public sealed class NativePushTests
         Assert.Equal(3, (await JsonAsync(await ben.GetAsync("/api/v1/contacts/requests"))).GetArrayLength());
     }
 
+    /// <summary>Phase 136: an invitation reaches the phone of the invited person, with the limits of contact requests.</summary>
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task Invitations_are_pushed_to_the_confirmed_address_only(string provider)
+    {
+        using var google = RSA.Create(2048);
+        using var apple = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var services = new FakePushServices();
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, Settings(google, apple), s =>
+        {
+            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+        });
+        var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, _) = await SignedInAsync(api, "ben@example.org", "Ben");
+        var (carl, carlId) = await SignedInAsync(api, "carl@example.org", "Carl");
+        using var _1 = ana;
+        using var _2 = ben;
+        using var _3 = carl;
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "android", token = FcmToken }));
+        static bool IsFcm(ServiceRequest r) => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal);
+        static (string?, string?, string?) Read(ServiceRequest r)
+        {
+            using var message = JsonDocument.Parse(r.Body);
+            var m = message.RootElement.GetProperty("message");
+            return (m.GetProperty("notification").GetProperty("title").GetString(), m.GetProperty("notification").GetProperty("body").GetString(), m.GetProperty("data").GetProperty("url").GetString());
+        }
+
+        async Task<Guid> OrganizationAsync(ApiSession owner, string name) => (await JsonAsync(await owner.PostAsync("/api/v1/organizations", new { name }))).GetProperty("id").GetGuid();
+        var acme = await OrganizationAsync(ana, "Acme");
+        var invitations = $"/api/v1/organizations/{acme}/invitations";
+        var first = (await JsonAsync(await ana.PostAsync(invitations, new { email = "ben@example.org", role = "member" }))).GetProperty("id").GetGuid();
+        Assert.Equal(("Invitation", "Ana invites you to join Acme", "/organizations?show=invitations"), Read(await services.WaitAsync(IsFcm)));
+
+        // Inviting again shortly after does not notify again; a room, in Ben's language, does.
+        AssertStatus(HttpStatusCode.NoContent, await ana.SendAsync(HttpMethod.Delete, $"{invitations}/{first}"));
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync(invitations, new { email = "ben@example.org", role = "member" }));
+        AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { uiLanguage = "es" }));
+        var workspace = (await JsonAsync(await ana.GetAsync($"/api/v1/organizations/{acme}/workspaces")))[0].GetProperty("id").GetGuid();
+        var room = (await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{acme}/workspaces/{workspace}/channels", new { name = "partners", visibility = "private", partnerRoom = true })))
+            .GetProperty("channel").GetProperty("id").GetGuid();
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/organizations/{acme}/guests/invitations", new { channelId = room, email = "ben@example.org" }));
+        Assert.Equal(("Invitación", "Ana le invita a #partners en Acme", "/channels?show=invitations"), Read(await services.WaitAsync(IsFcm, 2)));
+
+        // Nothing on behalf of somebody Ben blocked, although the invitation waits in the list.
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync($"/api/v1/contacts/{carlId}/block"));
+        var carls = await OrganizationAsync(carl, "Carl's");
+        AssertStatus(HttpStatusCode.Created, await carl.PostAsync($"/api/v1/organizations/{carls}/invitations", new { email = "ben@example.org", role = "member" }));
+
+        // Quiet hours hold it too.
+        var now = DateTimeOffset.UtcNow;
+        string At(int hours) => now.AddHours(hours).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        await Task.Delay(1000, Ct);
+        AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { quietHours = new { enabled = true, start = At(-1), end = At(1), timeZone = "UTC" } }));
+        var other = await OrganizationAsync(ana, "Other");
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/organizations/{other}/invitations", new { email = "ben@example.org", role = "member" }));
+        await Task.Delay(1500, Ct);
+        Assert.Equal(2, services.Requests.Count(IsFcm));
+        Assert.Equal(3, (await JsonAsync(await ben.GetAsync("/api/v1/organizations/invitations"))).GetArrayLength());
+    }
+
     private static Dictionary<string, string?> Fast => new()
     {
         ["Notifications:DispatchInterval"] = "00:00:00.200",

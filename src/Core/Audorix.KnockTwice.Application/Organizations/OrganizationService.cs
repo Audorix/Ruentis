@@ -2,6 +2,7 @@ using System.Net.Mail;
 using Audorix.KnockTwice.Application.Administration;
 using Audorix.KnockTwice.Application.Common;
 using Audorix.KnockTwice.Application.Identity;
+using Audorix.KnockTwice.Application.Realtime;
 using Audorix.KnockTwice.Application.Users;
 using Audorix.KnockTwice.Domain.Organizations;
 using Microsoft.Extensions.Options;
@@ -47,6 +48,11 @@ public interface IOrganizationStore
     Task<IReadOnlyList<OrganizationInvitation>> ListPendingInvitationsAsync(Guid organizationId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<OrganizationInvitation>> ListPendingInvitationsForEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<OrganizationInvitation>> FindInvitationsAsync(IReadOnlyCollection<Guid> invitationIds, CancellationToken cancellationToken);
+
+    /// <summary>When this address was invited to the organization, whatever became of the invitations.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> ListInvitationTimesAsync(Guid organizationId, string normalizedEmail, CancellationToken cancellationToken);
 
     Task<Workspace?> FindWorkspaceAsync(Guid organizationId, Guid workspaceId, CancellationToken cancellationToken);
 
@@ -110,6 +116,11 @@ public interface IOrganizationStore
 
     Task<IReadOnlyList<GuestInvitation>> ListPendingGuestInvitationsForEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<GuestInvitation>> FindGuestInvitationsAsync(IReadOnlyCollection<Guid> invitationIds, CancellationToken cancellationToken);
+
+    /// <summary>When this address was invited to the room, whatever became of the invitations.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> ListGuestInvitationTimesAsync(Guid conversationId, string normalizedEmail, CancellationToken cancellationToken);
+
     /// <summary>Saves; returns false (and discards pending changes) when a uniqueness rule rejected a concurrent duplicate.</summary>
     Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
 }
@@ -140,6 +151,9 @@ public sealed record MembersView(IReadOnlyList<MemberView> Members, IReadOnlyLis
 
 public sealed record MyInvitationView(OrganizationInvitation Invitation, string OrganizationName, UserSummary? InvitedBy);
 
+/// <summary>Phase 136: the organization or guest invitations addressed to the receiver changed; their apps load them again.</summary>
+public sealed record InvitationsChanged : IRealtimeEvent;
+
 /// <summary>
 /// Organization use cases with resource-based authorization. The organization id from the
 /// request is never trusted on its own: every operation first resolves the caller's active
@@ -150,6 +164,7 @@ public sealed class OrganizationService(
     IOrganizationStore store,
     IUserDirectory directory,
     IUserAccountManager accounts,
+    IRealtimePublisher publisher,
     TimeProvider time,
     IOptionsSnapshot<OrganizationSettings> settings,
     IScopedAccessStore scopedAccess)
@@ -289,6 +304,7 @@ public sealed class OrganizationService(
         var invitation = OrganizationInvitation.Create(Guid.CreateVersion7(now), organizationId, address, role, userId, now);
         store.Add(invitation);
         await SaveOrConflictAsync(cancellationToken, "invitation_pending").ConfigureAwait(false);
+        await TellInvitedAsync(invitation.Email, cancellationToken).ConfigureAwait(false);
         return invitation;
     }
 
@@ -304,7 +320,20 @@ public sealed class OrganizationService(
 
         invitation.Revoke(time.GetUtcNow());
         await SaveOrConflictAsync(cancellationToken).ConfigureAwait(false);
+        await TellInvitedAsync(invitation.Email, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Tells the open apps of the account with this confirmed address, if there is one. The person inviting learns nothing about it.</summary>
+    internal async Task TellInvitedAsync(string email, CancellationToken cancellationToken)
+    {
+        if (await directory.FindConfirmedUserIdByEmailAsync(email, cancellationToken).ConfigureAwait(false) is { } invitedId)
+        {
+            await TellInvitationsChangedAsync(invitedId, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    internal Task TellInvitationsChangedAsync(Guid userId, CancellationToken cancellationToken) =>
+        publisher.PublishToUsersAsync([userId], new InvitationsChanged(), cancellationToken);
 
     /// <summary>Open invitations addressed to the caller's confirmed email address.</summary>
     public async Task<IReadOnlyList<MyInvitationView>> ListMyInvitationsAsync(Guid userId, CancellationToken cancellationToken)
@@ -344,6 +373,7 @@ public sealed class OrganizationService(
         {
             invitation.Accept(now);
             await SaveOrConflictAsync(cancellationToken).ConfigureAwait(false);
+            await TellInvitationsChangedAsync(userId, cancellationToken).ConfigureAwait(false);
             return new OrganizationView(organization, membership.Role);
         }
 
@@ -359,6 +389,7 @@ public sealed class OrganizationService(
 
         invitation.Accept(now);
         await SaveOrConflictAsync(cancellationToken, "already_member").ConfigureAwait(false);
+        await TellInvitationsChangedAsync(userId, cancellationToken).ConfigureAwait(false);
         return new OrganizationView(organization, membership.Role);
     }
 
@@ -367,6 +398,7 @@ public sealed class OrganizationService(
         var invitation = await RequireOwnInvitationAsync(userId, invitationId, cancellationToken).ConfigureAwait(false);
         invitation.Decline(time.GetUtcNow());
         await SaveOrConflictAsync(cancellationToken).ConfigureAwait(false);
+        await TellInvitationsChangedAsync(userId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Owners change roles. The last active owner cannot be demoted.</summary>

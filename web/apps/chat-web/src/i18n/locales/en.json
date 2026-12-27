@@ -1444,6 +1444,8 @@
     "unread_other": "{{count}} unread messages",
     "invitations_one": "{{count}} invitation",
     "invitations_other": "{{count}} invitations",
+    "invitation": "Invitation",
+    "invitationTo": "{{name}} invites you to join {{organization}}",
     "contactRequest": "Contact request",
     "contactRequestFrom": "{{name}} wants to add you as a contact",
     "contactRequests_one": "{{count}} contact request",

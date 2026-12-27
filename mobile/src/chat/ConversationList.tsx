@@ -8,7 +8,7 @@ import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { contactText, errorText, formatTime, hiddenText, t } from '@/i18n';
+import { channelText, contactText, countText, errorText, formatTime, hiddenText, t } from '@/i18n';
 import { incomingRequests } from '@/people';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -28,6 +28,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const [serverDrafts, setServerDrafts] = useState<DraftResponse[]>([]);
   const [mentions, setMentions] = useState(0);
   const [requests, setRequests] = useState(0);
+  const [invitations, setInvitations] = useState(0);
   const [archivedCount, setArchivedCount] = useState(() => (kept ? chatList(kept, true).length : 0));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -53,6 +54,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     knockTwice.drafts(api).then(setServerDrafts, () => undefined);
     knockTwice.unreadMentions(api).then(setMentions, () => undefined);
     knockTwice.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
+    Promise.all([knockTwice.invitations(api), knockTwice.guestInvitations(api)]).then(([a, b]) => setInvitations(a.length + b.length), () => undefined);
   }, [api, archive, copy]);
 
   // A message from the outbox went out (for example, when the app started again).
@@ -70,11 +72,13 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     const offMessage = realtime.onMessage(() => void load());
     const offUpdated = realtime.onConversationUpdated(() => void load());
     const offContacts = realtime.onContactsChanged(() => void load());
+    const offInvitations = realtime.onInvitationsChanged(() => void load());
     const offReconnect = realtime.onReconnected(() => void load());
     return () => {
       offMessage();
       offUpdated();
       offContacts();
+      offInvitations();
       offReconnect();
     };
   }, [realtime, load]);
@@ -93,23 +97,37 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
       <ConnectionBanner />
       {archive && <Text style={{ color: palette.muted, paddingHorizontal: 16, paddingVertical: 10 }}>{t.archiveHint}</Text>}
       {!archive && (
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: palette.border }}>
+      <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: palette.border }}>
         <Pressable
           accessibilityRole="search"
           accessibilityLabel={t.search}
           onPress={() => router.push('/search')}
-          style={{ flex: 1, justifyContent: 'center', borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: palette.surface }}
+          style={{ justifyContent: 'center', borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: palette.surface }}
         >
           <Text numberOfLines={1} style={{ color: palette.muted }}>
             {t.search}
           </Text>
         </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
         <CountButton
           title={contactText('title')}
           count={requests}
           onPress={() => router.push(requests > 0 ? { pathname: '/contacts', params: { tab: 'requests' } } : '/contacts')}
         />
+        <CountButton title={channelText('title')} count={0} onPress={() => router.push('/channels')} />
         <CountButton title={t.activity} count={mentions} onPress={() => router.push('/activity')} />
+        </View>
+        {invitations > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={countText('invitations', invitations)}
+            onPress={() => router.push('/invitations')}
+            style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: palette.mine, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Text style={{ color: palette.text, fontWeight: '600' }}>{countText('invitations', invitations)}</Text>
+            <Text style={{ color: palette.text }}>›</Text>
+          </Pressable>
+        )}
       </View>
       )}
       {error && (
@@ -229,9 +247,11 @@ function CountButton({ title, count, onPress }: { title: string; count: number; 
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${title}, ${count}` : title}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: palette.border }}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: palette.border }}
     >
-      <Text style={{ color: palette.primary, fontWeight: '600' }}>{title}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.primary, fontWeight: '600' }}>
+        {title}
+      </Text>
       {count > 0 && (
         <View style={{ minWidth: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: palette.primary, alignItems: 'center' }}>
           <Text style={{ color: palette.onPrimary, fontSize: 12, fontWeight: '700' }}>{count}</Text>

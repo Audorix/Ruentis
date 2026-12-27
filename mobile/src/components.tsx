@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, TextInput, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
+import type { UserSummary } from '@contracts';
 import { layout, usePalette } from './theme';
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
@@ -68,12 +69,66 @@ export function OutlineButton({ title, onPress, disabled }: { title: string; onP
   );
 }
 
+/** Beside others in a row; `label` says what it is about for screen readers. */
+export function SmallButton({ title, label, primary, disabled, onPress }: { title: string; label: string; primary?: boolean; disabled?: boolean; onPress: () => void }) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: primary ? palette.primary : palette.border, backgroundColor: primary ? palette.primary : palette.bg, opacity: disabled ? 0.6 : 1 }}
+    >
+      <Text style={{ color: primary ? palette.onPrimary : palette.primary, fontWeight: '600' }}>{title}</Text>
+    </Pressable>
+  );
+}
+
 export function LinkButton({ title, onPress }: { title: string; onPress: () => void }) {
   const palette = usePalette();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={layout.link}>
       <Text style={{ color: palette.primary, fontWeight: '600' }}>{title}</Text>
     </Pressable>
+  );
+}
+
+/** One choice out of a few, side by side; scrolls when they do not fit. */
+export function Choices({ label, items, value, onChange }: { label: string; items: readonly { id: string; name: string }[]; value: string; onChange: (id: string) => void }) {
+  const palette = usePalette();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
+      {items.map((item) => {
+        const selected = item.id === value;
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(item.id)}
+            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: selected ? palette.primary : palette.border, backgroundColor: selected ? palette.primary : palette.bg }}
+          >
+            <Text style={{ color: selected ? palette.onPrimary : palette.text, fontWeight: '600' }}>{item.name}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** A person's initials; decoration beside their name. */
+export function Initials({ user }: { user: UserSummary }) {
+  const palette = usePalette();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.mine }}
+    >
+      <Text style={{ color: palette.text, fontWeight: '700' }}>{user.avatar.initials}</Text>
+    </View>
   );
 }
 

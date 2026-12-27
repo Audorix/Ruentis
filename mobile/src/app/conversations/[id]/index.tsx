@@ -13,7 +13,7 @@ import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
 import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
-import { errorText, t } from '@/i18n';
+import { errorText, groupText, removedNotice, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -38,6 +38,8 @@ export default function ConversationScreen() {
   const [loaded, setLoaded] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** You were removed, or left on another device. */
+  const [removed, setRemoved] = useState(false);
   const lastRead = useRef(0);
   const list = useRef<FlatList<ConversationEntryResponse>>(null);
   const jump = useRef<{ message: string; tries: number } | null>(messageId ? { message: messageId, tries: 0 } : null);
@@ -74,6 +76,7 @@ export default function ConversationScreen() {
         return merged;
       });
       setLoaded(true);
+      setRemoved(false);
       setUnreachable(false);
       setError(null);
     } catch (err) {
@@ -85,6 +88,9 @@ export default function ConversationScreen() {
         // No longer a member: what was kept goes too.
         copy.removeChat(id);
         setEntries([]);
+        setRemoved(true);
+        setError(removedNotice);
+        return;
       }
       setError(errorText(err));
     }
@@ -121,9 +127,14 @@ export default function ConversationScreen() {
         return next;
       });
     });
+    // Phase 136: removed by somebody, or left on another device.
+    const offRemoved = realtime.onConversationUpdated((event) => {
+      if (event.conversationId === id && event.change === 'removed') void load();
+    });
     const offReconnect = realtime.onReconnected(() => void load());
     return () => {
       offMessage();
+      offRemoved();
       offReconnect();
       void realtime.leave(id);
     };
@@ -135,18 +146,6 @@ export default function ConversationScreen() {
       const page = await knockTwice.history(api, id, cursor);
       setEntries((current) => page.items.reduce(upsertEntry, current));
       setCursor(page.hasMore ? page.nextCursor : null);
-    } catch (err) {
-      setError(errorText(err));
-    }
-  };
-
-  // The person's own archive (Phase 77): the conversation moves between the two lists.
-  const toggleArchived = async () => {
-    if (!api || !tools.conversation) return;
-    try {
-      await knockTwice.setArchived(api, id, !tools.conversation.personallyArchived);
-      if (router.canGoBack()) router.back();
-      else router.replace('/conversations');
     } catch (err) {
       setError(errorText(err));
     }
@@ -194,14 +193,12 @@ export default function ConversationScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={insets.top + 56} style={{ flex: 1 }}>
       <Stack.Screen
         options={{
-          title: title ?? tools.conversation?.title ?? t.chats,
-          headerRight: () => (
-            <View style={{ flexDirection: 'row', gap: 4 }}>
+          title: tools.conversation?.title ?? title ?? t.chats,
+          headerRight: () => !removed && (
+            <View style={{ flexDirection: 'row', gap: 12 }}>
               {tools.conversation && <TranslateButton {...tools.translation} />}
-              {tools.conversation && tools.conversation.type !== 'website' && (
-                <LinkButton title={tools.conversation.personallyArchived ? t.archiveRestore : t.archiveAdd} onPress={() => void toggleArchived()} />
-              )}
               <LinkButton title={t.pins} onPress={() => router.push({ pathname: '/conversations/[id]/pins', params: { id } })} />
+              <LinkButton title={groupText('details')} onPress={() => router.push({ pathname: '/conversations/[id]/details', params: { id } })} />
             </View>
           ),
         }}
@@ -235,16 +232,18 @@ export default function ConversationScreen() {
         )}
       />
       <NoticeText>{tools.notice}</NoticeText>
-      <Composer
-        conversationId={id}
-        entries={entries}
-        conversationType={tools.conversation?.type}
-        composing={tools.composing}
-        onComposingEnd={tools.endComposing}
-        knownClientIds={knownClientIds}
-        onSaved={onSaved}
-        onError={setError}
-      />
+      {!removed && (
+        <Composer
+          conversationId={id}
+          entries={entries}
+          conversationType={tools.conversation?.type}
+          composing={tools.composing}
+          onComposingEnd={tools.endComposing}
+          knownClientIds={knownClientIds}
+          onSaved={onSaved}
+          onError={setError}
+        />
+      )}
       <View style={{ paddingBottom: insets.bottom }}>
         <CopyrightNotice hidden={brandingRemoved} />
       </View>

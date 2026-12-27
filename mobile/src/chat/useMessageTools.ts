@@ -69,7 +69,18 @@ export function useMessageTools(
       void refreshDeleted();
     };
     load();
-    return realtime?.onReconnected(load);
+    if (!realtime) return;
+    // Its name, your role or what notifies you changed (Phase 136).
+    const offUpdated = realtime.onConversationUpdated((event) => {
+      if (event.conversationId === conversationId && (event.change === 'updated' || event.change === 'members')) {
+        knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
+      }
+    });
+    const offReconnect = realtime.onReconnected(load);
+    return () => {
+      offUpdated();
+      offReconnect();
+    };
   }, [api, realtime, conversationId, refreshFilePins, refreshDeleted]);
 
   useEffect(() => {

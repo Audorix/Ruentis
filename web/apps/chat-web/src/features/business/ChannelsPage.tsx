@@ -10,6 +10,8 @@ import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
 import { listConversations } from '../conversations/conversationsApi';
+import { useRealtime } from '../realtime/RealtimeContext';
+import { acceptGuestInvitation, declineGuestInvitation, listMyGuestInvitations } from '../organizations/invitationsApi';
 import { listOrganizations, listWorkspaces } from '../organizations/organizationsApi';
 import * as api from './businessApi';
 
@@ -449,16 +451,19 @@ function CreateChannelPanel({ organizationId, workspaceId, workspaceName, onCrea
 /** Invitations to join a channel as a guest (addressed to the signed-in user's email). */
 function GuestInvitations() {
   const { t } = useTranslation();
+  const { client } = useRealtime();
   const [items, setItems] = useState<MyGuestInvitationResponse[]>([]);
   const [error, setError] = useState<unknown>(null);
-  useEffect(() => {
-    api.listMyGuestInvitations().then(setItems, () => setItems([]));
+  const reload = useCallback(() => {
+    listMyGuestInvitations().then(setItems, () => setItems([]));
   }, []);
+  useEffect(reload, [reload]);
+  useEffect(() => client?.onInvitationsChanged(reload), [client, reload]);
   if (items.length === 0) return null;
 
   const accept = async (id: string) => {
     try {
-      const conversationId = await api.acceptGuestInvitation(id);
+      const conversationId = await acceptGuestInvitation(id);
       navigate(`/conversations?id=${encodeURIComponent(conversationId)}`);
     } catch (err) {
       setError(err);
@@ -466,7 +471,7 @@ function GuestInvitations() {
   };
   const decline = async (id: string) => {
     try {
-      await api.declineGuestInvitation(id);
+      await declineGuestInvitation(id);
       setItems((current) => current.filter((i) => i.id !== id));
     } catch (err) {
       setError(err);

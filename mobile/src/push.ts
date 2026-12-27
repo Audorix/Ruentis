@@ -101,6 +101,7 @@ export function onTokenChange(api: ApiClient, server: string, userId: string): (
 /** Where a notification's web address leads in the app. */
 export type PushTarget =
   | { pathname: '/contacts'; params: { tab: 'requests' } }
+  | { pathname: '/invitations' }
   | { pathname: '/conversations/[id]'; params: { id: string; messageId?: string } }
   | { pathname: '/conversations/[id]/thread/[messageId]'; params: { id: string; messageId: string } };
 
@@ -118,6 +119,7 @@ export function pushTarget(url: unknown): PushTarget | null {
     if (key) params.set(decodeURIComponent(key), decodeURIComponent(value));
   }
   if (path === '/contacts' && params.get('tab') === 'requests') return { pathname: '/contacts', params: { tab: 'requests' } };
+  if ((path === '/organizations' || path === '/channels') && params.get('show') === 'invitations') return { pathname: '/invitations' };
   const id = params.get('id');
   if (!id || (path !== '/conversations' && path !== '/support')) return null;
   const thread = params.get('thread');

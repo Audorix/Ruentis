@@ -45,6 +45,8 @@ describe('AppShell (signed in)', () => {
   it('shows unread counts in the navigation and the tab title, notifies outside the open chat and applies the saved theme', async () => {
     const hub = new FakeHub();
     let requests: unknown[] = [];
+    let organizationInvitations: unknown[] = [];
+    let guestInvitations: unknown[] = [];
     mockFetch({
       'GET /api/v1/auth/config': () => json(200, authConfig),
       'GET /api/v1/users/me': () => json(200, me('dark')),
@@ -53,6 +55,8 @@ describe('AppShell (signed in)', () => {
       'GET /api/v1/private-chats': () => json(200, []),
       'GET /api/v1/contacts': () => json(200, []),
       'GET /api/v1/contacts/requests': () => json(200, requests),
+      'GET /api/v1/organizations/invitations': () => json(200, organizationInvitations),
+      'GET /api/v1/guest-invitations': () => json(200, guestInvitations),
       'GET /api/v1/contacts/blocked': () => json(200, []),
       'POST /api/v1/conversations/c1/delivered': () => json(200, { lastDeliveredSequence: 6 }),
       'POST /api/v1/conversations/c2/delivered': () => json(200, { lastDeliveredSequence: 6 }),
@@ -120,6 +124,20 @@ describe('AppShell (signed in)', () => {
     requests = [];
     await act(async () => hub.emit('ContactsChanged', { version: 1 }));
     await waitFor(() => expect(within(contactsLink).queryByLabelText(/contact request/)).not.toBeInTheDocument());
+
+    // Phase 136: invitations show as a count, live, with an alert for each new one.
+    organizationInvitations = [{ id: 'i1', organizationId: 'o1', organizationName: 'Acme', role: 'member', invitedBy: ben, expiresAtUtc: '2027-01-10T10:00:00Z' }];
+    await act(async () => hub.emit('InvitationsChanged', { version: 1 }));
+    expect(await within(toasts).findByText('Ben invites you to join Acme')).toBeInTheDocument();
+    const organizationsLink = within(nav).getByRole('link', { name: /Organizations/ });
+    expect(within(organizationsLink).getByLabelText('1 invitation')).toHaveTextContent('1');
+    guestInvitations = [{ id: 'g1', organizationId: 'o2', organizationName: 'Beta', channelId: 'c9', channelName: 'partners', invitedBy: null, expiresAtUtc: '2027-01-10T10:00:00Z', accessDays: 30 }];
+    await act(async () => hub.emit('InvitationsChanged', { version: 1 }));
+    expect(await within(toasts).findByText('Someone invited you to #partners in Beta as a guest.')).toBeInTheDocument();
+    expect(within(within(nav).getByRole('link', { name: /Channels/ })).getByLabelText('1 invitation')).toBeInTheDocument();
+    organizationInvitations = [];
+    await act(async () => hub.emit('InvitationsChanged', { version: 1 }));
+    await waitFor(() => expect(within(organizationsLink).queryByLabelText(/invitation/)).not.toBeInTheDocument());
 
     // Phase 66: a support case assigned to you has its own alert, linking to the case.
     await act(async () => hub.emit('SupportCaseAssigned', { version: 1, conversationId: 'w1', organizationId: 'o1', title: 'Visitor 12', routed: false }));

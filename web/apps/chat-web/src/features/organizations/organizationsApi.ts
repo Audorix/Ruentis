@@ -1,7 +1,6 @@
 import type {
   ImportResponse,
   ImportsResponse,
-  MyInvitationResponse,
   OrganizationMembersResponse,
   OrganizationResponse,
   OrganizationRole,
@@ -95,13 +94,6 @@ export const invite = (organizationId: string, email: string, role: Organization
 
 export const revokeInvitation = (organizationId: string, invitationId: string) =>
   sendJson('DELETE', `${base(organizationId)}/invitations/${encodeURIComponent(invitationId)}`);
-
-export async function listMyInvitations(): Promise<MyInvitationResponse[]> {
-  return (await getJson<MyInvitationResponse[]>('/api/v1/organizations/invitations')).body ?? [];
-}
-
-export const acceptInvitation = (invitationId: string) => sendJson('POST', `/api/v1/organizations/invitations/${encodeURIComponent(invitationId)}/accept`);
-export const declineInvitation = (invitationId: string) => sendJson('POST', `/api/v1/organizations/invitations/${encodeURIComponent(invitationId)}/decline`);
 
 export async function listWorkspaces(organizationId: string): Promise<WorkspaceResponse[]> {
   return (await getJson<WorkspaceResponse[]>(`${base(organizationId)}/workspaces`)).body ?? [];

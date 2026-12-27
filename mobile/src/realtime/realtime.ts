@@ -32,6 +32,7 @@ export class Realtime {
   private readonly reactionListeners = new Set<(event: ReactionChangedEvent) => void>();
   private readonly conversationListeners = new Set<(event: ConversationUpdatedEvent) => void>();
   private readonly contactsListeners = new Set<() => void>();
+  private readonly invitationsListeners = new Set<() => void>();
   private readonly statusListeners = new Set<(status: RealtimeStatus) => void>();
   private readonly reconnectListeners = new Set<() => void>();
   private readonly lostListeners = new Set<() => void>();
@@ -72,6 +73,12 @@ export class Realtime {
     return () => this.contactsListeners.delete(listener);
   }
 
+  /** Phase 136: the organization or guest invitations addressed to you changed. */
+  onInvitationsChanged(listener: () => void): () => void {
+    this.invitationsListeners.add(listener);
+    return () => this.invitationsListeners.delete(listener);
+  }
+
   onStatus(listener: (status: RealtimeStatus) => void): () => void {
     this.statusListeners.add(listener);
     return () => this.statusListeners.delete(listener);
@@ -103,6 +110,7 @@ export class Realtime {
     hub.on('ReactionChanged', (event: ReactionChangedEvent) => this.reactionListeners.forEach((l) => l(event)));
     hub.on('ConversationUpdated', (event: ConversationUpdatedEvent) => this.conversationListeners.forEach((l) => l(event)));
     hub.on('ContactsChanged', () => this.contactsListeners.forEach((l) => l()));
+    hub.on('InvitationsChanged', () => this.invitationsListeners.forEach((l) => l()));
     hub.onreconnecting(() => {
       this.setStatus('reconnecting');
       this.lostListeners.forEach((l) => l());

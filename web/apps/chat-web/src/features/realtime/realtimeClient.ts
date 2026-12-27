@@ -93,6 +93,11 @@ export interface ContactsChangedEvent {
   version: number;
 }
 
+/** Phase 136: the organization or guest invitations addressed to you changed; load them again. */
+export interface InvitationsChangedEvent {
+  version: number;
+}
+
 /** A private chat was offered (invited), accepted (active) or ended; after "ended" forget everything shown. */
 export interface PrivateChatChangedEvent {
   version: number;
@@ -152,6 +157,7 @@ export class RealtimeClient {
   private readonly messageListeners = new Set<(type: MessageEventType, event: MessageEvent) => void>();
   private readonly receiptListeners = new Set<(type: ReceiptEventType, event: ReceiptEvent) => void>();
   private readonly contactsListeners = new Set<Listener<ContactsChangedEvent>>();
+  private readonly invitationsListeners = new Set<Listener<InvitationsChangedEvent>>();
   private readonly reportsListeners = new Set<Listener<ReportsChangedEvent>>();
   private readonly privateChatListeners = new Set<Listener<PrivateChatChangedEvent>>();
   private readonly privateMessageListeners = new Set<Listener<PrivateMessageEvent>>();
@@ -238,6 +244,11 @@ export class RealtimeClient {
     return () => this.contactsListeners.delete(listener);
   }
 
+  onInvitationsChanged(listener: Listener<InvitationsChangedEvent>): () => void {
+    this.invitationsListeners.add(listener);
+    return () => this.invitationsListeners.delete(listener);
+  }
+
   onPrivateChat(listener: Listener<PrivateChatChangedEvent>): () => void {
     this.privateChatListeners.add(listener);
     return () => this.privateChatListeners.delete(listener);
@@ -280,6 +291,7 @@ export class RealtimeClient {
     hub.on('SupportCaseAssigned', (event: SupportCaseAssignedEvent) => this.assignedListeners.forEach((l) => l(event)));
     hub.on('ReportsChanged', (event: ReportsChangedEvent) => this.reportsListeners.forEach((l) => l(event)));
     hub.on('ContactsChanged', (event: ContactsChangedEvent) => this.contactsListeners.forEach((l) => l(event)));
+    hub.on('InvitationsChanged', (event: InvitationsChangedEvent) => this.invitationsListeners.forEach((l) => l(event)));
     hub.on('PrivateChatChanged',(event: PrivateChatChangedEvent) => this.privateChatListeners.forEach((l) => l(event)));
     hub.on('PrivateMessageCreated', (event: PrivateMessageEvent) => this.privateMessageListeners.forEach((l) => l(event)));
     hub.onreconnecting(() => this.setStatus('reconnecting'));

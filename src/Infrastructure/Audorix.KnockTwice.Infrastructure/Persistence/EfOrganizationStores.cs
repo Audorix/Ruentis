@@ -109,6 +109,13 @@ internal sealed class EfOrganizationStore(ChatXDbContext db, TimeProvider time) 
             .Where(i => i.NormalizedEmail == normalizedEmail && i.Status == InvitationStatus.Pending)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<OrganizationInvitation>> FindInvitationsAsync(IReadOnlyCollection<Guid> invitationIds, CancellationToken cancellationToken) =>
+        await db.OrganizationInvitations.AsNoTracking().Where(i => invitationIds.Contains(i.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<DateTimeOffset>> ListInvitationTimesAsync(Guid organizationId, string normalizedEmail, CancellationToken cancellationToken) =>
+        await db.OrganizationInvitations.Where(i => i.OrganizationId == organizationId && i.NormalizedEmail == normalizedEmail)
+            .Select(i => i.CreatedAtUtc).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task<Workspace?> FindWorkspaceAsync(Guid organizationId, Guid workspaceId, CancellationToken cancellationToken) =>
         db.Workspaces.SingleOrDefaultAsync(w => w.OrganizationId == organizationId && w.Id == workspaceId, cancellationToken);
 
@@ -202,6 +209,13 @@ internal sealed class EfOrganizationStore(ChatXDbContext db, TimeProvider time) 
     public async Task<IReadOnlyList<GuestInvitation>> ListPendingGuestInvitationsForEmailAsync(string normalizedEmail, CancellationToken cancellationToken) =>
         await db.GuestInvitations.Where(i => i.NormalizedEmail == normalizedEmail && i.Status == InvitationStatus.Pending)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<GuestInvitation>> FindGuestInvitationsAsync(IReadOnlyCollection<Guid> invitationIds, CancellationToken cancellationToken) =>
+        await db.GuestInvitations.AsNoTracking().Where(i => invitationIds.Contains(i.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<DateTimeOffset>> ListGuestInvitationTimesAsync(Guid conversationId, string normalizedEmail, CancellationToken cancellationToken) =>
+        await db.GuestInvitations.Where(i => i.ConversationId == conversationId && i.NormalizedEmail == normalizedEmail)
+            .Select(i => i.CreatedAtUtc).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken) => db.TrySaveChangesAsync(cancellationToken);
 }

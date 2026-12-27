@@ -265,6 +265,7 @@ public sealed class NotificationService(
     INotificationStore store,
     IConversationStore conversations,
     Contacts.IContactStore contacts,
+    Organizations.IOrganizationStore organizations,
     IUserDirectory directory,
     IUserProfileStore profiles,
     IUserAccountManager accounts,
@@ -389,7 +390,9 @@ public sealed class NotificationService(
             var entries = await conversations.FindEntriesAsync(taken.Select(t => t.EntryId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
             sent = await PushMessagesAsync(entries.Where(e => e is { IsMessage: true, IsDeleted: false }).ToList(), cancellationToken).ConfigureAwait(false);
             sent += await PushAssignmentsAsync(entries.Where(e => e.Kind == ConversationEventKind.Assigned).ToList(), cancellationToken).ConfigureAwait(false);
-            sent += await PushContactRequestsAsync(taken.Select(t => t.EntryId).Except(entries.Select(e => e.Id)).ToList(), cancellationToken).ConfigureAwait(false);
+            var others = taken.Select(t => t.EntryId).Except(entries.Select(e => e.Id)).ToList();
+            sent += await PushContactRequestsAsync(others, cancellationToken).ConfigureAwait(false);
+            sent += await PushInvitationsAsync(others, cancellationToken).ConfigureAwait(false);
         }
 
         await store.CompletePushAsync(taken.Select(t => t.Id).ToList(), cancellationToken).ConfigureAwait(false);
@@ -636,31 +639,98 @@ public sealed class NotificationService(
         foreach (var request in (await contacts.FindRequestsAsync(ids, cancellationToken).ConfigureAwait(false)).Where(r => r.IsPending))
         {
             var times = await contacts.ListRequestTimesAsync(request.RequesterId, request.RecipientId, cancellationToken).ConfigureAwait(false);
-            if (times.Any(t => t < request.CreatedAtUtc && request.CreatedAtUtc - t < TimeSpan.FromDays(1))
-                || await presence.IsOnlineAsync(request.RecipientId, cancellationToken).ConfigureAwait(false))
+            if (AskedShortlyBefore(times, request.CreatedAtUtc))
             {
                 continue;
             }
 
-            var profile = await profiles.FindAsync(request.RecipientId, cancellationToken).ConfigureAwait(false);
-            var requester = (await directory.GetSummariesAsync([request.RequesterId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(request.RequesterId);
-            if (profile is null || profile.IsDeleted || requester is null or { Deleted: true } || IsQuiet(profile, time.GetUtcNow()))
-            {
-                continue;
-            }
-
-            var spanish = profile.UiLanguage == "es";
-            var payload = new PushPayload(
+            sent += await PushAskAsync(request.RecipientId, request.RequesterId, (spanish, name) => new PushPayload(
                 spanish ? "Solicitud de contacto" : "Contact request",
-                spanish ? $"{requester.DisplayName} quiere añadirle como contacto" : $"{requester.DisplayName} wants to add you as a contact",
+                spanish ? $"{name} quiere añadirle como contacto" : $"{name} wants to add you as a contact",
                 "/contacts?tab=requests",
-                $"contact-request-{request.Id}");
-            sent += await DeliverAsync((await TargetsAsync([request.RecipientId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(request.RecipientId), payload, cancellationToken)
-                .ConfigureAwait(false);
+                $"contact-request-{request.Id}"), cancellationToken).ConfigureAwait(false);
         }
 
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return sent;
+    }
+
+    // ---- Invitations (Phase 136) ----------------------------------------------------------------
+
+    /// <summary>
+    /// Pushes "somebody invites you" to the account with the invited, confirmed address, with the same
+    /// limits as contact requests. Nothing is pushed on behalf of a person the invited one blocked.
+    /// </summary>
+    private async Task<int> PushInvitationsAsync(List<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
+        var sent = 0;
+        var now = time.GetUtcNow();
+        foreach (var invitation in (await organizations.FindInvitationsAsync(ids, cancellationToken).ConfigureAwait(false)).Where(i => i.IsOpen(now)))
+        {
+            var organization = await organizations.FindOrganizationAsync(invitation.OrganizationId, cancellationToken).ConfigureAwait(false);
+            var times = await organizations.ListInvitationTimesAsync(invitation.OrganizationId, invitation.NormalizedEmail, cancellationToken).ConfigureAwait(false);
+            if (organization is not null && !AskedShortlyBefore(times, invitation.CreatedAtUtc))
+            {
+                sent += await PushInvitationAsync(invitation.Email, invitation.InvitedByUserId, (spanish, name) => new PushPayload(
+                    spanish ? "Invitación" : "Invitation",
+                    spanish ? $"{name} le invita a unirse a {organization.Name}" : $"{name} invites you to join {organization.Name}",
+                    "/organizations?show=invitations",
+                    $"invitation-{invitation.Id}"), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        foreach (var invitation in (await organizations.FindGuestInvitationsAsync(ids, cancellationToken).ConfigureAwait(false)).Where(i => i.IsOpen(now)))
+        {
+            var organization = await organizations.FindOrganizationAsync(invitation.OrganizationId, cancellationToken).ConfigureAwait(false);
+            var room = await conversations.FindAsync(invitation.ConversationId, cancellationToken).ConfigureAwait(false);
+            var times = await organizations.ListGuestInvitationTimesAsync(invitation.ConversationId, invitation.NormalizedEmail, cancellationToken).ConfigureAwait(false);
+            if (organization is { GuestsEnabled: true } && room is not null && !AskedShortlyBefore(times, invitation.CreatedAtUtc))
+            {
+                sent += await PushInvitationAsync(invitation.Email, invitation.InvitedByUserId, (spanish, name) => new PushPayload(
+                    spanish ? "Invitación" : "Invitation",
+                    spanish ? $"{name} le invita a #{room.Title} en {organization.Name}" : $"{name} invites you to #{room.Title} in {organization.Name}",
+                    "/channels?show=invitations",
+                    $"invitation-{invitation.Id}"), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return sent;
+    }
+
+    private async Task<int> PushInvitationAsync(string email, Guid invitedBy, Func<bool, string, PushPayload> compose, CancellationToken cancellationToken)
+    {
+        var invitedId = await directory.FindConfirmedUserIdByEmailAsync(email, cancellationToken).ConfigureAwait(false);
+        return invitedId is not { } id || await contacts.FindBlockAsync(id, invitedBy, cancellationToken).ConfigureAwait(false) is not null
+            ? 0
+            : await PushAskAsync(id, invitedBy, compose, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool AskedShortlyBefore(IReadOnlyList<DateTimeOffset> times, DateTimeOffset askedAt) =>
+        times.Any(t => t < askedAt && askedAt - t < TimeSpan.FromDays(1));
+
+    /// <summary>Pushes one person's question to another who is not online and not in quiet hours, in their language.</summary>
+    private async Task<int> PushAskAsync(Guid recipientId, Guid askedBy, Func<bool, string, PushPayload> compose, CancellationToken cancellationToken)
+    {
+        if (await presence.IsOnlineAsync(recipientId, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        var profile = await profiles.FindAsync(recipientId, cancellationToken).ConfigureAwait(false);
+        var asker = (await directory.GetSummariesAsync([askedBy], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(askedBy);
+        if (profile is null || profile.IsDeleted || asker is null or { Deleted: true } || IsQuiet(profile, time.GetUtcNow()))
+        {
+            return 0;
+        }
+
+        var targets = (await TargetsAsync([recipientId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(recipientId);
+        return await DeliverAsync(targets, compose(profile.UiLanguage == "es", asker.DisplayName), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Phase 66: in the person's quiet hours (time zones this server does not know count as UTC).</summary>

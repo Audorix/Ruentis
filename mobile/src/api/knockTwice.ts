@@ -4,6 +4,8 @@ import type {
   AttachmentResponse,
   AuthConfigurationResponse,
   AwaitingReplyItemResponse,
+  ChannelDetailResponse,
+  ChannelResponse,
   ContactRequestResponse,
   ContactResponse,
   ConversationDetailResponse,
@@ -13,10 +15,14 @@ import type {
   CurrentUserResponse,
   DeletedMessagesResponse,
   MentionPageResponse,
+  MyGuestInvitationResponse,
+  MyInvitationResponse,
   NativePushConfigurationResponse,
+  NotificationLevel,
   OrganizationMembersResponse,
   OrganizationResponse,
   OrganizationSsoSignInResponse,
+  ParticipantRole,
   QuietHours,
   PinnedFileResponse,
   PinnedMessageResponse,
@@ -28,6 +34,8 @@ import type {
   TranslationAvailability,
   UserSummary,
   VoiceTranscript,
+  WorkspaceMemberResponse,
+  WorkspaceResponse,
 } from '@contracts';
 import { ApiError, type ApiClient } from './client';
 
@@ -122,6 +130,62 @@ export const knockTwice = {
   /** Opens the direct chat, or creates it: personal with a contact, inside the organization with a colleague. */
   openDirect: async (api: ApiClient, userId: string, organizationId: string | null) =>
     (await api.send<ConversationSummaryResponse>('POST', '/api/v1/conversations/direct', { userId, organizationId }))!,
+
+  // Groups (Phase 136 in the app).
+  /** Personal among contacts, or inside an organization among its members; you become its owner. */
+  createGroup: async (api: ApiClient, title: string, userIds: readonly string[], organizationId: string | null) =>
+    (await api.send<ConversationSummaryResponse>('POST', '/api/v1/conversations/groups', { title, userIds, organizationId }))!,
+
+  updateGroup: (api: ApiClient, conversationId: string, changes: { title: string; description: string }) => api.send('PUT', conversation(conversationId), changes),
+
+  addParticipants: (api: ApiClient, conversationId: string, userIds: readonly string[]) => api.send('POST', `${conversation(conversationId)}/participants`, { userIds }),
+
+  removeParticipant: (api: ApiClient, conversationId: string, userId: string) => api.send('DELETE', `${conversation(conversationId)}/participants/${encodeURIComponent(userId)}`),
+
+  setParticipantRole: (api: ApiClient, conversationId: string, userId: string, role: ParticipantRole) =>
+    api.send('PUT', `${conversation(conversationId)}/participants/${encodeURIComponent(userId)}`, { role }),
+
+  leaveGroup: (api: ApiClient, conversationId: string) => api.send('POST', `${conversation(conversationId)}/leave`),
+
+  setNotificationLevel: (api: ApiClient, conversationId: string, notificationLevel: NotificationLevel) => api.send('PUT', `${conversation(conversationId)}/settings`, { notificationLevel }),
+
+  // Channels (Phase 136 in the app).
+  workspaces: async (api: ApiClient, organizationId: string) => (await api.get<WorkspaceResponse[]>(`${organization(organizationId)}/workspaces`)) ?? [],
+
+  workspaceMembers: async (api: ApiClient, organizationId: string, workspaceId: string) =>
+    (await api.get<WorkspaceMemberResponse[]>(`${organization(organizationId)}/workspaces/${encodeURIComponent(workspaceId)}/members`)) ?? [],
+
+  /** The channels you can see in a workspace, joined or not. */
+  channels: async (api: ApiClient, organizationId: string, workspaceId: string) =>
+    (await api.get<ChannelResponse[]>(`${organization(organizationId)}/workspaces/${encodeURIComponent(workspaceId)}/channels`)) ?? [],
+
+  channel: async (api: ApiClient, channelId: string) => (await api.get<ChannelDetailResponse>(channel(channelId)))!,
+
+  joinChannel: (api: ApiClient, channelId: string) => api.send('POST', `${channel(channelId)}/join`),
+
+  leaveChannel: (api: ApiClient, channelId: string) => api.send('POST', `${channel(channelId)}/leave`),
+
+  addChannelMembers: (api: ApiClient, channelId: string, userIds: readonly string[]) => api.send('POST', `${channel(channelId)}/members`, { userIds }),
+
+  removeChannelMember: (api: ApiClient, channelId: string, userId: string) => api.send('DELETE', `${channel(channelId)}/members/${encodeURIComponent(userId)}`),
+
+  setChannelManager: (api: ApiClient, channelId: string, userId: string, manager: boolean) =>
+    api.send('PUT', `${channel(channelId)}/members/${encodeURIComponent(userId)}`, { manager }),
+
+  // Invitations addressed to you (Phase 136 in the app): to an organization, or as a guest to one room.
+  invitations: async (api: ApiClient) => (await api.get<MyInvitationResponse[]>('/api/v1/organizations/invitations')) ?? [],
+
+  guestInvitations: async (api: ApiClient) => (await api.get<MyGuestInvitationResponse[]>('/api/v1/guest-invitations')) ?? [],
+
+  acceptInvitation: (api: ApiClient, invitationId: string) => api.send('POST', `/api/v1/organizations/invitations/${encodeURIComponent(invitationId)}/accept`),
+
+  declineInvitation: (api: ApiClient, invitationId: string) => api.send('POST', `/api/v1/organizations/invitations/${encodeURIComponent(invitationId)}/decline`),
+
+  /** Returns the room you may enter now. */
+  acceptGuestInvitation: async (api: ApiClient, invitationId: string) =>
+    (await api.send<{ conversationId: string }>('POST', `/api/v1/guest-invitations/${encodeURIComponent(invitationId)}/accept`))!.conversationId,
+
+  declineGuestInvitation: (api: ApiClient, invitationId: string) => api.send('POST', `/api/v1/guest-invitations/${encodeURIComponent(invitationId)}/decline`),
 
   history: async (api: ApiClient, conversationId: string, before?: string) =>
     (await api.get<ConversationHistoryResponse>(
@@ -300,4 +364,6 @@ export interface LocalFile {
 
 const conversation = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;
 const message = (conversationId: string, messageId: string) => `${conversation(conversationId)}/messages/${encodeURIComponent(messageId)}`;
+const organization = (id: string) => `/api/v1/organizations/${encodeURIComponent(id)}`;
+const channel = (id: string) => `/api/v1/channels/${encodeURIComponent(id)}`;
 const attachment = (id: string) => `/api/v1/attachments/${encodeURIComponent(id)}`;

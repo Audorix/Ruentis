@@ -8,6 +8,8 @@ import { Pagination } from '../../shared/components/Pagination';
 import { errorMessage, fieldErrors } from '../auth/errors';
 import { useNotifications } from '../notifications/NotificationsContext';
 import { RequireUser, useAction } from '../auth/RequireUser';
+import { useRealtime } from '../realtime/RealtimeContext';
+import { acceptInvitation, declineInvitation, listMyInvitations } from './invitationsApi';
 import * as api from './organizationsApi';
 import { OrganizationMark } from './OrganizationMark';
 
@@ -33,6 +35,7 @@ const pageSize = 8;
 function Organizations() {
   const { t, i18n } = useTranslation();
   const { openReports } = useNotifications();
+  const { client } = useRealtime();
   const [organizations, setOrganizations] = useState<OrganizationResponse[] | null>(null);
   const [invitations, setInvitations] = useState<MyInvitationResponse[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -44,13 +47,14 @@ function Organizations() {
   const [page, setPage] = useState(1);
 
   const reload = useCallback(() => {
-    Promise.all([api.listOrganizations(), api.listMyInvitations()]).then(([o, i]) => {
+    Promise.all([api.listOrganizations(), listMyInvitations()]).then(([o, i]) => {
       setOrganizations(o);
       setInvitations(i);
       if (o.length === 0) setCreating(true); // nothing to list yet: offer to create one
     }, setError);
   }, []);
   useEffect(reload, [reload]);
+  useEffect(() => client?.onInvitationsChanged(reload), [client, reload]);
   const act = useAction(setError, reload);
 
   // Back to the first page whenever the list changes shape.
@@ -107,10 +111,10 @@ function Organizations() {
                   </span>
                 </span>
                 <span className="d-flex gap-2">
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => void act(() => api.acceptInvitation(invitation.id))}>
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => void act(() => acceptInvitation(invitation.id))}>
                     {t('organizations.join')}
                   </button>
-                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => void act(() => api.declineInvitation(invitation.id))}>
+                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => void act(() => declineInvitation(invitation.id))}>
                     {t('contacts.decline')}
                   </button>
                 </span>
