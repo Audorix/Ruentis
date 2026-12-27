@@ -677,6 +677,7 @@
     "ai_not_allowed": "No tiene permiso para usar la IA en este chat.",
     "support_translation_off": "La traducción de casos de soporte está desactivada en esta organización.",
     "ai_voice_note_too_long": "Esta grabación es demasiado larga. El máximo son cinco minutos.",
+    "message_edit_window_expired": "Ya es tarde para editar este mensaje.",
     "message_not_found": "Ese mensaje ya no existe.",
     "cannot_report_self": "No puede denunciarse a sí mismo.",
     "report_not_found": "Esa denuncia ya no existe.",

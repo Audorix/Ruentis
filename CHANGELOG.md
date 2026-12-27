@@ -53,6 +53,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Message basics in the mobile app (Phase 132).** Press and hold a message to answer it with a quote, forward it, copy
+  its text, or edit and delete your own. Quotes show what they answer, and a tap goes there. Messages you deleted can
+  be restored. The app needs a new build for this
+  ([release note](docs/releases/phase-132-message-basics-in-the-app.md)).
 - **Block and report (Phase 131).** People can report a message or a person, on the web and in the mobile app. An
   organization's owners and administrators review reports from its chats, the installation's administrators those from
   personal chats. Reviewers see a copy of the reported message only, and can delete it, remove the person or disable the

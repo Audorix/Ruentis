@@ -14,7 +14,7 @@ import { ApiError } from './api/client';
  */
 export interface StoredDraft {
   body: string;
-  /** Kept from a draft written on the web, which can answer a message; the app does not set one. */
+  /** The message the draft answers with a quote. */
   replyToId: string | null;
   /** When it was typed (ms since epoch). */
   savedAt: number;
@@ -25,6 +25,8 @@ export interface StoredDraft {
 export interface OutboxMessage {
   clientMessageId: string;
   body: string;
+  /** The message it answers with a quote (Phase 132; absent on messages kept by older versions). */
+  replyToId?: string | null;
   attachmentIds: string[];
   threadRootId: string | null;
   alsoInConversation: boolean;

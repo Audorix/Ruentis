@@ -103,6 +103,9 @@ const texts = {
     someone: 'Someone',
     event: 'Conversation updated',
     messageGone: 'That message is no longer available.',
+    copyText: 'Copy text',
+    copied: 'Text copied.',
+    quoteOf: (name: string, excerpt: string) => `Reply to ${name}: ${excerpt}. Shows the message`,
     search: 'Search',
     searchPlaceholder: 'Search messages and file names',
     searchHint: 'Type at least two characters. Every word counts and may be the start of a word; accents and capitals do not matter.',
@@ -249,6 +252,9 @@ const texts = {
     someone: 'Alguien',
     event: 'Conversación actualizada',
     messageGone: 'Ese mensaje ya no está disponible.',
+    copyText: 'Copiar texto',
+    copied: 'Texto copiado.',
+    quoteOf: (name: string, excerpt: string) => `Respuesta a ${name}: ${excerpt}. Muestra el mensaje`,
     search: 'Buscar',
     searchPlaceholder: 'Busca mensajes y nombres de archivo',
     searchHint: 'Escriba al menos dos caracteres. Cuentan todas las palabras y pueden ser el principio de una palabra; no importan los acentos ni las mayúsculas.',
@@ -348,6 +354,22 @@ export function reportText(key: keyof typeof reportsEn.moderation.dialog, values
   return fillIn((lang === 'es' ? reportsEs : reportsEn).moderation.dialog[key], values);
 }
 export const reportReason = (reason: ReportReason, lang: Language = language) => (lang === 'es' ? reportsEs : reportsEn).moderation.reasons[reason];
+/** The web app's texts about quoting, editing, deleting and forwarding messages (Phase 132). */
+type MessageText = 'reply' | 'replyingTo' | 'edit' | 'editing' | 'delete' | 'save';
+export function messageText(key: MessageText, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).messages[key], values);
+}
+type ToolText = 'forward' | 'forwardTitle' | 'forwardTo' | 'forwardFilter' | 'forwardComment' | 'forwarded' | 'forwardedFrom';
+export function toolText(key: ToolText, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).tools[key], values);
+}
+/** Title, text and button for deleting a message; says how long it can be restored when it can. */
+export function deleteText(windowDays: number, lang: Language = language) {
+  const web = lang === 'es' ? webEs : webEn;
+  const hint = windowDays > 0 ? ` ${fillIn(windowDays === 1 ? web.restore.confirmHint_one : web.restore.confirmHint_other, { count: String(windowDays) })}` : '';
+  return { ...web.confirm.deleteMessage, text: web.confirm.deleteMessage.text + hint };
+}
+export const restoreText = (language === 'es' ? webEs : webEn).restore.action;
 export const hiddenText = (language === 'es' ? webEs : webEn).reporting;
 
 /** The web app's texts about voice notes as text (Phase 92). */

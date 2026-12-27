@@ -1,35 +1,59 @@
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { Alert } from 'react-native';
 import type { ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { canReport, isHidden } from '@/blocking';
 import { openAttachment } from '@/files';
-import { errorText, t } from '@/i18n';
+import { deleteText, errorText, t, toolText } from '@/i18n';
 import { useSession } from '@/session';
+import { upsertEntry } from '@/timeline';
+import type { Composing } from './Composer';
 import type { BubbleActions } from './MessageBubble';
 import type { MessageActionHandlers } from './MessageActions';
 import type { SafetyTarget } from './SafetySheet';
-import { canPinIn, hasReacted, withReactions } from './rules';
+import { asDeleted, canDelete, canEdit, canPinIn, hasReacted, withReactions } from './rules';
+import { afterSheetMs } from './useAfterSheet';
 import { useTranscriber } from './useTranscriber';
 import { useTranslator } from './useTranslator';
 
 /**
- * What a message can do in a conversation or thread screen: open files, react, pin for everyone
- * translate and open its thread. Live reaction changes update the entries too.
+ * What a message can do in a conversation or thread screen: open files, react, pin for everyone,
+ * translate, open its thread, and since Phase 132 be answered, forwarded, copied, edited and deleted. Live reaction changes update the entries too.
  */
 export function useMessageTools(
   conversationId: string,
   entries: readonly ConversationEntryResponse[],
   setEntries: Dispatch<SetStateAction<ConversationEntryResponse[]>>,
   setError: (message: string | null) => void,
-  options: { inThread?: boolean; alwaysVisible?: string } = {},
+  options: { inThread?: boolean; alwaysVisible?: string; openQuoted?: (messageId: string) => void } = {},
 ) {
   const { api, realtime, user, blocked } = useSession();
   const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(null);
   const [pinnedFileIds, setPinnedFileIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ConversationEntryResponse | null>(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
+  const [composing, setComposing] = useState<Composing | null>(null);
+  const endComposing = useCallback(() => setComposing(null), []);
+  const [forwarding, setForwarding] = useState<ConversationEntryResponse | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  /** What you deleted here and can still restore. */
+  const [deletedByMe, setDeletedByMe] = useState<{ windowDays: number; ids: ReadonlySet<string> }>({ windowDays: 0, ids: new Set() });
   const canPin = canPinIn(conversation);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const refreshDeleted = useCallback(async () => {
+    if (!api) return;
+    // Older servers do not keep deleted messages.
+    const kept = await knockTwice.deletedMessages(api, conversationId).catch(() => null);
+    if (kept) setDeletedByMe({ windowDays: kept.windowDays, ids: new Set(kept.items.map((m) => m.id)) });
+  }, [api, conversationId]);
 
   const refreshFilePins = useCallback(async () => {
     if (!api) return;
@@ -41,7 +65,8 @@ export function useMessageTools(
     if (!api) return;
     knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
     void refreshFilePins();
-  }, [api, conversationId, refreshFilePins]);
+    void refreshDeleted();
+  }, [api, conversationId, refreshFilePins, refreshDeleted]);
 
   useEffect(() => {
     if (!realtime) return;
@@ -82,6 +107,17 @@ export function useMessageTools(
     [api, conversationId, pinnedFileIds, refreshFilePins, fail],
   );
 
+  const restore = useCallback(
+    (entry: ConversationEntryResponse) => {
+      if (!api) return;
+      knockTwice.restore(api, conversationId, entry.id).then((restored) => {
+        setEntries((list) => upsertEntry(list, restored));
+        void refreshDeleted();
+      }, fail);
+    },
+    [api, conversationId, setEntries, refreshDeleted, fail],
+  );
+
   const openThread = useCallback(
     (entry: ConversationEntryResponse) => router.push({ pathname: '/conversations/[id]/thread/[messageId]', params: { id: conversationId, messageId: entry.id } }),
     [conversationId],
@@ -98,10 +134,12 @@ export function useMessageTools(
       translation: (entry) => translator.find(entry),
       transcription,
       isHidden: (author) => isHidden(blocked, conversation?.type, author),
+      restore: (entry) => (deletedByMe.ids.has(entry.id) ? () => restore(entry) : undefined),
+      ...(options.openQuoted ? { openQuoted: options.openQuoted } : {}),
       ...(options.inThread ? {} : { openThread }),
       ...(conversation ? { conversationType: conversation.type } : {}),
     }),
-    [api, fail, toggleReaction, openThread, options.inThread, conversation, translator, transcription, blocked],
+    [api, fail, toggleReaction, openThread, options.inThread, options.openQuoted, conversation, translator, transcription, blocked, deletedByMe, restore],
   );
 
   // Phase 131: about the message the actions are open for.
@@ -112,13 +150,62 @@ export function useMessageTools(
   };
   const reportable = !!selected && canReport(selected, conversation?.type, user?.id);
 
+  // Phase 132: the text as it is shown, so the translation when there is one.
+  const copy = (entry: ConversationEntryResponse) =>
+    void Clipboard.setStringAsync(translator.find(entry)?.text ?? entry.body ?? '').then((copied) => setNotice(copied ? t.copied : null), fail);
+  const remove = (entry: ConversationEntryResponse) => {
+    const { title, text, action } = deleteText(deletedByMe.windowDays);
+    const confirmed = () => {
+      if (!api) return;
+      knockTwice.deleteMessage(api, conversationId, entry.id).then(() => {
+        setEntries((list) => list.map((e) => (e.id === entry.id && !e.deletedAtUtc ? asDeleted(e, new Date().toISOString()) : e)));
+        void refreshDeleted();
+      }, fail);
+    };
+    setTimeout(
+      () =>
+        Alert.alert(title, text, [
+          { text: t.cancel, style: 'cancel' },
+          { text: action, style: 'destructive', onPress: confirmed },
+        ]),
+      afterSheetMs,
+    );
+  };
+  const open = !!conversation && !conversation.archivedAtUtc;
+
   const handlers: MessageActionHandlers = {
     toggleReaction,
+    ...(open && !options.inThread ? { reply: (entry) => setComposing({ kind: 'reply', entry }) } : {}),
+    ...(conversation && conversation.type !== 'website' ? { forward: setForwarding } : {}),
+    ...(selected?.body ? { copy } : {}),
+    ...(open && selected && canEdit(selected, user?.id, Date.now()) ? { edit: (entry) => setComposing({ kind: 'edit', entry }) } : {}),
+    ...(selected && canDelete(selected, user?.id, conversation) ? { remove } : {}),
     ...(options.inThread ? {} : { openThread }),
     ...(selected && translator.canTranslate(selected) && !translator.find(selected)?.text ? { translate: { language: translator.language, run: translation.translate } } : {}),
     ...(canPin ? { togglePin, toggleFilePin } : {}),
     ...(reportable ? { report: aboutAuthor('report'), ...(blocked.has(selected.actor!.id) ? { unblock } : { block: aboutAuthor('block') }) } : {}),
   };
 
-  return { translation, conversation, canPin, bubble, handlers, pinnedFileIds, selected, closeActions: () => setSelected(null), safety, closeSafety: () => setSafety(null), userId: user?.id };
+  return {
+    composing,
+    endComposing,
+    forwarding,
+    closeForward: () => setForwarding(null),
+    forwarded: () => {
+      setForwarding(null);
+      setNotice(toolText('forwarded'));
+    },
+    notice,
+    translation,
+    conversation,
+    canPin,
+    bubble,
+    handlers,
+    pinnedFileIds,
+    selected,
+    closeActions: () => setSelected(null),
+    safety,
+    closeSafety: () => setSafety(null),
+    userId: user?.id,
+  };
 }

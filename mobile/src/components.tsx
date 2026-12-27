@@ -41,6 +41,17 @@ export function LinkButton({ title, onPress }: { title: string; onPress: () => v
   );
 }
 
+/** Says briefly that something was done; read out by screen readers. */
+export function NoticeText({ children }: { children: string | null }) {
+  const palette = usePalette();
+  if (!children) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={{ color: palette.text, backgroundColor: palette.surface, textAlign: 'center', padding: 8 }}>
+      {children}
+    </Text>
+  );
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
   const palette = usePalette();
   return (

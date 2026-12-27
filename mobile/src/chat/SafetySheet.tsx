@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportReasons, type ReportReason, type UserSummary } from '@contracts';
@@ -7,6 +7,7 @@ import { ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { blockText, contactText, errorText, reportReason, reportText, t } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
+import { useAfterSheet } from './useAfterSheet';
 
 /** What the sheet is about: blocking somebody, or reporting them or one of their messages (Phase 131). */
 export interface SafetyTarget {
@@ -19,16 +20,7 @@ export interface SafetyTarget {
 }
 
 export function SafetySheet({ target, onClose }: { target: SafetyTarget | null; onClose: () => void }) {
-  // iOS refuses to open a sheet while another one (the message actions) is still closing.
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    if (!target) {
-      setVisible(false);
-      return;
-    }
-    const timer = setTimeout(() => setVisible(true), Platform.OS === 'ios' ? 450 : 0);
-    return () => clearTimeout(timer);
-  }, [target]);
+  const visible = useAfterSheet(target);
   return (
     <Modal visible={visible && !!target} transparent animationType="slide" onRequestClose={onClose}>
       {/* A new target starts with an empty form. */}

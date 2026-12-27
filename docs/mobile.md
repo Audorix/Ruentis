@@ -52,6 +52,9 @@ Search, Activity, drafts and outbox (Phase 73):
 - **Report and block** (Phase 131): press and hold a message, or tap **⋮** beside a person in **Contacts**. The
   **Blocked** tab there lists the people you blocked and unblocks them. In groups and channels, their messages show as
   "Message from a person you blocked" until you tap **Show**. Reports are reviewed on the web.
+- **Message basics** (Phase 132): press and hold a message to answer it with a quote, forward it, copy its text, edit it
+  (your own, for 15 minutes) or delete it. Tap a quote to go to the message it answers. **Restore** brings back a message
+  you deleted.
 - **Search** (the field above the chat list) finds messages and file names in every conversation
   you are in, as on the web: type two characters or more; every word counts and may be the start of
   a word. **All**, **Messages** and **Files** narrow the results, which load more as you scroll.

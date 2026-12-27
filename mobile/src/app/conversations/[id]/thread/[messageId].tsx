@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
+import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
 import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslationNote } from '@/chat/useTranslator';
-import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
+import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
 import { errorText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
@@ -136,14 +137,19 @@ export default function ThreadScreen() {
         ListEmptyComponent={<Text style={{ color: palette.muted, textAlign: 'center' }}>{loaded ? t.noReplies : t.loading}</Text>}
         renderItem={({ item }) => bubble(item)}
       />
+      <NoticeText>{tools.notice}</NoticeText>
       <Composer
         conversationId={id}
         threadRootId={messageId}
+        entries={entries}
+        conversationType={tools.conversation?.type}
+        composing={tools.composing}
+        onComposingEnd={tools.endComposing}
         knownClientIds={knownClientIds}
         onSaved={(entry) => {
           setEntries((current) => upsertEntry(current, entry));
-          // Replying follows the thread on the server.
-          setFollowing(true);
+          // Replying follows the thread on the server; changing a message does not.
+          if (!entry.editedAtUtc) setFollowing(true);
         }}
         onError={setError}
       />
@@ -152,6 +158,7 @@ export default function ThreadScreen() {
       </View>
       <MessageActions entry={tools.selected} userId={tools.userId} pinnedFileIds={tools.pinnedFileIds} handlers={tools.handlers} onClose={tools.closeActions} />
       <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
+      <ForwardSheet conversationId={id} entry={tools.forwarding} onDone={tools.forwarded} onClose={tools.closeForward} />
     </KeyboardAvoidingView>
   );
 }

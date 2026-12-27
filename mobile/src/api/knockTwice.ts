@@ -10,6 +10,7 @@ import type {
   ConversationHistoryResponse,
   ConversationSummaryResponse,
   CurrentUserResponse,
+  DeletedMessagesResponse,
   MentionPageResponse,
   NativePushConfigurationResponse,
   OrganizationMembersResponse,
@@ -108,12 +109,33 @@ export const knockTwice = {
     (await api.send<ConversationEntryResponse>('POST', `${conversation(conversationId)}/messages`, {
       clientMessageId: message.clientMessageId,
       body: message.body,
-      replyToId: null,
+      replyToId: message.replyToId ?? null,
       attachmentIds: message.attachmentIds ?? [],
       threadRootId: message.threadRootId ?? null,
       alsoInConversation: message.alsoInConversation ?? false,
       mentionUserIds: [],
     }))!,
+
+  // Edit, delete, restore and forward (Phase 132 in the app).
+  edit: async (api: ApiClient, conversationId: string, messageId: string, body: string) =>
+    (await api.send<ConversationEntryResponse>('PUT', message(conversationId, messageId), { body }))!,
+
+  deleteMessage: (api: ApiClient, conversationId: string, messageId: string) => api.send('DELETE', message(conversationId, messageId)),
+
+  /** What you deleted here and can still restore; nobody else sees it. */
+  deletedMessages: async (api: ApiClient, conversationId: string) =>
+    (await api.get<DeletedMessagesResponse>(`${conversation(conversationId)}/deleted-messages`)) ?? { windowDays: 0, items: [] },
+
+  restore: async (api: ApiClient, conversationId: string, messageId: string) =>
+    (await api.send<ConversationEntryResponse>('POST', `${message(conversationId, messageId)}/restore`))!,
+
+  /** Sends a copy to another conversation. The same client message id on every retry, so there is one copy. */
+  forward: (api: ApiClient, conversationId: string, messageId: string, copy: { targetConversationId: string; clientMessageId: string; comment?: string }) =>
+    api.send('POST', `${message(conversationId, messageId)}/forward`, copy),
+
+  /** One message, for the quote above the text field when it is not loaded. */
+  message: async (api: ApiClient, conversationId: string, messageId: string) =>
+    (await api.get<{ items: ConversationEntryResponse[] }>(`${message(conversationId, messageId)}/context?size=0`))?.items.find((e) => e.id === messageId) ?? null,
 
   markRead: (api: ApiClient, conversationId: string, sequence: number) => api.send('POST', `${conversation(conversationId)}/read`, { sequence }),
 
@@ -235,6 +257,8 @@ export interface DraftResponse {
 export interface OutgoingMessage {
   clientMessageId: string;
   body: string;
+  /** The message it answers with a quote. */
+  replyToId?: string | null;
   attachmentIds?: string[];
   threadRootId?: string | null;
   alsoInConversation?: boolean;

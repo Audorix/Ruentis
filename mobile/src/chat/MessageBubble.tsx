@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
-import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse } from '@contracts';
+import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse, ReplyPreview } from '@contracts';
 import { type Author, withoutQuote } from '@/blocking';
 import { formatSize, isImage } from '@/files';
-import { describeEntry, errorText, formatTime, hiddenText, languageName, t, webText } from '@/i18n';
+import { describeEntry, errorText, formatTime, hiddenText, languageName, restoreText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { hasReacted } from './rules';
 import type { Translated } from './translator';
@@ -21,6 +21,10 @@ export interface BubbleActions {
   transcription?: Transcription;
   /** Phase 131: whether the author is somebody you blocked, here. */
   isHidden?: (author: Author) => boolean;
+  /** Phase 132: goes to the message a quote answers; absent where it cannot be shown. */
+  openQuoted?: (messageId: string) => void;
+  /** Phase 132: set for messages you deleted and can still bring back. */
+  restore?: (entry: ConversationEntryResponse) => (() => void) | undefined;
   /** Absent inside a thread. */
   openThread?: (entry: ConversationEntryResponse) => void;
   /** For event lines ("started the conversation" reads differently in a direct chat). */
@@ -63,6 +67,7 @@ export function MessageBubble({
   const documents = deleted ? [] : (entry.documents ?? []);
   const reactions = deleted ? [] : (entry.reactions ?? []);
   const thread = entry.thread;
+  const restore = deleted ? actions.restore?.(entry) : undefined;
   return (
     <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 4 }}>
       <Pressable
@@ -81,8 +86,21 @@ export function MessageBubble({
       >
         {!mine && <Text style={{ color: palette.primary, fontWeight: '700' }}>{entry.actor?.displayName ?? t.someone}</Text>}
         {entry.pinned && !deleted && <Text style={{ color: palette.muted, fontSize: 12 }}>📌 {t.pinned}</Text>}
+        {entry.forwardedFrom && !deleted && (
+          <Text style={{ color: palette.muted, fontSize: 12 }}>↪ {toolText('forwardedFrom', { name: entry.forwardedFrom.displayName })}</Text>
+        )}
+        {entry.replyTo && !deleted && (
+          <Quote quote={entry.replyTo} hidden={hide(entry.replyTo.author)} onOpen={actions.openQuoted} onLongPress={() => actions.showActions(entry)} />
+        )}
         {deleted ? (
-          <Text style={{ color: palette.muted, fontStyle: 'italic' }}>{t.deleted}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+            <Text style={{ color: palette.muted, fontStyle: 'italic' }}>{t.deleted}</Text>
+            {restore && (
+              <Pressable accessibilityRole="button" hitSlop={12} onPress={restore}>
+                <Text style={{ color: palette.primary, fontWeight: '600' }}>{restoreText}</Text>
+              </Pressable>
+            )}
+          </View>
         ) : (
           !!entry.body && <MessageText body={entry.body} translation={actions.translation?.(entry)} />
         )}
@@ -133,6 +151,44 @@ export function MessageBubble({
         </Pressable>
       )}
     </View>
+  );
+}
+
+/** The message this one answers; a tap goes there. */
+function Quote({
+  quote,
+  hidden,
+  onOpen,
+  onLongPress,
+}: {
+  quote: ReplyPreview;
+  /** Its author is somebody you blocked. */
+  hidden: boolean;
+  onOpen: ((messageId: string) => void) | undefined;
+  onLongPress: () => void;
+}) {
+  const palette = usePalette();
+  const name = quote.author?.displayName ?? t.someone;
+  const note = quote.deleted ? t.deleted : hidden ? hiddenText.hidden : null;
+  // A message with only files has no text to quote.
+  const text = note ?? (quote.excerpt || '📎');
+  return (
+    <Pressable
+      accessibilityRole={onOpen ? 'button' : undefined}
+      accessibilityLabel={onOpen ? t.quoteOf(name, text) : undefined}
+      disabled={!onOpen || quote.deleted}
+      onPress={() => onOpen?.(quote.id)}
+      onLongPress={onLongPress}
+      delayLongPress={350}
+      style={{ borderStartWidth: 3, borderColor: palette.primary, paddingStart: 8, paddingVertical: 2 }}
+    >
+      <Text numberOfLines={1} style={{ color: palette.primary, fontSize: 13, fontWeight: '600' }}>
+        {name}
+      </Text>
+      <Text numberOfLines={2} style={{ color: palette.muted, fontSize: 13, fontStyle: note ? 'italic' : 'normal' }}>
+        {text}
+      </Text>
+    </Pressable>
   );
 }
 

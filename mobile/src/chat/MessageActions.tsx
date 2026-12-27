@@ -1,12 +1,19 @@
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
-import { contactText, hiddenText, languageName, t, webText } from '@/i18n';
+import { contactText, hiddenText, languageName, messageText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { hasReacted, quickEmoji } from './rules';
 
 export interface MessageActionHandlers {
   toggleReaction: (entry: ConversationEntryResponse, emoji: string) => void;
+  /** Phase 132: answers with a quote; absent inside a thread. */
+  reply?: (entry: ConversationEntryResponse) => void;
+  forward?: (entry: ConversationEntryResponse) => void;
+  /** Absent for a message without text. */
+  copy?: (entry: ConversationEntryResponse) => void;
+  edit?: (entry: ConversationEntryResponse) => void;
+  remove?: (entry: ConversationEntryResponse) => void;
   /** Absent inside a thread or on a thread reply. */
   openThread?: (entry: ConversationEntryResponse) => void;
   /** Phase 89: into the reader's language; absent when this message cannot be translated. */
@@ -19,7 +26,7 @@ export interface MessageActionHandlers {
   unblock?: (entry: ConversationEntryResponse) => void;
 }
 
-/** The long-press sheet: react, reply in a thread, and pin the message or its files for everyone. */
+/** The long-press sheet: react, answer, forward, copy, change or delete the message, and pin it or its files for everyone. */
 export function MessageActions({
   entry,
   userId,
@@ -35,6 +42,7 @@ export function MessageActions({
 }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const run = (action: () => void) => {
     onClose();
     action();
@@ -61,22 +69,29 @@ export function MessageActions({
               );
             })}
           </View>
-          {handlers.openThread && !entry.threadRootId && <Row label={t.replyInThread} onPress={() => run(() => handlers.openThread!(entry))} />}
-          {handlers.translate && (
-            <Row label={webText('action', { language: languageName(handlers.translate.language) })} onPress={() => run(() => handlers.translate!.run(entry))} />
-          )}
-          {handlers.togglePin && <Row label={entry.pinned ? t.unpin : t.pin} onPress={() => run(() => handlers.togglePin!(entry))} />}
-          {handlers.toggleFilePin &&
-            (entry.attachments ?? []).map((file) => (
-              <Row
-                key={file.id}
-                label={pinnedFileIds.has(file.id) ? t.unpinFile(file.fileName) : t.pinFile(file.fileName)}
-                onPress={() => run(() => handlers.toggleFilePin!(file))}
-              />
-            ))}
-          {handlers.report && <Row label={hiddenText.report} onPress={() => run(() => handlers.report!(entry))} />}
-          {handlers.block && <Row label={contactText('blockNamed', { name: entry.actor?.displayName ?? '' })} onPress={() => run(() => handlers.block!(entry))} />}
-          {handlers.unblock && <Row label={t.unblockNamed(entry.actor?.displayName ?? '')} onPress={() => run(() => handlers.unblock!(entry))} />}
+          <ScrollView style={{ maxHeight: height * 0.6 }} bounces={false}>
+            {handlers.reply && <Row label={messageText('reply')} onPress={() => run(() => handlers.reply!(entry))} />}
+            {handlers.openThread && !entry.threadRootId && <Row label={t.replyInThread} onPress={() => run(() => handlers.openThread!(entry))} />}
+            {handlers.forward && <Row label={toolText('forward')} onPress={() => run(() => handlers.forward!(entry))} />}
+            {handlers.copy && <Row label={t.copyText} onPress={() => run(() => handlers.copy!(entry))} />}
+            {handlers.edit && <Row label={messageText('edit')} onPress={() => run(() => handlers.edit!(entry))} />}
+            {handlers.translate && (
+              <Row label={webText('action', { language: languageName(handlers.translate.language) })} onPress={() => run(() => handlers.translate!.run(entry))} />
+            )}
+            {handlers.togglePin && <Row label={entry.pinned ? t.unpin : t.pin} onPress={() => run(() => handlers.togglePin!(entry))} />}
+            {handlers.toggleFilePin &&
+              (entry.attachments ?? []).map((file) => (
+                <Row
+                  key={file.id}
+                  label={pinnedFileIds.has(file.id) ? t.unpinFile(file.fileName) : t.pinFile(file.fileName)}
+                  onPress={() => run(() => handlers.toggleFilePin!(file))}
+                />
+              ))}
+            {handlers.remove && <Row label={messageText('delete')} onPress={() => run(() => handlers.remove!(entry))} danger />}
+            {handlers.report && <Row label={hiddenText.report} onPress={() => run(() => handlers.report!(entry))} />}
+            {handlers.block && <Row label={contactText('blockNamed', { name: entry.actor?.displayName ?? '' })} onPress={() => run(() => handlers.block!(entry))} />}
+            {handlers.unblock && <Row label={t.unblockNamed(entry.actor?.displayName ?? '')} onPress={() => run(() => handlers.unblock!(entry))} />}
+          </ScrollView>
           <Row label={t.cancel} onPress={onClose} muted />
         </View>
       )}
@@ -84,7 +99,7 @@ export function MessageActions({
   );
 }
 
-function Row({ label, onPress, muted }: { label: string; onPress: () => void; muted?: boolean }) {
+function Row({ label, onPress, muted, danger }: { label: string; onPress: () => void; muted?: boolean; danger?: boolean }) {
   const palette = usePalette();
   return (
     <Pressable
@@ -92,7 +107,7 @@ function Row({ label, onPress, muted }: { label: string; onPress: () => void; mu
       onPress={onPress}
       style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 20, backgroundColor: pressed ? palette.surface : 'transparent' })}
     >
-      <Text numberOfLines={1} style={{ color: muted ? palette.muted : palette.text, fontSize: 16 }}>
+      <Text numberOfLines={1} style={{ color: danger ? palette.danger : muted ? palette.muted : palette.text, fontSize: 16 }}>
         {label}
       </Text>
     </Pressable>

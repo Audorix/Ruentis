@@ -35,7 +35,12 @@ export class Outbox {
     this.sending.add(clientMessageId);
     this.store.update(conversationId, clientMessageId, { failed: false, permanent: false });
     try {
-      const saved = await knockTwice.send(this.api, conversationId, message);
+      const saved = await knockTwice.send(this.api, conversationId, message).catch((error: unknown) => {
+        // The quoted message was deleted while this one waited: what was written still goes out, without the quote.
+        if (!message.replyToId || !(error instanceof ApiError) || error.code !== 'message_not_found') throw error;
+        this.store.update(conversationId, clientMessageId, { replyToId: null });
+        return knockTwice.send(this.api, conversationId, { ...message, replyToId: null });
+      });
       this.store.remove(conversationId, [clientMessageId]);
       for (const listener of this.deliveredListeners) listener(conversationId, saved);
     } catch (error) {

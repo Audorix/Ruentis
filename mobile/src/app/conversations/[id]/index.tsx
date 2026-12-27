@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
+import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
 import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
-import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
+import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
 import { errorText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
@@ -32,9 +33,16 @@ export default function ConversationScreen() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastRead = useRef(0);
-  const tools = useMessageTools(id, entries, setEntries, setError);
   const list = useRef<FlatList<ConversationEntryResponse>>(null);
   const jump = useRef<{ message: string; tries: number } | null>(messageId ? { message: messageId, tries: 0 } : null);
+  const [jumps, setJumps] = useState(0);
+  /** Phase 132: from a quote to the message it answers. */
+  const openQuoted = useCallback((quotedId: string) => {
+    setError(null);
+    jump.current = { message: quotedId, tries: 0 };
+    setJumps((n) => n + 1);
+  }, []);
+  const tools = useMessageTools(id, entries, setEntries, setError, { openQuoted });
   const [highlight, setHighlight] = useState<string | null>(null);
 
   const markRead = useCallback(
@@ -124,8 +132,7 @@ export default function ConversationScreen() {
       jump.current = null;
       setHighlight(target.message);
       requestAnimationFrame(() => list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }));
-      const timer = setTimeout(() => setHighlight(null), 4000);
-      return () => clearTimeout(timer);
+      return;
     }
     if (cursor && target.tries < 30) {
       target.tries++;
@@ -134,9 +141,14 @@ export default function ConversationScreen() {
       jump.current = null;
       setError(t.messageGone);
     }
-    return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, loaded, cursor]);
+  }, [rows, loaded, cursor, jumps]);
+  // On its own, so a message arriving meanwhile does not keep the highlight.
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = setTimeout(() => setHighlight(null), 4000);
+    return () => clearTimeout(timer);
+  }, [highlight]);
   const onSaved = useCallback((entry: ConversationEntryResponse) => setEntries((current) => receiveEntry(current, entry)), []);
   const knownClientIds = useMemo(() => new Set(entries.map((e) => e.clientMessageId).filter((c): c is string => !!c)), [entries]);
 
@@ -184,8 +196,13 @@ export default function ConversationScreen() {
           <MessageBubble entry={item} mine={item.actor?.id === tools.userId} userId={tools.userId} actions={tools.bubble} highlighted={item.id === highlight} />
         )}
       />
+      <NoticeText>{tools.notice}</NoticeText>
       <Composer
         conversationId={id}
+        entries={entries}
+        conversationType={tools.conversation?.type}
+        composing={tools.composing}
+        onComposingEnd={tools.endComposing}
         knownClientIds={knownClientIds}
         onSaved={onSaved}
         onError={setError}
@@ -195,6 +212,7 @@ export default function ConversationScreen() {
       </View>
       <MessageActions entry={tools.selected} userId={tools.userId} pinnedFileIds={tools.pinnedFileIds} handlers={tools.handlers} onClose={tools.closeActions} />
       <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
+      <ForwardSheet conversationId={id} entry={tools.forwarding} onDone={tools.forwarded} onClose={tools.closeForward} />
     </KeyboardAvoidingView>
   );
 }
