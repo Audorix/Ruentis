@@ -178,6 +178,7 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Update over the previous build: still signed in, drafts still there.
 - [ ] Send and receive messages, a photo and a file; open a thread; react; pin.
 - [ ] Create a group, join and leave a channel, accept an invitation.
+- [ ] Open a formatted message from the web; type @ and mention somebody.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.
 - [ ] A message deleted elsewhere, and a conversation you were removed from, disappear from the
       app, its search and its pins.

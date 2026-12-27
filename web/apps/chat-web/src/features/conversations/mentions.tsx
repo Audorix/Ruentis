@@ -1,48 +1,12 @@
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ConversationDetailResponse, UserSummary } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
+import { insertMention, matchingCandidates, mentionQuery, type MentionCandidate, type MentionQuery } from '../../shared/mentionRules';
 import { useSelectionAfterRender } from '../../shared/useSelectionAfterRender';
 
+export { mentionCandidates, type MentionCandidate } from '../../shared/mentionRules';
+
 /** Phase 17: @mentions in the composer (ADR-031). */
-
-/** Matches the server default (Messaging:EveryoneMentionLimit); the server enforces the real value. */
-export const everyoneMentionLimit = 20;
-
-export interface MentionCandidate {
-  /** User id; "everyone" / "here" for the broadcasts. */
-  id: string;
-  label: string;
-  kind: 'user' | 'everyone' | 'here';
-  user?: UserSummary;
-}
-
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-/** People one may mention in the conversation, plus @everyone / @here where allowed. */
-export function mentionCandidates(detail: ConversationDetailResponse | null, me: string): MentionCandidate[] {
-  if (!detail || detail.conversation.type === 'website') return [];
-  const c = detail.conversation;
-  const people: MentionCandidate[] = detail.participants
-    .filter((p) => p.user.id !== me && !p.user.deleted)
-    .map((p) => ({ id: p.user.id, label: p.user.displayName, kind: 'user', user: p.user }));
-  const room = c.type === 'group' || c.type === 'channel';
-  const manager = c.myRole === 'owner' || c.myRole === 'administrator';
-  const broadcasts: MentionCandidate[] =
-    room && (detail.participants.length <= everyoneMentionLimit || manager)
-      ? [
-          { id: 'everyone', label: 'everyone', kind: 'everyone' },
-          { id: 'here', label: 'here', kind: 'here' },
-        ]
-      : [];
-  return [...broadcasts, ...people];
-}
-
-interface Query {
-  text: string;
-  start: number;
-  caret: number;
-}
 
 /**
  * Suggests people after "@" in a textarea. Picking one inserts "@Name " and remembers who it was,
@@ -68,32 +32,26 @@ export function useMentionAutocomplete(
 ): MentionAutocomplete {
   const { t } = useTranslation();
   const listId = useId();
-  const [query, setQuery] = useState<Query | null>(null);
+  const [query, setQuery] = useState<MentionQuery | null>(null);
   const [active, setActive] = useState(0);
   const chosen = useRef(new Map<string, string>());
   const select = useSelectionAfterRender(textarea);
 
-  const matches = useMemo(() => {
-    if (!query) return [];
-    const q = fold(query.text);
-    return candidates.filter((c) => fold(c.label).includes(q)).sort((a, b) => Number(!fold(a.label).startsWith(q)) - Number(!fold(b.label).startsWith(q))).slice(0, 8);
-  }, [candidates, query]);
+  const matches = useMemo(() => (query ? matchingCandidates(candidates, query) : []), [candidates, query]);
 
   const onInput = useCallback((text: string, caret: number) => {
-    const match = /(^|[\s([{"'])@([^\s@]{0,40})$/u.exec(text.slice(0, caret));
-    setQuery(match ? { text: match[2]!, start: caret - match[2]!.length - 1, caret } : null);
+    setQuery(mentionQuery(text, caret));
     setActive(0);
   }, []);
 
   const pick = useCallback(
     (candidate: MentionCandidate) => {
       if (!query) return;
-      const insert = `@${candidate.label} `;
-      const next = value.slice(0, query.start) + insert + value.slice(query.caret);
+      const next = insertMention(value, query, candidate);
       if (candidate.kind === 'user') chosen.current.set(candidate.label, candidate.id);
-      setValue(next);
+      setValue(next.text);
       setQuery(null);
-      select(query.start + insert.length);
+      select(next.caret);
     },
     [query, value, setValue, select],
   );

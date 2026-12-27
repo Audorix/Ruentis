@@ -5,7 +5,8 @@
     "types": ["jest"],
     "paths": {
       "@/*": ["./src/*"],
-      "@contracts": ["../web/apps/chat-web/src/shared/api/contracts.ts"]
+      "@contracts": ["../web/apps/chat-web/src/shared/api/contracts.ts"],
+      "@shared/*": ["../web/apps/chat-web/src/shared/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "../web/apps/chat-web/src/shared/api/contracts.ts"],

@@ -1,3 +1,4 @@
+import { toPlainText } from '@shared/messageFormat';
 import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
 
 /** The same word rules as the server: lower case, accents removed. */
@@ -35,7 +36,7 @@ export function highlight(text: string, terms: readonly string[]): { text: strin
  * result row.
  */
 export function excerpt(text: string, terms: readonly string[], room = 120): string {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = toPlainText(text).replace(/\s+/g, ' ').trim();
   if (line.length <= room) return line;
   const first = highlight(line, terms).reduce<{ at: number; found: number }>(
     (state, part) => (state.found < 0 && part.match ? { at: state.at, found: state.at } : { at: state.at + part.text.length, found: state.found }),

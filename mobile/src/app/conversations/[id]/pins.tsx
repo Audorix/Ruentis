@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse, PinnedFileResponse, PinnedMessageResponse } from '@contracts';
+import { toPlainText } from '@shared/messageFormat';
 import { knockTwice } from '@/api/knockTwice';
 import { isHidden } from '@/blocking';
 import { canPinIn } from '@/chat/rules';
@@ -65,7 +66,7 @@ export default function PinsScreen() {
           <View key={pin.entry.id} style={card}>
             <Text style={{ color: palette.primary, fontWeight: '700' }}>{pin.entry.actor?.displayName ?? t.someone}</Text>
             <Text style={{ color: palette.text }} selectable>
-              {pin.entry.deletedAtUtc ? t.deleted : isHidden(blocked, type, pin.entry.actor) ? hiddenText.hidden : pin.entry.body || t.fileOnly}
+              {pin.entry.deletedAtUtc ? t.deleted : isHidden(blocked, type, pin.entry.actor) ? hiddenText.hidden : toPlainText(pin.entry.body) || t.fileOnly}
             </Text>
             <Text style={{ color: palette.muted, fontSize: 12 }}>
               {formatTime(pin.entry.createdAtUtc)}

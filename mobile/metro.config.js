@@ -1,5 +1,6 @@
 // The app reuses the web app's translated texts and language list, so
-// Metro also watches those folders. The contracts come from the shared folder too (mostly types; also the report reasons).
+// Metro also watches those folders. The shared folder has
+// the contracts (mostly types; also the report reasons), and the message format and mention rules.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 

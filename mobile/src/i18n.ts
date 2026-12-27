@@ -112,6 +112,7 @@ const texts = {
     messageGone: 'That message is no longer available.',
     copyText: 'Copy text',
     copied: 'Text copied.',
+    openLink: (address: string) => `Open ${address}`,
     quoteOf: (name: string, excerpt: string) => `Reply to ${name}: ${excerpt}. Shows the message`,
     search: 'Search',
     searchPlaceholder: 'Search messages and file names',
@@ -290,6 +291,7 @@ const texts = {
     messageGone: 'Ese mensaje ya no está disponible.',
     copyText: 'Copiar texto',
     copied: 'Texto copiado.',
+    openLink: (address: string) => `Abrir ${address}`,
     quoteOf: (name: string, excerpt: string) => `Respuesta a ${name}: ${excerpt}. Muestra el mensaje`,
     search: 'Buscar',
     searchPlaceholder: 'Busca mensajes y nombres de archivo',
@@ -470,6 +472,14 @@ export const invitedAs = (role: string, lang: Language = language): string => {
   const web = (lang === 'es' ? webEs : webEn).organizations;
   return fillIn(web.invitedAs, { role: (web.roles as Record<string, string>)[role] ?? role });
 };
+
+/** The web app's texts about formatted messages and mentions (Phase 137). */
+export function formatText(key: 'plainText' | 'copyCode' | 'copiedCode' | 'copyFailed', lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).format[key];
+}
+export function mentionText(key: 'suggestions' | 'everyoneHint' | 'hereHint', lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).mentions[key];
+}
 
 /** The web app's texts about blocking and reporting (Phase 131). */
 export function blockText(key: keyof typeof webEn.confirm.block, values: Record<string, string> = {}, lang: Language = language): string {

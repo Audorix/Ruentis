@@ -520,7 +520,7 @@ parts are missing.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 136 | Groups, channels and invitations: create a group, see and manage participants, browse and join channels, accept organization and guest invitations, leave, and mute | **Done**: invitations also notify, and show live on the web; not yet tried on a real phone ([release note](docs/releases/phase-136-groups-channels-invitations.md)) |
-| 137 | Formatted messages and mentions: show bold, lists, links and code as on the web, and suggest people after @; today the markup shows as plain characters | Planned |
+| 137 | Formatted messages and mentions: show bold, lists, links and code as on the web, and suggest people after @; today the markup shows as plain characters | **Done**; not yet tried on a real phone ([release note](docs/releases/phase-137-formatted-messages-and-mentions.md)) |
 | 138 | Better notifications: a banner and sound for other chats while the app is open, the unread count on the app icon, and answering or marking as read from the notification | Planned |
 | 139 | Photos, sound and video: a full-screen picture viewer, playing audio and video in the chat, taking a photo, and recording voice notes. Today everything opens in another app | Planned |
 | 140 | Faces and activity: profile photos, who is online, who is typing, and delivered and read marks | Planned |

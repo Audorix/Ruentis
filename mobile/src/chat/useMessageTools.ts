@@ -2,7 +2,8 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Alert } from 'react-native';
-import type { ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
+import type { ConversationDetailResponse, ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
+import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
 import { knockTwice } from '@/api/knockTwice';
 import { canReport, isHidden } from '@/blocking';
 import { openAttachment } from '@/files';
@@ -31,6 +32,7 @@ export function useMessageTools(
 ) {
   const { api, realtime, user, copy: offline, blocked } = useSession();
   const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(() => offline.list()?.find((c) => c.id === conversationId) ?? null);
+  const [detail, setDetail] = useState<ConversationDetailResponse | null>(null);
   const [pinnedFileIds, setPinnedFileIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ConversationEntryResponse | null>(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
@@ -63,8 +65,16 @@ export function useMessageTools(
 
   useEffect(() => {
     if (!api) return;
+    const loadDetail = () =>
+      void knockTwice.detail(api, conversationId).then(
+        (d) => {
+          setConversation(d.conversation);
+          setDetail(d);
+        },
+        () => undefined,
+      );
     const load = () => {
-      knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
+      loadDetail();
       void refreshFilePins();
       void refreshDeleted();
     };
@@ -73,7 +83,7 @@ export function useMessageTools(
     // Its name, your role or what notifies you changed (Phase 136).
     const offUpdated = realtime.onConversationUpdated((event) => {
       if (event.conversationId === conversationId && (event.change === 'updated' || event.change === 'members')) {
-        knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
+        loadDetail();
       }
     });
     const offReconnect = realtime.onReconnected(load);
@@ -89,6 +99,10 @@ export function useMessageTools(
       if (event.conversationId === conversationId) setEntries((list) => withReactions(list, event.messageId, event.reactions));
     });
   }, [realtime, conversationId, setEntries]);
+
+  // Phase 137: whom you may mention, and the current names of those mentioned.
+  const candidates = useMemo(() => mentionCandidates(detail, user?.id ?? ''), [detail, user?.id]);
+  const names = useMemo(() => new Map(detail?.participants.map((p) => [p.user.id, p.user.displayName])), [detail]);
 
   const fail = useCallback((err: unknown) => setError(errorText(err)), [setError]);
 
@@ -148,13 +162,14 @@ export function useMessageTools(
       showActions: setSelected,
       translation: (entry) => translator.find(entry),
       transcription,
+      mentions: (entry) => mentionsOf(entry, names, user?.id ?? ''),
       isHidden: (author) => isHidden(blocked, conversation?.type, author),
       restore: (entry) => (deletedByMe.ids.has(entry.id) ? () => restore(entry) : undefined),
       ...(options.openQuoted ? { openQuoted: options.openQuoted } : {}),
       ...(options.inThread ? {} : { openThread }),
       ...(conversation ? { conversationType: conversation.type } : {}),
     }),
-    [api, fail, toggleReaction, openThread, options.inThread, options.openQuoted, conversation, translator, transcription, blocked, deletedByMe, restore],
+    [api, fail, toggleReaction, openThread, options.inThread, options.openQuoted, conversation, translator, transcription, blocked, deletedByMe, restore, names, user?.id],
   );
 
   // Phase 131: about the message the actions are open for.
@@ -214,6 +229,7 @@ export function useMessageTools(
     translation,
     conversation,
     canPin,
+    candidates,
     bubble,
     handlers,
     pinnedFileIds,

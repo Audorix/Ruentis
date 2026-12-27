@@ -28,6 +28,8 @@ export interface OutboxMessage {
   /** The message it answers with a quote (Phase 132; absent on messages kept by older versions). */
   replyToId?: string | null;
   attachmentIds: string[];
+  /** The people it mentions (Phase 137; absent on messages kept by older versions). */
+  mentionUserIds?: string[];
   threadRootId: string | null;
   alsoInConversation: boolean;
   /** The last try failed; with `permanent`, the server refused it and it is not sent again on its own. */

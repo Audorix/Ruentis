@@ -1,10 +1,12 @@
 import { Fragment, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse, ReplyPreview } from '@contracts';
+import type { RichTextMentions } from '@shared/messageFormat';
 import { type Author, withoutQuote } from '@/blocking';
 import { formatSize, isImage } from '@/files';
 import { describeEntry, errorText, formatTime, hiddenText, languageName, restoreText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
+import { RichText } from './RichText';
 import { hasReacted } from './rules';
 import type { Translated } from './translator';
 import { VoiceText, type Transcription } from './useTranscriber';
@@ -19,6 +21,8 @@ export interface BubbleActions {
   translation?: (entry: ConversationEntryResponse) => Translated | undefined;
   /** Phase 92: voice notes as text. */
   transcription?: Transcription;
+  /** Phase 137: whom to highlight in the text. */
+  mentions?: (entry: ConversationEntryResponse) => RichTextMentions | undefined;
   /** Phase 131: whether the author is somebody you blocked, here. */
   isHidden?: (author: Author) => boolean;
   /** Phase 132: goes to the message a quote answers; absent where it cannot be shown. */
@@ -102,7 +106,7 @@ export function MessageBubble({
             )}
           </View>
         ) : (
-          !!entry.body && <MessageText body={entry.body} translation={actions.translation?.(entry)} />
+          !!entry.body && <MessageText body={entry.body} translation={actions.translation?.(entry)} mentions={actions.mentions?.(entry)} onLongPress={() => actions.showActions(entry)} />
         )}
         {!!entry.translatedTo && !entry.deletedAtUtc && (
           <Text style={{ color: palette.muted, fontSize: 12 }}>🌐 {webText('sentAs', { language: languageName(entry.translatedTo) })}</Text>
@@ -193,15 +197,11 @@ function Quote({
 }
 
 /** A message's text: as written, or translated with the original one tap away. */
-function MessageText({ body, translation }: { body: string; translation: Translated | undefined }) {
+function MessageText({ body, translation, mentions, onLongPress }: { body: string; translation: Translated | undefined; mentions: RichTextMentions | undefined; onLongPress: () => void }) {
   const palette = usePalette();
   const [showOriginal, setShowOriginal] = useState(false);
   const small = { color: palette.muted, fontSize: 12 };
-  const text = (value: string) => (
-    <Text style={{ color: palette.text, fontSize: 16 }} selectable>
-      {value}
-    </Text>
-  );
+  const text = (value: string) => <RichText text={value} mentions={mentions} onLongPress={onLongPress} />;
   const same = translation?.text?.trim() === body.trim();
   if (!translation?.text || same) {
     return (

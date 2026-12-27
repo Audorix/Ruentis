@@ -201,7 +201,7 @@ export const knockTwice = {
       attachmentIds: message.attachmentIds ?? [],
       threadRootId: message.threadRootId ?? null,
       alsoInConversation: message.alsoInConversation ?? false,
-      mentionUserIds: [],
+      mentionUserIds: message.mentionUserIds ?? [],
     }))!,
 
   // Edit, delete, restore and forward (Phase 132 in the app).
@@ -348,6 +348,8 @@ export interface OutgoingMessage {
   /** The message it answers with a quote. */
   replyToId?: string | null;
   attachmentIds?: string[];
+  /** Participants whose "@Name" is in the text; the server reads @everyone and @here itself. */
+  mentionUserIds?: string[];
   threadRootId?: string | null;
   alsoInConversation?: boolean;
 }

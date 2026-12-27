@@ -25,20 +25,10 @@ import { useNotifications } from '../notifications/NotificationsContext';
 import { useFormatting } from './formatting';
 import * as planning from '../planning/planningApi';
 import { TimeMenu } from '../planning/TimeMenu';
-import { RichText, toPlainText, type RichTextMentions } from '../../shared/richText';
+import { RichText, toPlainText } from '../../shared/richText';
+import { mentionsOf } from '../../shared/mentionRules';
 import { useSelectionAfterRender } from '../../shared/useSelectionAfterRender';
 
-/** Who to highlight in a message: the people it mentions (by their current names), and you. */
-export function mentionsOf(entry: ConversationEntryResponse, names: Map<string, string>, me: string): RichTextMentions | undefined {
-  const m = entry.mentions;
-  if (!m) return undefined;
-  return {
-    names: m.userIds.map((id) => names.get(id)).filter((n): n is string => Boolean(n)),
-    everyone: m.everyone,
-    here: m.here,
-    ...(names.get(me) ? { self: names.get(me)! } : {}),
-  };
-}
 import { Avatar } from '../../shared/components/Avatar';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { FormAlert } from '../../shared/components/Field';

@@ -7,13 +7,16 @@ export class ApiError extends Error {
   readonly kind: ApiFailureKind;
   readonly status: number | undefined;
   readonly code: string | undefined;
+  /** What was wrong with each field, for `validation_failed`. */
+  readonly errors: Record<string, string[]> | undefined;
 
-  constructor(kind: ApiFailureKind, options: { status?: number; code?: string; cause?: unknown } = {}) {
+  constructor(kind: ApiFailureKind, options: { status?: number; code?: string; errors?: Record<string, string[]>; cause?: unknown } = {}) {
     super(`API request failed (${kind}${options.status ? ` ${options.status}` : ''})`, { cause: options.cause });
     this.name = 'ApiError';
     this.kind = kind;
     this.status = options.status;
     this.code = options.code;
+    this.errors = options.errors;
   }
 }
 
@@ -117,7 +120,7 @@ export class ApiClient {
   private async failure(response: Response): Promise<ApiError> {
     const parsed = await readJson<ProblemDocument>(response);
     const problem = parsed && typeof parsed === 'object' && 'code' in parsed ? (parsed as ProblemDocument) : undefined;
-    return new ApiError('http', { status: response.status, ...(problem?.code ? { code: problem.code } : {}) });
+    return new ApiError('http', { status: response.status, ...(problem?.code ? { code: problem.code } : {}), ...(problem?.errors ? { errors: problem.errors } : {}) });
   }
 }
 

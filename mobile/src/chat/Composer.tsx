@@ -1,16 +1,21 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Alert, Modal, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttachmentLimitsResponse, ConversationEntryResponse } from '@contracts';
+import { insertMention, matchingCandidates, mentionQuery, type MentionCandidate } from '@shared/mentionRules';
+import { toPlainText } from '@shared/messageFormat';
 import { ApiError } from '@/api/client';
 import { knockTwice, type LocalFile } from '@/api/knockTwice';
 import { formatSize, pickDocuments, pickPhotos, uploadState, waitUntilReady } from '@/files';
 import { isHidden } from '@/blocking';
-import { errorText, hiddenText, messageText, t } from '@/i18n';
+import { Initials } from '@/components';
+import { errorText, hiddenText, mentionText, messageText, t } from '@/i18n';
 import { draftScope, type OutboxMessage } from '@/localStore';
+import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
+import { RichText } from './RichText';
 import { afterSheetMs } from './useAfterSheet';
 
 /** Phase 132: a message chosen to be answered with a quote, or to be changed. */
@@ -44,6 +49,7 @@ export function Composer({
   threadRootId,
   entries,
   conversationType,
+  candidates,
   composing = null,
   onComposingEnd,
   knownClientIds,
@@ -56,6 +62,8 @@ export function Composer({
   /** What the screen shows, to find the quoted message and see changes to the edited one. */
   entries: readonly ConversationEntryResponse[];
   conversationType?: 'direct' | 'group' | 'website' | 'channel';
+  /** Whom one may mention here; empty while not known. */
+  candidates: readonly MentionCandidate[];
   composing?: Composing | null;
   /** The choice was taken over (a reply), saved or given up (an edit). */
   onComposingEnd: () => void;
@@ -140,8 +148,10 @@ export function Composer({
 
   useEffect(() => realtime?.onReconnected(() => setDraftRetry((n) => n + 1)), [realtime]);
 
+  const [caret, setCaret] = useState(0);
   const changeDraft = (text: string) => {
     typedHere.current = true;
+    setCaret(caretAfter(draft, text));
     setDraft(text);
   };
 
@@ -187,6 +197,21 @@ export function Composer({
       current = false;
     };
   }, [api, conversationId, replyToId, quotedMissing]);
+
+  // ---- Mentions (Phase 137) --------------------------------------------------------------------
+  const picked = useRef(new Map<string, string>());
+  // Not while changing a sent message: the server notifies nobody then.
+  const query = useMemo(() => (editing ? null : mentionQuery(draft, caret)), [editing, draft, caret]);
+  const suggestions = useMemo(() => (query ? matchingCandidates(candidates, query) : []), [candidates, query]);
+  const pick = (candidate: MentionCandidate) => {
+    if (!query) return;
+    const next = insertMention(draft, query, candidate);
+    if (candidate.kind === 'user') picked.current.set(candidate.label, candidate.id);
+    changeDraft(next.text);
+    setCaret(next.caret);
+    // Once the field shows the new text; at its end, the caret is there already.
+    if (next.caret < next.text.length) setTimeout(() => input.current?.setSelection(next.caret, next.caret), 50);
+  };
 
   const canSave = !!editing && !saving && (editText.trim().length > 0 || !!editing.attachments?.length || !!editing.documents?.length);
   const saveEdit = async () => {
@@ -289,6 +314,8 @@ export function Composer({
   const send = () => {
     if (!canSend || !outbox) return;
     const body = draft.trim();
+    const mentionUserIds = mentionedIds(body, candidates, picked.current);
+    picked.current.clear();
     typedHere.current = true;
     setReplyToId(null);
     setDraft('');
@@ -299,6 +326,7 @@ export function Composer({
       body,
       replyToId,
       attachmentIds: ready,
+      mentionUserIds,
       threadRootId: threadRootId ?? null,
       alsoInConversation: !!threadRootId && alsoInConversation,
     });
@@ -314,7 +342,7 @@ export function Composer({
           onPress={() => unsent(m)}
           style={{ alignSelf: 'flex-end', maxWidth: '85%', margin: 8, marginBottom: 0, padding: 10, borderRadius: 12, backgroundColor: palette.mine, opacity: 0.7 }}
         >
-          {!!m.body && <Text style={{ color: palette.text }}>{m.body}</Text>}
+          {!!m.body && <RichText text={m.body} />}
           {m.attachmentIds.length > 0 && <Text style={{ color: palette.muted }}>📎 {m.attachmentIds.length}</Text>}
           <Text style={{ color: m.failed ? palette.danger : palette.muted, fontSize: 12, marginTop: 4 }}>{!m.failed ? t.sending : m.permanent ? t.notSent : t.waitingToSend}</Text>
         </Pressable>
@@ -324,7 +352,7 @@ export function Composer({
       ) : (
         replyToId && (
           <ContextBar title={messageText('replyingTo', { name: quoted?.actor?.displayName ?? t.someone })} onCancel={() => setReplyToId(null)}>
-            {!quoted ? null : quoted.deletedAtUtc ? t.deleted : isHidden(blocked, conversationType, quoted.actor) ? hiddenText.hidden : quoted.body || '📎'}
+            {!quoted ? null : quoted.deletedAtUtc ? t.deleted : isHidden(blocked, conversationType, quoted.actor) ? hiddenText.hidden : toPlainText(quoted.body) || '📎'}
           </ContextBar>
         )
       )}
@@ -356,6 +384,26 @@ export function Composer({
           <Switch accessibilityLabel={t.alsoInConversation} value={alsoInConversation} onValueChange={setAlsoInConversation} />
         </View>
       )}
+      {suggestions.length > 0 && (
+        <View accessibilityLabel={mentionText('suggestions')} style={{ marginHorizontal: 8, marginTop: 8, borderWidth: 1, borderColor: palette.border, borderRadius: 12, backgroundColor: palette.bg, overflow: 'hidden' }}>
+          <ScrollView keyboardShouldPersistTaps="always" style={{ maxHeight: 208 }}>
+            {suggestions.map((c) => (
+              <Pressable
+                key={c.id}
+                accessibilityRole="button"
+                onPress={() => pick(c)}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, backgroundColor: pressed ? palette.surface : palette.bg })}
+              >
+                {c.user && <Initials user={c.user} />}
+                <Text numberOfLines={1} style={{ flex: 1, color: palette.text, fontSize: 16 }}>
+                  {c.kind === 'user' ? c.label : `@${c.label}`}
+                  {c.kind !== 'user' && <Text style={{ color: palette.muted, fontSize: 13 }}>{` · ${mentionText(c.kind === 'here' ? 'hereHint' : 'everyoneHint')}`}</Text>}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
       <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: palette.border, marginTop: 8 }}>
         {!editing && (
           <Pressable
@@ -374,6 +422,7 @@ export function Composer({
           placeholderTextColor={palette.muted}
           value={editing ? editText : draft}
           onChangeText={editing ? setEditText : changeDraft}
+          onSelectionChange={(event) => setCaret(event.nativeEvent.selection.end)}
           multiline
           style={{ flex: 1, maxHeight: 120, borderWidth: 1, borderColor: palette.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, color: palette.text, backgroundColor: palette.surface }}
         />

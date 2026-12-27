@@ -56,6 +56,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Formatted messages and mentions in the mobile app (Phase 137).** Bold, lists, links, quotes and code show as on the
+  web. Typing @ suggests people, and those mentioned from the app are now notified
+  ([release note](docs/releases/phase-137-formatted-messages-and-mentions.md)).
 - **Groups, channels and invitations in the mobile app (Phase 136).** Create groups and manage who is in them, find and
   join channels, accept invitations, leave, and choose what notifies you. Invitations also appear at once in the web app,
   and arrive as a push notification while Knock Twice is closed

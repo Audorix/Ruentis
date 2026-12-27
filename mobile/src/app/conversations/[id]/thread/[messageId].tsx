@@ -143,6 +143,7 @@ export default function ThreadScreen() {
         threadRootId={messageId}
         entries={entries}
         conversationType={tools.conversation?.type}
+        candidates={tools.candidates}
         composing={tools.composing}
         onComposingEnd={tools.endComposing}
         knownClientIds={knownClientIds}

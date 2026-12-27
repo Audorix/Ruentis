@@ -1,8 +1,10 @@
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
+import { linksIn } from '@shared/messageFormat';
 import { contactText, hiddenText, languageName, messageText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
+import { openLink } from './RichText';
 import { hasReacted, quickEmoji } from './rules';
 
 export interface MessageActionHandlers {
@@ -73,6 +75,7 @@ export function MessageActions({
             {handlers.reply && <Row label={messageText('reply')} onPress={() => run(() => handlers.reply!(entry))} />}
             {handlers.openThread && !entry.threadRootId && <Row label={t.replyInThread} onPress={() => run(() => handlers.openThread!(entry))} />}
             {handlers.forward && <Row label={toolText('forward')} onPress={() => run(() => handlers.forward!(entry))} />}
+            {!entry.deletedAtUtc && linksIn(entry.body ?? '').slice(0, 3).map((href) => <Row key={href} label={t.openLink(href)} onPress={() => run(() => openLink(href))} />)}
             {handlers.copy && <Row label={t.copyText} onPress={() => run(() => handlers.copy!(entry))} />}
             {handlers.edit && <Row label={messageText('edit')} onPress={() => run(() => handlers.edit!(entry))} />}
             {handlers.translate && (

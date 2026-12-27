@@ -237,6 +237,7 @@ export default function ConversationScreen() {
           conversationId={id}
           entries={entries}
           conversationType={tools.conversation?.type}
+          candidates={tools.candidates}
           composing={tools.composing}
           onComposingEnd={tools.endComposing}
           knownClientIds={knownClientIds}

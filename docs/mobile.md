@@ -49,6 +49,10 @@ Groups, channels and invitations (Phase 136):
 
 Creating channels, their settings, teams and inviting people stay on the web.
 
+Formatted messages and mentions (Phase 137): messages show bold, lists, links, quotes and code as on the web. Typing **@**
+suggests the people in the conversation, and notifies whoever you pick. The web and mobile apps share the rules, in
+`messageFormat.ts` and `mentionRules.ts` of the web app's `shared` folder.
+
 Your own archive (Phase 77): **Archive** in a conversation's **Details** takes it off your list, for you
 only. **Archive (n)** at the end of the list opens the archive; **Unarchive** in the conversation puts
 it back, and so does a new message unless you muted the conversation.
