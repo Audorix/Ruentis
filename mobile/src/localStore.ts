@@ -198,12 +198,13 @@ export function storeFileName(server: string, userId: string): string {
 }
 
 /**
- * A failure worth sending again later: no connection, a timeout or a server error. The server
+ * A failure worth sending again later: no connection, a timeout, a server error, or a session that
+ * ended (the message goes out after signing in again). The server
  * refusing the message (validation, permissions, a closed conversation) is final.
  */
 export function isRetryable(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
   if (error.kind !== 'http') return true;
   const status = error.status;
-  return status === undefined || status === 408 || status === 429 || status >= 500;
+  return status === undefined || status === 401 || status === 408 || status === 429 || status >= 500;
 }

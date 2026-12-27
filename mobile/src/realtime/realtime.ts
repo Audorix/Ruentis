@@ -34,8 +34,11 @@ export class Realtime {
   private readonly contactsListeners = new Set<() => void>();
   private readonly statusListeners = new Set<(status: RealtimeStatus) => void>();
   private readonly reconnectListeners = new Set<() => void>();
+  private readonly lostListeners = new Set<() => void>();
   status: RealtimeStatus = 'disconnected';
   private paused = false;
+  private retry: { timer: ReturnType<typeof setTimeout>; attempt: number } | null = null;
+  private lastTry = 0;
 
   constructor(
     private readonly baseUrl: string,
@@ -79,6 +82,12 @@ export class Realtime {
     return () => this.reconnectListeners.delete(listener);
   }
 
+  /** The connection broke or could not be made: no network, a server that is down, or an ended session. */
+  onLost(listener: () => void): () => void {
+    this.lostListeners.add(listener);
+    return () => this.lostListeners.delete(listener);
+  }
+
   async start(): Promise<void> {
     if (this.hub) return;
     const hub = this.factory(`${this.baseUrl}/hubs/chat`);
@@ -94,26 +103,62 @@ export class Realtime {
     hub.on('ReactionChanged', (event: ReactionChangedEvent) => this.reactionListeners.forEach((l) => l(event)));
     hub.on('ConversationUpdated', (event: ConversationUpdatedEvent) => this.conversationListeners.forEach((l) => l(event)));
     hub.on('ContactsChanged', () => this.contactsListeners.forEach((l) => l()));
-    hub.onreconnecting(() => this.setStatus('reconnecting'));
+    hub.onreconnecting(() => {
+      this.setStatus('reconnecting');
+      this.lostListeners.forEach((l) => l());
+    });
     hub.onreconnected(async () => {
       this.setStatus('connected');
       await this.rejoin();
       this.reconnectListeners.forEach((l) => l());
     });
-    hub.onclose(() => this.setStatus('disconnected'));
+    hub.onclose(() => {
+      if (this.hub === hub) this.lost(hub, 0);
+    });
     this.setStatus('connecting');
+    await this.connect(hub, 0);
+  }
+
+  /** The server answered another call: tries again now rather than at the next turn. */
+  retryNow(): void {
+    if (!this.hub || !this.retry || Date.now() - this.lastTry < 5000) return;
+    const { timer, attempt } = this.retry;
+    clearTimeout(timer);
+    void this.connect(this.hub, attempt);
+  }
+
+  /** Phase 133: an app opened without a connection keeps trying; the screens reload once it is there. */
+  private async connect(hub: HubLike, attempt: number): Promise<void> {
+    this.retry = null;
+    this.lastTry = Date.now();
     try {
       await hub.start();
-      this.setStatus('connected');
-      await this.rejoin();
     } catch {
-      this.setStatus('disconnected');
+      if (this.hub === hub) this.lost(hub, attempt);
+      return;
     }
+    if (this.hub !== hub) return; // stopped meanwhile
+    this.setStatus('connected');
+    await this.rejoin();
+    if (attempt > 0) this.reconnectListeners.forEach((l) => l());
+  }
+
+  private lost(hub: HubLike, attempt: number): void {
+    const wait = [3000, 5000, 10000][Math.min(attempt, 2)]!;
+    this.retry = { attempt: attempt + 1, timer: setTimeout(() => void this.connect(hub, attempt + 1), wait) };
+    this.setStatus('disconnected');
+    this.lostListeners.forEach((l) => l());
+  }
+
+  private stopRetrying(): void {
+    if (this.retry) clearTimeout(this.retry.timer);
+    this.retry = null;
   }
 
   async stop(): Promise<void> {
     const hub = this.hub;
     this.hub = null;
+    this.stopRetrying();
     this.paused = false;
     this.joined.clear();
     if (hub) await hub.stop().catch(() => undefined);
@@ -128,6 +173,7 @@ export class Realtime {
     if (!this.hub) return;
     const hub = this.hub;
     this.hub = null;
+    this.stopRetrying();
     this.paused = true;
     await hub.stop().catch(() => undefined);
     this.setStatus('disconnected');

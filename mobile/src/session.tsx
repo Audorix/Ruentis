@@ -1,17 +1,32 @@
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { CurrentUserResponse } from '@contracts';
-import { ApiClient } from './api/client';
+import { ApiClient, ApiError } from './api/client';
 import { knockTwice } from './api/knockTwice';
 import type { BlockedIds } from './blocking';
+import { clearDownloads } from './files';
 import { language } from './i18n';
 import { fileBacking, LocalStore, storeFileName } from './localStore';
+import { deviceFolder, OfflineCopy } from './offline';
 import { Outbox } from './outbox';
 import { forgetDevice, onTokenChange, syncPush, type PushState } from './push';
 import { Realtime } from './realtime/realtime';
+import { answerWithin, checkSession, type SessionState } from './sessionCheck';
 
 const serverKey = 'knocktwice.server';
+/** The server a person signed out of without a connection: it is told at the next start. */
+const signOutKey = 'knocktwice.signout';
+/** How long the app waits for the server before it opens with the chats kept on the phone. */
+const openWithinMs = 4000;
+
+/** Phase 133: the session was ended elsewhere or expired. */
+export interface EndedSession {
+  email: string;
+  /** Messages still waiting on this phone for the person to sign in again. */
+  unsent: number;
+}
 
 interface Session {
   ready: boolean;
@@ -22,6 +37,9 @@ interface Session {
   /** Drafts and unsent messages of the signed-in account, kept on the device. */
   store: LocalStore | null;
   outbox: Outbox | null;
+  /** The last chats, kept on the phone to read without a connection (Phase 133). */
+  copy: OfflineCopy;
+  ended: EndedSession | null;
   /** Push notifications on this phone (Phase 74); null until checked after signing in. */
   push: PushState | null;
   setPush: (state: PushState) => void;
@@ -52,30 +70,109 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [blocked, setBlocked] = useState<BlockedIds>(nobody);
   const [push, setPush] = useState<PushState | null>(null);
   const api = useMemo(() => (server ? new ApiClient(server, undefined, () => language) : null), [server]);
-  const realtime = useMemo(() => (server && user ? new Realtime(server) : null), [server, user]);
   const userId = user?.id ?? null;
+  const realtime = useMemo(() => (server && userId ? new Realtime(server) : null), [server, userId]);
+  const [copy] = useState(() => new OfflineCopy(deviceFolder()));
+  const [ended, setEnded] = useState<EndedSession | null>(null);
+  /** Who is signed in right now, for answers that arrive later; null while signing out. */
+  const current = useRef<CurrentUserResponse | null>(null);
   const store = useMemo(() => (server && userId ? new LocalStore(fileBacking(storeFileName(server, userId))) : null), [server, userId]);
   const outbox = useMemo(() => (store && api ? new Outbox(store, api) : null), [store, api]);
 
+  /** The server confirmed this user: after signing in, on starting and after changing preferences. */
+  const confirmed = useCallback(
+    (at: string, next: CurrentUserResponse) => {
+      current.current = next;
+      copy.confirm(at, next);
+      setEnded(null);
+      setUser(next);
+    },
+    [copy],
+  );
+
+  /** Erases the messages and files kept on the phone; drafts and unsent messages stay. */
+  const forgetChats = useCallback(() => {
+    copy.clear();
+    clearDownloads();
+    void Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+  }, [copy]);
+
+  const endSession = useCallback(
+    (at: string, who: CurrentUserResponse) => {
+      current.current = null;
+      forgetChats();
+      setEnded({ email: who.email, unsent: new LocalStore(fileBacking(storeFileName(at, who.id))).allOutbox().length });
+      setUser(null);
+    },
+    [forgetChats],
+  );
+
   useEffect(() => {
     void (async () => {
-      const saved = await SecureStore.getItemAsync(serverKey);
+      const saved = await SecureStore.getItemAsync(serverKey).catch(() => null);
       if (saved) {
+        const client = new ApiClient(saved, undefined, () => language);
         setServer(saved);
-        try {
-          setUser(await knockTwice.me(new ApiClient(saved, undefined, () => language)));
-        } catch {
-          // Offline or the server is down: show sign-in, which says so when it is tried.
+        if ((await SecureStore.getItemAsync(signOutKey).catch(() => null)) === saved) {
+          await finishSignOut(client);
+        } else {
+          const last = copy.lastUser(saved);
+          const apply = (answer: SessionState) => {
+            if (answer.state === 'user') confirmed(saved, answer.user);
+            else if (answer.state === 'ended' && last) endSession(saved, last);
+          };
+          const check = checkSession(client);
+          const answer = last ? await answerWithin(check, openWithinMs) : await check;
+          if (answer.state !== 'unknown') {
+            apply(answer);
+          } else if (last) {
+            // No connection, or a slow one: the app opens with what it kept.
+            current.current = last;
+            setUser(last);
+            void check.then((late) => {
+              if (current.current === last) apply(late);
+            });
+          }
         }
       }
       setReady(true);
     })();
-  }, []);
+  }, [copy, confirmed, endSession]);
+
+  // Phase 133: the server refused a call, or live updates broke off: is the session still there?
+  useEffect(() => {
+    if (!api || !server || !realtime) return;
+    let mounted = true;
+    let checking = false;
+    const check = () => {
+      if (checking || !current.current) return;
+      checking = true;
+      void checkSession(api).then((answer) => {
+        checking = false;
+        const who = current.current;
+        if (!mounted || !who) return;
+        if (answer.state === 'user' && answer.user.id === who.id) confirmed(server, answer.user);
+        else if (answer.state !== 'unknown') endSession(server, who);
+      });
+    };
+    api.onAnswer = (status) => {
+      if (status === 401) check();
+      else realtime.retryNow();
+    };
+    const offs = [realtime.onLost(check), realtime.onReconnected(check)];
+    return () => {
+      mounted = false;
+      api.onAnswer = null;
+      offs.forEach((off) => off());
+    };
+  }, [api, server, realtime, confirmed, endSession]);
 
   useEffect(() => {
     if (!api) return;
-    void knockTwice.config(api).then((config) => setBrandingRemoved(config?.brandingRemoved === true), () => undefined);
-  }, [api]);
+    const load = () => void knockTwice.config(api).then((config) => setBrandingRemoved(config?.brandingRemoved === true), () => undefined);
+    load();
+    return realtime?.onReconnected(load);
+  }, [api, realtime]);
 
   useEffect(() => {
     if (!realtime) return;
@@ -85,12 +182,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Who is blocked: loaded after signing in, and again when it changed here or on another device.
   useEffect(() => {
-    setBlocked(nobody);
+    // Until the server answers, the list kept on the phone: their messages stay hidden offline too.
+    setBlocked(realtime ? new Set(copy.blocked()) : nobody);
     if (!api || !realtime) return;
     let current = true;
     const load = () =>
       void knockTwice.blockedPeople(api).then(
-        (people) => current && setBlocked(new Set(people.map((p) => p.user.id))),
+        (people) => {
+          if (!current) return;
+          const ids = people.map((p) => p.user.id);
+          setBlocked(new Set(ids));
+          copy.setBlocked(ids);
+        },
         () => undefined, // offline: loaded again on reconnecting
       );
     load();
@@ -99,7 +202,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       current = false;
       offs.forEach((off) => off());
     };
-  }, [api, realtime]);
+  }, [api, realtime, copy]);
 
   // Unsent messages go out again when the app starts, returns to the foreground or reconnects.
   // In the background the live connection closes, so the server sends push notifications instead.
@@ -128,48 +231,83 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     let current = true;
-    syncPush(api, server, userId).then(
-      (state) => current && setPush(state),
-      () => current && setPush(null), // offline: checked again on the next start
-    );
+    let known = false;
+    const sync = () => {
+      if (known) return;
+      syncPush(api, server, userId).then(
+        (state) => {
+          known = true;
+          if (current) setPush(state);
+        },
+        () => current && setPush(null), // offline: checked again once connected
+      );
+    };
+    sync();
+    const offReconnect = realtime?.onReconnected(sync);
     const offToken = onTokenChange(api, server, userId);
     return () => {
       current = false;
       offToken();
+      offReconnect?.();
     };
-  }, [api, server, userId]);
+  }, [api, server, userId, realtime]);
 
   const chooseServer = useCallback(async (address: string) => {
     await SecureStore.setItemAsync(serverKey, address);
+    current.current = null;
+    setEnded(null);
     setUser(null);
     setServer(address);
   }, []);
 
   const forgetServer = useCallback(async () => {
     await SecureStore.deleteItemAsync(serverKey);
+    current.current = null;
+    forgetChats();
+    setEnded(null);
     setUser(null);
     setServer(null);
-  }, []);
+  }, [forgetChats]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!api) return;
-    setUser(await knockTwice.signIn(api, email, password));
-  }, [api]);
+    if (!api || !server) return;
+    const next = await knockTwice.signIn(api, email, password);
+    await SecureStore.deleteItemAsync(signOutKey);
+    confirmed(server, next);
+  }, [api, server, confirmed]);
 
   const signOut = useCallback(async () => {
-    if (api) {
-      await forgetDevice(api);
-      await knockTwice.signOut(api).catch(() => undefined);
+    current.current = null;
+    if (api && server) {
+      // Remembered first: without a connection, or if the app is closed now, the next start tells the server.
+      await SecureStore.setItemAsync(signOutKey, server);
     }
     store?.clear();
+    forgetChats();
+    if (api) {
+      await forgetDevice(api);
+      await finishSignOut(api);
+    }
     setUser(null);
-  }, [api, store]);
+  }, [api, server, store, forgetChats]);
+
+  const updateUser = useCallback((next: CurrentUserResponse) => server && confirmed(server, next), [server, confirmed]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, push, setPush, setUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut }),
-    [ready, server, api, realtime, user, store, outbox, push, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut }),
+    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+/** Ends the session on the server; without an answer it stays noted for the next start. */
+async function finishSignOut(api: ApiClient): Promise<void> {
+  try {
+    await knockTwice.signOut(api);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) return;
+  }
+  await SecureStore.deleteItemAsync(signOutKey);
 }
 
 export function useSession(): Session {

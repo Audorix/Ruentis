@@ -77,6 +77,15 @@ Search, Activity, drafts and outbox (Phase 73):
 - Drafts and unsent messages are kept in one file per server and account in the app's documents
   folder, and deleted when you sign out.
 
+Offline and ended sessions (Phase 133):
+
+- Without a connection, the app opens with the chat list and the newest 50 messages of the 30 chats you opened last on
+  the phone.
+- When the session expired or was ended on another device, the app goes to sign-in and says so. It erases the kept chats
+  and opened files; drafts and unsent messages wait for the same person to sign in again.
+- The kept chats are also erased after 14 days without the server, and when you sign out. See
+  [ADR-058](ADR.md#adr-058-chats-kept-on-the-phone).
+
 Notifications and settings (Phase 74):
 
 - **Notifications.** After signing in, the app asks for permission to show notifications and

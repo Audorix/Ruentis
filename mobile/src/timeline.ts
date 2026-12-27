@@ -1,4 +1,4 @@
-import type { ConversationEntryResponse } from '@contracts';
+import type { ConversationEntryResponse, ConversationHistoryResponse } from '@contracts';
 
 /**
  * Adds or replaces an entry (by id, keeping the highest version: realtime events arrive at least
@@ -13,6 +13,26 @@ export function upsertEntry(entries: readonly ConversationEntryResponse[], entry
     return next;
   }
   return [...entries, entry].sort((a, b) => a.sequence - b.sequence);
+}
+
+/**
+ * Puts the newest page into what the screen shows. `kept` are the entries from the phone's copy: the
+ * server's page replaces them, because they may have been changed or deleted since. After a long
+ * time offline the page may not reach what was shown: then it starts again from the page
+ * (`restart`), rather than leaving a gap nobody sees.
+ */
+export function mergeHistory(
+  current: readonly ConversationEntryResponse[],
+  page: Pick<ConversationHistoryResponse, 'items' | 'hasMore'>,
+  kept: ReadonlySet<string> | null,
+): { entries: ConversationEntryResponse[]; restart: boolean } {
+  const first = page.items[0]?.sequence ?? 0;
+  const last = page.items.at(-1)?.sequence ?? 0;
+  const ids = new Set(page.items.map((e) => e.id));
+  const restart = !!kept || (page.hasMore && !current.some((e) => ids.has(e.id)));
+  // Newer ones arrived live while the page was on its way.
+  const stay = current.filter((e) => !kept?.has(e.id) && (e.sequence > last || (!restart && e.sequence < first)));
+  return { entries: page.items.reduce(upsertEntry, stay), restart };
 }
 
 /** Main-timeline messages and events; thread replies stay in their thread (shown on the web). */

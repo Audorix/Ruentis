@@ -17,6 +17,9 @@ export class ApiError extends Error {
   }
 }
 
+/** No answer from the server: nothing is wrong with the request itself. */
+export const isUnreachable = (error: unknown) => error instanceof ApiError && error.kind !== 'http';
+
 export type Fetch = typeof fetch;
 
 /**
@@ -25,6 +28,8 @@ export type Fetch = typeof fetch;
  */
 export class ApiClient {
   private csrf: { token: string; header: string } | null = null;
+  /** Told about every answer of the server (Phase 133): a 401 may mean the session ended. */
+  onAnswer: ((status: number) => void) | null = null;
 
   constructor(
     readonly baseUrl: string,
@@ -80,6 +85,8 @@ export class ApiClient {
     const upload = isFormData(body);
     const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', ...extraHeaders }, upload ? 120000 : this.timeoutMs);
     if (!response.ok) throw await this.failure(response);
+    // The API never answers with a page: this is a Wi-Fi sign-in page or a proxy in its place.
+    if (isPage(response)) throw new ApiError('network');
     return readJson<T>(response);
   }
 
@@ -91,13 +98,15 @@ export class ApiClient {
     const upload = isFormData(body);
     if (body !== undefined && !upload) headers['Content-Type'] = 'application/json';
     try {
-      return await this.fetcher(this.url(path), {
+      const response = await this.fetcher(this.url(path), {
         method,
         headers,
         credentials: 'include',
         signal: controller.signal,
         ...(body !== undefined ? { body: upload ? (body as FormData) : JSON.stringify(body) } : {}),
       });
+      this.onAnswer?.(response.status);
+      return response;
     } catch (error) {
       throw new ApiError(controller.signal.aborted ? 'timeout' : 'network', { cause: error });
     } finally {
@@ -111,6 +120,8 @@ export class ApiClient {
     return new ApiError('http', { status: response.status, ...(problem?.code ? { code: problem.code } : {}) });
   }
 }
+
+const isPage = (response: Response): boolean => (response.headers.get('content-type') ?? '').includes('text/html');
 
 const isFormData = (body: unknown): boolean => typeof FormData !== 'undefined' && body instanceof FormData;
 

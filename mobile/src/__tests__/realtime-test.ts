@@ -71,4 +71,51 @@ describe('Realtime', () => {
     fake.handlers.get('ReactionChanged')!({ version: 1, conversationId: 'c1', messageId: 'm1', reactions: [] });
     expect(seen).toEqual(['m1 1']);
   });
+
+  describe('without a connection (Phase 133)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('keeps trying after an offline start, then lets the screens reload', async () => {
+      const fake = fakeHub();
+      const start = fake.hub.start as jest.Mock;
+      start.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      const realtime = new Realtime('https://x', () => fake.hub);
+      let lost = 0;
+      let reloads = 0;
+      realtime.onLost(() => lost++);
+      realtime.onReconnected(() => reloads++);
+      await realtime.join('c1');
+      await realtime.start();
+      expect([realtime.status, lost]).toEqual(['disconnected', 1]);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect([start.mock.calls.length, lost, reloads]).toEqual([2, 2, 0]);
+
+      // Another call got through: no need to wait for the next turn.
+      realtime.retryNow();
+      expect(start).toHaveBeenCalledTimes(2); // too soon after the last try
+      await jest.advanceTimersByTimeAsync(5000);
+      realtime.retryNow();
+      await jest.advanceTimersByTimeAsync(0);
+      expect([realtime.status, start.mock.calls.length, reloads]).toEqual(['connected', 3, 1]);
+      expect(fake.invoke).toHaveBeenCalledWith('JoinConversation', 'c1');
+      await jest.advanceTimersByTimeAsync(60000);
+      expect(start).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops trying in the background and after signing out', async () => {
+      const fake = fakeHub();
+      const start = fake.hub.start as jest.Mock;
+      start.mockRejectedValue(new Error('offline'));
+      const realtime = new Realtime('https://x', () => fake.hub);
+      await realtime.start();
+      await realtime.pause();
+      await jest.advanceTimersByTimeAsync(60000);
+      expect(start).toHaveBeenCalledTimes(1);
+      await realtime.resume();
+      await realtime.stop();
+      await jest.advanceTimersByTimeAsync(60000);
+      expect(start).toHaveBeenCalledTimes(2);
+    });
+  });
 });

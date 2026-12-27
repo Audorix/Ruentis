@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse } from '@contracts';
+import { ApiError, isUnreachable } from '@/api/client';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
@@ -16,21 +17,26 @@ import { errorText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
-import { inMainTimeline, receiveEntry, upsertEntry } from '@/timeline';
+import { inMainTimeline, mergeHistory, receiveEntry, upsertEntry } from '@/timeline';
 
 /**
  * One conversation: its history, live updates, files, reactions, threads and pins. Opened from
  * search or Activity with `messageId`, it loads older pages until that message is there, then
- * shows it highlighted.
+ * shows it highlighted. Without a connection it shows the newest messages kept on the phone (Phase 133).
  */
 export default function ConversationScreen() {
   const { id, title, messageId } = useLocalSearchParams<{ id: string; title?: string; messageId?: string }>();
-  const { api, realtime, brandingRemoved } = useSession();
+  const { api, realtime, copy, brandingRemoved } = useSession();
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const [entries, setEntries] = useState<ConversationEntryResponse[]>([]);
+  const [entries, setEntries] = useState<ConversationEntryResponse[]>(() => copy.chat(id) ?? []);
+  /** The entries from the phone's copy, until the server's page replaces them. */
+  const kept = useRef<ReadonlySet<string> | null>(new Set(entries.map((e) => e.id)));
+  const shown = useRef(entries);
+  shown.current = entries;
   const [cursor, setCursor] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastRead = useRef(0);
   const list = useRef<FlatList<ConversationEntryResponse>>(null);
@@ -59,18 +65,44 @@ export default function ConversationScreen() {
     if (!api) return;
     try {
       const page = await knockTwice.history(api, id);
+      const before = kept.current;
+      kept.current = null;
+      if (mergeHistory(shown.current, page, before).restart) setCursor(page.hasMore ? page.nextCursor : null);
       setEntries((current) => {
-        const merged = page.items.reduce(upsertEntry, current.filter((e) => e.sequence < (page.items[0]?.sequence ?? Infinity)));
+        const merged = mergeHistory(current, page, before).entries;
         markRead(merged);
         return merged;
       });
-      setCursor((current) => (loaded ? current : page.hasMore ? page.nextCursor : null));
       setLoaded(true);
+      setUnreachable(false);
       setError(null);
     } catch (err) {
+      if (isUnreachable(err)) {
+        setUnreachable(true); // the banner says so
+        return;
+      }
+      if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+        // No longer a member: what was kept goes too.
+        copy.removeChat(id);
+        setEntries([]);
+      }
       setError(errorText(err));
     }
-  }, [api, id, loaded, markRead]);
+  }, [api, copy, id, markRead]);
+
+  // Keeps the newest messages on the phone: shortly after a change, and on leaving.
+  const saved = useRef<ConversationEntryResponse[] | null>(null);
+  const save = useCallback(() => {
+    if (kept.current || saved.current === shown.current || shown.current.length === 0) return;
+    saved.current = shown.current;
+    copy.saveChat(id, shown.current);
+  }, [copy, id]);
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(save, 1000);
+    return () => clearTimeout(timer);
+  }, [entries, loaded, save]);
+  useEffect(() => save, [save]);
 
   useEffect(() => {
     void load();
@@ -126,12 +158,18 @@ export default function ConversationScreen() {
   // Loads older pages until the target message is there (at most 30 pages), then scrolls to it.
   useEffect(() => {
     const target = jump.current;
-    if (!target || !loaded) return;
+    if (!target || (!loaded && !unreachable)) return;
     const index = rows.findIndex((e) => e.id === target.message);
     if (index >= 0) {
       jump.current = null;
       setHighlight(target.message);
       requestAnimationFrame(() => list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }));
+      return;
+    }
+    if (!loaded) {
+      if (jumps === 0) return; // opened at a message: goes there once the connection is back
+      jump.current = null;
+      setError(t.notKeptMessage);
       return;
     }
     if (cursor && target.tries < 30) {
@@ -142,7 +180,7 @@ export default function ConversationScreen() {
       setError(t.messageGone);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, loaded, cursor, jumps]);
+  }, [rows, loaded, unreachable, cursor, jumps]);
   // On its own, so a message arriving meanwhile does not keep the highlight.
   useEffect(() => {
     if (!highlight) return;
@@ -191,7 +229,7 @@ export default function ConversationScreen() {
         keyExtractor={(e) => e.id}
         contentContainerStyle={{ padding: 12, gap: 8 }}
         ListFooterComponent={cursor ? <LinkButton title={t.olderMessages} onPress={() => void older()} /> : undefined}
-        ListEmptyComponent={!loaded ? <Text style={{ color: palette.muted }}>{t.loading}</Text> : undefined}
+        ListEmptyComponent={!loaded && !error ? <Text style={{ color: palette.muted }}>{unreachable ? t.notKept : t.loading}</Text> : undefined}
         renderItem={({ item }) => (
           <MessageBubble entry={item} mine={item.actor?.id === tools.userId} userId={tools.userId} actions={tools.bubble} highlighted={item.id === highlight} />
         )}

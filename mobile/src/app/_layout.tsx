@@ -34,6 +34,15 @@ function NotificationLinks() {
   return null;
 }
 
+/** Phase 133: the session ended: closes the open screens; the list below them leads to sign-in. */
+function LeaveWhenEnded() {
+  const { ended } = useSession();
+  useEffect(() => {
+    if (ended && router.canDismiss()) router.dismissAll();
+  }, [ended]);
+  return null;
+}
+
 export default function RootLayout() {
   const palette = usePalette();
   return (
@@ -41,6 +50,7 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="auto" />
         <NotificationLinks />
+        <LeaveWhenEnded />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: palette.bg },

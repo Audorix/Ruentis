@@ -118,6 +118,9 @@ the forms' current questions; the answers are yours to give.
   **Show message text** is off.
 - Connections are encrypted (HTTPS). Drafts and unsent messages stay in the app's own storage, are
   left out of Google's backup and are deleted at sign-out.
+- Since Phase 133, the chat list and the newest messages of the chats opened on the phone stay in the app's own storage
+  too, to be read offline. They are erased on signing out, when the session has ended and after 14 days without the
+  server.
 - Encryption: only HTTPS and the system's own, declared in the build as exempt.
 - Permissions: notifications, and on Android 12 and earlier access to photos when sending one. No
   camera, microphone, location or contacts.

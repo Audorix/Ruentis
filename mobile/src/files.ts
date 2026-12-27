@@ -77,6 +77,16 @@ export async function pickDocuments(): Promise<LocalFile[]> {
   }));
 }
 
+/** Erases every file opened on this phone (after signing out, or when the session ended). */
+export function clearDownloads(): void {
+  try {
+    const folder = new Directory(Paths.cache, 'attachments');
+    if (folder.exists) folder.delete();
+  } catch {
+    // A file is still open in another app: the system clears the cache later.
+  }
+}
+
 /**
  * Downloads a file into the app's cache with the signed-in session, then hands it to the system
  * so the person can open it in another app or save it.

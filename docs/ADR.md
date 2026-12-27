@@ -933,6 +933,23 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Consequences:** This changes the decision of 2026-11-22 that messages need not be filtered for each reader. Search and exports still contain messages of blocked people; search hides their text in the list. Reviewers are told by a count in the app only, not by email.
 
+## ADR-058: Chats kept on the phone
+
+**Status:** Accepted (Phase 133, 2026-12-27)
+
+**Context:** The mobile app showed the sign-in page when it was opened without a connection. To show chats instead, it has to keep copies of messages on the phone, where the server's access rules do not reach them.
+
+**Decision:**
+
+- *Only what was opened* (owner's choice): the chat list, and the newest 50 messages of the 30 chats opened last on that phone. Nothing is downloaded in advance.
+- *An ended session erases the copies, not unsent messages* (owner's choice). Drafts and unsent messages stay in the app's files, not shown, for the same person to sign in again. Signing out erases both.
+- *14 days without the server erase them too,* because an offline phone cannot learn that its session was ended. This is the default lifetime of a session.
+- *One account at a time.* Another person or another server erases the copies first. A chat the person is no longer in is erased with the next list from the server.
+- *Only a 401 from the session check ends a session.* Other errors, no answer and answers that are not the API's leave the copies alone.
+- *Not encrypted by the app.* The files are in the app's private storage, protected by the phone, and left out of backups.
+
+**Consequences:** Somebody who can unlock the phone can read the kept chats until the app has contact with the server or the 14 days have passed. An installation cannot switch the copies off yet.
+
 ## Decision register requiring product input
 
 | Decision | Current source / uncertainty | Recommended point of resolution |

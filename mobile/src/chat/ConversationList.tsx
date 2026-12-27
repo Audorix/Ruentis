@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse } from '@contracts';
 import { chatList, conversationDrafts } from '@/activity';
 import { isHidden } from '@/blocking';
+import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { contactText, errorText, formatTime, hiddenText, t } from '@/i18n';
@@ -19,13 +20,15 @@ import { ConnectionBanner } from '@/realtime/ConnectionBanner';
  * the person's own archive instead (Phase 77).
  */
 export function ConversationList({ archive = false }: { archive?: boolean }) {
-  const { api, realtime, user, store, outbox, blocked, brandingRemoved } = useSession();
+  const { api, realtime, user, store, outbox, copy, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
-  const [items, setItems] = useState<ConversationSummaryResponse[] | null>(null);
+  // The list kept on the phone, until the server's arrives (Phase 133).
+  const [kept] = useState(() => copy.list());
+  const [items, setItems] = useState<ConversationSummaryResponse[] | null>(() => kept && chatList(kept, archive));
   const [serverDrafts, setServerDrafts] = useState<DraftResponse[]>([]);
   const [mentions, setMentions] = useState(0);
   const [requests, setRequests] = useState(0);
-  const [archivedCount, setArchivedCount] = useState(0);
+  const [archivedCount, setArchivedCount] = useState(() => (kept ? chatList(kept, true).length : 0));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [storeVersion, setStoreVersion] = useState(0);
@@ -38,17 +41,19 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     if (!api) return;
     try {
       const list = await knockTwice.conversations(api);
+      copy.saveList(list);
       setItems(chatList(list, archive));
       setArchivedCount(chatList(list, true).length);
       setError(null);
     } catch (err) {
-      setError(errorText(err));
+      // With a list to show, the banner about the connection says enough.
+      setError(isUnreachable(err) && copy.list() ? null : errorText(err));
     }
     // Optional extras: a failure leaves the list as it is.
     knockTwice.drafts(api).then(setServerDrafts, () => undefined);
     knockTwice.unreadMentions(api).then(setMentions, () => undefined);
     knockTwice.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
-  }, [api, archive]);
+  }, [api, archive, copy]);
 
   // A message from the outbox went out (for example, when the app started again).
   useEffect(() => outbox?.onDelivered(() => void load()), [outbox, load]);

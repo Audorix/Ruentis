@@ -29,8 +29,8 @@ export function useMessageTools(
   setError: (message: string | null) => void,
   options: { inThread?: boolean; alwaysVisible?: string; openQuoted?: (messageId: string) => void } = {},
 ) {
-  const { api, realtime, user, blocked } = useSession();
-  const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(null);
+  const { api, realtime, user, copy: offline, blocked } = useSession();
+  const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(() => offline.list()?.find((c) => c.id === conversationId) ?? null);
   const [pinnedFileIds, setPinnedFileIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ConversationEntryResponse | null>(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
@@ -63,10 +63,14 @@ export function useMessageTools(
 
   useEffect(() => {
     if (!api) return;
-    knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
-    void refreshFilePins();
-    void refreshDeleted();
-  }, [api, conversationId, refreshFilePins, refreshDeleted]);
+    const load = () => {
+      knockTwice.detail(api, conversationId).then((d) => setConversation(d.conversation), () => undefined);
+      void refreshFilePins();
+      void refreshDeleted();
+    };
+    load();
+    return realtime?.onReconnected(load);
+  }, [api, realtime, conversationId, refreshFilePins, refreshDeleted]);
 
   useEffect(() => {
     if (!realtime) return;

@@ -8,9 +8,9 @@ import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
 
 export default function SignInScreen() {
-  const { server, signIn, forgetServer, brandingRemoved } = useSession();
+  const { server, signIn, forgetServer, ended, brandingRemoved } = useSession();
   const palette = usePalette();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(ended?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,12 @@ export default function SignInScreen() {
       <Stack.Screen options={{ title: t.signInTitle }} />
       <View style={layout.form}>
         <Text style={{ color: palette.muted }}>{server}</Text>
+        {ended && (
+          <View accessibilityRole="alert" style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+            <Text style={{ color: palette.text }}>{t.sessionEnded}</Text>
+            {ended.unsent > 0 && <Text style={{ color: palette.text }}>{t.sessionEndedUnsent(ended.unsent)}</Text>}
+          </View>
+        )}
         <Field
           label={t.email}
           value={email}

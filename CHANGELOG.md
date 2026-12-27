@@ -53,6 +53,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Offline start and ended sessions in the mobile app (Phase 133).** Without a connection, the app opens with the last
+  chats instead of the sign-in page. When a session expired or was ended on another device, sign-in explains it, the
+  chats kept on the phone are erased, and unsent messages wait for the same person. Signing out without a connection now
+  reaches the server later ([release note](docs/releases/phase-133-offline-and-ended-sessions.md)).
 - **Message basics in the mobile app (Phase 132).** Press and hold a message to answer it with a quote, forward it, copy
   its text, or edit and delete your own. Quotes show what they answer, and a tap goes there. Messages you deleted can
   be restored. The app needs a new build for this
