@@ -17,17 +17,53 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
-export function PrimaryButton({ title, busy, onPress, disabled }: { title: string; busy?: boolean; onPress: () => void; disabled?: boolean }) {
+export function PrimaryButton(props: { title: string; busy?: boolean; onPress: () => void; disabled?: boolean }) {
   const palette = usePalette();
+  return <FilledButton {...props} background={palette.primary} color={palette.onPrimary} />;
+}
+
+function FilledButton({ title, busy, onPress, disabled, background, color }: {
+  title: string;
+  busy?: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  background: string;
+  color: string;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [layout.button, { backgroundColor: palette.primary, opacity: disabled || busy ? 0.6 : pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [layout.button, { backgroundColor: background, opacity: disabled || busy ? 0.6 : pressed ? 0.85 : 1 }]}
     >
-      {busy ? <ActivityIndicator color={palette.onPrimary} /> : <Text style={[layout.buttonText, { color: palette.onPrimary }]}>{title}</Text>}
+      {busy ? <ActivityIndicator color={color} /> : <Text style={[layout.buttonText, { color }]}>{title}</Text>}
+    </Pressable>
+  );
+}
+
+/** For what cannot be undone. */
+export function DangerButton(props: { title: string; busy?: boolean; onPress: () => void; disabled?: boolean }) {
+  const palette = usePalette();
+  return <FilledButton {...props} background={palette.danger} color={palette.onDanger} />;
+}
+
+/** A second way to do something, beside the main button. */
+export function OutlineButton({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        layout.button,
+        { borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, opacity: disabled ? 0.6 : pressed ? 0.85 : 1 },
+      ]}
+    >
+      <Text style={[layout.buttonText, { color: palette.text }]}>{title}</Text>
     </Pressable>
   );
 }

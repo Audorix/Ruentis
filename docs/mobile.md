@@ -8,8 +8,7 @@ answers there before showing sign-in.
 
 What the first version does (Release 3, Phase 63):
 
-- Server address, then sign-in with email and password. Google and Microsoft sign-in, sign-up and
-  password reset stay on the web for now.
+- Server address, then sign-in with email and password, or since Phase 134 in one of the ways below.
 - The conversation list with unread counts, kept current by realtime updates; pull to refresh.
 - A conversation: history with older pages, live messages, edits and deletions, marking as read,
   and a composer that sends each message once (a client message id per message; a failed send
@@ -76,6 +75,15 @@ Search, Activity, drafts and outbox (Phase 73):
   again or delete it. The chat list shows how many messages are waiting.
 - Drafts and unsent messages are kept in one file per server and account in the app's documents
   folder, and deleted when you sign out.
+
+Signing in and accounts (Phase 134):
+
+- **Continue with Google, Microsoft or Apple** and **Sign in with your organization** open the phone's browser, which
+  comes back to the app (`knocktwice://signed-in`) with a code for the app's own session. See
+  [ADR-059](ADR.md#adr-059-signing-in-to-the-app-through-the-phones-browser).
+- The app shows the providers the server has. On iPhones and iPads, Google and Microsoft need a server that offers
+  [Sign in with Apple](development/configuration.md#authentication-external-sign-in) too.
+- **Forgot your password?** and **Create an account** open the server's pages. **Delete my account…** is in the settings.
 
 Offline and ended sessions (Phase 133):
 

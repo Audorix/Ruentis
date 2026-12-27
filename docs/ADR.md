@@ -950,6 +950,24 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Consequences:** Somebody who can unlock the phone can read the kept chats until the app has contact with the server or the 14 days have passed. An installation cannot switch the copies off yet.
 
+## ADR-059: Signing in to the app through the phone's browser
+
+**Status:** Accepted (Phase 134, 2026-12-27)
+
+**Context:** Google, Microsoft, Apple and organizations sign people in on web pages, and the providers want a real browser for that, not a page inside the app. The browser's cookies are not the app's: a session made there does not sign the app in. Knock Twice servers run under any address, so links that belong to the app by its domain (universal links, app links) are not possible. The app's own scheme `knocktwice://` is not protected: another app on the phone can claim it.
+
+**Decision:**
+
+- *A code, exchanged with a secret.* The app makes a random secret and starts the browser with its SHA-256. After the provider's answer the server sends the browser back with a code. The app exchanges code and secret for its own session. The code is encrypted, works once and for two minutes, and whoever intercepts it cannot use it.
+- *No session in the browser.* Otherwise each sign-in to the app would leave a second one behind, in a browser other people may use.
+- *Nothing new in the database.* The code carries what it needs, encrypted with the installation's shared keys; that it is used once is counted like the rate limits, for all instances together with scale-out.
+- *Google and Microsoft always ask which account.* So nobody is signed in with an account the browser still remembered, and another app cannot start a sign-in that finishes unseen.
+- *Sign in with Apple for web and app* (owner's choice). The app shows Google and Microsoft on iPhones only beside it (App Review guideline 4.8).
+- *Accounts can be created and deleted in the app* (owner's choice). Both stores ask for deletion in the app when accounts can be created there. New accounts and forgotten passwords use the server's web pages, because human verification works only there.
+- *Apple is told about deleted accounts.* The token for that is stored encrypted with the account. Apple's answer does not hold up the deletion.
+
+**Consequences:** With an organization's sign-in or Apple's, the provider decides whether it asks again. Apple's sign-in needs a developer account for each installation. If Redis is down, a code could be used twice within its two minutes, but only with the app's secret.
+
 ## Decision register requiring product input
 
 | Decision | Current source / uncertainty | Recommended point of resolution |

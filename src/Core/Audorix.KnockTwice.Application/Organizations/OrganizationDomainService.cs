@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Audorix.KnockTwice.Application.Common;
+using Audorix.KnockTwice.Domain;
 using Audorix.KnockTwice.Domain.Organizations;
 
 namespace Audorix.KnockTwice.Application.Organizations;
@@ -100,6 +101,19 @@ public sealed class OrganizationDomainService(
         if (domains.Length == 0) return null;
         return new OrganizationSsoSignInSettings(organization.Id, organization.Name, organization.SsoIssuer!,
             organization.SsoClientId!, organization.ProtectedSsoClientSecret!, organization.AutomaticEnrollmentEnabled, domains);
+    }
+
+    /// <summary>The organization whose identity provider signs in addresses of this domain; null without one (Phase 134).</summary>
+    public async Task<Organization?> FindSsoByEmailDomainAsync(string? emailDomain, CancellationToken ct)
+    {
+        string domain;
+        try { domain = VerifiedOrganizationDomain.NormalizeDomain(emailDomain ?? string.Empty); }
+        catch (DomainRuleException) { return null; }
+
+        var row = await store.FindDomainByNameAsync(domain, ct).ConfigureAwait(false);
+        if (row is not { IsVerified: true }) return null;
+        var organization = await store.FindOrganizationAsync(row.OrganizationId, ct).ConfigureAwait(false);
+        return organization is { SsoConfigured: true } ? organization : null;
     }
 
     public async Task<Organization> SetSsoAsync(Guid userId, Guid organizationId, string? issuer, string? clientId, string? protectedClientSecret, CancellationToken ct)

@@ -94,12 +94,8 @@ internal sealed class ConfigureOrganizationOidcOptions(OrganizationOidcSchemeReg
         options.ClaimActions.MapUniqueJsonKey("email_verified", "email_verified");
         options.Events = new OpenIdConnectEvents
         {
-            OnRemoteFailure = context =>
-            {
-                context.Response.Redirect("/sign-in?error=organization_sso_failed");
-                context.HandleResponse();
-                return Task.CompletedTask;
-            },
+            OnRemoteFailure = ExternalSignInFailure.HandleAsync,
+            OnAccessDenied = ExternalSignInFailure.HandleDeniedAsync,
         };
     }
 

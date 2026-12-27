@@ -31,8 +31,19 @@ server-side session you can list and revoke.
 
 Every `POST`/`PUT`/`PATCH`/`DELETE` under `/api/v1/` needs the `X-CSRF-TOKEN` header. A missing
 or stale token answers 400 `csrf_token_invalid`; fetch a new one and retry once. Registration,
-confirmation, password reset and external sign-in (Google, Microsoft) are under
+confirmation, password reset and external sign-in (Google, Microsoft, Apple) are under
 `/api/v1/auth/*`; `GET /api/v1/auth/config` tells a client which are enabled.
+
+**Mobile app (Phase 134).** The app signs in through the phone's browser when `auth/config` has `appSignIn: true`:
+
+1. Make a random secret and open `GET /api/v1/auth/external/{provider}?app=<challenge>` or
+   `GET /api/v1/auth/organization-sso/{organizationId}?app=<challenge>` in the browser. The challenge is the secret's SHA-256
+   in base64url without padding. Anything else answers 400 `app_sign_in_invalid`.
+   `GET /api/v1/auth/organization-sso?domain=example.org` finds the organization (`{ organizationId, name }`, or 404
+   `organization_sso_not_found`).
+2. The browser returns to `knocktwice://signed-in?code=…`, or `?error=<code>`. It gets no session of its own.
+3. `POST /api/v1/auth/app/session` with `{ "code", "verifier": "<secret>" }` sets the app's session cookie and returns the
+   user. A code works once, for two minutes; otherwise 400 `app_sign_in_invalid`.
 
 Website-chat visitors are the exception: `/api/v1/widget/*` uses bearer session tokens and no
 cookies or CSRF (see [the widget section](#website-chat-widget)).

@@ -15,6 +15,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Fixed
 
+- **Organization single sign-on works.** Everybody came back from their identity provider with an error, because the
+  sign-in did not record which provider it used.
+- **Cancelling at Google or Microsoft** leads back to sign-in with an explanation instead of an error page.
 - **Old files are deleted where they are stored.** After an installation changed its storage provider without
   moving the files, message retention, deleting an organization and removing demo data looked for older
   files in the new storage only and left them in the old one.
@@ -53,6 +56,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Every way to sign in to the mobile app (Phase 134).** Google, Microsoft, Apple and an organization's own sign-in work
+  through the phone's browser. People can create an account, reset a password and delete their account in the app. Sign in
+  with Apple is new on the web too, once `Authentication:Apple` is configured. The app needs a new build for this
+  ([release note](docs/releases/phase-134-every-way-to-sign-in.md)).
 - **Offline start and ended sessions in the mobile app (Phase 133).** Without a connection, the app opens with the last
   chats instead of the sign-in page. When a session expired or was ended on another device, sign-in explains it, the
   chats kept on the phone are erased, and unsent messages wait for the same person. Signing out without a connection now

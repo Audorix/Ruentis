@@ -53,6 +53,12 @@ internal static class AuthEndpoints
         limited.MapGet("/organization-sso/complete/{organizationId:guid}", OrganizationSsoCompleteAsync)
             .WithSummary("Completes an organization SSO sign-in.").ExcludeFromDescription();
 
+        // Phase 134: the mobile app signs in through the phone's browser.
+        limited.MapGet("/organization-sso", FindOrganizationSsoAsync)
+            .WithSummary("The organization whose identity provider signs in addresses of an email domain (domain=example.org); 404 without one.");
+        limited.MapPost("/app/session", CompleteAppSignInAsync)
+            .WithSummary("Exchanges the code a browser sign-in returned to the app, with the secret that started it, for a session cookie. A code works once, for two minutes.");
+
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization().WithSummary("Ends the current session.");
 
         var sessions = auth.MapGroup("/sessions").RequireAuthorization();
@@ -80,7 +86,8 @@ internal static class AuthEndpoints
             settings.AutoConfirmEmail,
             demo.Value.Enabled,
             settings.EffectiveRegistrationMode,
-            branding.Evaluate().Removed));
+            branding.Evaluate().Removed,
+            AppSignIn: true));
     }
 
     private static Ok<CsrfTokenResponse> GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
@@ -197,21 +204,69 @@ internal static class AuthEndpoints
     }
 
     private static Results<ChallengeHttpResult, ProblemHttpResult> ExternalChallenge(
-        string provider, string? returnUrl, IOptions<ExternalAuthenticationSettings> external, SignInManager<ChatXUser> signIn)
+        string provider, string? returnUrl, string? app, IOptions<ExternalAuthenticationSettings> external, SignInManager<ChatXUser> signIn)
     {
+        if (app is not null && !AppSignIn.IsChallenge(app))
+        {
+            return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
+        }
+
         var selected = ExternalProviders.Find(provider);
         if (selected is null || !external.Value.EnabledProviders.Contains(selected.Name))
         {
             return Problem(StatusCodes.Status404NotFound, ErrorCodes.ExternalProviderNotEnabled);
         }
 
-        var callback = $"/api/v1/auth/external/callback?returnUrl={Uri.EscapeDataString(LocalReturnUrl.Normalize(returnUrl))}";
+        var callback = $"/api/v1/auth/external/callback?{Target(returnUrl, app)}";
         var properties = signIn.ConfigureExternalAuthenticationProperties(selected.Scheme, callback);
+        if (app is not null)
+        {
+            properties.Items[AppSignIn.PropertyName] = "1";
+            if (selected != ExternalProviders.Apple)
+            {
+                // The browser may still be signed in there: ask which account, never pick one silently.
+                properties.SetParameter("prompt", "select_account");
+            }
+        }
+
         return TypedResults.Challenge(properties, [selected.Scheme]);
+    }
+
+    private static string Target(string? returnUrl, string? app) => app is null
+        ? $"returnUrl={Uri.EscapeDataString(LocalReturnUrl.Normalize(returnUrl))}"
+        : $"app={app}";
+
+    private static RedirectHttpResult SignInFailed(PublicUrlSettings urls, string? app, string code) => TypedResults.Redirect(
+        app is null ? urls.Link("sign-in", ("error", code)).AbsoluteUri : AppSignIn.FailureAddress(code));
+
+    private static async Task<Results<Ok<OrganizationSsoSignInResponse>, ProblemHttpResult>> FindOrganizationSsoAsync(
+        string? domain, OrganizationDomainService organizations, CancellationToken cancellationToken) =>
+        await organizations.FindSsoByEmailDomainAsync(domain, cancellationToken).ConfigureAwait(false) is { } organization
+            ? TypedResults.Ok(new OrganizationSsoSignInResponse(organization.Id, organization.Name))
+            : Problem(StatusCodes.Status404NotFound, ErrorCodes.OrganizationSsoNotFound);
+
+    private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> CompleteAppSignInAsync(
+        AppSignInRequest request, HttpContext context, AppSignIn appSignIn, UserManager<ChatXUser> users,
+        SignInManager<ChatXUser> signIn, SessionService sessions, UserProfileService profiles, AuditService audit,
+        CancellationToken cancellationToken)
+    {
+        var ticket = appSignIn.Redeem(request.Code, request.Verifier);
+        var user = ticket is null ? null : await users.FindByIdAsync(ticket.UserId.ToString()).ConfigureAwait(false);
+        if (user is null || user.DisabledAtUtc is not null || await users.IsLockedOutAsync(user).ConfigureAwait(false))
+        {
+            await AuditSignInAsync(audit, user?.Id, false, "app_sign_in_invalid", cancellationToken).ConfigureAwait(false);
+            return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
+        }
+
+        await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(),
+            new Dictionary<string, object?> { ["provider"] = ticket!.Provider, ["app"] = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(UserEndpoints.ToResponse(await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false)));
     }
 
     private static async Task<RedirectHttpResult> ExternalCallbackAsync(
         string? returnUrl,
+        string? app,
         string? remoteError,
         HttpContext context,
         UserManager<ChatXUser> users,
@@ -220,9 +275,12 @@ internal static class AuthEndpoints
         AccountService accounts,
         IOptions<PublicUrlSettings> urls,
         OrganizationDomainEnrollmentService domainEnrollment,
+        AppSignIn appSignIn,
+        IDataProtectionProvider protection,
         CancellationToken cancellationToken)
     {
-        RedirectHttpResult Fail(string code) => TypedResults.Redirect(urls.Value.Link("sign-in", ("error", code)).AbsoluteUri);
+        app = AppSignIn.IsChallenge(app) ? app : null;
+        RedirectHttpResult Fail(string code) => SignInFailed(urls.Value, app, code);
 
         if (!string.IsNullOrEmpty(remoteError))
         {
@@ -230,7 +288,7 @@ internal static class AuthEndpoints
         }
 
         var info = await signIn.GetExternalLoginInfoAsync().ConfigureAwait(false);
-        if (info is null || ExternalProviders.FindByScheme(info.LoginProvider) is null)
+        if (info is null || ExternalProviders.FindByScheme(info.LoginProvider) is not { } provider)
         {
             return Fail("external_sign_in_failed");
         }
@@ -258,8 +316,15 @@ internal static class AuthEndpoints
                 return Fail("external_sign_in_failed");
             }
 
-            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
+            await AppleSignIn.KeepRefreshTokenAsync(users, user, info, protection).ConfigureAwait(false);
             await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
+            if (app is not null)
+            {
+                // The browser gets no session of its own: only the app does.
+                return TypedResults.Redirect(appSignIn.SuccessAddress(user.Id, provider.Name, app));
+            }
+
+            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
             return TypedResults.Redirect(new Uri(urls.Value.BaseUri, LocalReturnUrl.Normalize(returnUrl).TrimStart('/')).AbsoluteUri);
         }
         finally
@@ -268,14 +333,14 @@ internal static class AuthEndpoints
         }
     }
 
-    private static async Task<Results<ChallengeHttpResult, RedirectHttpResult>> OrganizationSsoChallengeAsync(
-        Guid organizationId, string? returnUrl, OrganizationDomainService organizations,
-        IDataProtectionProvider protection, OrganizationOidcSchemeManager schemes, IOptions<PublicUrlSettings> urls,
+    private static async Task<Results<ChallengeHttpResult, RedirectHttpResult, ProblemHttpResult>> OrganizationSsoChallengeAsync(
+        Guid organizationId, string? returnUrl, string? app, OrganizationDomainService organizations,
+        IDataProtectionProvider protection, OrganizationOidcSchemeManager schemes, SignInManager<ChatXUser> signIn, IOptions<PublicUrlSettings> urls,
         CancellationToken cancellationToken)
     {
+        if (app is not null && !AppSignIn.IsChallenge(app)) return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
         var settings = await organizations.GetSsoForSignInAsync(organizationId, cancellationToken).ConfigureAwait(false);
-        if (settings is null)
-            return TypedResults.Redirect(urls.Value.Link("sign-in", ("error", "external_sign_in_failed")).AbsoluteUri);
+        if (settings is null) return SignInFailed(urls.Value, app, "external_sign_in_failed");
 
         try
         {
@@ -285,23 +350,26 @@ internal static class AuthEndpoints
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
-            return TypedResults.Redirect(urls.Value.Link("sign-in", ("error", "external_sign_in_failed")).AbsoluteUri);
+            return SignInFailed(urls.Value, app, "external_sign_in_failed");
         }
 
-        var safeReturnUrl = LocalReturnUrl.Normalize(returnUrl);
-        var complete = $"/api/v1/auth/organization-sso/complete/{organizationId:D}?returnUrl={Uri.EscapeDataString(safeReturnUrl)}";
-        var properties = new AuthenticationProperties { RedirectUri = complete };
+        var complete = $"/api/v1/auth/organization-sso/complete/{organizationId:D}?{Target(returnUrl, app)}";
         var scheme = OrganizationOidcSchemeRegistry.SchemeName(organizationId);
+
+        // Names the provider in the external cookie; without it the completion finds no sign-in.
+        var properties = signIn.ConfigureExternalAuthenticationProperties(scheme, complete);
+        if (app is not null) properties.Items[AppSignIn.PropertyName] = "1";
         return TypedResults.Challenge(properties, [scheme]);
     }
 
     private static async Task<RedirectHttpResult> OrganizationSsoCompleteAsync(
-        Guid organizationId, string? returnUrl, HttpContext context, UserManager<ChatXUser> users,
+        Guid organizationId, string? returnUrl, string? app, HttpContext context, UserManager<ChatXUser> users,
         SignInManager<ChatXUser> signIn, AccountService accounts, SessionService sessions,
         OrganizationDomainService organizations, OrganizationDomainEnrollmentService enrollment,
-        AuditService audit, IOptions<PublicUrlSettings> urls, CancellationToken cancellationToken)
+        AuditService audit, IOptions<PublicUrlSettings> urls, AppSignIn appSignIn, CancellationToken cancellationToken)
     {
-        RedirectHttpResult Fail() => TypedResults.Redirect(urls.Value.Link("sign-in", ("error", "external_sign_in_failed")).AbsoluteUri);
+        app = AppSignIn.IsChallenge(app) ? app : null;
+        RedirectHttpResult Fail() => SignInFailed(urls.Value, app, "external_sign_in_failed");
         try
         {
             var settings = await organizations.GetSsoForSignInAsync(organizationId, cancellationToken).ConfigureAwait(false);
@@ -347,6 +415,7 @@ internal static class AuthEndpoints
 
             await enrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
             if (!await enrollment.HasActiveMembershipAsync(organizationId, user.Id, cancellationToken).ConfigureAwait(false)) return Fail();
+            if (app is not null) return TypedResults.Redirect(appSignIn.SuccessAddress(user.Id, "organization_sso", app));
 
             await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
             await audit.RecordAsync(AuditActions.SignIn, user.Id, "organization", organizationId.ToString(),

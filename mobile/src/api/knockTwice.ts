@@ -1,4 +1,5 @@
 import type {
+  AccountDeletionCheckResponse,
   AttachmentLimitsResponse,
   AttachmentResponse,
   AuthConfigurationResponse,
@@ -15,6 +16,7 @@ import type {
   NativePushConfigurationResponse,
   OrganizationMembersResponse,
   OrganizationResponse,
+  OrganizationSsoSignInResponse,
   QuietHours,
   PinnedFileResponse,
   PinnedMessageResponse,
@@ -49,6 +51,24 @@ export const knockTwice = {
     const user = await api.send<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe: true });
     api.resetCsrf();
     return user!;
+  },
+
+  /** Exchanges the code from the phone's browser for a session (Phase 134). */
+  async completeAppSignIn(api: ApiClient, code: string, verifier: string): Promise<CurrentUserResponse> {
+    const user = await api.send<CurrentUserResponse>('POST', '/api/v1/auth/app/session', { code, verifier });
+    api.resetCsrf();
+    return user!;
+  },
+
+  /** The organization that signs in addresses of this email domain; only the domain is sent. */
+  organizationSso: async (api: ApiClient, domain: string) =>
+    (await api.get<OrganizationSsoSignInResponse>(`/api/v1/auth/organization-sso?domain=${encodeURIComponent(domain)}`))!,
+
+  deletionCheck: async (api: ApiClient) => (await api.get<AccountDeletionCheckResponse>('/api/v1/users/me/deletion'))!,
+
+  async deleteAccount(api: ApiClient, confirmation: { password?: string; confirmEmail?: string }): Promise<void> {
+    await api.send('POST', '/api/v1/users/me/deletion', confirmation);
+    api.resetCsrf();
   },
 
   async signOut(api: ApiClient): Promise<void> {

@@ -2,12 +2,13 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import type { CurrentUserResponse } from '@contracts';
+import type { AuthConfigurationResponse, CurrentUserResponse } from '@contracts';
 import { ApiClient, ApiError } from './api/client';
 import { knockTwice } from './api/knockTwice';
 import type { BlockedIds } from './blocking';
+import { finishSignIn, onArrived, openSignIn, takeArrived } from './browserSignIn';
 import { clearDownloads } from './files';
-import { language } from './i18n';
+import { errorText, language } from './i18n';
 import { fileBacking, LocalStore, storeFileName } from './localStore';
 import { deviceFolder, OfflineCopy } from './offline';
 import { Outbox } from './outbox';
@@ -49,9 +50,17 @@ interface Session {
   blocked: BlockedIds;
   /** The server has a branding removal key: the copyright notice is hidden. */
   brandingRemoved: boolean;
+  /** The server's sign-in configuration; null until it answered. */
+  config: AuthConfigurationResponse | null;
   chooseServer: (address: string) => Promise<void>;
   forgetServer: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Google, Microsoft, Apple or an organization, in the phone's browser (Phase 134). */
+  signInWithBrowser: (path: string) => Promise<void>;
+  /** What went wrong with the last sign-in in the browser. */
+  browserError: string | null;
+  /** Deletes the account on the server and everything of it on this phone. */
+  deleteAccount: (confirmation: { password?: string; confirmEmail?: string }) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -66,7 +75,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [server, setServer] = useState<string | null>(null);
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
-  const [brandingRemoved, setBrandingRemoved] = useState(false);
+  const [config, setConfig] = useState<AuthConfigurationResponse | null>(null);
+  const brandingRemoved = config?.brandingRemoved === true;
+  const [browserError, setBrowserError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<BlockedIds>(nobody);
   const [push, setPush] = useState<PushState | null>(null);
   const api = useMemo(() => (server ? new ApiClient(server, undefined, () => language) : null), [server]);
@@ -107,6 +118,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [forgetChats],
   );
 
+  /** The browser came back from a sign-in: exchanges its code for a session. */
+  const finishBrowser = useCallback(
+    async (client: ApiClient, address: string) => {
+      if (current.current) return;
+      try {
+        const next = await finishSignIn(client, address);
+        if (!next) return;
+        await SecureStore.deleteItemAsync(signOutKey);
+        confirmed(client.baseUrl, next);
+        setBrowserError(null);
+      } catch (error) {
+        setBrowserError(errorText(error));
+      }
+    },
+    [confirmed],
+  );
+
   useEffect(() => {
     void (async () => {
       const saved = await SecureStore.getItemAsync(serverKey).catch(() => null);
@@ -134,10 +162,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             });
           }
         }
+        // The system closed the app while the browser was in front: the sign-in still finishes.
+        const arrived = takeArrived();
+        if (arrived) await finishBrowser(client, arrived);
       }
       setReady(true);
     })();
-  }, [copy, confirmed, endSession]);
+  }, [copy, confirmed, endSession, finishBrowser]);
+
+  useEffect(() => {
+    if (ready && api) return onArrived((address) => void finishBrowser(api, address));
+  }, [ready, api, finishBrowser]);
 
   // Phase 133: the server refused a call, or live updates broke off: is the session still there?
   useEffect(() => {
@@ -169,9 +204,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!api) return;
-    const load = () => void knockTwice.config(api).then((config) => setBrandingRemoved(config?.brandingRemoved === true), () => undefined);
+    let mounted = true;
+    const load = () => void knockTwice.config(api).then((next) => mounted && setConfig(next ?? null), () => undefined);
     load();
-    return realtime?.onReconnected(load);
+    const off = realtime?.onReconnected(load);
+    return () => {
+      mounted = false;
+      off?.();
+    };
   }, [api, realtime]);
 
   useEffect(() => {
@@ -256,6 +296,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await SecureStore.setItemAsync(serverKey, address);
     current.current = null;
     setEnded(null);
+    setConfig(null);
+    setBrowserError(null);
     setUser(null);
     setServer(address);
   }, []);
@@ -265,16 +307,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     current.current = null;
     forgetChats();
     setEnded(null);
+    setConfig(null);
+    setBrowserError(null);
     setUser(null);
     setServer(null);
   }, [forgetChats]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!api || !server) return;
+    setBrowserError(null);
     const next = await knockTwice.signIn(api, email, password);
     await SecureStore.deleteItemAsync(signOutKey);
     confirmed(server, next);
   }, [api, server, confirmed]);
+
+  const signInWithBrowser = useCallback(async (path: string) => {
+    if (!api) return;
+    setBrowserError(null);
+    const address = await openSignIn(api, path);
+    if (address) await finishBrowser(api, address);
+  }, [api, finishBrowser]);
+
+  const deleteAccount = useCallback(async (confirmation: { password?: string; confirmEmail?: string }) => {
+    if (!api) return;
+    await knockTwice.deleteAccount(api, confirmation);
+    current.current = null;
+    store?.clear();
+    forgetChats();
+    setUser(null);
+  }, [api, store, forgetChats]);
 
   const signOut = useCallback(async () => {
     current.current = null;
@@ -294,8 +355,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: CurrentUserResponse) => server && confirmed(server, next), [server, confirmed]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut }),
-    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut }),
+    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

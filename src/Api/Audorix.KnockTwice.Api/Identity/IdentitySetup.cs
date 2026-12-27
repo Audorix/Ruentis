@@ -115,6 +115,8 @@ internal static class IdentitySetup
                 options.ClientSecret = external.Google.ClientSecret!;
                 options.CallbackPath = ExternalProviders.Google.CallbackPath;
                 options.SignInScheme = IdentityConstants.ExternalScheme;
+                options.Events.OnRemoteFailure = ExternalSignInFailure.HandleAsync;
+                options.Events.OnAccessDenied = ExternalSignInFailure.HandleDeniedAsync;
             });
         }
 
@@ -126,8 +128,19 @@ internal static class IdentitySetup
                 options.ClientSecret = external.Microsoft.ClientSecret!;
                 options.CallbackPath = ExternalProviders.Microsoft.CallbackPath;
                 options.SignInScheme = IdentityConstants.ExternalScheme;
+                options.Events.OnRemoteFailure = ExternalSignInFailure.HandleAsync;
+                options.Events.OnAccessDenied = ExternalSignInFailure.HandleDeniedAsync;
             });
         }
+
+        if (external.Apple.IsEnabled)
+        {
+            authentication.AddOpenIdConnect(ExternalProviders.Apple.Scheme, options => AppleSignIn.Configure(options, external.Apple));
+        }
+
+        services.AddSingleton<AppSignIn>();
+        services.AddHttpClient(AppleAccessRevoker.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddScoped<IExternalAccessRevoker, AppleAccessRevoker>();
 
         authentication.AddOpenIdConnect("OrganizationSsoTemplate", options =>
         {

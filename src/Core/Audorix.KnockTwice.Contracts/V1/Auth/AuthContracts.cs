@@ -3,6 +3,7 @@ namespace Audorix.KnockTwice.Contracts.V1.Auth;
 /// <summary>Public sign-in configuration for the web app (no secrets).</summary>
 /// <param name="AutoConfirmEmail">Development mode: registration creates a confirmed account and sends no email.</param>
 /// <param name="BrandingRemoved">A branding removal key covers this installation: hide the copyright notice.</param>
+/// <param name="AppSignIn">The server can hand a sign-in made in the phone's browser to the mobile app (Phase 134).</param>
 public sealed record AuthConfigurationResponse(
     bool RegistrationEnabled,
     bool RequireConfirmedEmail,
@@ -12,7 +13,15 @@ public sealed record AuthConfigurationResponse(
     bool AutoConfirmEmail,
     bool DemoDataEnabled,
     string RegistrationMode = "open",
-    bool BrandingRemoved = false);
+    bool BrandingRemoved = false,
+    bool AppSignIn = false);
+
+/// <summary>The organization that signs in the addresses of an email domain (Phase 134).</summary>
+public sealed record OrganizationSsoSignInResponse(Guid OrganizationId, string Name);
+
+/// <summary>Exchanges the code the phone's browser brought back to the app for a session (Phase 134).</summary>
+/// <param name="Verifier">The secret whose SHA-256 (base64url) started the sign-in.</param>
+public sealed record AppSignInRequest(string? Code, string? Verifier);
 
 /// <param name="Provider"><c>turnstile</c> or <c>none</c>.</param>
 /// <param name="SiteKey">Public site key; null when no challenge is required.</param>

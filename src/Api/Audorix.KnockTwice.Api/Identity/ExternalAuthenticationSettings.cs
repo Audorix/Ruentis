@@ -2,9 +2,9 @@ namespace Audorix.KnockTwice.Api.Identity;
 
 /// <summary>
 /// OAuth/OpenID Connect providers bound from <c>Authentication</c>. A provider is enabled only
-/// when both its client id and secret are configured; disabled providers do not affect local sign-in.
-/// Register redirect URIs as <c>{public origin}/api/v1/auth/external/signin-google</c> and
-/// <c>{public origin}/api/v1/auth/external/signin-microsoft</c>.
+/// when all its values are configured (client id and secret; for Apple see <see cref="AppleProviderSettings"/>); disabled providers do not affect local sign-in.
+/// Register redirect URIs as <c>{public origin}/api/v1/auth/external/signin-google</c>,
+/// <c>…/signin-microsoft</c> and <c>…/signin-apple</c>.
 /// </summary>
 public sealed class ExternalAuthenticationSettings
 {
@@ -14,11 +14,14 @@ public sealed class ExternalAuthenticationSettings
 
     public OAuthProviderSettings Microsoft { get; set; } = new();
 
+    public AppleProviderSettings Apple { get; set; } = new();
+
     public IReadOnlyList<string> EnabledProviders =>
         ExternalProviders.All.Where(p => p.Name switch
         {
             "google" => Google.IsEnabled,
             "microsoft" => Microsoft.IsEnabled,
+            "apple" => Apple.IsEnabled,
             _ => false,
         }).Select(p => p.Name).ToList();
 
@@ -33,6 +36,15 @@ public sealed class ExternalAuthenticationSettings
         if (Microsoft.IsPartiallyConfigured)
         {
             errors.Add("Authentication:Microsoft:ClientId and Authentication:Microsoft:ClientSecret must be set together.");
+        }
+
+        if (Apple.IsPartiallyConfigured)
+        {
+            errors.Add("Authentication:Apple:ClientId, TeamId, KeyId and PrivateKey must be set together.");
+        }
+        else if (Apple.IsEnabled && !Apple.HasUsableKey)
+        {
+            errors.Add("Authentication:Apple:PrivateKey is not a usable key. Give the contents of the .p8 file from the Apple developer account.");
         }
 
         return errors;
@@ -58,7 +70,9 @@ public static class ExternalProviders
 
     public static ExternalProvider Microsoft { get; } = new("microsoft", "Microsoft", "/api/v1/auth/external/signin-microsoft");
 
-    public static IReadOnlyList<ExternalProvider> All { get; } = [Google, Microsoft];
+    public static ExternalProvider Apple { get; } = new("apple", "Apple", "/api/v1/auth/external/signin-apple");
+
+    public static IReadOnlyList<ExternalProvider> All { get; } = [Google, Microsoft, Apple];
 
     public static ExternalProvider? Find(string? name) =>
         All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));

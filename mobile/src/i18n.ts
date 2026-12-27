@@ -22,7 +22,10 @@ const texts = {
     password: 'Password',
     signIn: 'Sign in',
     changeServer: 'Change server',
-    signedInElsewhereOnly: 'Signing in with Google or Microsoft is not available in the app yet. Use your email and password.',
+    or: 'or',
+    organizationSignIn: 'Sign in with your organization',
+    organizationSignInEmail: 'Enter your work email address above first.',
+    providersOnWeb: 'This server offers other ways to sign in on the web only. To use the app, set a password with “Forgot your password?”.',
     chats: 'Chats',
     blocked: 'Blocked',
     moreNamed: (name: string) => `More for ${name}`,
@@ -175,7 +178,10 @@ const texts = {
     password: 'Contraseña',
     signIn: 'Iniciar sesión',
     changeServer: 'Cambiar de servidor',
-    signedInElsewhereOnly: 'Todavía no puede iniciar sesión con Google o Microsoft en la aplicación. Use su correo y su contraseña.',
+    or: 'o',
+    organizationSignIn: 'Iniciar sesión con su organización',
+    organizationSignInEmail: 'Escriba primero arriba su correo del trabajo.',
+    providersOnWeb: 'Este servidor ofrece otras formas de iniciar sesión solo en la web. Para usar la aplicación, cree una contraseña con «¿Olvidó su contraseña?».',
     chats: 'Chats',
     blocked: 'Bloqueados',
     moreNamed: (name: string) => `Más sobre ${name}`,
@@ -353,6 +359,20 @@ export function contactText(key: ContactText, values: Record<string, string> = {
 }
 
 export const requestsTab = (language === 'es' ? webEs : webEn).contacts.tabs.requests;
+
+/** The web app's texts about signing in and deleting the account (Phase 134). */
+export function signInText(key: 'forgot' | 'createAccount', lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).auth.signIn[key];
+}
+export function providerText(provider: keyof typeof webEn.auth.external, lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).auth.external[provider];
+}
+export function deletionText(key: keyof typeof webEn.account.deletion, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).account.deletion[key], values);
+}
+export function deletionError(password: boolean, lang: Language = language): string {
+  return (lang === 'es' ? webEs : webEn).fieldErrors[password ? 'password_incorrect' : 'confirmation_mismatch'];
+}
 
 /** The web app's texts about blocking and reporting (Phase 131). */
 export function blockText(key: keyof typeof webEn.confirm.block, values: Record<string, string> = {}, lang: Language = language): string {

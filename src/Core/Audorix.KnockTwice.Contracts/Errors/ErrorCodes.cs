@@ -32,6 +32,12 @@ public static class ErrorCodes
     /// <summary>The outgoing mail service did not accept a message (the code clients see stays <c>email_unavailable</c>).</summary>
     public const string MailDeliveryUnavailable = "email_unavailable";
     public const string ExternalProviderNotEnabled = "external_provider_not_enabled";
+
+    /// <summary>The code from the phone's browser is unknown, used, too old or not for this app (Phase 134).</summary>
+    public const string AppSignInInvalid = "app_sign_in_invalid";
+
+    /// <summary>No organization signs in addresses of this email domain (Phase 134).</summary>
+    public const string OrganizationSsoNotFound = "organization_sso_not_found";
     public const string SessionNotFound = "session_not_found";
 
     // Setup wizard

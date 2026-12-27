@@ -1,38 +1,64 @@
 import { Stack, router } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
-import { errorText, t } from '@/i18n';
+import { knockTwice } from '@/api/knockTwice';
+import { browserProviders, emailDomain, openServerPage } from '@/browserSignIn';
+import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
+import { errorText, providerText, signInText, t } from '@/i18n';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
 
 export default function SignInScreen() {
-  const { server, signIn, forgetServer, ended, brandingRemoved } = useSession();
+  const { api, server, user, config, signIn, signInWithBrowser, browserError, forgetServer, ended, brandingRemoved } = useSession();
   const palette = usePalette();
   const [email, setEmail] = useState(ended?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'password' | 'browser' | null>(null);
+  const providers = browserProviders(config, Platform.OS);
+  const shown = error ?? browserError;
 
-  const submit = async () => {
-    setBusy(true);
+  // Signed in here, or in the browser that just came back.
+  useEffect(() => {
+    if (user) router.replace('/conversations');
+  }, [user]);
+
+  const run = async (kind: 'password' | 'browser', action: () => Promise<void>) => {
+    setBusy(kind);
     setError(null);
     try {
-      await signIn(email.trim(), password);
-      setPassword('');
-      router.replace('/conversations');
+      await action();
     } catch (err) {
       setError(errorText(err));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
+  };
+
+  const submit = () =>
+    run('password', async () => {
+      await signIn(email.trim(), password);
+      setPassword('');
+    });
+
+  const withOrganization = () => {
+    const domain = emailDomain(email);
+    if (!api) return;
+    if (!domain) {
+      setError(t.organizationSignInEmail);
+      return;
+    }
+    void run('browser', async () => {
+      const { organizationId } = await knockTwice.organizationSso(api, domain);
+      await signInWithBrowser(`/api/v1/auth/organization-sso/${encodeURIComponent(organizationId)}`);
+    });
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>
       <Stack.Screen options={{ title: t.signInTitle }} />
-      <View style={layout.form}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={layout.form}>
         <Text style={{ color: palette.muted }}>{server}</Text>
         {ended && (
           <View accessibilityRole="alert" style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
@@ -59,17 +85,37 @@ export default function SignInScreen() {
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
         />
-        {error && <ErrorText>{error}</ErrorText>}
-        <PrimaryButton title={t.signIn} busy={busy} disabled={!email.trim() || !password} onPress={() => void submit()} />
-        <Text style={{ color: palette.muted, fontSize: 13 }}>{t.signedInElsewhereOnly}</Text>
+        {shown && <ErrorText>{shown}</ErrorText>}
+        <PrimaryButton title={t.signIn} busy={busy === 'password'} disabled={!email.trim() || !password || busy !== null} onPress={() => void submit()} />
+        {api && <LinkButton title={signInText('forgot')} onPress={() => void run('browser', () => openServerPage(api, '/forgot-password'))} />}
+        {config?.appSignIn && (
+          <>
+            <Text style={{ color: palette.muted, textAlign: 'center' }}>{t.or}</Text>
+            {providers.map((provider) => (
+              <OutlineButton
+                key={provider}
+                // The Apple logo is a character of Apple's own fonts.
+                title={provider === 'apple' && Platform.OS === 'ios' ? `\uF8FF ${providerText(provider)}` : providerText(provider)}
+                disabled={busy !== null}
+                onPress={() => void run('browser', () => signInWithBrowser(`/api/v1/auth/external/${provider}`))}
+              />
+            ))}
+            <OutlineButton title={t.organizationSignIn} disabled={busy !== null} onPress={withOrganization} />
+          </>
+        )}
+        {config && config.externalProviders.length > 0 && providers.length === 0 && (
+          <Text style={{ color: palette.muted, fontSize: 13 }}>{t.providersOnWeb}</Text>
+        )}
+        {api && config?.registrationEnabled && (
+          <LinkButton title={signInText('createAccount')} onPress={() => void run('browser', () => openServerPage(api, '/register'))} />
+        )}
         <LinkButton
           title={t.changeServer}
           onPress={() => {
             void forgetServer().then(() => router.replace('/server'));
           }}
         />
-      </View>
-      <View style={{ flex: 1 }} />
+      </ScrollView>
       <SafeAreaView edges={['bottom']}>
         <CopyrightNotice hidden={brandingRemoved} />
       </SafeAreaView>

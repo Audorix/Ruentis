@@ -4,7 +4,7 @@ import { Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
 import { knockTwice } from '@/api/knockTwice';
-import { errorText, languageName, t, translationLanguages, webText } from '@/i18n';
+import { deletionText, errorText, languageName, t, translationLanguages, webText } from '@/i18n';
 import { disablePush, enablePush, phoneTimeZone, quietTime } from '@/push';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -159,6 +159,7 @@ export default function SettingsScreen() {
       <Text style={section}>{t.account}</Text>
       <Text style={{ color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>
       <LinkButton title={t.signOut} onPress={() => void signOut().then(() => router.replace('/sign-in'))} />
+      <LinkButton title={deletionText('start')} onPress={() => router.push('/delete-account')} />
       <CopyrightNotice hidden={brandingRemoved} />
     </ScrollView>
   );

@@ -97,6 +97,13 @@ function PasswordField({ label, value, onChange, autoComplete, placeholder, erro
   );
 }
 
+/** The way back to signing in: opened by the mobile app (`?app=1`), it closes the page and returns to the app. */
+function BackToSignIn({ label }: { label: string }) {
+  const { t } = useTranslation();
+  const { query } = useLocation();
+  return query.get('app') === '1' ? <a href="knocktwice://sign-in">{t('auth.backToApp')}</a> : <Link to="/sign-in">{label}</Link>;
+}
+
 function ApiUnavailable() {
   const { t } = useTranslation();
   return <FormAlert tone="danger">{t('errors.network')}</FormAlert>;
@@ -230,7 +237,7 @@ export function RegisterPage() {
 
   if (done && config?.autoConfirmEmail) {
     return (
-      <AuthCard title={t('auth.register.readyTitle')} footer={<Link to="/sign-in">{t('nav.signIn')}</Link>}>
+      <AuthCard title={t('auth.register.readyTitle')} footer={<BackToSignIn label={t('nav.signIn')} />}>
         <FormAlert tone="success">{t('auth.register.ready', { email })}</FormAlert>
       </AuthCard>
     );
@@ -238,7 +245,7 @@ export function RegisterPage() {
 
   if (done) {
     return (
-      <AuthCard title={t('auth.register.checkEmailTitle')} footer={<Link to="/sign-in">{t('nav.signIn')}</Link>}>
+      <AuthCard title={t('auth.register.checkEmailTitle')} footer={<BackToSignIn label={t('nav.signIn')} />}>
         <FormAlert tone="success">{t('auth.register.checkEmail', { email })}</FormAlert>
       </AuthCard>
     );
@@ -250,7 +257,7 @@ export function RegisterPage() {
       title={t('auth.register.title')}
       footer={
         <span>
-          {t('auth.register.haveAccount')} <Link to="/sign-in">{t('nav.signIn')}</Link>
+          {t('auth.register.haveAccount')} <BackToSignIn label={t('nav.signIn')} />
         </span>
       }
     >
@@ -323,7 +330,7 @@ function EmailLinkPage({ kind }: { kind: 'forgot' | 'resend' }) {
   };
 
   return (
-    <AuthCard title={t(`${texts}.title`)} footer={<Link to="/sign-in">{t('auth.backToSignIn')}</Link>}>
+    <AuthCard title={t(`${texts}.title`)} footer={<BackToSignIn label={t('auth.backToSignIn')} />}>
       {status === 'ready' && !config && <ApiUnavailable />}
       {sent ? (
         <FormAlert tone="success">{t(`${texts}.sent`)}</FormAlert>

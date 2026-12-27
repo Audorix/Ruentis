@@ -5,7 +5,7 @@ import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { authConfig, json, mockFetch } from '../../test/fetchRoutes';
 import { AuthProvider } from './AuthContext';
-import { RegisterPage, SignInPage, safeReturnUrl } from './AuthPages';
+import { ForgotPasswordPage, RegisterPage, SignInPage, safeReturnUrl } from './AuthPages';
 
 const user = {
   id: '0193a1b2-0000-7000-8000-000000000001',
@@ -111,6 +111,24 @@ describe('auth pages', () => {
     const password = screen.getByLabelText('Password');
     expect(await screen.findByText('The password is too short.')).toBeInTheDocument();
     expect(password).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('leads back to the app when the app opened the page, and to the sign-in page otherwise', async () => {
+    mockFetch(base);
+    window.history.replaceState(null, '', '/forgot-password?app=1');
+    const { unmount } = render(<AuthProvider><ForgotPasswordPage /></AuthProvider>);
+    expect(screen.getByRole('link', { name: 'Back to the app' })).toHaveAttribute('href', 'knocktwice://sign-in');
+    unmount();
+
+    window.history.replaceState(null, '', '/forgot-password');
+    render(<AuthProvider><ForgotPasswordPage /></AuthProvider>);
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/sign-in');
+  });
+
+  it('offers the external providers the server has, Apple included', async () => {
+    mockFetch({ ...base, 'GET /api/v1/auth/config': () => json(200, { ...authConfig, externalProviders: ['google', 'apple'] }) });
+    render(<AuthProvider><SignInPage /></AuthProvider>);
+    expect(await screen.findByRole('link', { name: 'Continue with Apple' })).toHaveAttribute('href', '/api/v1/auth/external/apple?returnUrl=%2Faccount');
   });
 
   it('accepts only same-app return paths', () => {

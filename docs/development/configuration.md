@@ -128,6 +128,10 @@ Cloudflare's published always-pass test keys, which still require internet acces
 | --- | --- |
 | `Authentication:Google:ClientId` / `ClientSecret` | Enables "Continue with Google" when both are set. Redirect URI: `{public origin}/api/v1/auth/external/signin-google`. |
 | `Authentication:Microsoft:ClientId` / `ClientSecret` | Enables "Continue with Microsoft". Redirect URI: `{public origin}/api/v1/auth/external/signin-microsoft`. |
+| `Authentication:Apple:ClientId` / `TeamId` / `KeyId` / `PrivateKey` | Enables "Continue with Apple" (Phase 134) when all four are set. `ClientId` is the Services ID. `PrivateKey` is the contents of the `.p8` file; line breaks may be written as `\n`. Redirect URI: `{public origin}/api/v1/auth/external/signin-apple`. Apple needs an HTTPS address with a domain name, not `localhost`. |
+
+The mobile app uses the same providers and redirect URIs. On iPhones and iPads it shows Google and Microsoft only when Apple
+is enabled too.
 
 A first external sign-in creates an account (if registration is allowed) with the provider's email
 marked confirmed. An existing account with the same email is **never** linked automatically; the user

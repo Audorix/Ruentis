@@ -29,6 +29,12 @@ public interface IAccountErasure
     Task<IReadOnlyList<Guid>> ListStaleUnconfirmedAsync(DateTimeOffset cutoff, int limit, CancellationToken cancellationToken);
 }
 
+/// <summary>Withdraws what an external sign-in provider still allows, when an account is deleted. Never blocks the deletion.</summary>
+public interface IExternalAccessRevoker
+{
+    Task RevokeAsync(Guid userId, CancellationToken cancellationToken);
+}
+
 /// <summary>What stands in the way of deleting an account.</summary>
 public sealed record AccountDeletionCheck(IReadOnlyList<Organization> SoleOwnerOf, bool LastAdministrator, bool RequiresPassword)
 {
@@ -51,6 +57,7 @@ public sealed class AccountDeletionService(
     SessionService sessions,
     PrivateChatService privateChats,
     IAccountErasure erasure,
+    IEnumerable<IExternalAccessRevoker> revokers,
     IAdminDirectory adminDirectory,
     AuditService audit,
     TimeProvider time)
@@ -150,6 +157,12 @@ public sealed class AccountDeletionService(
         }
 
         await conversations.LeaveEverythingAsync(userId, cancellationToken).ConfigureAwait(false);
+        // Before the tokens are erased with the account.
+        foreach (var revoker in revokers)
+        {
+            await revoker.RevokeAsync(userId, cancellationToken).ConfigureAwait(false);
+        }
+
         await erasure.EraseAsync(userId, time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 

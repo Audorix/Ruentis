@@ -124,8 +124,11 @@ the forms' current questions; the answers are yours to give.
 - Encryption: only HTTPS and the system's own, declared in the build as exempt.
 - Permissions: notifications, and on Android 12 and earlier access to photos when sending one. No
   camera, microphone, location or contacts.
-- Accounts are created on the server's website, not in the app. People delete their account there,
-  in their account settings.
+- Accounts are created on the server's page, which the app opens, or by a first sign-in with Google, Microsoft or Apple.
+  For the stores, this counts as creating accounts in the app. People delete their account in the app, in **Settings**, or
+  on the web, in their account settings.
+- Signing in with Google, Microsoft, Apple or an organization happens in the phone's browser. The app does not see the
+  password used there.
 
 Both stores also need a privacy policy at a public address, a support address, screenshots, and
 an explanation for reviewers with a working server and a test account, because the app does
@@ -138,6 +141,14 @@ Testing tracks can start without these. The public stores cannot:
 - [x] **Block and report in the app.** Apple (guideline 1.2) and Google (user-generated content
       policy) expect apps where people write to each other to offer blocking a person and
       reporting content. The app has both since Phase 131.
+- [x] **Deleting the account in the app.** [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app/)
+      and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) expect it where accounts can be
+      created. The app has it since Phase 134.
+- [ ] Google also asks for a web address where people can request deletion without the app. Publish such a page and enter it
+      in the Data safety form.
+- [ ] The review server offers **Sign in with Apple** if it offers Google or Microsoft
+      ([App Review 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)). The app hides those two
+      on iPhones otherwise.
 - [ ] Somebody looks at the reports of the review server and of your own installation regularly:
       **Admin**, **Reports**, and the **Reports** tab of each organization. There is no email about them.
 - [ ] Privacy policy published and linked in both stores.
@@ -156,6 +167,8 @@ Testing tracks can start without these. The public stores cannot:
 **On the test build, on a real Android phone and a real iPhone**
 
 - [ ] Fresh install: enter the server address, sign in, sign out, sign in again.
+- [ ] Sign in with each provider the server offers, and with an organization; cancel once; reset a password; create an
+      account and delete it in the app.
 - [ ] Update over the previous build: still signed in, drafts still there.
 - [ ] Send and receive messages, a photo and a file; open a thread; react; pin.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.

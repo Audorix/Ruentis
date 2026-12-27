@@ -39,13 +39,21 @@ export interface AuthConfigurationResponse {
   requireConfirmedEmail: boolean;
   passwordMinimumLength: number;
   captcha: { provider: 'turnstile' | 'none'; siteKey: string | null };
-  externalProviders: ('google' | 'microsoft')[];
+  externalProviders: ('google' | 'microsoft' | 'apple')[];
   /** Development mode: registration creates a confirmed account and sends no email. */
   autoConfirmEmail: boolean;
   /** Installation administrators may populate demo data (development installations only). */
   demoDataEnabled: boolean;
   /** A branding removal key covers this installation: the copyright notice is hidden. */
   brandingRemoved?: boolean;
+  /** The server can hand a sign-in made in the phone's browser to the mobile app (Phase 134). */
+  appSignIn?: boolean;
+}
+
+/** The organization that signs in the addresses of an email domain (Phase 134). */
+export interface OrganizationSsoSignInResponse {
+  organizationId: string;
+  name: string;
 }
 
 // ---- Setup wizard (/api/v1/setup) ---------------------------------------------------------

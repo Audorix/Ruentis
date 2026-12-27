@@ -274,6 +274,7 @@
   },
   "auth": {
     "working": "Please wait…",
+    "backToApp": "Back to the app",
     "backToSignIn": "Back to sign in",
     "captchaLabel": "Human verification",
     "passwordHint_one": "Use at least {{count}} character. A short phrase is easier to remember.",
@@ -302,11 +303,13 @@
     },
     "external": {
       "google": "Continue with Google",
-      "microsoft": "Continue with Microsoft"
+      "microsoft": "Continue with Microsoft",
+      "apple": "Continue with Apple"
     },
     "providerNames": {
       "google": "Google",
-      "microsoft": "Microsoft"
+      "microsoft": "Microsoft",
+      "apple": "Apple"
     },
     "register": {
       "title": "Create your account",
@@ -415,6 +418,8 @@
     "external_email_missing": "The provider did not share an email address, so no account could be created.",
     "external_sign_in_failed": "Signing in with the external provider did not succeed.",
     "external_sign_in_cancelled": "Signing in with the external provider was cancelled.",
+    "app_sign_in_invalid": "This sign-in took too long or was already used. Please start again.",
+    "organization_sso_not_found": "No organization here signs in with this email domain. Check the address, or sign in another way.",
     "session_not_found": "That session no longer exists.",
     "display_name_required": "Enter a display name.",
     "display_name_too_long": "The display name is too long.",
