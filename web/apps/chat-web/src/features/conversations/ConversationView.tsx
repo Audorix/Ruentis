@@ -19,6 +19,9 @@ import { mentionCandidates, useMentionAutocomplete } from './mentions';
 import { ExportDialog } from './ExportDialog';
 import { ForwardDialog, MessageMenu, DeletedMessagesDialog, PinsPanel, type MessageTools } from './messageTools';
 import { SharedFiles } from './SharedFiles';
+import { blockUser, unblockUser } from '../contacts/contactsApi';
+import { HiddenMessage, useIsHidden, useReport } from '../moderation/reporting';
+import { useNotifications } from '../notifications/NotificationsContext';
 import { useFormatting } from './formatting';
 import * as planning from '../planning/planningApi';
 import { TimeMenu } from '../planning/TimeMenu';
@@ -576,6 +579,10 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
   };
 
   const [confirm, confirmDialog] = useConfirm();
+  const [report, reportDialog] = useReport();
+  const { blocked } = useNotifications();
+  // Phase 131: messages of people you blocked, in groups and channels, until you show one.
+  const isHidden = useIsHidden(detail?.conversation.type === 'group' || detail?.conversation.type === 'channel');
   const translations = useTranslations(conversationId, entries, setError);
   const transcription = useTranscription(conversationId);
   /** Phase 90: a support reply waits for the agent to check its translation. */
@@ -818,7 +825,27 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
   // Website conversations: the server knows who may manage them, and the dialog says so.
   const canExport = c.type === 'direct' || isWebsite || canModerate;
   const canPin = !isWebsite && (c.type === 'direct' || canModerate);
+  // Phase 131: reporting and blocking, for messages of other people (website visitors have their own rules).
+  const reportOf = (entry: ConversationEntryResponse) => {
+    const author = entry.actor;
+    if (isWebsite || !author || author.id === me || entry.deletedAtUtc) return undefined;
+    return () => report({ person: author, conversationId: c.id, messageId: entry.id, organizationName: c.organizationName, canBlock: !blocked.has(author.id) });
+  };
+  const blockOf = (entry: ConversationEntryResponse) => {
+    const author = entry.actor;
+    if (isWebsite || !author || author.id === me) return undefined;
+    if (blocked.has(author.id)) return () => void unblockUser(author.id).catch(setError);
+    return () =>
+      void confirm({
+        title: t('confirm.block.title', { name: author.displayName }),
+        text: t('confirm.block.text'),
+        confirmLabel: t('confirm.block.action'),
+      }).then((ok) => { if (ok) void blockUser(author.id).catch(setError); });
+  };
   const toolsFor = (entry: ConversationEntryResponse) => ({
+    onReport: reportOf(entry),
+    onToggleBlock: blockOf(entry),
+    authorBlocked: !!entry.actor && blocked.has(entry.actor.id),
     canPin,
     canForward: !isWebsite,
     onTogglePin: () => void act(() => api.setPinned(c.id, entry.id, !entry.pinned)),
@@ -844,6 +871,9 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
             () => setNotice(t('tools.linkNotCopied')),
           ),
   });
+  /** A "pinned a message" line without the words of somebody you blocked. */
+  const unquoted = (entry: ConversationEntryResponse) =>
+    entry.replyTo && isHidden(entry.replyTo.author) ? { ...entry, replyTo: { ...entry.replyTo, excerpt: t('reporting.hidden') } } : entry;
   const others = detail.participants.filter((p) => p.user.id !== me);
   const typingNames = Object.keys(typing).map((id) => names.get(id)).filter(Boolean) as string[];
 
@@ -869,6 +899,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
   return (
     <section className="cx-card cx-conversation-view" aria-labelledby="conversation-title">
       {confirmDialog}
+      {reportDialog}
       {translations.dialog}
       {transcription.dialog}
       {showExports && <ExportDialog conversationId={conversationId} onClose={() => setShowExports(false)} />}
@@ -1040,6 +1071,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
           files={filePins}
           language={i18n.language}
           canUnpin={canPin}
+          isHidden={isHidden}
           onJump={showMessage}
           onUnpin={(entry) => void act(() => api.setPinned(c.id, entry.id, false))}
           onShowFile={showSharedFile}
@@ -1098,6 +1130,8 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
                 onReact={(emoji, reacted) => void toggleReaction(entry.id, emoji, reacted).catch(setError)}
                 onOpenThread={canReact ? () => setThreadRoot(entry.threadRootId ?? entry.id) : null}
                 tools={toolsFor(entry)}
+                hidden={isHidden(entry.actor)}
+                quoteHidden={isHidden(entry.replyTo?.author)}
                 highlighted={highlight === entry.id}
                 restorableUntil={entry.deletedAtUtc ? deletedMessages?.items.find((d) => d.id === entry.id)?.restorableUntilUtc : undefined}
                 onRestore={() => void restoreMessage(entry.id).catch(setError)}
@@ -1126,10 +1160,10 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
               <li key={entry.id} className="cx-history-entry">
                 {entry.kind === 'pinned' && entry.replyTo && !entry.replyTo.deleted ? (
                   <button type="button" className="btn btn-link btn-sm p-0 cx-history-link" onClick={() => showMessage({ ...entry, id: entry.replyTo!.id })}>
-                    {describeEntry(entry, c.type, t)}
+                    {describeEntry(unquoted(entry), c.type, t)}
                   </button>
                 ) : (
-                  <span>{describeEntry(entry, c.type, t)}</span>
+                  <span>{describeEntry(unquoted(entry), c.type, t)}</span>
                 )}
                 <time className="cx-meta" dateTime={entry.createdAtUtc}>
                   {formatDateTime(entry.createdAtUtc, i18n.language)}
@@ -1349,6 +1383,8 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
           translations={translations}
           transcription={transcription}
           onRead={threadRead}
+          isHidden={isHidden}
+          reportOf={reportOf}
         />
       )}
       {forwarding && (
@@ -1518,6 +1554,8 @@ function MessageItem({
   onOpenThread,
   tools,
   highlighted,
+  hidden,
+  quoteHidden,
   restorableUntil,
   onRestore,
   onSaveCopy,
@@ -1527,6 +1565,9 @@ function MessageItem({
 }: {
   tools: MessageTools;
   highlighted: boolean;
+  /** Phase 131: written by, or quoting, somebody you blocked. */
+  hidden: boolean;
+  quoteHidden: boolean;
   /** Set on a message this person deleted and can still restore (Phase 78). */
   restorableUntil?: string | undefined;
   onRestore?: () => void;
@@ -1552,6 +1593,8 @@ function MessageItem({
 }) {
   const { t } = useTranslation();
   const deleted = Boolean(entry.deletedAtUtc);
+  const [shown, setShown] = useState(false);
+  const concealed = hidden && !shown && !deleted;
   return (
     <li id={`msg-${entry.id}`} className={`cx-message${mine ? ' is-mine' : ''}${deleted ? ' is-deleted' : ''}${highlighted ? ' is-highlighted' : ''}`}>
       {!mine && entry.actor && <Avatar user={entry.actor} size="sm" />}
@@ -1567,7 +1610,7 @@ function MessageItem({
           {entry.saved && !deleted && <span>· {t('tools.savedLabel')}</span>}
         </div>
         <div className="cx-bubble">
-          {entry.forwardedFrom && !deleted && (
+          {entry.forwardedFrom && !deleted && !concealed && (
             <div className="cx-meta cx-forwarded">{t('tools.forwardedFrom', { name: entry.forwardedFrom.displayName })}</div>
           )}
           {entry.threadRootId && onOpenThread && (
@@ -1575,10 +1618,10 @@ function MessageItem({
               {t('messages.threadReplyShown')} · {t('messages.openThread')}
             </button>
           )}
-          {entry.replyTo && (
+          {entry.replyTo && !concealed && (
             <blockquote className="cx-quote">
               <strong>{entry.replyTo.author?.displayName ?? t('conversations.someone')}</strong>{' '}
-              {entry.replyTo.deleted ? <em>{t('messages.deleted')}</em> : entry.replyTo.excerpt}
+              {entry.replyTo.deleted ? <em>{t('messages.deleted')}</em> : quoteHidden && !shown ? <em>{t('reporting.hidden')}</em> : entry.replyTo.excerpt}
             </blockquote>
           )}
           {deleted ? (
@@ -1595,6 +1638,8 @@ function MessageItem({
                 </button>
               )}
             </p>
+          ) : concealed ? (
+            <HiddenMessage onShow={() => setShown(true)} />
           ) : (
             <>
               {entry.body && <MessageText entry={entry} me={me} mentions={mentionsOf(entry, names, me)} translations={translations} />}
@@ -1609,17 +1654,18 @@ function MessageItem({
             {receipt}
           </div>
         )}
-        {!deleted && <ReactionBar entry={entry} me={me} names={names} canReact={canReact} onToggle={onReact} />}
+        {!deleted && !concealed && <ReactionBar entry={entry} me={me} names={names} canReact={canReact} onToggle={onReact} />}
         {!entry.threadRootId && onOpenThread && <ThreadSummary entry={entry} onOpen={onOpenThread} />}
       </div>
       {!deleted && (
         // Shown on hover and keyboard focus (always on touch screens); the buttons keep their words as names.
         <div className="cx-message-tools" role="toolbar" aria-label={t('messages.actions')}>
-          <ToolButton icon="reply" label={t('messages.reply')} onClick={onReply} />
-          {canTranslate(entry, me, translations) && !translations.find(entry)?.text && (
+          {!concealed && <ToolButton icon="reply" label={t('messages.reply')} onClick={onReply} />}
+          {hidden && shown && <ToolButton icon="eye-off" label={t('reporting.hide')} onClick={() => setShown(false)} />}
+          {!concealed && canTranslate(entry, me, translations) && !translations.find(entry)?.text && (
             <ToolButton icon="globe" label={t('translation.action', { language: languageName(translations.language) })} onClick={() => translations.translate(entry)} />
           )}
-          {canReact && <ReactionPicker compact onPick={(emoji) => onReact(emoji, true)} />}
+          {canReact && !concealed && <ReactionPicker compact onPick={(emoji) => onReact(emoji, true)} />}
           {onOpenThread && !entry.threadRootId && <ToolButton icon="thread" label={t('messages.replyInThread')} onClick={onOpenThread} />}
           {canEdit && <ToolButton icon="edit" label={t('messages.edit')} onClick={onEdit} />}
           {canDelete && <ToolButton icon="trash" label={t('messages.delete')} danger onClick={onDelete} />}

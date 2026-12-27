@@ -916,6 +916,23 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Consequences:** Whoever recorded a voice note cannot prevent its transcription; owners are told so when they allow it. Exports and search do not know the text yet.
 
+## ADR-057: Reports and hidden messages
+
+**Status:** Accepted (Phase 131, 2026-12-27)
+
+**Context:** Both app stores expect apps in which people write to each other to offer blocking and reporting. Blocking existed on the web, reporting did not. Administrators cannot read conversations they are not in, and that must stay so.
+
+**Decision:**
+
+- *The organization reviews first.* Its chats belong to it, so its owners and administrators get those reports. Personal chats belong to nobody, so the installation's administrators get theirs. They also get reports about an owner or administrator of an organization, who would otherwise be judged by colleagues only. Nobody sees reports about themselves.
+- *Only the reported message.* A report holds a copy of it with the names of its files, not the conversation and not the files. The copy is taken when reporting, because the message may be edited or deleted before anybody looks.
+- *Erased after 90 days,* counted from closing the report.
+- *Reviewers act from the report:* delete the message, remove the person, disable the account. The report is what allows deleting a message in a conversation the reviewer is not in.
+- *The audit log names the reviewer and the reported person,* not who reported: it has other readers.
+- *Messages of blocked people are hidden by the reader's app,* not left out by the server. Everybody has the same history and the same sequence numbers, and one message can still be shown. Notifications are decided by the server, because it sends them.
+
+**Consequences:** This changes the decision of 2026-11-22 that messages need not be filtered for each reader. Search and exports still contain messages of blocked people; search hides their text in the list. Reviewers are told by a count in the app only, not by email.
+
 ## Decision register requiring product input
 
 | Decision | Current source / uncertainty | Recommended point of resolution |
@@ -924,7 +941,7 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 | Joining/leaving group history | **Resolved** (owner, 2026-11-22): members see history from the entry recording their join; people who leave or are removed lose access entirely; rejoining starts history again. | Done (Phase 5) |
 | Direct conversations | **Resolved** (owner, 2026-11-22): personal direct chats only between contacts, organization direct chats between active members; one per pair per scope; never across a block. | Done (Phase 5) |
 | Group roles and membership | **Resolved** (owner, 2026-11-22): owner / administrator / member; administrators manage members and settings, owners also roles; the longest-standing member becomes owner when the last owner leaves; personal groups add the adder's contacts, organization groups active members; leaving an organization ends its conversations. | Done (Phase 5) |
-| Blocking within an existing group | **Resolved** (owner, 2026-11-22): a block never removes anyone from a shared group, but nobody can add a person they blocked or who blocked them, and no direct conversation can be opened across a block. Per-viewer filtering of a blocked person's messages is not required. | Done (Phase 5) |
+| Blocking within an existing group | **Resolved** (owner, 2026-11-22): a block never removes anyone from a shared group, but nobody can add a person they blocked or who blocked them, and no direct conversation can be opened across a block. Changed by the owner on 2026-12-27 (ADR-057): in groups and channels, messages of a person you blocked are hidden until you show them, and send you no notifications. | Done (Phases 5 and 131) |
 | Edit and delete policy | **Resolved** (owner, 2026-11-22): authors edit their own messages for 15 minutes (`Messaging:EditWindow`) and delete them any time; deleted messages leave a tombstone; group owners and administrators may delete others' messages. Plain text up to 4000 characters with replies. | Done (Phase 6) |
 | Idempotency retention | **Resolved** (owner, 2026-11-22): client message ids are unique per conversation and sender for ever (no expiry); a retry returns the original, a different body is a conflict. | Done (Phase 6) |
 | Public user discovery | **Resolved** (owner, 2026-11-23): the Phase 3 default is kept — exact-email lookup for any signed-in user; name search only among people sharing an active organization; emails never returned; both switchable in the administration. | Done (Phase 13) |

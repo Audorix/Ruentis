@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { useIsHidden } from '../moderation/reporting';
 import { Link, navigate, useLocation } from '../../app/router';
 import type {
   SavedSearchRequest, SavedSearchResponse,
@@ -437,7 +438,9 @@ function ResultCard({ item, terms, asFile, selected, onSelect, onToggleSaved }: 
 }) {
   const { t, i18n } = useTranslation();
   const { conversation, message } = item;
-  const files = message.attachments ?? [];
+  // Phase 131: found, but written by somebody you blocked: named, not shown.
+  const hidden = useIsHidden(conversation.type !== 'direct')(message.actor);
+  const files = hidden ? [] : message.attachments ?? [];
   const author = message.actor?.displayName ?? t('conversations.someone');
   const place = (
     <span className="cx-result-place">
@@ -445,7 +448,7 @@ function ResultCard({ item, terms, asFile, selected, onSelect, onToggleSaved }: 
       {conversation.organizationName && <> · {conversation.organizationName}</>}
     </span>
   );
-  const body = toPlainText(message.body ?? '');
+  const body = hidden ? t('reporting.hidden') : toPlainText(message.body ?? '');
   const saved = !!message.saved;
 
   return (
@@ -557,7 +560,7 @@ function MessageContext({ item, terms, onClose }: { item: SearchResultResponse; 
               const separator = day !== lastDay ? contextDay(entry.createdAtUtc, i18n.language, t) : null;
               lastDay = day;
               return (
-                <ContextEntry key={entry.id} entry={entry} separator={separator} target={entry.id === messageId} terms={terms} />
+                <ContextEntry key={entry.id} direct={item.conversation.type === 'direct'} entry={entry} separator={separator} target={entry.id === messageId} terms={terms} />
               );
             })}
             {context.hasNewer && <li className="cx-context-more" aria-hidden="true">⋯</li>}
@@ -572,9 +575,10 @@ function MessageContext({ item, terms, onClose }: { item: SearchResultResponse; 
   );
 }
 
-function ContextEntry({ entry, separator, target, terms }: { entry: ConversationEntryResponse; separator: string | null; target: boolean; terms: string[] }) {
+function ContextEntry({ entry, direct, separator, target, terms }: { direct: boolean; entry: ConversationEntryResponse; separator: string | null; target: boolean; terms: string[] }) {
   const { t, i18n } = useTranslation();
-  const text = toPlainText(entry.body ?? '');
+  const hidden = useIsHidden(!direct)(entry.actor);
+  const text = hidden ? t('reporting.hidden') : toPlainText(entry.body ?? '');
   return (
     <>
       {separator && <li className="cx-day-separator" role="separator"><span>{separator}</span></li>}
@@ -590,7 +594,7 @@ function ContextEntry({ entry, separator, target, terms }: { entry: Conversation
           ) : (
             text && <p className="cx-context-text">{target ? <Marked text={text} terms={terms} /> : text}</p>
           )}
-          {!entry.deletedAtUtc && (entry.attachments ?? []).map((f) => (
+          {!entry.deletedAtUtc && !hidden && (entry.attachments ?? []).map((f) => (
             <a key={f.id} className="cx-context-file" href={attachmentUrl(f.id, true)} download={f.fileName}>
               <NavIcon name="file" size={18} />
               <span className="cx-context-file-name">{f.fileName}</span>

@@ -13,7 +13,8 @@
       "settings": "Ajustes",
       "providers": "Proveedores",
       "branding": "Marca",
-      "audit": "Registro de auditoría"
+      "audit": "Registro de auditoría",
+      "reports": "Denuncias"
     },
     "restartPending": "Reinicie el servidor para aplicar los ajustes guardados de {{groups}}.",
     "on": "Activado",

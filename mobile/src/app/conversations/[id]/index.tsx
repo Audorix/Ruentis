@@ -7,6 +7,7 @@ import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
+import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
@@ -193,6 +194,7 @@ export default function ConversationScreen() {
         <CopyrightNotice hidden={brandingRemoved} />
       </View>
       <MessageActions entry={tools.selected} userId={tools.userId} pinnedFileIds={tools.pinnedFileIds} handlers={tools.handlers} onClose={tools.closeActions} />
+      <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
     </KeyboardAvoidingView>
   );
 }

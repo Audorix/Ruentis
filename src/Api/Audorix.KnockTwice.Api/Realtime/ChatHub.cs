@@ -30,6 +30,8 @@ public interface IChatClient
 
     Task ContactsChanged(ContactsChangedEvent payload);
 
+    Task ReportsChanged(ReportsChangedEvent payload);
+
     Task PrivateChatChanged(PrivateChatChangedEvent payload);
 
     Task PrivateMessageCreated(PrivateMessageEvent payload);
@@ -154,7 +156,7 @@ internal sealed class SignalRRealtimePublisher(IHubContext<ChatHub, IChatClient>
     private static bool ReachesVisitors(IRealtimeEvent realtimeEvent) =>
         realtimeEvent is not (UserPresenceChanged or Application.PrivateChats.PrivateChatChanged or Application.PrivateChats.PrivateMessageCreated
             or Application.Messaging.ReactionChanged or Application.Planning.PlanningChanged or Application.Planning.ReminderDue
-            or Application.Conversations.SupportCaseAssigned or Application.Contacts.ContactsChanged);
+            or Application.Conversations.SupportCaseAssigned or Application.Contacts.ContactsChanged or Application.Moderation.ReportsChanged);
 
     public Task PublishToConnectionsAsync(IReadOnlyCollection<string> connectionIds, IRealtimeEvent realtimeEvent, CancellationToken cancellationToken) =>
         connectionIds.Count == 0 ? Task.CompletedTask : Send(hub.Clients.Clients(connectionIds.ToList()), realtimeEvent);
@@ -179,6 +181,7 @@ internal sealed class SignalRRealtimePublisher(IHubContext<ChatHub, IChatClient>
         Application.Conversations.SupportCaseAssigned e => clients.SupportCaseAssigned(
             new SupportCaseAssignedEvent(RealtimeContract.Version, e.ConversationId, e.OrganizationId, e.Title, e.Routed)),
         Application.Contacts.ContactsChanged => clients.ContactsChanged(new ContactsChangedEvent(RealtimeContract.Version)),
+        Application.Moderation.ReportsChanged => clients.ReportsChanged(new ReportsChangedEvent(RealtimeContract.Version)),
         _ => throw new NotSupportedException($"No wire contract for {realtimeEvent.GetType().Name}."),
     };
 

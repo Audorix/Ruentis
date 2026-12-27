@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useReport } from '../moderation/reporting';
 import { Link, navigate, useLocation } from '../../app/router';
 import type { ContactDetailsResponse, ContactResponse } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
@@ -140,7 +141,7 @@ function ContactSince({ contact }: { contact: ContactResponse }) {
 }
 
 /** "Manage contact": Remove contact and Block contact, out of the way of everyday actions. */
-function ManageMenu({ onRemove, onBlock }: { onRemove: () => void; onBlock: () => void }) {
+function ManageMenu({ onRemove, onReport, onBlock }: { onRemove: () => void; onReport: () => void; onBlock: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -183,6 +184,10 @@ function ManageMenu({ onRemove, onBlock }: { onRemove: () => void; onBlock: () =
             <NavIcon name="user" size={18} />
             {t('contacts.removeContact')}
           </button>
+          <button type="button" role="menuitem" className="cx-menu-item" onClick={() => choose(onReport)}>
+            <NavIcon name="warning" size={18} />
+            {t('reporting.report')}
+          </button>
           <button type="button" role="menuitem" className="cx-menu-item is-danger" onClick={() => choose(onBlock)}>
             <NavIcon name="block" size={18} />
             {t('contacts.blockContact')}
@@ -198,12 +203,13 @@ function ManageMenu({ onRemove, onBlock }: { onRemove: () => void; onBlock: () =
  * side by side, contact details with one-click copy, shared organizations, the contact date, and
  * Remove/Block under "Manage contact". A modal dialog on the right; Escape, × or the backdrop close it.
  */
-export function ContactDrawer({ contact, status, onClose, onMessage, onRemove, onBlock }: {
+export function ContactDrawer({ contact, status, onClose, onMessage, onRemove, onReport, onBlock }: {
   contact: ContactResponse;
   status: Presence;
   onClose: () => void;
   onMessage: () => void;
   onRemove: () => void;
+  onReport: () => void;
   onBlock: () => void;
 }) {
   const { t } = useTranslation();
@@ -255,7 +261,7 @@ export function ContactDrawer({ contact, status, onClose, onMessage, onRemove, o
         </div>
 
         <footer className="cx-contact-drawer-foot">
-          <ManageMenu onRemove={onRemove} onBlock={onBlock} />
+          <ManageMenu onRemove={onRemove} onReport={onReport} onBlock={onBlock} />
         </footer>
       </aside>
     </div>
@@ -280,6 +286,7 @@ function Person() {
   const [error, setError] = useState<unknown>(null);
   const { details, links } = useContactDetails(userId);
   const [confirm, confirmDialog] = useConfirm();
+  const [report, reportDialog] = useReport();
 
   useEffect(() => {
     api.listContacts().then((all) => setContact(all.find((c) => c.user.id === userId) ?? null), () => setContact(null));
@@ -314,6 +321,7 @@ function Person() {
   return (
     <div className="cx-person-page">
       {confirmDialog}
+      {reportDialog}
       <nav aria-label={t('nav.label')} className="cx-breadcrumb">
         <Link to="/contacts">{t('contacts.title')}</Link>
         <span aria-hidden="true">/</span>
@@ -332,7 +340,7 @@ function Person() {
             <NavIcon name="message" size={20} />
             {t('contacts.message')}
           </button>
-          <ManageMenu onRemove={remove} onBlock={block} />
+          <ManageMenu onRemove={remove} onReport={() => report({ person: contact.user, canBlock: true })} onBlock={block} />
         </div>
       </section>
       <div className="cx-person-grid">

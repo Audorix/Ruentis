@@ -32,6 +32,7 @@ public static class RealtimeContract
         public const string MessageDelivered = "MessageDelivered";
         public const string MessageRead = "MessageRead";
         public const string ContactsChanged = "ContactsChanged";
+        public const string ReportsChanged = "ReportsChanged";
         public const string PrivateChatChanged = "PrivateChatChanged";
         public const string PrivateMessageCreated = "PrivateMessageCreated";
     }
@@ -39,6 +40,9 @@ public static class RealtimeContract
 
 /// <summary>Phase 130: your contacts or contact requests changed; load them again.</summary>
 public sealed record ContactsChangedEvent(int Version);
+
+/// <summary>Phase 131: reports you review were added or handled; count them again.</summary>
+public sealed record ReportsChangedEvent(int Version);
 
 /// <summary>
 /// A private chat was offered to you (<c>invited</c>), accepted (<c>active</c>) or ended (<c>ended</c>,

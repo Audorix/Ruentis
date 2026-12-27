@@ -1,0 +1,70 @@
+{
+  "moderation": {
+    "dialog": {
+      "messageTitle": "Denunciar mensaje",
+      "personTitle": "Denunciar a {{name}}",
+      "toOrganization": "La revisan los propietarios y administradores de {{organization}}.",
+      "toInstallation": "La revisan los administradores de este servicio.",
+      "seeMessage": "Ven su nombre, el motivo, su comentario y una copia de este mensaje, pero no el resto de la conversación.",
+      "seePerson": "Ven su nombre, el motivo y su comentario.",
+      "notTold": "No se avisa a {{name}}.",
+      "reason": "¿Qué ocurre?",
+      "comment": "Comentario (opcional)",
+      "block": "Bloquear también a {{name}}",
+      "send": "Enviar denuncia",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "sent": "Gracias. La denuncia se envió.",
+      "sentBlocked": "Gracias. La denuncia se envió y usted bloqueó a {{name}}.",
+      "blockFailed": "La denuncia se envió, pero no se pudo bloquear a {{name}}.",
+      "done": "Listo"
+    },
+    "reasons": {
+      "spam": "Spam o publicidad",
+      "harassment": "Acoso o insultos",
+      "hate": "Odio o discriminación",
+      "violence": "Violencia o amenazas",
+      "sexual": "Contenido sexual",
+      "other": "Otro motivo"
+    },
+    "review": {
+      "title": "Denuncias",
+      "organizationIntro": "Mensajes y personas denunciados desde los chats de esta organización. Usted ve una copia de lo denunciado, no la conversación. Las denuncias sobre usted no se le muestran.",
+      "installationIntro": "Denuncias de chats personales y sobre propietarios y administradores de organizaciones. Usted ve una copia de lo denunciado, no la conversación. Las denuncias sobre usted no se le muestran.",
+      "open": "Abiertas ({{count}})",
+      "closed": "Cerradas",
+      "noneOpen": "No hay denuncias abiertas.",
+      "noneClosed": "No hay denuncias cerradas. Las denuncias cerradas se borran después de 90 días.",
+      "reported": "Denuncia sobre {{name}}",
+      "by": "Enviada por {{name}}",
+      "deletedUser": "Usuario eliminado",
+      "inChat": "en {{title}}",
+      "directChat": "en un chat directo",
+      "profile": "la persona, no un mensaje",
+      "message": "Mensaje tal como se denunció",
+      "noText": "El mensaje no tenía texto.",
+      "files": "Archivos: {{names}}",
+      "comment": "Comentario",
+      "messageDeleted": "Mensaje eliminado",
+      "memberRemoved": "Fuera de la organización",
+      "accountDisabled": "Cuenta desactivada",
+      "deleteMessage": "Eliminar mensaje",
+      "removeMember": "Quitar de la organización",
+      "disableAccount": "Desactivar cuenta",
+      "close": "Cerrar denuncia",
+      "closedBy": "Cerrada por {{name}}, {{date}}",
+      "note": "Nota"
+    },
+    "confirm": {
+      "deleteTitle": "¿Eliminar este mensaje?",
+      "deleteText": "Desaparece para todos en la conversación. La denuncia conserva su copia.",
+      "removeTitle": "¿Quitar a {{name}} de la organización?",
+      "removeText": "Sale de todos sus chats y canales y pierde el acceso de inmediato.",
+      "disableTitle": "¿Desactivar la cuenta de {{name}}?",
+      "disableText": "Se cierran todas sus sesiones y no podrá volver a entrar hasta que un administrador active la cuenta.",
+      "closeTitle": "¿Cerrar esta denuncia?",
+      "closeText": "No se avisa a quien la envió. La denuncia y su copia se borran después de 90 días.",
+      "closeNote": "Nota para otros revisores (opcional)"
+    }
+  }
+}

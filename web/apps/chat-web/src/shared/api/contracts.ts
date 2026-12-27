@@ -1349,3 +1349,46 @@ export interface TicketDraftResponse {
   summary: string;
   fields: { name: 'source' | TicketField; value: string }[];
 }
+
+// ---- Reports (Phase 131) -----------------------------------------------------------------------
+
+export type ReportReason = 'spam' | 'harassment' | 'hate' | 'violence' | 'sexual' | 'other';
+
+export const reportReasons: readonly ReportReason[] = ['spam', 'harassment', 'hate', 'violence', 'sexual', 'other'];
+
+export interface ReportResponse {
+  id: string;
+  reason: ReportReason;
+  comment: string | null;
+  createdAtUtc: string;
+  /** Null once the account is gone. */
+  reporter: UserSummary | null;
+  reported: UserSummary | null;
+  organizationId: string | null;
+  organizationName: string | null;
+  /** The group or channel; null for direct chats and reports of a person without a chat. */
+  conversationTitle: string | null;
+  /** The message as it was reported; null when a person was reported. */
+  message: { body: string | null; files: string[]; sentAtUtc: string } | null;
+  canDeleteMessage: boolean;
+  canRemoveMember: boolean;
+  canDisableAccount: boolean;
+  messageDeleted: boolean;
+  memberRemoved: boolean;
+  accountDisabled: boolean;
+  closedAtUtc: string | null;
+  closedBy: UserSummary | null;
+  closeNote: string | null;
+}
+
+export interface ReportPageResponse {
+  items: ReportResponse[];
+  total: number;
+  open: number;
+}
+
+/** Open reports waiting for you; organizations without any are left out. */
+export interface OpenReportsResponse {
+  installation: number;
+  organizations: { organizationId: string; open: number }[];
+}

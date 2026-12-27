@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useReport } from '../moderation/reporting';
 import type { ContactRequestResponse, ContactResponse, UserSummary } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
 import { FormAlert } from '../../shared/components/Field';
@@ -100,6 +101,7 @@ function Contacts() {
     setProfile(null);
   });
   const [confirm, confirmDialog] = useConfirm();
+  const [report, reportDialog] = useReport();
   const block = (user: UserSummary) =>
     void confirm({
       title: t('confirm.block.title', { name: user.displayName }),
@@ -123,6 +125,7 @@ function Contacts() {
   return (
     <div className="cx-contacts">
       {confirmDialog}
+      {reportDialog}
       <header className="cx-page-header">
         <div>
           <nav aria-label={t('nav.label')} className="cx-breadcrumb">
@@ -276,6 +279,8 @@ function Contacts() {
                     <>
                       <button type="button" className="btn btn-sm btn-primary" onClick={() => void act(() => api.acceptRequest(item.key))}>{t('contacts.accept')}</button>
                       <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => void act(() => api.rejectRequest(item.key))}>{t('contacts.decline')}</button>
+                      <button type="button" className="btn btn-sm btn-link" aria-label={t('reporting.reportPerson', { name: item.user.displayName })}
+                        onClick={() => report({ person: item.user, canBlock: true })}>{t('reporting.report')}</button>
                     </>
                   )}
                 />
@@ -318,6 +323,7 @@ function Contacts() {
           onClose={() => setProfile(null)}
           onMessage={() => message(profile.user.id)}
           onRemove={() => remove(profile.user)}
+          onReport={() => report({ person: profile.user, canBlock: true })}
           onBlock={() => block(profile.user)}
         />
       )}

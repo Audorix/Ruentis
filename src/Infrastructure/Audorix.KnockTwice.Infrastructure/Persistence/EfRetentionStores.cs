@@ -220,6 +220,8 @@ internal sealed class EfOrganizationRemoval(ChatXDbContext db) : Application.Org
 
             // Members, invitations, workspaces (with members and teams), guests and widgets (with
             // responders, visitors and their sessions) follow by cascade.
+            // Phase 131: its own reports go with it; those the installation reviews as well stay with the installation.
+            await db.AbuseReports.Where(r => r.OrganizationId == organizationId && !r.ForInstallation).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.Organizations.Where(o => o.Id == organizationId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }).ConfigureAwait(false);

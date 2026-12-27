@@ -1,5 +1,5 @@
 // The app reuses the web app's translated texts and language list, so
-// Metro also watches those folders. Contract types are imported with `import type` and need nothing.
+// Metro also watches those folders. The contracts come from the shared folder too (mostly types; also the report reasons).
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 

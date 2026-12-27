@@ -298,7 +298,8 @@ function AppNavigation() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
-  const { unread, invitations, contactRequests, mentions, dueReminders } = useNotifications();
+  const { unread, invitations, contactRequests, mentions, dueReminders, openReports } = useNotifications();
+  const organizationReports = openReports.organizations.reduce((sum, o) => sum + o.open, 0);
   const activity = mentions + dueReminders;
   const supportDesk = useSupportDesk(user?.id);
   if (!user) return null;
@@ -316,8 +317,8 @@ function AppNavigation() {
   ];
   const workspace: Item[] = [
     { to: '/contacts', label: t('nav.contacts'), icon: 'people', active: pathname === '/contacts', badge: contactRequests, badgeLabel: t('notifications.contactRequests', { count: contactRequests }) },
-    { to: '/organizations', label: t('nav.organizations'), icon: 'building', active: pathname === '/organizations' || pathname === '/organization' },
-    ...(canAdminister(user.permissions) ? [{ to: '/admin', label: t('nav.admin'), icon: 'shield' as const, active: pathname === '/admin', more: true }] : []),
+    { to: '/organizations', label: t('nav.organizations'), icon: 'building', active: pathname === '/organizations' || pathname === '/organization', badge: organizationReports, badgeLabel: t('reporting.waiting', { count: organizationReports }) },
+    ...(canAdminister(user.permissions) ? [{ to: '/admin', label: t('nav.admin'), icon: 'shield' as const, active: pathname === '/admin', badge: openReports.installation, badgeLabel: t('reporting.waiting', { count: openReports.installation }), more: true }] : []),
   ];
   const more = [...communicate, ...workspace].filter((item) => item.more);
 

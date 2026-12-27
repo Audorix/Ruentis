@@ -4,9 +4,10 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse } from '@contracts';
 import { chatList, conversationDrafts } from '@/activity';
+import { isHidden } from '@/blocking';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { contactText, errorText, formatTime, t } from '@/i18n';
+import { contactText, errorText, formatTime, hiddenText, t } from '@/i18n';
 import { incomingRequests } from '@/people';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -18,7 +19,7 @@ import { ConnectionBanner } from '@/realtime/ConnectionBanner';
  * the person's own archive instead (Phase 77).
  */
 export function ConversationList({ archive = false }: { archive?: boolean }) {
-  const { api, realtime, user, store, outbox, brandingRemoved } = useSession();
+  const { api, realtime, user, store, outbox, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
   const [items, setItems] = useState<ConversationSummaryResponse[] | null>(null);
   const [serverDrafts, setServerDrafts] = useState<DraftResponse[]>([]);
@@ -172,6 +173,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
                     </>
                   ) : item.lastMessage?.deleted ? (
                     t.deleted
+                  ) : isHidden(blocked, item.type, item.lastMessage?.author) ? (
+                    hiddenText.hidden
                   ) : (
                     item.lastMessage?.excerpt || (item.lastMessage ? t.fileOnly : '')
                   )}

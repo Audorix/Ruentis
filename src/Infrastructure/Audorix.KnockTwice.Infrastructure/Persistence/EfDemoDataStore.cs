@@ -689,6 +689,7 @@ internal sealed partial class EfDemoDataStore(ChatXDbContext db, Application.Wid
 
                 // Members, workspaces and teams follow the organizations by cascade; profiles, sessions,
                 // contacts, requests, blocks and memberships follow the accounts.
+                await db.AbuseReports.Where(r => r.OrganizationId != null && organizations.Contains(r.OrganizationId.Value)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
                 await db.Organizations.Where(o => organizations.Contains(o.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
                 progress.Complete(DemoDataSteps.Companies);
                 await db.Users.Where(u => users.Contains(u.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

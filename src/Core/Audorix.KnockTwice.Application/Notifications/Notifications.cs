@@ -408,6 +408,8 @@ public sealed class NotificationService(
         }
 
         var mentionsByEntry = await conversations.ListMentionedUserIdsAsync(entries.Select(e => e.Id).ToList(), cancellationToken).ConfigureAwait(false);
+        // Phase 131: people you blocked send you no notifications (support work is not affected).
+        var blocks = await contacts.ListBlocksOfAsync(entries.Select(e => e.ActorUserId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
         var plans = new List<(Conversation Conversation, ConversationEvent Entry, List<Guid> Candidates)>();
         foreach (var group in entries.GroupBy(e => e.ConversationId))
         {
@@ -429,6 +431,7 @@ public sealed class NotificationService(
                     .Where(p => mentioned.Contains(p.UserId)
                         ? p.WantsNotification(mentioned: true)
                         : p.WantsNotification(mentioned: false) && (followers is null || followers.Contains(p.UserId)))
+                    .Where(p => conversation.Type == ConversationType.Website || !blocks.Contains((p.UserId, entry.ActorUserId)))
                     .Where(p => conversation.Type != ConversationType.Website || conversation.AssignedToUserId is null || conversation.AssignedToUserId == p.UserId)
                     .Select(p => p.UserId)
                     .ToList();

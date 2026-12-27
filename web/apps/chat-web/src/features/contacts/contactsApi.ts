@@ -29,8 +29,14 @@ export const acceptRequest = (requestId: string) => sendJson('POST', `/api/v1/co
 export const rejectRequest = (requestId: string) => sendJson('POST', `/api/v1/contacts/requests/${id(requestId)}/reject`);
 export const cancelRequest = (requestId: string) => sendJson('DELETE', `/api/v1/contacts/requests/${id(requestId)}`);
 export const removeContact = (userId: string) => sendJson('DELETE', `/api/v1/contacts/${id(userId)}`);
-export const blockUser = (userId: string) => sendJson('POST', `/api/v1/contacts/${id(userId)}/block`);
-export const unblockUser = (userId: string) => sendJson('DELETE', `/api/v1/contacts/${id(userId)}/block`);
+/** Fired on <c>window</c> after you block or unblock somebody here, so it applies at once even while live updates are paused. */
+export const blockedChanged = 'cx-blocked-changed';
+const setBlocked = async (method: 'POST' | 'DELETE', userId: string) => {
+  await sendJson(method, `/api/v1/contacts/${id(userId)}/block`);
+  window.dispatchEvent(new Event(blockedChanged));
+};
+export const blockUser = (userId: string) => setBlocked('POST', userId);
+export const unblockUser = (userId: string) => setBlocked('DELETE', userId);
 
 /** A contact's Display ID, and their email address when they share it (contact drawer, 2026-11-24). */
 export async function getContactDetails(userId: string): Promise<ContactDetailsResponse> {

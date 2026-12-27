@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsHidden } from '../moderation/reporting';
 import type { TFunction } from 'i18next';
 import { Link } from '../../app/router';
 import { canAdminister } from '../../app/navigationRules';
@@ -360,8 +361,9 @@ function RecentRow({ conversation: c, me }: { conversation: ConversationSummaryR
   const channel = c.type === 'channel';
   const subtitle = c.type === 'direct' ? t('home.recent.direct') : c.organizationName ?? t(`conversations.types.${c.type}`, { defaultValue: '' });
   const last = c.lastMessage;
-  const author = last?.author && last.author.id !== me && c.type !== 'direct' ? `${last.author.displayName.split(' ')[0]}: ` : '';
-  const excerpt = last ? (last.deleted ? t('messages.deleted') : last.excerpt || t('home.recent.files')) : '';
+  const hidden = useIsHidden(c.type === 'group' || channel)(last?.author);
+  const author = last?.author && !hidden && last.author.id !== me && c.type !== 'direct' ? `${last.author.displayName.split(' ')[0]}: ` : '';
+  const excerpt = last ? (last.deleted ? t('messages.deleted') : hidden ? t('reporting.hidden') : last.excerpt || t('home.recent.files')) : '';
   const at = last?.createdAtUtc ?? c.lastActivityAtUtc;
   return (
     <li>

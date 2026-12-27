@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SearchResultResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
-import { errorText, formatTime, t } from '@/i18n';
+import { isHidden } from '@/blocking';
+import { errorText, formatTime, hiddenText, t } from '@/i18n';
 import { conversationName, excerpt, highlight, messageTarget, queryTerms, searchable } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -19,7 +20,7 @@ const scopes: { key: Scope; label: string }[] = [
 
 /** Search across your conversations (the server's Phase 14 search), newest first. */
 export default function SearchScreen() {
-  const { api, user, brandingRemoved } = useSession();
+  const { api, user, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<Scope>('all');
@@ -119,8 +120,9 @@ export default function SearchScreen() {
         ListFooterComponent={cursor ? <LinkButton title={t.loadMore} onPress={() => void more()} /> : undefined}
         renderItem={({ item }) => {
           const m = item.message;
-          const files = m.attachments ?? [];
-          const text = m.body ? excerpt(m.body, terms) : '';
+          const hidden = isHidden(blocked, item.conversation.type, m.actor);
+          const files = hidden ? [] : (m.attachments ?? []);
+          const text = hidden ? hiddenText.hidden : m.body ? excerpt(m.body, terms) : '';
           return (
             <Pressable
               accessibilityRole="button"

@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
+import { canReport, isHidden } from '@/blocking';
 import { openAttachment } from '@/files';
 import { errorText, t } from '@/i18n';
 import { useSession } from '@/session';
 import type { BubbleActions } from './MessageBubble';
 import type { MessageActionHandlers } from './MessageActions';
+import type { SafetyTarget } from './SafetySheet';
 import { canPinIn, hasReacted, withReactions } from './rules';
 import { useTranscriber } from './useTranscriber';
 import { useTranslator } from './useTranslator';
@@ -22,10 +24,11 @@ export function useMessageTools(
   setError: (message: string | null) => void,
   options: { inThread?: boolean; alwaysVisible?: string } = {},
 ) {
-  const { api, realtime, user } = useSession();
+  const { api, realtime, user, blocked } = useSession();
   const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(null);
   const [pinnedFileIds, setPinnedFileIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ConversationEntryResponse | null>(null);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const canPin = canPinIn(conversation);
 
   const refreshFilePins = useCallback(async () => {
@@ -94,18 +97,28 @@ export function useMessageTools(
       showActions: setSelected,
       translation: (entry) => translator.find(entry),
       transcription,
+      isHidden: (author) => isHidden(blocked, conversation?.type, author),
       ...(options.inThread ? {} : { openThread }),
       ...(conversation ? { conversationType: conversation.type } : {}),
     }),
-    [api, fail, toggleReaction, openThread, options.inThread, conversation, translator, transcription],
+    [api, fail, toggleReaction, openThread, options.inThread, conversation, translator, transcription, blocked],
   );
+
+  // Phase 131: about the message the actions are open for.
+  const aboutAuthor = (kind: SafetyTarget['kind']) => (entry: ConversationEntryResponse) =>
+    setSafety({ kind, person: entry.actor!, conversationId, messageId: entry.id, organizationName: conversation?.organizationName ?? null });
+  const unblock = (entry: ConversationEntryResponse) => {
+    if (api) knockTwice.unblock(api, entry.actor!.id).catch(fail);
+  };
+  const reportable = !!selected && canReport(selected, conversation?.type, user?.id);
 
   const handlers: MessageActionHandlers = {
     toggleReaction,
     ...(options.inThread ? {} : { openThread }),
     ...(selected && translator.canTranslate(selected) && !translator.find(selected)?.text ? { translate: { language: translator.language, run: translation.translate } } : {}),
     ...(canPin ? { togglePin, toggleFilePin } : {}),
+    ...(reportable ? { report: aboutAuthor('report'), ...(blocked.has(selected.actor!.id) ? { unblock } : { block: aboutAuthor('block') }) } : {}),
   };
 
-  return { translation, conversation, canPin, bubble, handlers, pinnedFileIds, selected, closeActions: () => setSelected(null), userId: user?.id };
+  return { translation, conversation, canPin, bubble, handlers, pinnedFileIds, selected, closeActions: () => setSelected(null), safety, closeSafety: () => setSafety(null), userId: user?.id };
 }

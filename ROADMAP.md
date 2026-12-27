@@ -509,7 +509,7 @@ parts are missing.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 130 | Start conversations: find people, start a direct chat, see contacts, and send and answer contact requests | **Done**: contacts and colleagues in one screen, live count and notification for contact requests; not yet tried on a real phone ([release note](docs/releases/phase-130-start-conversations-in-the-app.md)) |
-| 131 | Block and report: block a person in the app, report a message or a person, and a place for administrators to review reports, on the web too. Both stores expect this | Planned |
+| 131 | Block and report: block a person in the app, report a message or a person, and a place for administrators to review reports, on the web too. Both stores expect this | **Done**: reports go to the organization or the installation, with a copy of the message only; messages of blocked people are hidden in groups; not yet tried on a real phone ([release note](docs/releases/phase-131-block-and-report.md)) |
 | 132 | Message basics: edit and delete your own messages, copy text, forward, and answer with a quote; quoted replies show what they answer | Planned |
 | 133 | Offline and ended sessions: opening the app without a connection shows the last chats instead of the sign-in page, and a session ended elsewhere leads to sign-in with an explanation | Planned |
 | 134 | Every way to sign in: Google, Microsoft and organization SSO through the phone's browser, and password reset. Check Apple's rule on third-party sign-in; if sign-up is offered in the app, deleting the account must be too | Planned |

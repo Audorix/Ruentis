@@ -469,6 +469,23 @@ they take part in, from their join, never deleted messages), newest first.
   are offline (`url`: `/support?org=…&id=…`).
 - Contact requests (Phase 130): a push goes to the person asked while they are offline (`url`:
   `/contacts?tab=requests`), at most one a day for each person asking.
+- People you blocked cause no pushes and no emails (Phase 131), except in website conversations.
+
+## Reports
+
+Phase 131. Reasons: `spam`, `harassment`, `hate`, `violence`, `sexual`, `other`.
+
+- `POST /api/v1/reports { conversationId?, messageId?, userId?, reason, comment? }` (204). A message needs its
+  `conversationId`; its author is reported. Without `messageId`, `userId` is reported: somebody in that conversation or,
+  without one, a contact or colleague. Reporting the same again while it is open changes nothing. At most 30 an hour (`429`).
+- `GET /api/v1/reports/open` gives `{ installation, organizations: [{ organizationId, open }] }`: what waits for you.
+- Review for an organization (owners and administrators): `/api/v1/organizations/{id}/reports`. For the installation
+  (`users.manage`): `/api/v1/admin/reports`.
+  - `GET ?state=open|closed&skip=&take=` gives `{ items, total, open }`, at most 50 at a time. Reports about you are left out.
+  - `POST /{reportId}/close { note? }`, `POST /{reportId}/delete-message`, and `POST /{reportId}/remove-member`
+    (organization) or `POST /{reportId}/disable-account` (installation) return the report. `canDeleteMessage`,
+    `canRemoveMember` and `canDisableAccount` say what is possible.
+- The server does not leave out messages of people you blocked. Hide them with `GET /api/v1/contacts/blocked`.
 
 ## Drafts, scheduled messages and reminders
 
@@ -607,6 +624,7 @@ payload.
 | `TypingStatusChanged` | `{ conversationId, userId, isTyping, expiresAtUtc }`. |
 | `UserPresenceChanged` | `{ userId, status: online/offline, atUtc }`. |
 | `ContactsChanged` | `{}`: your contacts or contact requests changed (Phase 130). Load them again. The person who asked is not told about a refusal. |
+| `ReportsChanged` | `{}`: reports you review changed (Phase 131). Load `GET /api/v1/reports/open` again. |
 | `PrivateChatChanged`, `PrivateMessageCreated` | Private chats. They are never stored; forget everything when `status` is `ended`. |
 
 After a reconnect, events may have been missed. Catch up with the change feed:

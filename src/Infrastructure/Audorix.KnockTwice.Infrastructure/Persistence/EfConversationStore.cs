@@ -372,6 +372,7 @@ internal sealed class EfConversationStore(ChatXDbContext db, TimeProvider time) 
             let mentioned = db.MessageMentions.Any(m => m.EntryId == e.Id && m.UserId == userId && m.Kind == MentionKind.User)
             let repliedTo = events.Any(t => (t.Id == e.ReplyToEntryId || t.Id == e.ThreadRootId) && t.ActorUserId == userId)
             where direct || mentioned || repliedTo
+            where !db.UserBlocks.Any(b => b.BlockerId == userId && b.BlockedId == e.ActorUserId) // Phase 131
             // Anything the person wrote afterwards in the conversation answers it.
             where !events.Any(x => x.ConversationId == e.ConversationId && x.Kind == ConversationEventKind.Message && x.ActorUserId == userId && x.Sequence > e.Sequence)
             orderby EF.Property<long>(e, ChatXDbContext.CreatedAtTicks) descending
@@ -389,7 +390,7 @@ internal sealed class EfConversationStore(ChatXDbContext db, TimeProvider time) 
         from m in db.MessageMentions.AsNoTracking()
         where m.UserId == userId
         join e in db.ConversationEvents.AsNoTracking() on m.EntryId equals e.Id
-        where e.DeletedAtUtc == null
+        where e.DeletedAtUtc == null && !db.UserBlocks.Any(b => b.BlockerId == userId && b.BlockedId == e.ActorUserId) // Phase 131
         join p in db.ConversationParticipants.AsNoTracking() on new { e.ConversationId, UserId = userId } equals new { p.ConversationId, p.UserId }
         where p.Status == ParticipantStatus.Active && e.Sequence >= p.VisibleFromSequence
         select new MentionRow

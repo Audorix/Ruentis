@@ -1,7 +1,9 @@
 import webEn from '../../web/apps/chat-web/src/i18n/locales/en.json';
 import webEs from '../../web/apps/chat-web/src/i18n/locales/es.json';
+import reportsEn from '../../web/apps/chat-web/src/i18n/locales/moderation/en.json';
+import reportsEs from '../../web/apps/chat-web/src/i18n/locales/moderation/es.json';
 import languageNames from '../../web/apps/chat-web/src/shared/translationLanguages.json';
-import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
+import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse, ReportReason } from '@contracts';
 import { ApiError } from './api/client';
 
 /** The app's own texts; error messages come from the web app's translations. */
@@ -22,6 +24,9 @@ const texts = {
     changeServer: 'Change server',
     signedInElsewhereOnly: 'Signing in with Google or Microsoft is not available in the app yet. Use your email and password.',
     chats: 'Chats',
+    blocked: 'Blocked',
+    moreNamed: (name: string) => `More for ${name}`,
+    unblockNamed: (name: string) => `Unblock ${name}`,
     noChats: 'No conversations yet. Write to a contact or a colleague, or find someone new.',
     newChat: 'New chat',
     colleagues: 'Colleagues',
@@ -165,6 +170,9 @@ const texts = {
     changeServer: 'Cambiar de servidor',
     signedInElsewhereOnly: 'Todavía no puede iniciar sesión con Google o Microsoft en la aplicación. Use su correo y su contraseña.',
     chats: 'Chats',
+    blocked: 'Bloqueados',
+    moreNamed: (name: string) => `Más sobre ${name}`,
+    unblockNamed: (name: string) => `Desbloquear a ${name}`,
     noChats: 'Aún no hay conversaciones. Escriba a un contacto o a un compañero, o busque a alguien nuevo.',
     newChat: 'Nuevo chat',
     colleagues: 'Compañeros',
@@ -323,7 +331,7 @@ export function webText(key: Exclude<keyof typeof webEn.translation, 'reply'>, v
   return fillIn((lang === 'es' ? webEs : webEn).translation[key], values);
 }
 
-type ContactText = 'title' | 'searchHint' | 'noResults' | 'add' | 'requestSent' | 'nowContacts' | 'incoming' | 'outgoing' | 'accept' | 'decline' | 'cancel' | 'noRequests';
+type ContactText = 'title' | 'searchHint' | 'noResults' | 'add' | 'requestSent' | 'nowContacts' | 'incoming' | 'outgoing' | 'accept' | 'decline' | 'cancel' | 'noRequests' | 'block' | 'blockNamed' | 'unblock' | 'noBlocked';
 
 /** The web app's texts about contacts (Phase 130). */
 export function contactText(key: ContactText, values: Record<string, string> = {}, lang: Language = language): string {
@@ -331,6 +339,16 @@ export function contactText(key: ContactText, values: Record<string, string> = {
 }
 
 export const requestsTab = (language === 'es' ? webEs : webEn).contacts.tabs.requests;
+
+/** The web app's texts about blocking and reporting (Phase 131). */
+export function blockText(key: keyof typeof webEn.confirm.block, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).confirm.block[key], values);
+}
+export function reportText(key: keyof typeof reportsEn.moderation.dialog, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? reportsEs : reportsEn).moderation.dialog[key], values);
+}
+export const reportReason = (reason: ReportReason, lang: Language = language) => (lang === 'es' ? reportsEs : reportsEn).moderation.reasons[reason];
+export const hiddenText = (language === 'es' ? webEs : webEn).reporting;
 
 /** The web app's texts about voice notes as text (Phase 92). */
 export function transcriptText(key: keyof typeof webEn.transcript, values: Record<string, string> = {}, lang: Language = language): string {

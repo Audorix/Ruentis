@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsHidden } from '../moderation/reporting';
 import { navigate } from '../../app/router';
 import type { AwaitingReplyItemResponse, ConversationSummaryResponse } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
@@ -63,6 +64,7 @@ export function UnreadList({ onMarkAll, onChanged }: { onMarkAll: (action: (() =
     }
   }, []);
   useLiveReload(load);
+  const isHidden = useIsHidden(true);
 
   const read = useCallback(async (list: ConversationSummaryResponse[]) => {
     try {
@@ -113,7 +115,7 @@ export function UnreadList({ onMarkAll, onChanged }: { onMarkAll: (action: (() =
                   {c.lastMessage && (
                     <p className="cx-mention-text mb-0">
                       {author && c.type !== 'direct' && <span className="cx-muted">{author.displayName}: </span>}
-                      {c.lastMessage.deleted ? <em className="cx-muted">{t('activity.unread.deleted')}</em> : c.lastMessage.excerpt}
+                      {c.lastMessage.deleted ? <em className="cx-muted">{t('activity.unread.deleted')}</em> : c.type !== 'direct' && isHidden(author) ? <em className="cx-muted">{t('reporting.hidden')}</em> : c.lastMessage.excerpt}
                     </p>
                   )}
                   <div className="cx-mention-actions">

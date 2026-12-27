@@ -18,6 +18,7 @@ import type {
   PinnedFileResponse,
   PinnedMessageResponse,
   ReactionResponse,
+  ReportReason,
   SearchResponse,
   ThreadResponse,
   TranscriptionAvailability,
@@ -76,6 +77,17 @@ export const knockTwice = {
   declineContact: (api: ApiClient, requestId: string) => api.send('POST', `/api/v1/contacts/requests/${encodeURIComponent(requestId)}/reject`),
 
   cancelContactRequest: (api: ApiClient, requestId: string) => api.send('DELETE', `/api/v1/contacts/requests/${encodeURIComponent(requestId)}`),
+
+  /** Phase 131: people you blocked. */
+  blockedPeople: async (api: ApiClient) => (await api.get<ContactResponse[]>('/api/v1/contacts/blocked')) ?? [],
+
+  block: (api: ApiClient, userId: string) => api.send('POST', `/api/v1/contacts/${encodeURIComponent(userId)}/block`),
+
+  unblock: (api: ApiClient, userId: string) => api.send('DELETE', `/api/v1/contacts/${encodeURIComponent(userId)}/block`),
+
+  /** Reports a message, or with only a person that person. */
+  report: (api: ApiClient, report: { conversationId: string | null; messageId: string | null; userId: string; reason: ReportReason; comment: string | null }) =>
+    api.send('POST', '/api/v1/reports', report),
 
   organizations: async (api: ApiClient) => (await api.get<OrganizationResponse[]>('/api/v1/organizations')) ?? [],
 

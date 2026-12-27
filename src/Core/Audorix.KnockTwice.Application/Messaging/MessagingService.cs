@@ -409,6 +409,26 @@ public sealed partial class MessagingService(
             throw new ForbiddenException();
         }
 
+        await DeleteEntryAsync(userId, entry, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Phase 131: a reviewer removes a reported message without taking part in the conversation. The
+    /// caller checked that the message was reported to them.
+    /// </summary>
+    internal async Task DeleteReportedAsync(Guid reviewerId, Guid conversationId, Guid messageId, CancellationToken cancellationToken)
+    {
+        var entry = await store.FindEntryAsync(conversationId, messageId, cancellationToken).ConfigureAwait(false);
+        if (entry is not { IsMessage: true, IsDeleted: false })
+        {
+            throw new ResourceNotFoundException("message_not_found");
+        }
+
+        await DeleteEntryAsync(reviewerId, entry, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task DeleteEntryAsync(Guid userId, ConversationEvent entry, CancellationToken cancellationToken)
+    {
         var now = time.GetUtcNow();
         var mentions = await store.ListMentionsForEntryAsync(entry.Id, cancellationToken).ConfigureAwait(false);
         var keep = retention.Value.DeletedMessageDays > 0;
@@ -418,7 +438,7 @@ public sealed partial class MessagingService(
         }
 
         entry.Delete(userId, now);
-        if (entry.ThreadRootId is { } rootId && await store.FindEntryAsync(conversationId, rootId, cancellationToken).ConfigureAwait(false) is { } root)
+        if (entry.ThreadRootId is { } rootId && await store.FindEntryAsync(entry.ConversationId, rootId, cancellationToken).ConfigureAwait(false) is { } root)
         {
             root.ThreadReplyRemoved();
         }

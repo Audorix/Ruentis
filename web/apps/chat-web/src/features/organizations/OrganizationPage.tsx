@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, navigate, useLocation } from '../../app/router';
 import type {
@@ -30,11 +30,13 @@ import { OrganizationSsoSection } from './OrganizationSsoSection';
 import { OrganizationAccessSection } from './OrganizationAccessSection';
 import { WorkspaceChannelAccessSection } from './WorkspaceChannelAccessSection';
 import { WidgetsSection } from '../widgets/WidgetsSection';
+import { ReportsPanel } from '../moderation/reporting';
+import { useNotifications } from '../notifications/NotificationsContext';
 import { listGuests } from '../business/businessApi';
 import { GuestsSection, OrganizationSettingsSection, SupportAgentToggle, TeamsSection } from '../business/OrganizationBusiness';
 
-type Tab = 'profile' | 'members' | 'workspaces' | 'channels' | 'website' | 'access' | 'settings';
-const allTabs: Tab[] = ['profile', 'members', 'workspaces', 'channels', 'website', 'access', 'settings'];
+type Tab = 'profile' | 'members' | 'workspaces' | 'channels' | 'website' | 'reports' | 'access' | 'settings';
+const allTabs: Tab[] = ['profile', 'members', 'workspaces', 'channels', 'website', 'reports', 'access', 'settings'];
 
 /**
  * One organization (redesign 2026-11-24, owner mockup): a header with its background image,
@@ -54,6 +56,7 @@ function Organization() {
   const { user } = useAuth();
   const { query } = useLocation();
   const organizationId = query.get('id') ?? '';
+  const { openReports } = useNotifications();
   const [organization, setOrganization] = useState<OrganizationResponse | null>(null);
   const [members, setMembers] = useState<OrganizationMembersResponse | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceResponse[]>([]);
@@ -91,9 +94,10 @@ function Organization() {
 
   const can = (permission: string) => organization.myPermissions.includes(permission);
   const isOwner = organization.myRole === 'owner';
+  const reports = openReports.organizations.find((o) => o.organizationId === organization.id)?.open ?? 0;
   const canManage = can('organization.manage');
   const available = allTabs.filter((x) =>
-    x === 'channels' ? can('organization.members.manage') : x === 'website' ? canManage : x === 'access' ? isOwner : true);
+    x === 'channels' || x === 'reports' ? can('organization.members.manage') : x === 'website' ? canManage : x === 'access' ? isOwner : true);
   const requested = query.get('tab') as Tab | null;
   const tab: Tab = requested && available.includes(requested) ? requested : 'profile';
   const select = (next: Tab) =>
@@ -155,6 +159,7 @@ function Organization() {
             tabIndex={tab === x ? 0 : -1} className={`cx-tab${tab === x ? ' is-active' : ''}`} onClick={() => select(x)}
             onKeyDown={(e) => moveTab(e, available, x, select)}>
             {t(`orgPage.tabs.${x}`)}
+            {x === 'reports' && reports > 0 && <span className="cx-tab-count ms-1" aria-label={t('reporting.waiting', { count: reports })}>{reports}</span>}
           </button>
         ))}
       </div>
@@ -283,6 +288,12 @@ function Organization() {
         )}
 
         {tab === 'website' && <WidgetsSection organizationId={organization.id} members={members.members.map((m) => m.user)} />}
+
+        {tab === 'reports' && (
+          <Suspense fallback={<p className="cx-muted">{t('auth.working')}</p>}>
+            <ReportsPanel organizationId={organization.id} />
+          </Suspense>
+        )}
 
         {tab === 'access' && isOwner && <OrganizationAccessSection organizationId={organization.id} members={members} />}
 

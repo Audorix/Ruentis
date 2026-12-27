@@ -30,6 +30,9 @@ public interface IContactStore
     /// <summary>Users that <paramref name="userId"/> blocked or was blocked by.</summary>
     Task<IReadOnlySet<Guid>> ListBlockPartnersAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Phase 131: who blocked any of these people.</summary>
+    Task<IReadOnlySet<(Guid BlockerId, Guid BlockedId)>> ListBlocksOfAsync(IReadOnlyCollection<Guid> blockedIds, CancellationToken cancellationToken);
+
     Task<bool> AreContactsOrPendingAsync(Guid userId, Guid otherUserId, CancellationToken cancellationToken);
 
     /// <summary>

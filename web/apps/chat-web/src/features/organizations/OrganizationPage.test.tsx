@@ -53,7 +53,7 @@ describe('Organization page (redesign 2026-11-24)', () => {
     expect(document.querySelector('.cx-org-hero img')?.getAttribute('src')).toBe('/api/v1/organizations/o-1/photo?v=1');
 
     const tabs = screen.getByRole('tablist', { name: 'Organization sections' });
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Profile', 'Members', 'Workspaces', 'Channels & guests', 'Website chat', 'Access', 'Settings']);
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Profile', 'Members', 'Workspaces', 'Channels & guests', 'Website chat', 'Reports', 'Access', 'Settings']);
     const glance = screen.getByRole('region', { name: 'At a glance' });
     expect(await within(glance).findByText('Guests')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Invite people' })).toBeInTheDocument();

@@ -10397,3 +10397,18 @@ button.cx-person:hover .cx-person-name {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Phase 131: reports. */
+.cx-report-dialog {
+  width: min(30rem, 100%);
+  padding: 1.5rem;
+}
+.cx-report {
+  padding: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+}
+.cx-report-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

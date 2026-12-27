@@ -282,6 +282,10 @@ internal sealed class EfContactStore(ChatXDbContext db) : IContactStore
 
     public void Add(ContactRequest request) => db.ContactRequests.Add(request);
 
+    public async Task<IReadOnlySet<(Guid BlockerId, Guid BlockedId)>> ListBlocksOfAsync(IReadOnlyCollection<Guid> blockedIds, CancellationToken cancellationToken) =>
+        (await db.UserBlocks.AsNoTracking().Where(b => blockedIds.Contains(b.BlockedId)).Select(b => new { b.BlockerId, b.BlockedId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false)).Select(b => (b.BlockerId, b.BlockedId)).ToHashSet();
+
     public void Add(UserBlock block) => db.UserBlocks.Add(block);
 
     public void Remove(Contact contact) => db.Contacts.Remove(contact);

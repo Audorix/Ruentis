@@ -13,7 +13,8 @@
       "settings": "Settings",
       "providers": "Providers",
       "branding": "Branding",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "reports": "Reports"
     },
     "restartPending": "Restart the server to apply the saved {{groups}} settings.",
     "on": "On",

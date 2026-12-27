@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { navigate, useLocation } from '../../app/router';
-import type { ConversationEntryResponse, ConversationSummaryResponse, QuietHours } from '../../shared/api/contracts';
+import type { ConversationEntryResponse, ConversationSummaryResponse, OpenReportsResponse, QuietHours } from '../../shared/api/contracts';
 import { useAuth } from '../auth/AuthContext';
 import { countUnreadMentions, listConversations } from '../conversations/conversationsApi';
-import { listRequests } from '../contacts/contactsApi';
+import { blockedChanged, listBlocked, listRequests } from '../contacts/contactsApi';
+import { countOpenReports } from '../moderation/moderationApi';
 import { listReminders } from '../planning/planningApi';
 import { listPrivateChats } from '../private/privateChatsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
@@ -37,11 +38,17 @@ interface NotificationsState {
   mentions: number;
   /** Phase 20: reminders that came due and are not done yet. */
   dueReminders: number;
+  /** Phase 131: ids of the people you blocked; their messages in groups and channels are hidden. */
+  blocked: ReadonlySet<string>;
+  /** Phase 131: reports waiting for your review. */
+  openReports: OpenReportsResponse;
   toasts: readonly Toast[];
   dismiss: (id: string) => void;
 }
 
-const empty: NotificationsState = { unread: 0, invitations: 0, contactRequests: 0, mentions: 0, dueReminders: 0, toasts: [], dismiss: () => undefined };
+const nobody: ReadonlySet<string> = new Set();
+const noReports: OpenReportsResponse = { installation: 0, organizations: [] };
+const empty: NotificationsState = { unread: 0, invitations: 0, contactRequests: 0, mentions: 0, dueReminders: 0, blocked: nobody, openReports: noReports, toasts: [], dismiss: () => undefined };
 
 /** Whether a message mentions the user: by name, @everyone, or @here (only online people receive it live). */
 export function mentionsUser(entry: ConversationEntryResponse, userId: string): boolean {
@@ -92,6 +99,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [contactRequests, setContactRequests] = useState(0);
   const [mentions, setMentions] = useState(0);
   const [dueReminders, setDueReminders] = useState(0);
+  const [blocked, setBlocked] = useState<ReadonlySet<string>>(nobody);
+  const blockedNow = useRef(blocked);
+  blockedNow.current = blocked;
+  const [openReports, setOpenReports] = useState<OpenReportsResponse>(noReports);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const baseTitle = useRef(typeof document !== 'undefined' ? document.title : '');
   const where = useRef({ pathname, id: query.get('id') });
@@ -110,6 +121,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     knownRequests.current = new Set(incoming.map((r) => r.id));
     setContactRequests(incoming.length);
     return before ? incoming.filter((r) => !before.has(r.id)) : [];
+  }, []);
+
+  const loadBlocked = useCallback(() => {
+    listBlocked().then((people) => setBlocked(new Set(people.map((p) => p.user.id))), () => undefined);
+  }, []);
+  const loadReports = useCallback(() => {
+    countOpenReports().then(setOpenReports, () => undefined);
   }, []);
 
   const reload = useCallback(() => {
@@ -163,11 +181,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       knownRequests.current = null;
       setMentions(0);
       setDueReminders(0);
+      setBlocked(nobody);
+      setOpenReports(noReports);
       setToasts([]);
       return;
     }
 
     reload();
+    loadBlocked();
+    window.addEventListener(blockedChanged, loadBlocked);
+    loadReports();
     let pending: ReturnType<typeof setTimeout> | undefined;
     const soon = () => {
       if (pending) return;
@@ -182,6 +205,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         soon();
         if (type !== 'MessageCreated' || event.entry.actor?.id === user.id) return;
         const conversation = known.current.get(event.conversationId);
+        // Phase 131: people you blocked do not notify you (website conversations are work and stay).
+        if (conversation?.type !== 'website' && event.entry.actor && blockedNow.current.has(event.entry.actor.id)) return;
         const level = conversation?.notificationLevel ?? (conversation?.muted ? 'mentions' : 'all');
         const mentioned = mentionsUser(event.entry, user.id);
         // Levels (Phase 17): "mentions" notifies only when mentioned, "nothing" never.
@@ -201,9 +226,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         );
       }),
       client.onConversationUpdated(soon),
-      client.onReconnected(soon),
+      client.onReconnected(() => {
+        soon();
+        loadBlocked();
+        loadReports();
+      }),
+      client.onReportsChanged(loadReports),
       // Phase 130: somebody wants to add you as a contact (the contacts page shows it by itself).
       client.onContactsChanged(() => {
+        loadBlocked();
         loadRequests().then(
           (added) => {
             if (where.current.pathname === '/contacts' && document.visibilityState === 'visible') return;
@@ -267,9 +298,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     ];
     return () => {
       clearTimeout(pending);
+      window.removeEventListener(blockedChanged, loadBlocked);
       off.forEach((o) => o());
     };
-  }, [user, client, reload, loadRequests, notify, t]);
+  }, [user, client, reload, loadBlocked, loadReports, loadRequests, notify, t]);
 
   // Reading a conversation changes the counts; refresh when the open conversation changes.
   useEffect(() => {
@@ -284,7 +316,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     document.title = unread > 0 ? `(${unread > 99 ? '99+' : unread}) ${base}` : base;
   }, [unread, i18n.language, t]);
 
-  const value = useMemo(() => ({ unread, invitations, contactRequests, mentions, dueReminders, toasts, dismiss }), [unread, invitations, contactRequests, mentions, dueReminders, toasts, dismiss]);
+  const value = useMemo(() => ({ unread, invitations, contactRequests, mentions, dueReminders, blocked, openReports, toasts, dismiss }), [unread, invitations, contactRequests, mentions, dueReminders, blocked, openReports, toasts, dismiss]);
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 

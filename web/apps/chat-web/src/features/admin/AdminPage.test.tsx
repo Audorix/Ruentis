@@ -175,7 +175,7 @@ describe('AdminPage', () => {
     expect(await screen.findByText('Nothing found.')).toBeInTheDocument();
     expect(calls).toContain('filtered');
     // Every section the administrator may use is offered.
-    expect(screen.getAllByRole('link').slice(0, 9).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Roles', 'Groups', 'Settings', 'Providers', 'Branding', 'Audit log']);
+    expect(screen.getAllByRole('link').slice(0, 10).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Reports', 'Roles', 'Groups', 'Settings', 'Providers', 'Branding', 'Audit log']);
   });
 
   it('saves live settings and shows locked ones as read-only', async () => {

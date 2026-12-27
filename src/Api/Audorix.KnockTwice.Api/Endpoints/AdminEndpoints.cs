@@ -651,7 +651,7 @@ internal static class AdminEndpoints
     }
 
     /// <summary>Closes realtime connections of revoked sessions and ends private chats bound to them, right away.</summary>
-    private static async Task DisconnectAsync(IServiceProvider services, CancellationToken cancellationToken)
+    internal static async Task DisconnectAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         await services.GetRequiredService<PrivateChatService>().SweepAsync(cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<RealtimeService>().CloseRevokedSessionsAsync(cancellationToken).ConfigureAwait(false);

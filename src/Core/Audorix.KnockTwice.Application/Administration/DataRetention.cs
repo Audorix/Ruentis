@@ -84,9 +84,9 @@ public interface IMessageRetentionStore
     Task<int> PurgeMessagesAsync(IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken);
 }
 
-public sealed record RetentionResult(int Visitors, int UnconfirmedAccounts, int Messages, int Sessions = 0)
+public sealed record RetentionResult(int Visitors, int UnconfirmedAccounts, int Messages, int Sessions = 0, int Reports = 0)
 {
-    public bool Any => Visitors + UnconfirmedAccounts + Messages + Sessions > 0;
+    public bool Any => Visitors + UnconfirmedAccounts + Messages + Sessions + Reports > 0;
 }
 
 /// <summary>
@@ -99,6 +99,7 @@ public sealed class DataRetentionService(
     AccountDeletionService deletion,
     IMessageRetentionStore messages,
     Sessions.ISessionStore sessions,
+    Moderation.IReportStore reports,
     IAttachmentStorageProviderRegistry storage,
     AuditService audit,
     IOptionsSnapshot<RetentionSettings> settings,
@@ -127,7 +128,10 @@ public sealed class DataRetentionService(
             ? await sessions.PurgeClosedAsync(nowUtc.AddDays(-options.ClosedSessionDays), cancellationToken).ConfigureAwait(false)
             : 0;
 
-        var result = new RetentionResult(visitors, unconfirmed, purged, sessionsPurged);
+        // Phase 131: closed reports with their copy of the message.
+        var reportsErased = await reports.EraseClosedAsync((nowUtc - Moderation.ReportService.KeptAfterClosing).UtcTicks, cancellationToken).ConfigureAwait(false);
+
+        var result = new RetentionResult(visitors, unconfirmed, purged, sessionsPurged, reportsErased);
         if (result.Any)
         {
             await audit.RecordAsync(AuditActions.RetentionApplied, null, details: new Dictionary<string, object?>
@@ -136,6 +140,7 @@ public sealed class DataRetentionService(
                 ["unconfirmedAccounts"] = unconfirmed,
                 ["messages"] = purged,
                 ["sessions"] = sessionsPurged,
+                ["reports"] = reportsErased,
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

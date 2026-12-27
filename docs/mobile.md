@@ -49,6 +49,9 @@ Search, Activity, drafts and outbox (Phase 73):
 - **New chat** and **Contacts** (beside the search field) list your contacts and colleagues. Tap one to write to them.
   The search field there also finds people by exact email address, and **Requests** has the contact requests for you and
   those you sent (Phase 130).
+- **Report and block** (Phase 131): press and hold a message, or tap **⋮** beside a person in **Contacts**. The
+  **Blocked** tab there lists the people you blocked and unblocks them. In groups and channels, their messages show as
+  "Message from a person you blocked" until you tap **Show**. Reports are reviewed on the web.
 - **Search** (the field above the chat list) finds messages and file names in every conversation
   you are in, as on the web: type two characters or more; every word counts and may be the start of
   a word. **All**, **Messages** and **Files** narrow the results, which load more as you scroll.

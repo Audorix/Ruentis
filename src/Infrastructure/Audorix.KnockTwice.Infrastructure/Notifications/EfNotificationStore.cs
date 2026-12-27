@@ -39,6 +39,8 @@ internal sealed class EfNotificationStore(ChatXDbContext db, TimeProvider time) 
                     && g.Status == Domain.Organizations.MembershipStatus.Active && g.AccessExpiresAtUtc > now)
                 && db.Organizations.Any(o => o.Id == c.OrganizationId && o.GuestsEnabled))
             where !c.IsDemo && (c.Type != ConversationType.Website || c.AssignedToUserId == null || c.AssignedToUserId == p.UserId)
+            // Phase 131: people you blocked send you no notifications.
+            where c.Type == ConversationType.Website || !db.UserBlocks.Any(b => b.BlockerId == p.UserId && b.BlockedId == e.ActorUserId)
             join profile in db.UserProfiles.AsNoTracking() on p.UserId equals profile.UserId
             where profile.EmailNotifications != UserProfile.EmailOff && profile.DeletedAtUtc == null
             join u in db.Users.AsNoTracking() on p.UserId equals u.Id

@@ -53,6 +53,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Block and report (Phase 131).** People can report a message or a person, on the web and in the mobile app. An
+  organization's owners and administrators review reports from its chats, the installation's administrators those from
+  personal chats. Reviewers see a copy of the reported message only, and can delete it, remove the person or disable the
+  account. The mobile app can now block people. In groups and channels, messages of a person you blocked are hidden until
+  you show them, and send you no notifications. See the [Phase 131 record](docs/releases/phase-131-block-and-report.md).
 - **Start conversations in the mobile app (Phase 130).** A contacts screen lists contacts and colleagues, finds people by
   name or exact email address, and sends and answers contact requests. A tap opens the direct chat. New contact
   requests now show as a count on Contacts, on the web too, and send a notification to phones and browsers while the

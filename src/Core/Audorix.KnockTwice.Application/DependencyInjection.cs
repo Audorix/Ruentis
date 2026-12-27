@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<Integrations.WebhookDispatcher>();
         services.AddScoped<Tickets.TicketService>();
         services.AddScoped<Recovery.RecoveryService>();
+        services.AddScoped<Moderation.ReportService>();
         services.AddScoped<Ai.AiService>();
         services.AddScoped<Ai.AiJobService>();
         services.AddScoped<Ai.VoiceNoteService>();

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from '../../app/router';
@@ -16,6 +16,8 @@ import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
 import { ApiError } from '../../shared/api/httpClient';
+import { ReportsPanel } from '../moderation/reporting';
+import { useNotifications } from '../notifications/NotificationsContext';
 import * as api from './adminApi';
 
 /**
@@ -24,13 +26,14 @@ import * as api from './adminApi';
  * server checks every call again.
  */
 
-const tabs = ['overview', 'users', 'organizations', 'roles', 'groups', 'settings', 'providers', 'branding', 'audit'] as const;
+const tabs = ['overview', 'users', 'organizations', 'reports', 'roles', 'groups', 'settings', 'providers', 'branding', 'audit'] as const;
 type Tab = (typeof tabs)[number];
 
 const tabPermission: Record<Tab, string> = {
   overview: 'installation.read',
   users: 'users.read',
   organizations: 'organizations.read',
+  reports: 'users.manage',
   roles: 'roles.read',
   groups: 'groups.read',
   settings: 'settings.read',
@@ -54,6 +57,7 @@ function Administration() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { query } = useLocation();
+  const { openReports } = useNotifications();
   const permissions = user?.permissions ?? [];
   const available = tabs.filter((tab) => permissions.includes(tabPermission[tab]));
   const requested = query.get('tab') as Tab | null;
@@ -90,12 +94,16 @@ function Administration() {
         {available.map((name) => (
           <Link key={name} to={`/admin?tab=${name}`} className="cx-admin-tab" aria-current={name === tab ? 'page' : undefined}>
             {t(`admin.tabs.${name}`)}
+            {name === 'reports' && openReports.installation > 0 && (
+              <span className="cx-tab-count ms-1" aria-label={t('reporting.waiting', { count: openReports.installation })}>{openReports.installation}</span>
+            )}
           </Link>
         ))}
       </nav>
       {tab === 'overview' && <Overview available={available} />}
       {tab === 'users' && <Users canManage={can('users.manage')} canReadPermissions={can('permissions.read')} currentUserId={user!.id} />}
       {tab === 'organizations' && <Organizations canManage={can('organizations.manage')} />}
+      {tab === 'reports' && <Suspense fallback={<Loading />}><ReportsPanel organizationId={null} /></Suspense>}
       {tab === 'roles' && <RolesView canManage={can('roles.manage') && can('permissions.manage') && can('permissions.read')} canAssignGroups={can('groups.manage') && can('roles.manage')} canReadPermissions={can('permissions.read')} />}
       {tab === 'groups' && <GroupsView canManage={can('groups.manage')} canAssignRoles={can('roles.manage')} initialRoleId={query.get('role') ?? ''} />}
       {tab === 'settings' && <Settings canManage={can('settings.manage')} />}

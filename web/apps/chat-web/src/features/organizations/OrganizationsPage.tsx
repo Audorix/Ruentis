@@ -6,6 +6,7 @@ import { FormAlert } from '../../shared/components/Field';
 import { NavIcon } from '../../shared/components/NavIcon';
 import { Pagination } from '../../shared/components/Pagination';
 import { errorMessage, fieldErrors } from '../auth/errors';
+import { useNotifications } from '../notifications/NotificationsContext';
 import { RequireUser, useAction } from '../auth/RequireUser';
 import * as api from './organizationsApi';
 import { OrganizationMark } from './OrganizationMark';
@@ -31,6 +32,7 @@ const pageSize = 8;
 
 function Organizations() {
   const { t, i18n } = useTranslation();
+  const { openReports } = useNotifications();
   const [organizations, setOrganizations] = useState<OrganizationResponse[] | null>(null);
   const [invitations, setInvitations] = useState<MyInvitationResponse[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -54,6 +56,7 @@ function Organizations() {
   // Back to the first page whenever the list changes shape.
   useEffect(() => setPage(1), [tab, search, sort]);
 
+  const reportsOf = (id: string) => openReports.organizations.find((o) => o.organizationId === id)?.open ?? 0;
   const all = organizations ?? [];
   const inTab = (o: OrganizationResponse, which: Tab) => which === 'all' || (which === 'owned' ? o.myRole === 'owner' : o.myRole !== 'owner');
   const counts = Object.fromEntries(tabs.map((x) => [x, all.filter((o) => inTab(o, x)).length])) as Record<Tab, number>;
@@ -179,6 +182,12 @@ function Organizations() {
                             <span className="cx-muted small" title={t('organizations.since', { date: formatDay(o.createdAtUtc, i18n.language) })}>
                               {t('organizations.kind')}
                             </span>
+                            {reportsOf(o.id) > 0 && (
+                              <a className="badge text-bg-warning ms-2" href={`/organization?id=${encodeURIComponent(o.id)}&tab=reports`}
+                                onClick={(e) => { e.preventDefault(); navigate(`/organization?id=${encodeURIComponent(o.id)}&tab=reports`); }}>
+                                {t('reporting.waiting', { count: reportsOf(o.id) })}
+                              </a>
+                            )}
                           </span>
                         </div>
                       </td>

@@ -132,10 +132,11 @@ nothing without a server.
 
 Testing tracks can start without these. The public stores cannot:
 
-- [ ] **Block and report in the app.** Apple (guideline 1.2) and Google (user-generated content
+- [x] **Block and report in the app.** Apple (guideline 1.2) and Google (user-generated content
       policy) expect apps where people write to each other to offer blocking a person and
-      reporting content. The server has blocking and the web app offers it; the mobile app does
-      not yet. Knock Twice has no reporting.
+      reporting content. The app has both since Phase 131.
+- [ ] Somebody looks at the reports of the review server and of your own installation regularly:
+      **Admin**, **Reports**, and the **Reports** tab of each organization. There is no email about them.
 - [ ] Privacy policy published and linked in both stores.
 - [ ] A review server with a test account and example conversations, kept running.
 

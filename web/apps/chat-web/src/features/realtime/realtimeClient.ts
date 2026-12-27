@@ -83,6 +83,11 @@ export interface ReceiptEvent {
 
 export type PrivateChatEndReason = 'ended' | 'declined' | 'expired' | 'session_ended' | 'unavailable' | 'shutdown';
 
+/** Phase 131: reports you may review changed; load them again. */
+export interface ReportsChangedEvent {
+  version: number;
+}
+
 /** Phase 130: your contacts or contact requests changed; load them again. */
 export interface ContactsChangedEvent {
   version: number;
@@ -147,6 +152,7 @@ export class RealtimeClient {
   private readonly messageListeners = new Set<(type: MessageEventType, event: MessageEvent) => void>();
   private readonly receiptListeners = new Set<(type: ReceiptEventType, event: ReceiptEvent) => void>();
   private readonly contactsListeners = new Set<Listener<ContactsChangedEvent>>();
+  private readonly reportsListeners = new Set<Listener<ReportsChangedEvent>>();
   private readonly privateChatListeners = new Set<Listener<PrivateChatChangedEvent>>();
   private readonly privateMessageListeners = new Set<Listener<PrivateMessageEvent>>();
   private readonly reactionListeners = new Set<Listener<ReactionChangedEvent>>();
@@ -222,6 +228,11 @@ export class RealtimeClient {
     return () => this.reminderListeners.delete(listener);
   }
 
+  onReportsChanged(listener: Listener<ReportsChangedEvent>): () => void {
+    this.reportsListeners.add(listener);
+    return () => this.reportsListeners.delete(listener);
+  }
+
   onContactsChanged(listener: Listener<ContactsChangedEvent>): () => void {
     this.contactsListeners.add(listener);
     return () => this.contactsListeners.delete(listener);
@@ -267,6 +278,7 @@ export class RealtimeClient {
     hub.on('PlanningChanged', (event: PlanningChangedEvent) => this.planningListeners.forEach((l) => l(event)));
     hub.on('ReminderDue', (event: ReminderDueEvent) => this.reminderListeners.forEach((l) => l(event)));
     hub.on('SupportCaseAssigned', (event: SupportCaseAssignedEvent) => this.assignedListeners.forEach((l) => l(event)));
+    hub.on('ReportsChanged', (event: ReportsChangedEvent) => this.reportsListeners.forEach((l) => l(event)));
     hub.on('ContactsChanged', (event: ContactsChangedEvent) => this.contactsListeners.forEach((l) => l(event)));
     hub.on('PrivateChatChanged',(event: PrivateChatChangedEvent) => this.privateChatListeners.forEach((l) => l(event)));
     hub.on('PrivateMessageCreated', (event: PrivateMessageEvent) => this.privateMessageListeners.forEach((l) => l(event)));

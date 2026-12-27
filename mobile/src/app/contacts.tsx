@@ -1,17 +1,18 @@
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Modal, Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ContactRequestResponse, ContactResponse, UserSummary } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
-import { CopyrightNotice, ErrorText } from '@/components';
-import { contactText, errorText, formatTime, requestsTab, t } from '@/i18n';
+import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
+import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
+import { contactText, errorText, formatTime, hiddenText, requestsTab, t } from '@/i18n';
 import { colleaguesOf, incomingRequests, peopleLists, type Colleague, type Person } from '@/people';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 
-type Tab = 'people' | 'requests';
+type Tab = 'people' | 'requests' | 'blocked';
 
 interface Row {
   key: string;
@@ -20,6 +21,7 @@ interface Row {
   detail: string;
   person: Person | null;
   request: ContactRequestResponse | null;
+  blocked?: boolean;
 }
 
 /**
@@ -34,6 +36,11 @@ export default function ContactsScreen() {
   const [contacts, setContacts] = useState<ContactResponse[] | null>(null);
   const [requests, setRequests] = useState<ContactRequestResponse[]>([]);
   const [colleagues, setColleagues] = useState<Colleague[]>([]);
+  const [blocked, setBlocked] = useState<ContactResponse[]>([]);
+  /** The person whose menu (report, block) is open, and the sheet it leads to (Phase 131). */
+  const [menu, setMenu] = useState<UserSummary | null>(null);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ query: string; users: UserSummary[] } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,9 +54,10 @@ export default function ContactsScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const [list, pending] = await Promise.all([knockTwice.contacts(api), knockTwice.contactRequests(api)]);
+      const [list, pending, away] = await Promise.all([knockTwice.contacts(api), knockTwice.contactRequests(api), knockTwice.blockedPeople(api)]);
       setContacts(list);
       setRequests(pending);
+      setBlocked(away);
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -154,6 +162,12 @@ export default function ContactsScreen() {
       return null;
     });
 
+  const unblock = (target: UserSummary) =>
+    act(async () => {
+      await knockTwice.unblock(api!, target.id);
+      return null;
+    });
+
   const incoming = incomingRequests(requests);
   const ofPeople = (people: Person[]): Row[] =>
     people.map((person) => ({ key: person.user.id, user: person.user, detail: person.organization?.name ?? '', person, request: null }));
@@ -166,14 +180,16 @@ export default function ContactsScreen() {
           { title: t.colleagues, data: ofPeople(lists.colleagues) },
           { title: t.otherPeople, data: ofPeople(lists.others) },
         ]
-      : [
+      : tab === 'blocked'
+        ? [{ title: t.blocked, data: blocked.map((b): Row => ({ key: b.user.id, user: b.user, detail: '', person: null, request: null, blocked: true })) }]
+        : [
           { title: contactText('incoming'), data: ofRequests(incoming) },
           { title: contactText('outgoing'), data: ofRequests(requests.filter((r) => r.direction === 'outgoing')) },
         ]
   ).filter((s) => s.data.length > 0);
 
   const waiting = !error && (contacts === null || (tab === 'people' && text.length >= 2 && found?.query !== text));
-  const emptyText = waiting ? t.loading : tab === 'requests' ? contactText('noRequests') : text ? contactText('noResults') : t.peopleEmpty;
+  const emptyText = waiting ? t.loading : tab === 'requests' ? contactText('noRequests') : tab === 'blocked' ? contactText('noBlocked') : text ? contactText('noResults') : t.peopleEmpty;
 
   const button = (title: string, label: string, onPress: () => void, primary = false) => (
     <Pressable
@@ -196,8 +212,9 @@ export default function ContactsScreen() {
     </Pressable>
   );
 
-  const actions = ({ user: target, person, request }: Row) => {
+  const actions = ({ user: target, person, request, blocked: away }: Row) => {
     const name = target.displayName;
+    if (away) return button(contactText('unblock'), t.unblockNamed(name), () => void unblock(target));
     const requestId = request?.id ?? person?.requestId;
     const relation = request?.direction ?? person?.relation;
     if (relation === 'incoming' && requestId) {
@@ -221,6 +238,7 @@ export default function ContactsScreen() {
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: 'people', label: contactText('title'), count: 0 },
     { key: 'requests', label: requestsTab, count: incoming.length },
+    { key: 'blocked', label: t.blocked, count: 0 },
   ];
 
   return (
@@ -337,11 +355,45 @@ export default function ContactsScreen() {
               ) : (
                 <View style={body}>{about}</View>
               )}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>{actions(item)}</View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                {actions(item)}
+                {!item.blocked && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.moreNamed(item.user.displayName)}
+                    onPress={() => setMenu(item.user)}
+                    style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Text style={{ color: palette.muted, fontSize: 20, fontWeight: '700' }}>⋮</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
           );
         }}
       />
+      <Modal visible={!!menu} transparent animationType="slide" onRequestClose={() => setMenu(null)}>
+        <Pressable accessibilityLabel={t.close} onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        {menu && (
+          <View style={{ backgroundColor: palette.bg, padding: 12, paddingBottom: insets.bottom + 12, gap: 4 }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ color: palette.text, fontWeight: '700', fontSize: 16, padding: 8 }}>
+              {menu.displayName}
+            </Text>
+            {(['report', 'block'] as const).map((kind) => (
+              <LinkButton
+                key={kind}
+                title={kind === 'report' ? hiddenText.report : contactText('block')}
+                onPress={() => {
+                  setMenu(null);
+                  setSafety({ kind, person: menu });
+                }}
+              />
+            ))}
+            <LinkButton title={t.cancel} onPress={() => setMenu(null)} />
+          </View>
+        )}
+      </Modal>
+      <SafetySheet target={safety} onClose={() => setSafety(null)} />
       <SafeAreaView edges={['bottom']}>
         <CopyrightNotice hidden={brandingRemoved} />
       </SafeAreaView>

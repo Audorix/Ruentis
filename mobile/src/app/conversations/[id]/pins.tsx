@@ -2,23 +2,25 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { PinnedFileResponse, PinnedMessageResponse } from '@contracts';
+import type { ConversationSummaryResponse, PinnedFileResponse, PinnedMessageResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
+import { isHidden } from '@/blocking';
 import { canPinIn } from '@/chat/rules';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { formatSize, openAttachment } from '@/files';
-import { errorText, formatTime, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, t } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 
 /** What is pinned in a conversation for everyone: messages and files. */
 export default function PinsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api, brandingRemoved } = useSession();
+  const { api, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
   const [messages, setMessages] = useState<PinnedMessageResponse[] | null>(null);
   const [files, setFiles] = useState<PinnedFileResponse[]>([]);
   const [canPin, setCanPin] = useState(false);
+  const [type, setType] = useState<ConversationSummaryResponse['type'] | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +31,7 @@ export default function PinsScreen() {
       setMessages(pins);
       setFiles(filePins);
       setCanPin(canPinIn(detail.conversation));
+      setType(detail.conversation.type);
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -62,7 +65,7 @@ export default function PinsScreen() {
           <View key={pin.entry.id} style={card}>
             <Text style={{ color: palette.primary, fontWeight: '700' }}>{pin.entry.actor?.displayName ?? t.someone}</Text>
             <Text style={{ color: palette.text }} selectable>
-              {pin.entry.deletedAtUtc ? t.deleted : pin.entry.body || t.fileOnly}
+              {pin.entry.deletedAtUtc ? t.deleted : isHidden(blocked, type, pin.entry.actor) ? hiddenText.hidden : pin.entry.body || t.fileOnly}
             </Text>
             <Text style={{ color: palette.muted, fontSize: 12 }}>
               {formatTime(pin.entry.createdAtUtc)}

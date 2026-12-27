@@ -1,7 +1,7 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
-import { languageName, t, webText } from '@/i18n';
+import { contactText, hiddenText, languageName, t, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { hasReacted, quickEmoji } from './rules';
 
@@ -13,6 +13,10 @@ export interface MessageActionHandlers {
   translate?: { language: string; run: (entry: ConversationEntryResponse) => void };
   togglePin?: (entry: ConversationEntryResponse) => void;
   toggleFilePin?: (file: MessageAttachmentResponse) => void;
+  /** Phase 131: absent for your own messages. */
+  report?: (entry: ConversationEntryResponse) => void;
+  block?: (entry: ConversationEntryResponse) => void;
+  unblock?: (entry: ConversationEntryResponse) => void;
 }
 
 /** The long-press sheet: react, reply in a thread, and pin the message or its files for everyone. */
@@ -70,6 +74,9 @@ export function MessageActions({
                 onPress={() => run(() => handlers.toggleFilePin!(file))}
               />
             ))}
+          {handlers.report && <Row label={hiddenText.report} onPress={() => run(() => handlers.report!(entry))} />}
+          {handlers.block && <Row label={contactText('blockNamed', { name: entry.actor?.displayName ?? '' })} onPress={() => run(() => handlers.block!(entry))} />}
+          {handlers.unblock && <Row label={t.unblockNamed(entry.actor?.displayName ?? '')} onPress={() => run(() => handlers.unblock!(entry))} />}
           <Row label={t.cancel} onPress={onClose} muted />
         </View>
       )}

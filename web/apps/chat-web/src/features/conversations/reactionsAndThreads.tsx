@@ -16,6 +16,7 @@ import { useFormatting } from './formatting';
 import * as planning from '../planning/planningApi';
 import { canTranslate, languageName, MessageText, type Translations } from './translation';
 import { ToolButton } from '../../shared/components/ToolButton';
+import { HiddenMessage } from '../moderation/reporting';
 
 /** Phase 16: emoji reactions and threads (ADR-030). */
 
@@ -212,7 +213,12 @@ export function ThreadPanel({
   onRead,
   translations,
   transcription,
+  isHidden = () => false,
+  reportOf = () => undefined,
 }: {
+  /** Phase 131: whether the author is somebody you blocked, and how to report a reply. */
+  isHidden?: (author: ConversationEntryResponse['actor']) => boolean;
+  reportOf?: (entry: ConversationEntryResponse) => (() => void) | undefined;
   conversationId: string;
   rootId: string;
   me: string;
@@ -229,6 +235,7 @@ export function ThreadPanel({
   transcription: Transcription;
 }) {
   const { t } = useTranslation();
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const [root, setRoot] = useState<ConversationEntryResponse | null>(null);
   const [replies, setReplies] = useState<ConversationEntryResponse[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -411,6 +418,7 @@ export function ThreadPanel({
   const renderEntry = (entry: ConversationEntryResponse, isRoot: boolean) => {
     const deleted = Boolean(entry.deletedAtUtc);
     const mine = entry.actor?.id === me;
+    const onReport = reportOf(entry);
     return (
       <li key={entry.id} className={`cx-thread-entry${isRoot ? ' is-root' : ''}${deleted ? ' is-deleted' : ''}`}>
         {entry.actor && <Avatar user={entry.actor} size="sm" />}
@@ -425,6 +433,8 @@ export function ThreadPanel({
             <p className="cx-message-body">
               <em>{t('messages.deleted')}</em>
             </p>
+          ) : isHidden(entry.actor) && !shown.has(entry.id) ? (
+            <HiddenMessage onShow={() => setShown((current) => new Set(current).add(entry.id))} />
           ) : (
             <>
               {entry.body && (
@@ -453,13 +463,18 @@ export function ThreadPanel({
                 } : undefined}
               />
               <ReactionBar entry={entry} me={me} names={names} canReact={canReact} onToggle={(emoji, reacted) => void react(entry.id, emoji, reacted)} />
-              {(canReact || canTranslate(entry, me, translations)) && (
+              {(canReact || onReport || canTranslate(entry, me, translations)) && (
                 <div className="cx-message-meta">
                   <span className="cx-message-actions">
                     {canReact && <ReactionPicker onPick={(emoji) => void react(entry.id, emoji, true)} />}
                     {canTranslate(entry, me, translations) && !translations.find(entry)?.text && (
                       <button type="button" className="btn btn-sm btn-link p-0" onClick={() => translations.translate(entry)}>
                         {t('translation.action', { language: languageName(translations.language) })}
+                      </button>
+                    )}
+                    {onReport && (
+                      <button type="button" className="btn btn-sm btn-link p-0" onClick={onReport}>
+                        {t('reporting.report')}
                       </button>
                     )}
                   </span>

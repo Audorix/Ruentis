@@ -25,6 +25,10 @@ export interface MessageTools {
   onRemind: (at: Date) => void;
   /** Phase 63: copy a link that opens the conversation at this message. */
   onCopyLink?: (() => void) | undefined;
+  /** Phase 131: report the message, and block or unblock its author; absent for your own messages. */
+  onReport?: (() => void) | undefined;
+  onToggleBlock?: (() => void) | undefined;
+  authorBlocked?: boolean | undefined;
 }
 
 /** The "More" menu of a message: save, pin, forward, remind me. */
@@ -155,6 +159,16 @@ export function MessageMenu({ entry, tools, compact = false }: { entry: Conversa
               {t('tools.copyLink')}
             </button>
           )}
+          {tools.onReport && (
+            <button type="button" role="menuitem" className="cx-tools-item" onClick={() => run(tools.onReport!)}>
+              {t('reporting.report')}
+            </button>
+          )}
+          {tools.onToggleBlock && (
+            <button type="button" role="menuitem" className="cx-tools-item" onClick={() => run(tools.onToggleBlock!)}>
+              {tools.authorBlocked ? t('contacts.unblock') : t('contacts.blockNamed', { name: entry.actor?.displayName ?? '' })}
+            </button>
+          )}
         </span>, document.body,
       )}
     </span>
@@ -171,8 +185,11 @@ export function PinsPanel({
   onUnpin,
   onShowFile,
   onUnpinFile,
+  isHidden = () => false,
   onClose,
 }: {
+  /** Phase 131: whether the author is somebody you blocked. */
+  isHidden?: (author: ConversationEntryResponse['actor']) => boolean;
   pins: PinnedMessageResponse[];
   files?: PinnedFileResponse[];
   language: string;
@@ -197,7 +214,7 @@ export function PinsPanel({
           <li key={pin.entry.id} className="cx-pin">
             <button type="button" className="cx-pin-open" onClick={() => onJump(pin.entry)}>
               <strong>{pin.entry.actor?.displayName ?? t('conversations.someone')}</strong>{' '}
-              <span className="cx-pin-text">{toPlainText(pin.entry.body) || t('attachments.count', { count: pin.entry.attachments?.length ?? 0 })}</span>
+              <span className="cx-pin-text">{isHidden(pin.entry.actor) ? t('reporting.hidden') : toPlainText(pin.entry.body) || t('attachments.count', { count: pin.entry.attachments?.length ?? 0 })}</span>
               <span className="cx-meta d-block">
                 {t('tools.pinnedBy', { name: pin.pinnedBy?.displayName ?? t('conversations.someone'), date: formatDateTime(pin.pinnedAtUtc, language) })}
               </span>

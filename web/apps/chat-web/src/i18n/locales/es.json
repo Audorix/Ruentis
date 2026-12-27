@@ -676,7 +676,13 @@
     "ai_audio_invalid": "No se puede leer esta grabación.",
     "ai_not_allowed": "No tiene permiso para usar la IA en este chat.",
     "support_translation_off": "La traducción de casos de soporte está desactivada en esta organización.",
-    "ai_voice_note_too_long": "Esta grabación es demasiado larga. El máximo son cinco minutos."
+    "ai_voice_note_too_long": "Esta grabación es demasiado larga. El máximo son cinco minutos.",
+    "message_not_found": "Ese mensaje ya no existe.",
+    "cannot_report_self": "No puede denunciarse a sí mismo.",
+    "report_not_found": "Esa denuncia ya no existe.",
+    "report_closed": "Alguien ya cerró esta denuncia.",
+    "report_comment_too_long": "El comentario puede tener como máximo 1000 caracteres.",
+    "report_note_too_long": "La nota puede tener como máximo 1000 caracteres."
   },
   "fieldErrors": {
     "invalid": "Este valor no es válido.",
@@ -2415,7 +2421,7 @@
     },
     "block": {
       "title": "¿Bloquear a {{name}}?",
-      "text": "Dejarán de ser contactos, las solicitudes pendientes se cierran y ninguno de los dos podrá encontrar ni añadir al otro.",
+      "text": "Dejarán de ser contactos, las solicitudes pendientes se cierran y ninguno de los dos podrá encontrar ni añadir al otro. En los grupos y canales que comparten, sus mensajes quedan ocultos hasta que usted decida mostrarlos, y no le envían notificaciones. No se avisa a la persona.",
       "action": "Bloquear"
     },
     "deleteMessage": {
@@ -2462,7 +2468,8 @@
       "channels": "Canales e invitados",
       "website": "Chat del sitio web",
       "access": "Acceso",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "reports": "Denuncias"
     },
     "memberCount_one": "{{count}} miembro",
     "memberCount_other": "{{count}} miembros",
@@ -3068,5 +3075,14 @@
     "failed": "Sin texto.",
     "consentTitle": "¿Enviar notas de voz para convertirlas en texto?",
     "consentText": "La nota de voz se envía a {{receiver}}. Después, el texto aparece debajo para todas las personas de este chat. No se le volverá a preguntar para este destinatario."
+  },
+  "reporting": {
+    "report": "Denunciar",
+    "reportPerson": "Denunciar a {{name}}",
+    "hidden": "Mensaje de una persona que usted bloqueó",
+    "show": "Mostrar",
+    "hide": "Ocultar de nuevo",
+    "waiting_one": "{{count}} denuncia por revisar",
+    "waiting_other": "{{count}} denuncias por revisar"
   }
 }

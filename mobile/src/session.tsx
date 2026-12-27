@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { CurrentUserResponse } from '@contracts';
 import { ApiClient } from './api/client';
 import { knockTwice } from './api/knockTwice';
+import type { BlockedIds } from './blocking';
 import { language } from './i18n';
 import { fileBacking, LocalStore, storeFileName } from './localStore';
 import { Outbox } from './outbox';
@@ -26,6 +27,8 @@ interface Session {
   setPush: (state: PushState) => void;
   /** Replaces the signed-in user after changing preferences. */
   setUser: (user: CurrentUserResponse) => void;
+  /** Phase 131: ids of the people this account blocked. */
+  blocked: BlockedIds;
   /** The server has a branding removal key: the copyright notice is hidden. */
   brandingRemoved: boolean;
   chooseServer: (address: string) => Promise<void>;
@@ -34,6 +37,7 @@ interface Session {
   signOut: () => Promise<void>;
 }
 
+const nobody: BlockedIds = new Set();
 const SessionContext = createContext<Session | null>(null);
 
 /**
@@ -45,6 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [server, setServer] = useState<string | null>(null);
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
   const [brandingRemoved, setBrandingRemoved] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedIds>(nobody);
   const [push, setPush] = useState<PushState | null>(null);
   const api = useMemo(() => (server ? new ApiClient(server, undefined, () => language) : null), [server]);
   const realtime = useMemo(() => (server && user ? new Realtime(server) : null), [server, user]);
@@ -77,6 +82,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void realtime.start();
     return () => void realtime.stop();
   }, [realtime]);
+
+  // Who is blocked: loaded after signing in, and again when it changed here or on another device.
+  useEffect(() => {
+    setBlocked(nobody);
+    if (!api || !realtime) return;
+    let current = true;
+    const load = () =>
+      void knockTwice.blockedPeople(api).then(
+        (people) => current && setBlocked(new Set(people.map((p) => p.user.id))),
+        () => undefined, // offline: loaded again on reconnecting
+      );
+    load();
+    const offs = [realtime.onContactsChanged(load), realtime.onReconnected(load)];
+    return () => {
+      current = false;
+      offs.forEach((off) => off());
+    };
+  }, [api, realtime]);
 
   // Unsent messages go out again when the app starts, returns to the foreground or reconnects.
   // In the background the live connection closes, so the server sends push notifications instead.
@@ -143,8 +166,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [api, store]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, push, setPush, setUser, brandingRemoved, chooseServer, forgetServer, signIn, signOut }),
-    [ready, server, api, realtime, user, store, outbox, push, brandingRemoved, chooseServer, forgetServer, signIn, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, push, setPush, setUser, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut }),
+    [ready, server, api, realtime, user, store, outbox, push, blocked, brandingRemoved, chooseServer, forgetServer, signIn, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

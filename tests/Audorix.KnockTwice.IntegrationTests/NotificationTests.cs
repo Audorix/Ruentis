@@ -192,6 +192,35 @@ public sealed class NotificationTests
 
     [Theory]
     [MemberData(nameof(Providers))]
+    public async Task People_you_blocked_are_not_pushed_from_groups(string provider)
+    {
+        var pushService = new FakePushService();
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, Fast, services =>
+            services.AddHttpClient(WebPushSender.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => pushService));
+        var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
+        var (carl, carlId) = await SignedInAsync(api, "carl@example.org", "Carl");
+        using var _1 = ana;
+        using var _2 = ben;
+        using var _3 = carl;
+        var org = await CreateOrganizationAsync(ana, (ben, "ben@example.org"), (carl, "carl@example.org"));
+        var group = (await JsonAsync(await ana.PostAsync("/api/v1/conversations/groups", new { title = "Team", organizationId = org, userIds = new[] { benId, carlId } }))).GetProperty("id").GetGuid();
+        var (browser, browserPublic, auth) = await SubscribeAsync(ben, "https://push.test/send/ben-1");
+        using var _4 = browser;
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync($"/api/v1/contacts/{carlId}/block"));
+
+        // Carl, whom Ben blocked, even mentions him; then Ana writes. Only hers arrives.
+        AssertStatus(HttpStatusCode.Created, await carl.PostAsync($"/api/v1/conversations/{group}/messages", new { clientMessageId = "c1", body = "Hey @Ben", mentionUserIds = new[] { benId } }));
+        await Task.Delay(1000, Ct);
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{group}/messages", new { clientMessageId = "a1", body = "Lunch at noon" }));
+        var request = await pushService.WaitAsync(1);
+        Assert.Contains("Lunch at noon", Decrypt(request.Body, browser, browserPublic, auth), StringComparison.Ordinal);
+        Assert.Single(pushService.Requests);
+    }
+
+    [Theory]
+    [MemberData(nameof(Providers))]
     public async Task Support_cases_assigned_by_someone_else_are_pushed_to_the_assignee(string provider)
     {
         var pushService = new FakePushService();

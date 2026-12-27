@@ -13,6 +13,7 @@ import { listOrganizations } from '../organizations/organizationsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 import * as api from './conversationsApi';
 import { listDrafts } from '../planning/planningApi';
+import { useIsHidden } from '../moderation/reporting';
 import { PeoplePicker, useCandidates } from './conversationParts';
 import { ConversationView } from './ConversationView';
 
@@ -44,8 +45,9 @@ function listTime(value: string, language: string, t: TFunction): string {
 }
 
 /** The last message line: "You: …" for your own, "Name: …" in groups, deleted or file-only stand-ins. */
-function preview(item: ConversationSummaryResponse, me: string | undefined, t: TFunction): string {
+function preview(item: ConversationSummaryResponse, me: string | undefined, hidden: boolean, t: TFunction): string {
   const last = item.lastMessage!;
+  if (hidden && !last.deleted) return t('reporting.hidden');
   const text = last.deleted ? t('conversations.previewDeleted') : last.excerpt ? last.excerpt : t('conversations.previewFile');
   if (last.author?.id === me) return `${t('conversations.previewYou')}: ${text}`;
   return item.type === 'direct' || !last.author ? text : `${last.author.displayName.split(' ')[0]}: ${text}`;
@@ -74,6 +76,9 @@ function Conversations() {
   const { query } = useLocation();
   const { client } = useRealtime();
   const { user } = useAuth();
+  const isHidden = useIsHidden(true);
+  /** Phase 131: the last message is by somebody you blocked (direct chats stay readable). */
+  const isHiddenIn = (item: ConversationSummaryResponse) => item.type !== 'direct' && item.type !== 'website' && isHidden(item.lastMessage?.author);
   const selectedId = query.get('id');
   const [search, setSearch] = useState('');
   const [chip, setChip] = useState<'all' | 'unread' | 'groups'>('all');
@@ -233,7 +238,7 @@ function Conversations() {
   const needle = search.trim().toLocaleLowerCase(i18n.language);
   const visible = (items ?? [])
     .filter((item) => chip === 'all' || (chip === 'unread' ? item.unreadCount > 0 : item.type === 'group' || item.type === 'channel'))
-    .filter((item) => !needle || [item.title, item.organizationName, item.lastMessage?.excerpt]
+    .filter((item) => !needle || [item.title, item.organizationName, isHiddenIn(item) ? null : item.lastMessage?.excerpt]
       .some((text) => text?.toLocaleLowerCase(i18n.language).includes(needle)));
   const pinned = visible.filter((item) => item.pinned);
   const recent = visible.filter((item) => !item.pinned);
@@ -261,7 +266,7 @@ function Conversations() {
             {item.scope === 'organization' ? item.organizationName : t(`conversations.types.${item.type}`)}
             {item.muted && ` · ${t(item.notificationLevel === 'nothing' ? 'conversations.muted' : 'conversations.mentionsOnly')}`}
           </span>
-          {item.lastMessage && <span className="cx-conversation-preview">{preview(item, user?.id, t)}</span>}
+          {item.lastMessage && <span className="cx-conversation-preview">{preview(item, user?.id, isHiddenIn(item), t)}</span>}
         </span>
         {item.unreadCount > 0 && (
           <span className="badge rounded-pill text-bg-primary" aria-label={t('conversations.unread', { count: item.unreadCount })}>

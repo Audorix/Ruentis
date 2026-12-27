@@ -676,7 +676,13 @@
     "ai_audio_invalid": "This recording cannot be read.",
     "ai_not_allowed": "You do not have permission to use AI in this chat.",
     "support_translation_off": "Translated support cases are switched off for this organization.",
-    "ai_voice_note_too_long": "This recording is too long. Five minutes is the most."
+    "ai_voice_note_too_long": "This recording is too long. Five minutes is the most.",
+    "message_not_found": "That message no longer exists.",
+    "cannot_report_self": "You cannot report yourself.",
+    "report_not_found": "That report no longer exists.",
+    "report_closed": "Somebody already closed this report.",
+    "report_comment_too_long": "The comment can have at most 1000 characters.",
+    "report_note_too_long": "The note can have at most 1000 characters."
   },
   "fieldErrors": {
     "invalid": "This value is not valid.",
@@ -2415,7 +2421,7 @@
     },
     "block": {
       "title": "Block {{name}}?",
-      "text": "You will no longer be contacts, pending requests are closed and neither of you can find or add the other.",
+      "text": "You will no longer be contacts, pending requests are closed and neither of you can find or add the other. In groups and channels you share, their messages are hidden until you choose to show them, and they send you no notifications. They are not told.",
       "action": "Block"
     },
     "deleteMessage": {
@@ -2462,7 +2468,8 @@
       "channels": "Channels & guests",
       "website": "Website chat",
       "access": "Access",
-      "settings": "Settings"
+      "settings": "Settings",
+      "reports": "Reports"
     },
     "memberCount_one": "{{count}} member",
     "memberCount_other": "{{count}} members",
@@ -3068,5 +3075,14 @@
     "failed": "No text.",
     "consentTitle": "Send voice notes to be turned into text?",
     "consentText": "The voice note is sent to {{receiver}}. The text then appears under it for everybody in this chat. You are not asked again for this receiver."
+  },
+  "reporting": {
+    "report": "Report",
+    "reportPerson": "Report {{name}}",
+    "hidden": "Message from a person you blocked",
+    "show": "Show",
+    "hide": "Hide again",
+    "waiting_one": "{{count}} report to review",
+    "waiting_other": "{{count}} reports to review"
   }
 }

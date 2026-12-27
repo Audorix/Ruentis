@@ -4,6 +4,8 @@ import en from './locales/en.json';
 import es from './locales/es.json';
 import adminEn from './locales/admin/en.json';
 import adminEs from './locales/admin/es.json';
+import moderationEn from './locales/moderation/en.json';
+import moderationEs from './locales/moderation/es.json';
 import setupEn from './locales/setup/en.json';
 import setupEs from './locales/setup/es.json';
 
@@ -20,6 +22,7 @@ describe('localization', () => {
   it('English and Spanish resources define exactly the same keys', () => {
     expect(keysOf(es).sort()).toEqual(keysOf(en).sort());
     expect(keysOf(adminEs).sort()).toEqual(keysOf(adminEn).sort());
+    expect(keysOf(moderationEs).sort()).toEqual(keysOf(moderationEn).sort());
     expect(keysOf(setupEs).sort()).toEqual(keysOf(setupEn).sort());
   });
 

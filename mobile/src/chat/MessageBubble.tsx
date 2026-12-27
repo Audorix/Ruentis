@@ -1,8 +1,9 @@
 import { Fragment, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse } from '@contracts';
+import { type Author, withoutQuote } from '@/blocking';
 import { formatSize, isImage } from '@/files';
-import { describeEntry, errorText, formatTime, languageName, t, webText } from '@/i18n';
+import { describeEntry, errorText, formatTime, hiddenText, languageName, t, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { hasReacted } from './rules';
 import type { Translated } from './translator';
@@ -18,6 +19,8 @@ export interface BubbleActions {
   translation?: (entry: ConversationEntryResponse) => Translated | undefined;
   /** Phase 92: voice notes as text. */
   transcription?: Transcription;
+  /** Phase 131: whether the author is somebody you blocked, here. */
+  isHidden?: (author: Author) => boolean;
   /** Absent inside a thread. */
   openThread?: (entry: ConversationEntryResponse) => void;
   /** For event lines ("started the conversation" reads differently in a direct chat). */
@@ -40,10 +43,22 @@ export function MessageBubble({
   highlighted?: boolean;
 }) {
   const palette = usePalette();
+  const [shown, setShown] = useState(false);
+  const hide = actions.isHidden ?? (() => false);
   if (entry.kind !== 'message') {
-    return <Text style={{ color: palette.muted, fontSize: 12, textAlign: 'center' }}>{describeEntry(entry, actions.conversationType)}</Text>;
+    return <Text style={{ color: palette.muted, fontSize: 12, textAlign: 'center' }}>{describeEntry(withoutQuote(entry, hide, hiddenText.hidden), actions.conversationType)}</Text>;
   }
   const deleted = !!entry.deletedAtUtc;
+  if (!deleted && !shown && hide(entry.actor)) {
+    return (
+      <View style={{ alignSelf: 'flex-start', maxWidth: '85%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, padding: 10, borderRadius: 12, backgroundColor: palette.surface }}>
+        <Text style={{ color: palette.muted, fontStyle: 'italic' }}>{hiddenText.hidden}</Text>
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setShown(true)}>
+          <Text style={{ color: palette.primary, fontWeight: '600' }}>{hiddenText.show}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   const files = deleted ? [] : (entry.attachments ?? []);
   const documents = deleted ? [] : (entry.documents ?? []);
   const reactions = deleted ? [] : (entry.reactions ?? []);

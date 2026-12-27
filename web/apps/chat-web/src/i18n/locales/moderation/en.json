@@ -1,0 +1,70 @@
+{
+  "moderation": {
+    "dialog": {
+      "messageTitle": "Report message",
+      "personTitle": "Report {{name}}",
+      "toOrganization": "The owners and administrators of {{organization}} review it.",
+      "toInstallation": "The administrators of this service review it.",
+      "seeMessage": "They see your name, the reason, your comment and a copy of this message, but not the rest of the conversation.",
+      "seePerson": "They see your name, the reason and your comment.",
+      "notTold": "{{name}} is not told.",
+      "reason": "What is wrong?",
+      "comment": "Comment (optional)",
+      "block": "Also block {{name}}",
+      "send": "Send report",
+      "cancel": "Cancel",
+      "close": "Close",
+      "sent": "Thank you. The report was sent.",
+      "sentBlocked": "Thank you. The report was sent and {{name}} is blocked.",
+      "blockFailed": "The report was sent, but {{name}} could not be blocked.",
+      "done": "Done"
+    },
+    "reasons": {
+      "spam": "Spam or advertising",
+      "harassment": "Harassment or insults",
+      "hate": "Hate or discrimination",
+      "violence": "Violence or threats",
+      "sexual": "Sexual content",
+      "other": "Something else"
+    },
+    "review": {
+      "title": "Reports",
+      "organizationIntro": "Messages and people reported from the chats of this organization. You see a copy of what was reported, not the conversation. Reports about you are not shown to you.",
+      "installationIntro": "Reports from personal chats, and about owners and administrators of organizations. You see a copy of what was reported, not the conversation. Reports about you are not shown to you.",
+      "open": "Open ({{count}})",
+      "closed": "Closed",
+      "noneOpen": "No open reports.",
+      "noneClosed": "No closed reports. Closed reports are erased after 90 days.",
+      "reported": "Reported: {{name}}",
+      "by": "Reported by {{name}}",
+      "deletedUser": "Deleted user",
+      "inChat": "in {{title}}",
+      "directChat": "in a direct chat",
+      "profile": "the person, not a message",
+      "message": "Message as it was reported",
+      "noText": "The message had no text.",
+      "files": "Files: {{names}}",
+      "comment": "Comment",
+      "messageDeleted": "Message deleted",
+      "memberRemoved": "Removed from the organization",
+      "accountDisabled": "Account disabled",
+      "deleteMessage": "Delete message",
+      "removeMember": "Remove from organization",
+      "disableAccount": "Disable account",
+      "close": "Close report",
+      "closedBy": "Closed by {{name}}, {{date}}",
+      "note": "Note"
+    },
+    "confirm": {
+      "deleteTitle": "Delete this message?",
+      "deleteText": "It disappears for everybody in the conversation. The report keeps its copy.",
+      "removeTitle": "Remove {{name}} from the organization?",
+      "removeText": "They leave all its chats and channels and lose access at once.",
+      "disableTitle": "Disable the account of {{name}}?",
+      "disableText": "They are signed out everywhere and cannot sign in again until an administrator enables the account.",
+      "closeTitle": "Close this report?",
+      "closeText": "The person who reported it is not told. The report and its copy are erased after 90 days.",
+      "closeNote": "Note for other reviewers (optional)"
+    }
+  }
+}

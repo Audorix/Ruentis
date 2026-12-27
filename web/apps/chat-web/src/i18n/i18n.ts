@@ -34,10 +34,11 @@ const lazyTranslations: Record<LazyLanguage, TextLoader> = {
  * section with its own code (see loadTextSections), for the current language and the fallback.
  * Keys keep their usual paths (for example `admin.title`).
  */
-export type TextSection = 'admin' | 'setup';
+export type TextSection = 'admin' | 'setup' | 'moderation';
 
 const sectionLoaders: Record<TextSection, Record<SupportedLanguage, TextLoader>> = {
   admin: { en: () => import('./locales/admin/en.json'), es: () => import('./locales/admin/es.json') },
+  moderation: { en: () => import('./locales/moderation/en.json'), es: () => import('./locales/moderation/es.json') },
   setup: { en: () => import('./locales/setup/en.json'), es: () => import('./locales/setup/es.json') },
 };
 

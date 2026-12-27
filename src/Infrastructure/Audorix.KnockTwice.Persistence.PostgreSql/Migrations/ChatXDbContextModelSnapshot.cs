@@ -2514,6 +2514,104 @@ namespace Audorix.KnockTwice.Persistence.PostgreSql.Migrations
                     b.ToTable("webhook_deliveries", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.KnockTwice.Domain.Moderation.AbuseReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AccountDisabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("account_disabled");
+
+                    b.Property<string>("CloseNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("close_note");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<long?>("ClosedTicks")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("closed_ticks");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("comment");
+
+                    b.Property<Guid?>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("CreatedTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_ticks");
+
+                    b.Property<bool>("ForInstallation")
+                        .HasColumnType("boolean")
+                        .HasColumnName("for_installation");
+
+                    b.Property<bool>("MemberRemoved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("member_removed");
+
+                    b.Property<string>("MessageBody")
+                        .HasColumnType("text")
+                        .HasColumnName("message_body");
+
+                    b.Property<bool>("MessageDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("message_deleted");
+
+                    b.Property<string>("MessageFilesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("message_files_json");
+
+                    b.Property<Guid?>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<long?>("MessageSentTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("message_sent_ticks");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReportedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_user_id");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_abuse_reports");
+
+                    b.HasIndex("ReporterId", "ReportedUserId")
+                        .HasDatabaseName("ix_abuse_reports_reporter_id_reported_user_id");
+
+                    b.HasIndex("ForInstallation", "ClosedTicks", "CreatedTicks")
+                        .HasDatabaseName("ix_abuse_reports_for_installation_closed_ticks_created_ticks");
+
+                    b.HasIndex("OrganizationId", "ClosedTicks", "CreatedTicks")
+                        .HasDatabaseName("ix_abuse_reports_organization_id_closed_ticks_created_ticks");
+
+                    b.ToTable("abuse_reports", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.KnockTwice.Domain.Notifications.NativePushDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5582,6 +5680,15 @@ namespace Audorix.KnockTwice.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_webhook_deliveries_webhooks_webhook_id");
+                });
+
+            modelBuilder.Entity("Audorix.KnockTwice.Domain.Moderation.AbuseReport", b =>
+                {
+                    b.HasOne("Audorix.KnockTwice.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_abuse_reports_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.KnockTwice.Domain.Notifications.NativePushDevice", b =>

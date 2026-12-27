@@ -6,7 +6,8 @@ import type { AwaitingReplyItemResponse, ConversationSummaryResponse, MentionIte
 import { knockTwice } from '@/api/knockTwice';
 import { unreadConversations } from '@/activity';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
-import { errorText, formatTime, t } from '@/i18n';
+import { isHidden } from '@/blocking';
+import { errorText, formatTime, hiddenText, t } from '@/i18n';
 import { conversationName, excerpt, messageTarget } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -26,7 +27,7 @@ interface Lists {
  * and what is waiting for your reply. Kept current by realtime updates.
  */
 export default function ActivityScreen() {
-  const { api, realtime, user, brandingRemoved } = useSession();
+  const { api, realtime, user, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
   const [tab, setTab] = useState<Tab>('mentions');
   const [lists, setLists] = useState<Lists | null>(null);
@@ -210,7 +211,7 @@ export default function ActivityScreen() {
                   {item.lastMessage && (
                     <Text numberOfLines={2} style={{ color: palette.muted }}>
                       {author && item.type !== 'direct' ? `${author.displayName}: ` : ''}
-                      {item.lastMessage.deleted ? t.deleted : item.lastMessage.excerpt || t.fileOnly}
+                      {item.lastMessage.deleted ? t.deleted : isHidden(blocked, item.type, author) ? hiddenText.hidden : item.lastMessage.excerpt || t.fileOnly}
                     </Text>
                   )}
                   <View style={{ alignSelf: 'flex-start' }}>
