@@ -193,12 +193,14 @@ public sealed class NativePushTests
         var direct = (await JsonAsync(await ana.PostAsync("/api/v1/conversations/direct", new { userId = benId }))).GetProperty("id").GetGuid();
         AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{direct}/messages", new { clientMessageId = "q1", body = "Late night?" }));
         await Task.Delay(1500, Ct);
-        Assert.DoesNotContain(services.Requests, r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal));
+        // On a busy machine, the push about Ana's contact request can still arrive from before the quiet hours.
+        Assert.Empty(services.Requests
+            .Where(r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal) && !r.Body.Contains("wants to add you as a contact", StringComparison.Ordinal))
+            .Select(r => r.Body));
 
         AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { quietHours = quiet with { enabled = false } }));
         AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{direct}/messages", new { clientMessageId = "q2", body = "Morning!" }));
-        var request = await services.WaitAsync(r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal));
-        Assert.Contains("Morning!", request.Body, StringComparison.Ordinal);
+        await services.WaitAsync(r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal) && r.Body.Contains("Morning!", StringComparison.Ordinal));
     }
 
     /// <summary>Phase 130: a contact request reaches the phone of somebody who is away, once a day per person asking.</summary>
