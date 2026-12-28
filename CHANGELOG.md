@@ -60,6 +60,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Groundwork for the name Ruentis (Phase 147).** Spelling, logo, icons and colours are in [brand/](brand/README.md). The product
+  keeps its name until a later release. See the [Phase 147 record](docs/releases/phase-147-ruentis-name-and-brand.md).
 - **Tablets, accessibility and crash reports in the mobile app (Phase 146).** On a tablet the chats stay beside the open page, and
   the app turns with the device. Screen readers reach every part of a message and read new ones out, large text fits, and small
   text on your own messages is easier to read in dark mode. After a crash the app asks whether to send a report to your own

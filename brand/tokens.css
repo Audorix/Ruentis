@@ -1,0 +1,32 @@
+/* Ruentis colours. Text colours reach a contrast of 4.5 to 1 on every background of their theme. */
+:root {
+  --brand-navy: #101C2C;
+  --brand-mint: #36C8B3;
+  --brand-teal: #087E76;
+}
+[data-theme="light"] {
+  --background: #F3F6F8;
+  --surface: #FFFFFF;
+  --surface-alt: #F8FAFC;
+  --text: #122438;
+  --muted: #5A6A80;
+  --border: #E3E9EE;
+  --accent: #087E76;
+  --accent-soft: #EAF8F5;
+  --success: #0F7A6D;
+  --warning: #955407;
+  --danger: #BC3F48;
+}
+[data-theme="dark"] {
+  --background: #101A28;
+  --surface: #151F2E;
+  --surface-alt: #1A2838;
+  --text: #F3F7FA;
+  --muted: #9AADC0;
+  --border: #29394B;
+  --accent: #36C8B3;
+  --accent-soft: #183A3C;
+  --success: #57D3BE;
+  --warning: #F2B76B;
+  --danger: #F58289;
+}

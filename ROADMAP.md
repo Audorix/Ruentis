@@ -546,9 +546,9 @@ phases below are done, the product, its packages and this roadmap keep the curre
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 147 | Name and domains secured: trademark and app store name search, both domains registered and renewed by the company, account names on GitHub, Docker Hub, npm and the stores, one agreed spelling, and a new logo and icon | Planned |
+| 147 | Name and domains secured: trademark and app store name search, both domains registered and renewed by the company, account names on GitHub, Docker Hub, npm and the stores, one agreed spelling, and a new logo and icon | **Partly done**: first name search, spelling, logo and icons. Open for the owner: legal search, accounts and store names ([release note](docs/releases/phase-147-ruentis-name-and-brand.md)) |
 | 148 | Websites and addresses: `ruentis.com` for the website, documentation, support and privacy policy; `ruentis.app` for app links and the push gateway (Phases 125 and 127). `.app` works only over HTTPS | Planned |
-| 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo; the sender name changes only where it was never customized | Planned |
+| 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | Planned |
 | 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | Planned |
 | 151 | Mobile app: new name, icon, link scheme and store identifiers, with new Firebase, Apple and signing setup. The identifier is permanent after the first public release; test installations are installed again | Planned |
 | 152 | GitHub and Docker: rename the repository, publish images under the new name, and keep publishing the old image names for an announced period, with an upgrade guide | Planned |
