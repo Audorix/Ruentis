@@ -534,7 +534,7 @@ parts are missing.
 | 143 | Profile and security: name and photo, password, signed-in devices, a lock with fingerprint or face, and chats hidden in the app switcher | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-143-profile-and-security.md)) |
 | 144 | Temporary private chats in the app, and notifications of invitations to them | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-144-private-chats-in-the-app.md)) |
 | 145 | Saved messages, scheduled messages and reminders in the app | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-145-saved-scheduled-and-reminders.md)) |
-| 146 | Release quality: tablet layout, checks with screen readers and large text, and crash reports only when the person agrees | Planned |
+| 146 | Release quality: tablet layout, checks with screen readers and large text, and crash reports only when the person agrees | **Done**; not yet tried on real devices, iPhone part not run ([release note](docs/releases/phase-146-tablets-accessibility-and-crash-reports.md)) |
 
 Some later phases build on these: voice note transcripts in the app (92) and audio calls (120) need the
 recording and playback of Phase 139, and direct private chats in the app (115) need Phase 144.

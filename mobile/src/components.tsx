@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from './i18n';
 import { layout, usePalette } from './theme';
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
@@ -117,9 +119,63 @@ export function Choices({ label, items, value, onChange }: { label: string; item
   );
 }
 
+/** Something that is on or off. The whole row is one button, also for screen readers. */
+export function SwitchRow({ label, value, disabled, onChange }: { label: string; value: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => onChange(!value)}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48 }}
+    >
+      <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{label}</Text>
+      <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Switch value={value} disabled={disabled} onValueChange={onChange} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Android reads a changed text out by itself (`accessibilityLiveRegion`); an iPhone has to be told. */
+function useSaid(text: ReactNode) {
+  const said = typeof text === 'string' ? text : null;
+  useEffect(() => {
+    if (Platform.OS === 'ios' && said) AccessibilityInfo.announceForAccessibility(said);
+  }, [said]);
+}
+
+/** Behind a sheet at the bottom: darkens the page, and a tap closes the sheet. */
+export function SheetBack({ onPress }: { onPress: () => void }) {
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onPress} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
+      <View pointerEvents="none" style={{ flex: 1 }} />
+    </>
+  );
+}
+
+/** The entries of such a sheet. They scroll when they do not fit: large text, or a phone on its side. */
+export function SheetMenu({ background, padding = 12, children }: { background?: string; padding?: number; children: ReactNode }) {
+  const palette = usePalette();
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      bounces={false}
+      style={[layout.sheet, { flexGrow: 0, flexShrink: 1, marginTop: insets.top, backgroundColor: background ?? palette.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16 }]}
+      contentContainerStyle={{ gap: 4, paddingTop: 12, paddingHorizontal: padding, paddingBottom: insets.bottom + 12 }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 /** Says briefly that something was done; read out by screen readers. */
 export function NoticeText({ children }: { children: string | null }) {
   const palette = usePalette();
+  useSaid(children);
   if (!children) return null;
   return (
     <Text accessibilityLiveRegion="polite" style={{ color: palette.text, backgroundColor: palette.surface, textAlign: 'center', padding: 8 }}>
@@ -130,6 +186,7 @@ export function NoticeText({ children }: { children: string | null }) {
 
 export function ErrorText({ children }: { children: ReactNode }) {
   const palette = usePalette();
+  useSaid(children);
   return (
     <Text accessibilityRole="alert" style={{ color: palette.danger }}>
       {children}

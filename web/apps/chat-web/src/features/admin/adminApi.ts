@@ -229,6 +229,27 @@ export interface RecoveryStatus {
 
 export const getRecovery = async () => (await getJson<RecoveryStatus>('/api/v1/admin/recovery')).body!;
 
+/** Phase 146: a crash of the mobile app that people agreed to report; nobody is named. */
+export interface AppCrash {
+  id: string;
+  count: number;
+  firstSeenAtUtc: string;
+  lastSeenAtUtc: string;
+  platform: 'android' | 'ios';
+  appVersion: string;
+  build: string;
+  osVersion: string;
+  device: string;
+  screen: string;
+  name: string;
+  message: string;
+  stack: string;
+}
+
+export const getAppCrashes = async () => (await getJson<AppCrash[]>('/api/v1/admin/app-crashes')).body!;
+/** One, or all of them. */
+export const deleteAppCrashes = (id: string | null) => sendJson('DELETE', id ? `/api/v1/admin/app-crashes/${encodeURIComponent(id)}` : '/api/v1/admin/app-crashes');
+
 export const getOverview = async () => (await getJson<AdminOverview>('/api/v1/admin/overview')).body!;
 
 /** Defaults (role "all", sort "nameAsc") are left out of the address. */

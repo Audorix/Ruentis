@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { presetTimes } from '@shared/planningTimes';
-import { LinkButton, PrimaryButton } from '@/components';
+import { LinkButton, PrimaryButton, SheetBack } from '@/components';
 import { language, planningTexts as texts, t } from '@/i18n';
-import { usePalette } from '@/theme';
+import { layout, usePalette } from '@/theme';
 import { useAfterSheet } from './useAfterSheet';
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -59,8 +59,8 @@ export function TimeSheet({ title, visible, start, days = 365, onPick, onClose }
 
   return (
     <Modal visible={open && visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel={t.close} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-      <View accessibilityViewIsModal style={{ backgroundColor: palette.bg, paddingTop: 16, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+      <SheetBack onPress={onClose} />
+      <View accessibilityViewIsModal style={{ backgroundColor: palette.bg, paddingTop: 16, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16, ...layout.sheet }}>
         <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 18, fontWeight: '700', paddingHorizontal: 20, paddingBottom: 8 }}>
           {title}
         </Text>

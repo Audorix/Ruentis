@@ -1,3 +1,4 @@
+import type { CrashReport } from '../crashLog';
 import type {
   AccountDeletionCheckResponse,
   AttachmentLimitsResponse,
@@ -333,6 +334,9 @@ export const knockTwice = {
   reminders: async (api: ApiClient) => (await api.get<ReminderResponse[]>('/api/v1/reminders')) ?? [],
   /** Done, or cancelled before its time. */
   removeReminder: (api: ApiClient, id: string) => api.send('DELETE', `/api/v1/reminders/${encodeURIComponent(id)}`),
+
+  // Phase 146: only after the person agreed.
+  reportCrash: (api: ApiClient, report: CrashReport) => api.send('POST', '/api/v1/app-crashes', report),
 
   // Search (Phase 14): every word may be the start of a word; newest first.
   async search(api: ApiClient, query: string, options: { hasFiles?: boolean; cursor?: string | null } = {}): Promise<SearchResponse> {

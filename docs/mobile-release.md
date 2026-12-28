@@ -117,7 +117,10 @@ Facts about the app for the Data safety form (Google) and App Privacy (Apple). C
 the forms' current questions; the answers are yours to give.
 
 - The app talks to the server the person enters, and to no server of Audorix unless Audorix runs
-  that one. It has no advertising, analytics or crash reporting.
+  that one. It has no advertising or analytics.
+- After a crash it can send a report to that server, only when the person agrees (Phase 146): the error, its place in the code,
+  the kind of page, the phone's model and system version, and the app's version. The server does not store who sent it.
+  Declare it as diagnostics that are optional and not linked to the person.
 - To that server it sends: the email address and password at sign-in, messages, drafts, searches,
   the photos and files the person picks or shares from other apps, the time zone (with quiet hours) and the push token.
 - While the app is open, the server shows contacts and people who share a chat that the person is online, typing, and which
@@ -212,13 +215,29 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] On an iPhone, the icon shows the unread count, and it goes away after reading.
       Nothing arrives during quiet hours or after signing out.
 - [ ] A plain `http://` address is refused.
-- [ ] English and Spanish; light and dark; large text; a tablet.
+- [ ] English and Spanish; light and dark; the largest text size.
+- [ ] A tablet and a phone, upright and on their side; on an iPad also beside another app.
+- [ ] TalkBack and VoiceOver: open a chat from the list, open a photo in a message, open a message's menu and send a message.
 
 **Publish**
 
 - [ ] Store listing, screenshots and privacy answers still match the app.
 - [ ] Promote the tested build in the Play Console, as a staged rollout, and submit the same build
       in App Store Connect.
-- [ ] Tag the commit it was built from, and write down the build number.
+- [ ] Tag the commit it was built from, and write down the build number. Keep the build's source map with it: without it,
+      [crash reports](#read-a-crash-report) cannot be read.
 - [ ] Watch Android vitals and TestFlight or App Store crash reports for a few days before
       completing the rollout.
+
+## Read a crash report
+
+Administrators download the reports of the app under **Admin**, on the overview (Phase 146). The `stack` of a report has places in
+the built code, such as `index.android.bundle:1:123456`. The source map of the same build turns them into files and lines:
+
+```powershell
+cd mobile
+Get-Content stack.txt | npx metro-symbolicate android/app/build/generated/sourcemaps/react/release/index.android.bundle.map
+```
+
+`stack.txt` is the text of `stack`. The report's `appVersion` and `build` say which build it was; the map of another build gives
+wrong lines. Each build overwrites the map, so copy it to a safe place with every store release.

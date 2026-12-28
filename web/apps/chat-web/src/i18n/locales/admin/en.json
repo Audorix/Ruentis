@@ -83,6 +83,24 @@
       "auditText": "Review administrative actions",
       "footnote": "Installation-wide settings apply across all organizations."
     },
+    "crashes": {
+      "title": "Mobile app crashes",
+      "subtitle": "Reports that people agreed to send. They do not say who sent them. Download them to pass them on to Audorix. Each one is deleted 90 days after its last report.",
+      "unnamed": "Unknown error",
+      "times_one": "{{count}} report",
+      "times_other": "{{count}} reports",
+      "app": "app {{version}}",
+      "firstSeen": "First report",
+      "device": "Latest phone",
+      "build": "Build number",
+      "screen": "Page",
+      "stack": "Place in the code",
+      "delete": "Delete",
+      "download": "Download reports",
+      "deleteAll": "Delete all",
+      "deleteAllTitle": "Delete all crash reports?",
+      "deleteAllText": "They cannot be brought back. Download them first if somebody still needs them."
+    },
     "recovery": {
       "title": "Backup and recovery",
       "subtitle": "Backups are made by your own tools, which report the result here.",
@@ -669,6 +687,7 @@
         "auth_session_revoked": "Session ended",
         "auth_other_sessions_revoked": "Other sessions ended",
         "auth_account_deleted": "Account deleted",
+        "admin_app_crashes_deleted": "Crash reports deleted",
         "admin_settings_changed": "Settings changed",
         "admin_provider_changed": "Provider changed",
         "admin_provider_tested": "Provider tested",

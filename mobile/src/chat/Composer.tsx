@@ -1,7 +1,6 @@
 import { requestCameraPermissionsAsync } from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { AttachmentLimitsResponse, ConversationEntryResponse } from '@contracts';
 import { insertMention, matchingCandidates, mentionQuery, type MentionCandidate } from '@shared/mentionRules';
 import { toPlainText } from '@shared/messageFormat';
@@ -16,6 +15,7 @@ import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
 import { shareInbox } from '@/incomingShare';
 import { appended } from '@/support';
+import { SheetBack, SheetMenu, SwitchRow } from '@/components';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
 import { allowed } from './permissions';
@@ -92,7 +92,6 @@ export function Composer({
 }) {
   const { api, realtime, store, outbox, blocked } = useSession();
   const palette = usePalette();
-  const insets = useSafeAreaInsets();
   const scope = draftScope(conversationId, threadRootId);
   const [draft, setDraft] = useState(() => store?.draft(scope)?.body ?? '');
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -503,9 +502,8 @@ export function Composer({
         </View>
       )}
       {threadRootId && !editing && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 }}>
-          <Text style={{ color: palette.text, flexShrink: 1 }}>{t.alsoInConversation}</Text>
-          <Switch accessibilityLabel={t.alsoInConversation} value={alsoInConversation} onValueChange={setAlsoInConversation} />
+        <View style={{ paddingHorizontal: 12 }}>
+          <SwitchRow label={t.alsoInConversation} value={alsoInConversation} onChange={setAlsoInConversation} />
         </View>
       )}
       {suggestions.length > 0 && (
@@ -597,8 +595,8 @@ export function Composer({
       )}
       <TimeSheet title={planningTexts.sendLater} visible={later} days={30} onPick={(at) => void sendLater(at)} onClose={() => setLater(false)} />
       <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
-        <Pressable accessibilityLabel={t.close} onPress={() => setMenu(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-        <View style={{ backgroundColor: palette.bg, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+        <SheetBack onPress={() => setMenu(false)} />
+        <SheetMenu padding={0}>
           {[
             { label: t.camera, onPress: () => void attach(photograph) },
             { label: t.photos, onPress: () => void attach(pickPhotos) },
@@ -617,7 +615,7 @@ export function Composer({
               <Text style={{ color: palette.text, fontSize: 16 }}>{row.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </SheetMenu>
       </Modal>
     </View>
   );

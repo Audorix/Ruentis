@@ -96,6 +96,7 @@ public static class DependencyInjection
                     context.DnsEndPoint, sp.GetRequiredService<IOptions<Application.Integrations.IntegrationSettings>>().Value.AllowPrivateNetworks, ct),
             });
         services.AddScoped<Application.Recovery.IRecoveryStore, EfRecoveryStore>();
+        services.AddScoped<Application.Diagnostics.IAppCrashStore, EfAppCrashStore>();
         services.AddScoped<Application.Moderation.IReportStore, EfReportStore>();
         services.AddScoped<Application.Recovery.IRestoreVerifier, Recovery.RestoreVerifier>();
         // Phase 86: tickets in the organization's Zendesk.

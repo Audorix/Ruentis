@@ -984,6 +984,22 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Consequences:** What an app of the last 12 months uses has to stay in the API. Servers on 1.x have to be upgraded before the app can be used with them. The rules for developers are in [App and server versions](development/app-versions.md).
 
+## ADR-061: Crash reports of the mobile app
+
+**Status:** Accepted (Phase 146, 2026-12-28)
+
+**Context:** Crashes on people's phones are not seen by anybody. Crash services receive data about the customers of every installation, which does not fit a self-hosted product.
+
+**Decision:**
+
+- *To the person's own server* (owner's choice), not to Audorix or a crash service. Administrators can download the reports and pass them on.
+- *Asked after each crash* (owner's choice), with the whole report to read first. The person can have the answer remembered. With "never", the phone writes nothing down.
+- *Private details are removed on the phone:* quoted text, addresses, ids and long numbers in the error text, and which chat was open. Messages can end up in error texts, so the person can still read the report before agreeing.
+- *Nobody is named.* Sending needs a session, against abuse, but the server stores neither the account nor its address. The same crash of the same build is one row with a count.
+- *Only the app's own code.* Crashes in the phone's native code are left to Google's and Apple's reports.
+
+**Consequences:** Audorix learns of a crash only when an administrator passes it on. Reading the place in the code needs the source map of that build, which is kept with each store release.
+
 ## Decision register requiring product input
 
 | Decision | Current source / uncertainty | Recommended point of resolution |

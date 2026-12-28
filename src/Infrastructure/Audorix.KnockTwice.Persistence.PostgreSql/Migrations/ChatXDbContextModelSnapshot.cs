@@ -17,7 +17,7 @@ namespace Audorix.KnockTwice.Persistence.PostgreSql.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2205,6 +2205,97 @@ namespace Audorix.KnockTwice.Persistence.PostgreSql.Migrations
                         .HasDatabaseName("ix_workspace_imports_status_available_ticks");
 
                     b.ToTable("workspace_imports", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.KnockTwice.Domain.Diagnostics.AppCrash", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("app_version");
+
+                    b.Property<string>("Build")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("build");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<string>("Device")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("device");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<long>("FirstSeenTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("first_seen_ticks");
+
+                    b.Property<long>("LastSeenTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_seen_ticks");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("OsVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("os_version");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("platform");
+
+                    b.Property<string>("Screen")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("screen");
+
+                    b.Property<string>("Stack")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("stack");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_crashes");
+
+                    b.HasIndex("Fingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("ix_app_crashes_fingerprint");
+
+                    b.HasIndex("LastSeenTicks")
+                        .HasDatabaseName("ix_app_crashes_last_seen_ticks");
+
+                    b.ToTable("app_crashes", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.KnockTwice.Domain.Installations.Installation", b =>

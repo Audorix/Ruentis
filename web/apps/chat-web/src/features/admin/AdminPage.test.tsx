@@ -516,6 +516,42 @@ describe('AdminPage', () => {
     expect(screen.getByRole('link', { name: /Review administrative actions/ })).toHaveAttribute('href', '/admin?tab=audit');
   });
 
+  it('lists crashes of the mobile app and deletes them', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/admin');
+    const deleted: string[] = [];
+    const crash = {
+      id: 'c1', count: 3, firstSeenAtUtc: '2026-12-20T08:00:00Z', lastSeenAtUtc: '2026-12-26T08:00:00Z', platform: 'android', appVersion: '1.3.0', build: '7',
+      osVersion: '15', device: 'Pixel 8', screen: '/conversations/[id]', name: 'TypeError', message: 'undefined is not a function', stack: 'at render (index.android.bundle:1:100)',
+    };
+    mockFetch({
+      'GET /api/v1/auth/config': () => json(200, authConfig),
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-ChatX-CSRF' }),
+      'GET /api/v1/users/me': () => json(200, me(allPermissions, ['InstallationAdministrator'])),
+      'GET /api/v1/admin/overview': () => json(200, {
+        installationId: null, version: '0.1.0', environment: 'Production', users: 3, disabledUsers: 0, organizations: 1,
+        databaseProvider: 'SQLite', storageProvider: 'Local', scanningEnabled: true, registrationMode: 'closed', restartRequiredFor: [],
+      }),
+      'GET /api/v1/admin/app-crashes': () => json(200, [crash, { ...crash, id: 'c2', count: 1, name: 'RangeError', message: 'too deep' }]),
+      'DELETE /api/v1/admin/app-crashes/c2': () => (deleted.push('c2'), new Response(null, { status: 204 })),
+      'DELETE /api/v1/admin/app-crashes': () => (deleted.push('all'), new Response(null, { status: 204 })),
+    });
+    render(
+      <AuthProvider>
+        <AdminPage />
+      </AuthProvider>,
+    );
+
+    await user.click(await screen.findByText('RangeError: too deep'));
+    expect(screen.getByText(/3 reports · Android · app 1\.3\.0/)).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!);
+    await vi.waitFor(() => expect(screen.queryByText('RangeError: too deep')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Delete all' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete all' }));
+    await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'Mobile app crashes' })).not.toBeInTheDocument());
+    expect(deleted).toEqual(['c2', 'all']);
+  });
+
   it('only links to sections the administrator may open', async () => {
     window.history.replaceState(null, '', '/admin');
     mockFetch({

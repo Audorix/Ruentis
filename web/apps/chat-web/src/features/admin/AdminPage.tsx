@@ -11,6 +11,7 @@ import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { OrganizationMark } from '../organizations/OrganizationMark';
 import { formatDateTime } from '../../shared/format';
 import { formatBytes } from '../attachments/Attachments';
+import { AppCrashesPanel } from './AppCrashesPanel';
 import { RecoveryPanel } from './RecoveryPanel';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
@@ -100,7 +101,7 @@ function Administration() {
           </Link>
         ))}
       </nav>
-      {tab === 'overview' && <Overview available={available} />}
+      {tab === 'overview' && <Overview available={available} canManage={can('installation.manage')} />}
       {tab === 'users' && <Users canManage={can('users.manage')} canReadPermissions={can('permissions.read')} currentUserId={user!.id} />}
       {tab === 'organizations' && <Organizations canManage={can('organizations.manage')} />}
       {tab === 'reports' && <Suspense fallback={<Loading />}><ReportsPanel organizationId={null} /></Suspense>}
@@ -164,7 +165,7 @@ function TabLink({ tab, available, className, children, label }: { tab: Tab; ava
  * their sections, the providers in use (with a warning while malware scanning is off), the
  * installation details and shortcuts to roles, settings and the audit log.
  */
-function Overview({ available }: { available: readonly Tab[] }) {
+function Overview({ available, canManage }: { available: readonly Tab[]; canManage: boolean }) {
   const { t } = useTranslation();
   const { data, error } = useLoad(api.getOverview, []);
   const go = (label: string) => (
@@ -262,6 +263,7 @@ function Overview({ available }: { available: readonly Tab[] }) {
           </div>
 
           <RecoveryPanel />
+          <AppCrashesPanel canManage={canManage} />
 
           <h2 className="cx-admin-heading">{t('admin.overview.shortcutsTitle')}</h2>
           <div className="cx-admin-shortcuts">

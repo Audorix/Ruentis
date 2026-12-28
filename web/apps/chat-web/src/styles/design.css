@@ -4340,6 +4340,24 @@ button.cx-person:hover .cx-person-name {
   margin-bottom: 1rem;
 }
 
+.cx-admin-crashes li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--cx-border);
+}
+
+.cx-admin-crashes summary strong {
+  overflow-wrap: anywhere;
+}
+
+.cx-admin-crashes pre {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--cx-border);
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+}
+
 .cx-admin-recovery .cx-muted,
 .cx-admin-recovery li {
   font-weight: 400;

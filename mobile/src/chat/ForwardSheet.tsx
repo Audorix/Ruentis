@@ -7,7 +7,7 @@ import { ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { ConversationFace } from '@/Face';
 import { errorText, t, toolText } from '@/i18n';
 import { useSession } from '@/session';
-import { usePalette } from '@/theme';
+import { layout, usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
 import { forwardTargets } from './rules';
 import { useAfterSheet } from './useAfterSheet';
@@ -69,8 +69,8 @@ function Sheet({ conversationId, entry, onDone, onClose }: { conversationId: str
   const field = { borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 10, color: palette.text, backgroundColor: palette.surface };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }}>
-      <Pressable accessibilityLabel={t.close} onPress={onClose} style={{ height: insets.top + 40 }} />
-      <View accessibilityViewIsModal style={{ flex: 1, padding: 16, paddingBottom: insets.bottom + 8, gap: 12, backgroundColor: palette.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} style={{ height: insets.top + 40 }} />
+      <View accessibilityViewIsModal style={{ flex: 1, padding: 16, paddingBottom: insets.bottom + 8, gap: 12, backgroundColor: palette.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, ...layout.sheet }}>
         <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>
           {toolText('forwardTitle')}
         </Text>

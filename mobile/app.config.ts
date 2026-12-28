@@ -38,7 +38,8 @@ const config: ExpoConfig = {
   name: 'Knock Twice',
   slug: 'knocktwice',
   version: '1.3.0',
-  orientation: 'portrait',
+  // Phase 146: people who use a phone or tablet on its side, fixed to a stand or wheelchair, can.
+  orientation: 'default',
   scheme: 'knocktwice',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',

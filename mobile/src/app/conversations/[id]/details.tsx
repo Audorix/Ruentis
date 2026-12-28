@@ -6,7 +6,7 @@ import type { ChannelDetailResponse, ConversationDetailResponse, NotificationLev
 import { ApiError } from '@/api/client';
 import { knockTwice } from '@/api/knockTwice';
 import { afterSheetMs } from '@/chat/useAfterSheet';
-import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
+import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SheetBack, SheetMenu } from '@/components';
 import { ConversationFace, Face, useOnline } from '@/Face';
 import { memberActions, placeOf, type Member } from '@/groups';
 import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, onlineText, privateTexts, roleText, t } from '@/i18n';
@@ -299,9 +299,9 @@ export default function DetailsScreen() {
         </View>
       </ScrollView>
       <Modal visible={!!menu} transparent animationType="slide" onRequestClose={() => setMenu(null)}>
-        <Pressable accessibilityLabel={t.close} onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        <SheetBack onPress={() => setMenu(null)} />
         {menu && chosen && (
-          <View style={{ backgroundColor: palette.bg, padding: 12, paddingBottom: insets.bottom + 12, gap: 4 }}>
+          <SheetMenu>
             <Text accessibilityRole="header" numberOfLines={1} style={{ color: palette.text, fontWeight: '700', fontSize: 16, padding: 8 }}>
               {menu.user.displayName}
             </Text>
@@ -325,7 +325,7 @@ export default function DetailsScreen() {
               />
             )}
             <LinkButton title={t.cancel} onPress={() => setMenu(null)} />
-          </View>
+          </SheetMenu>
         )}
       </Modal>
       <SafeAreaView edges={['bottom']}>

@@ -1,11 +1,11 @@
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ContactRequestResponse, ContactResponse, UserSummary } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
-import { CopyrightNotice, ErrorText, LinkButton, OutlineButton } from '@/components';
+import { CopyrightNotice, ErrorText, LinkButton, OutlineButton, SheetBack, SheetMenu } from '@/components';
 import { Face, useOnline } from '@/Face';
 import { contactText, errorText, formatTime, hiddenText, onlineText, privateTexts, requestsTab, t } from '@/i18n';
 import { colleaguesOf, incomingRequests, peopleLists, type Colleague, type Person } from '@/people';
@@ -44,7 +44,6 @@ export default function ContactsScreen() {
   /** Set when the menu can also start a private chat with them (Phase 144). */
   const [menuPerson, setMenuPerson] = useState<Person | null>(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
-  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ query: string; users: UserSummary[] } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -249,7 +248,13 @@ export default function ContactsScreen() {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: contactText('title') }} />
       <ConnectionBanner />
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: palette.border }}>
+      <ScrollView
+        horizontal
+        accessibilityRole="tablist"
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: palette.border }}
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
         {tabs.map((x) => (
           <Pressable
             key={x.key}
@@ -257,7 +262,7 @@ export default function ContactsScreen() {
             accessibilityState={{ selected: tab === x.key }}
             accessibilityLabel={x.count > 0 ? `${x.label}, ${x.count}` : x.label}
             onPress={() => setTab(x.key)}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: tab === x.key ? palette.primary : 'transparent' }}
+            style={{ flexGrow: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 2, borderBottomColor: tab === x.key ? palette.primary : 'transparent' }}
           >
             <Text numberOfLines={1} style={{ color: tab === x.key ? palette.primary : palette.text, fontWeight: '600' }}>
               {x.label}
@@ -265,7 +270,7 @@ export default function ContactsScreen() {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       {tab === 'people' && (
         <View style={{ padding: 12, gap: 8, borderBottomWidth: 1, borderBottomColor: palette.border }}>
           <TextInput
@@ -377,9 +382,9 @@ export default function ContactsScreen() {
         }}
       />
       <Modal visible={!!menu} transparent animationType="slide" onRequestClose={() => setMenu(null)}>
-        <Pressable accessibilityLabel={t.close} onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        <SheetBack onPress={() => setMenu(null)} />
         {menu && (
-          <View style={{ backgroundColor: palette.bg, padding: 12, paddingBottom: insets.bottom + 12, gap: 4 }}>
+          <SheetMenu>
             <Text accessibilityRole="header" numberOfLines={1} style={{ color: palette.text, fontWeight: '700', fontSize: 16, padding: 8 }}>
               {menu.displayName}
             </Text>
@@ -403,7 +408,7 @@ export default function ContactsScreen() {
               />
             ))}
             <LinkButton title={t.cancel} onPress={() => setMenu(null)} />
-          </View>
+          </SheetMenu>
         )}
       </Modal>
       <SafetySheet target={safety} onClose={() => setSafety(null)} />

@@ -84,9 +84,9 @@ public interface IMessageRetentionStore
     Task<int> PurgeMessagesAsync(IReadOnlyCollection<Guid> entryIds, CancellationToken cancellationToken);
 }
 
-public sealed record RetentionResult(int Visitors, int UnconfirmedAccounts, int Messages, int Sessions = 0, int Reports = 0)
+public sealed record RetentionResult(int Visitors, int UnconfirmedAccounts, int Messages, int Sessions = 0, int Reports = 0, int Crashes = 0)
 {
-    public bool Any => Visitors + UnconfirmedAccounts + Messages + Sessions + Reports > 0;
+    public bool Any => Visitors + UnconfirmedAccounts + Messages + Sessions + Reports + Crashes > 0;
 }
 
 /// <summary>
@@ -100,6 +100,7 @@ public sealed class DataRetentionService(
     IMessageRetentionStore messages,
     Sessions.ISessionStore sessions,
     Moderation.IReportStore reports,
+    Diagnostics.IAppCrashStore crashes,
     IAttachmentStorageProviderRegistry storage,
     AuditService audit,
     IOptionsSnapshot<RetentionSettings> settings,
@@ -131,7 +132,10 @@ public sealed class DataRetentionService(
         // Phase 131: closed reports with their copy of the message.
         var reportsErased = await reports.EraseClosedAsync((nowUtc - Moderation.ReportService.KeptAfterClosing).UtcTicks, cancellationToken).ConfigureAwait(false);
 
-        var result = new RetentionResult(visitors, unconfirmed, purged, sessionsPurged, reportsErased);
+        // Phase 146: crashes of the app that nobody reported again.
+        var crashesErased = await crashes.DeleteBeforeAsync((nowUtc - Diagnostics.AppCrashService.KeptAfterLastReport).UtcTicks, cancellationToken).ConfigureAwait(false);
+
+        var result = new RetentionResult(visitors, unconfirmed, purged, sessionsPurged, reportsErased, crashesErased);
         if (result.Any)
         {
             await audit.RecordAsync(AuditActions.RetentionApplied, null, details: new Dictionary<string, object?>
@@ -141,6 +145,7 @@ public sealed class DataRetentionService(
                 ["messages"] = purged,
                 ["sessions"] = sessionsPurged,
                 ["reports"] = reportsErased,
+                ["crashes"] = crashesErased,
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

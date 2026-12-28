@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportReasons, type ReportReason, type UserSummary } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
-import { ErrorText, LinkButton, PrimaryButton } from '@/components';
+import { ErrorText, LinkButton, PrimaryButton, SwitchRow } from '@/components';
 import { blockText, contactText, errorText, reportReason, reportText, t } from '@/i18n';
 import { useSession } from '@/session';
-import { usePalette } from '@/theme';
+import { layout, usePalette } from '@/theme';
 import { useAfterSheet } from './useAfterSheet';
 
 /** What the sheet is about: blocking somebody, or reporting them or one of their messages (Phase 131). */
@@ -79,8 +79,8 @@ function Sheet({ target, onClose }: { target: SafetyTarget; onClose: () => void 
     target.kind === 'block' ? blockText('title', { name }) : target.messageId ? reportText('messageTitle') : reportText('personTitle', { name });
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }}>
-      <Pressable accessibilityLabel={t.close} onPress={onClose} style={{ flex: 1, minHeight: 40 }} />
-      <View accessibilityViewIsModal style={{ flexShrink: 1, backgroundColor: palette.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} style={{ flex: 1, minHeight: 40 }} />
+      <View accessibilityViewIsModal style={{ flexShrink: 1, backgroundColor: palette.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, ...layout.sheet }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16, gap: 12 }}>
           <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>
             {title}
@@ -133,10 +133,7 @@ function Sheet({ target, onClose }: { target: SafetyTarget; onClose: () => void 
                 style={{ minHeight: 72, textAlignVertical: 'top', borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 10, color: palette.text, backgroundColor: palette.surface }}
               />
               {canBlock && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Text style={[text, { flex: 1 }]}>{reportText('block', { name })}</Text>
-                  <Switch accessibilityLabel={reportText('block', { name })} value={alsoBlock} onValueChange={setAlsoBlock} />
-                </View>
+                <SwitchRow label={reportText('block', { name })} value={alsoBlock} onChange={setAlsoBlock} />
               )}
               <PrimaryButton title={reportText('send')} busy={busy} disabled={!reason} onPress={() => void send()} />
               <LinkButton title={t.cancel} onPress={onClose} />

@@ -507,6 +507,16 @@ Phase 131. Reasons: `spam`, `harassment`, `hate`, `violence`, `sexual`, `other`.
     `canRemoveMember` and `canDisableAccount` say what is possible.
 - The server does not leave out messages of people you blocked. Hide them with `GET /api/v1/contacts/blocked`.
 
+## Crash reports of the mobile app
+
+Phase 146. The app sends one only after the person agreed.
+
+- `POST /api/v1/app-crashes { platform, appVersion, build, osVersion, device, screen, name, message, stack }` (204). `platform` is
+  `android` or `ios`. Longer texts are cut. The same place in the same build is counted, not stored again. Who sent it is not
+  stored. At most 20 an hour (`429`).
+- `GET /api/v1/admin/app-crashes` (`installation.read`) lists up to 200 crashes, latest first, each with `count`, `firstSeenAtUtc`
+  and `lastSeenAtUtc`. `DELETE /api/v1/admin/app-crashes/{id}`, or without an id for all, needs `installation.manage`.
+
 ## Drafts, scheduled messages and reminders
 
 - Drafts: `PUT /api/v1/conversations/{id}/draft { body, replyToId?, threadRootId? }` (204; empty body

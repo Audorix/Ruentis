@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
 import { linksIn } from '@shared/messageFormat';
 import { contactText, hiddenText, languageName, messageText, planningTexts, savedTexts, t, toolText, webText } from '@/i18n';
-import { usePalette } from '@/theme';
+import { SheetBack } from '@/components';
+import { layout, usePalette } from '@/theme';
 import { openLink } from './RichText';
 import { hasReacted, quickEmoji } from './rules';
 
@@ -54,9 +55,9 @@ export function MessageActions({
   };
   return (
     <Modal visible={!!entry} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel={t.close} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <SheetBack onPress={onClose} />
       {entry && (
-        <View accessibilityLabel={t.messageActions} style={{ backgroundColor: palette.bg, paddingTop: 12, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+        <View accessibilityLabel={t.messageActions} style={{ backgroundColor: palette.bg, paddingTop: 12, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16, ...layout.sheet }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 12, paddingBottom: 8 }}>
             {quickEmoji.map((emoji) => {
               const reacted = hasReacted(entry.reactions, emoji, userId);
@@ -119,7 +120,7 @@ function Row({ label, onPress, muted, danger }: { label: string; onPress: () => 
       onPress={onPress}
       style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 20, backgroundColor: pressed ? palette.surface : 'transparent' })}
     >
-      <Text numberOfLines={1} style={{ color: danger ? palette.danger : muted ? palette.muted : palette.text, fontSize: 16 }}>
+      <Text numberOfLines={3} style={{ color: danger ? palette.danger : muted ? palette.muted : palette.text, fontSize: 16 }}>
         {label}
       </Text>
     </Pressable>

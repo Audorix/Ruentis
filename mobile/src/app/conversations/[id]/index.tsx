@@ -1,6 +1,6 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
 import { ApiError, isUnreachable } from '@/api/client';
@@ -59,6 +59,13 @@ export default function ConversationScreen() {
   const tools = useMessageTools(id, entries, setEntries, setError, { openQuoted });
   const typing = useTyping(id, tools.detail);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const navigation = useNavigation();
+  /** Phase 146: screen readers say what arrives in the open chat. */
+  const read = useRef<(entry: ConversationEntryResponse) => void>(() => undefined);
+  read.current = (entry) => {
+    if (entry.kind !== 'message' || !entry.actor || entry.actor.id === tools.userId || !inMainTimeline(entry) || tools.bubble.isHidden?.(entry.actor)) return;
+    if (navigation.isFocused() && appLock.visible()) AccessibilityInfo.announceForAccessibility(`${entry.actor.displayName}: ${entry.body || t.fileOnly}`);
+  };
 
   const markRead = useCallback(
     (list: readonly ConversationEntryResponse[]) => {
@@ -129,8 +136,9 @@ export default function ConversationScreen() {
   useEffect(() => {
     if (!realtime) return;
     void realtime.join(id);
-    const offMessage = realtime.onMessage((_type, event) => {
+    const offMessage = realtime.onMessage((type, event) => {
       if (event.conversationId !== id) return;
+      if (type === 'MessageCreated') read.current(event.entry);
       setEntries((current) => {
         const next = receiveEntry(current, event.entry);
         markRead(next);

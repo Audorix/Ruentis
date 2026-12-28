@@ -83,6 +83,24 @@
       "auditText": "Revise las acciones de administración",
       "footnote": "La configuración de la instalación se aplica a todas las organizaciones."
     },
+    "crashes": {
+      "title": "Fallos de la aplicación móvil",
+      "subtitle": "Informes que las personas aceptaron enviar. No indican quién los envió. Descárguelos para hacérselos llegar a Audorix. Cada uno se elimina 90 días después de su último envío.",
+      "unnamed": "Error desconocido",
+      "times_one": "{{count}} informe",
+      "times_other": "{{count}} informes",
+      "app": "aplicación {{version}}",
+      "firstSeen": "Primer informe",
+      "device": "Último teléfono",
+      "build": "Número de compilación",
+      "screen": "Página",
+      "stack": "Lugar en el código",
+      "delete": "Eliminar",
+      "download": "Descargar informes",
+      "deleteAll": "Eliminar todos",
+      "deleteAllTitle": "¿Eliminar todos los informes de fallos?",
+      "deleteAllText": "No se pueden recuperar. Descárguelos antes si alguien todavía los necesita."
+    },
     "recovery": {
       "title": "Copias de seguridad y recuperación",
       "subtitle": "Las copias las hacen sus propias herramientas, que comunican aquí el resultado.",
@@ -669,6 +687,7 @@
         "auth_session_revoked": "Sesión cerrada",
         "auth_other_sessions_revoked": "Otras sesiones cerradas",
         "auth_account_deleted": "Cuenta eliminada",
+        "admin_app_crashes_deleted": "Informes de fallos eliminados",
         "admin_settings_changed": "Configuración cambiada",
         "admin_provider_changed": "Proveedor cambiado",
         "admin_provider_tested": "Proveedor probado",

@@ -3,7 +3,6 @@ import { requestCameraPermissionsAsync } from 'expo-image-picker';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttachmentLimitsResponse, PrivateAttachmentResponse, PrivateChatResponse, PrivateMessageResponse } from '@contracts';
 import { ApiError, type ApiClient } from '@/api/client';
 import { knockTwice, type LocalFile } from '@/api/knockTwice';
@@ -15,7 +14,7 @@ import { playback } from '@/chat/player';
 import { PrivatePage, privateHeader, PrivatePerson, PrivateRules, styles } from '@/chat/PrivateParts';
 import { showFile } from '@/chat/showFile';
 import { afterSheetMs } from '@/chat/useAfterSheet';
-import { DangerButton, ErrorText, LinkButton, OutlineButton, PrimaryButton } from '@/components';
+import { DangerButton, ErrorText, LinkButton, OutlineButton, PrimaryButton, SheetBack, SheetMenu } from '@/components';
 import { clearPrivateFiles, downloadFile, formatSize, isImage, pickDocuments, pickPhotos, takePhoto, type OpenableFile } from '@/files';
 import { errorText, fill, formatTime, privateTexts as texts, t } from '@/i18n';
 import { eraseLocal } from '@/localFile';
@@ -271,7 +270,6 @@ function Room({ api, chat, me, messages, draft, setDraft, uploads, setUploads, b
   fail: (error: unknown) => void;
   send: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [menu, setMenu] = useState(false);
   const limits = useRef<AttachmentLimitsResponse | null>(null);
@@ -389,13 +387,13 @@ function Room({ api, chat, me, messages, draft, setDraft, uploads, setUploads, b
         </Pressable>
       </View>
       <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
-        <Pressable accessibilityLabel={t.close} onPress={() => setMenu(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-        <View style={{ backgroundColor: colors.surface, padding: 8, paddingBottom: insets.bottom + 8 }}>
+        <SheetBack onPress={() => setMenu(false)} />
+        <SheetMenu background={colors.surface}>
           <LinkButton title={t.camera} onPress={() => void attach(async () => ((await allowed(requestCameraPermissionsAsync, t.cameraDenied)) ? takePhoto() : []))} />
           <LinkButton title={t.photos} onPress={() => void attach(pickPhotos)} />
           <LinkButton title={t.documents} onPress={() => void attach(pickDocuments)} />
           <LinkButton title={t.cancel} onPress={() => setMenu(false)} />
-        </View>
+        </SheetMenu>
       </Modal>
     </KeyboardAvoidingView>
   );

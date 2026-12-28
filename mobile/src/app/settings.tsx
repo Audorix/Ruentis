@@ -1,9 +1,12 @@
 import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appLock, lockDelays, type LockSettings } from '@/appLock';
-import { Choices, CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
+import { Choices, CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton, SwitchRow } from '@/components';
+import { useCrashChoice } from '@/Crashes';
+import { crashLog } from '@/crashHandler';
+import { crashChoices, type CrashChoice } from '@/crashLog';
 import { Face } from '@/Face';
 import { knockTwice } from '@/api/knockTwice';
 import { useLock } from '@/LockGate';
@@ -30,6 +33,7 @@ export default function SettingsScreen() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { settings: lock } = useLock();
+  const crashChoice = useCrashChoice();
   const [lockError, setLockError] = useState<string | null>(null);
 
   if (!user || !api || !server) return <Redirect href="/" />;
@@ -95,36 +99,17 @@ export default function SettingsScreen() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <Stack.Screen options={{ title: t.settings }} />
 
-      <Text style={section}>{t.notifications}</Text>
-      <View style={row}>
-        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.notificationsOnPhone}</Text>
-        <Switch
-          accessibilityLabel={t.notificationsOnPhone}
-          value={push === 'on' || push === 'server' || push === 'unavailable'}
-          disabled={busy === 'push' || push === null}
-          onValueChange={(on) => void togglePush(on)}
-        />
-      </View>
+      <Text accessibilityRole="header" style={section}>{t.notifications}</Text>
+      <SwitchRow label={t.notificationsOnPhone} value={push === 'on' || push === 'server' || push === 'unavailable'} disabled={busy === 'push' || push === null} onChange={(on) => void togglePush(on)} />
       <Text style={help}>{push ? t.pushState[push] : t.loading}</Text>
       {push === 'denied' && <LinkButton title={t.openPhoneSettings} onPress={() => void Linking.openSettings()} />}
       <Text style={help}>{t.notificationsHelp}</Text>
 
-      <View style={row}>
-        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.previews}</Text>
-        <Switch
-          accessibilityLabel={t.previews}
-          value={user.preferences.notificationPreviews ?? true}
-          disabled={busy === 'previews'}
-          onValueChange={(on) => void togglePreviews(on)}
-        />
-      </View>
+      <SwitchRow label={t.previews} value={user.preferences.notificationPreviews ?? true} disabled={busy === 'previews'} onChange={(on) => void togglePreviews(on)} />
       <Text style={help}>{t.previewsHelp}</Text>
 
-      <Text style={section}>{t.quietHours}</Text>
-      <View style={row}>
-        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.quietHours}</Text>
-        <Switch accessibilityLabel={t.quietHours} value={quietOn} disabled={busy === 'quiet'} onValueChange={(on) => saveQuiet(on)} />
-      </View>
+      <Text accessibilityRole="header" style={section}>{t.quietHours}</Text>
+      <SwitchRow label={t.quietHours} value={quietOn} disabled={busy === 'quiet'} onChange={(on) => saveQuiet(on)} />
       <Text style={help}>{t.quietHoursHelp}</Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1, gap: 6 }}>
@@ -141,7 +126,7 @@ export default function SettingsScreen() {
       {/* Servers before Phase 89 do not know this setting. */}
       {user.preferences.translationLanguage !== undefined && (
         <>
-          <Text style={section}>{webText('title')}</Text>
+          <Text accessibilityRole="header" style={section}>{webText('title')}</Text>
           <Pressable accessibilityRole="button" disabled={busy === 'language'} onPress={() => setChoosing(true)} style={row}>
             <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{webText('setting')}</Text>
             <Text style={{ color: palette.primary, fontWeight: '600' }}>
@@ -176,12 +161,9 @@ export default function SettingsScreen() {
         </>
       )}
 
-      <Text style={section}>{t.lock.section}</Text>
-      <View style={row}>
-        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.lock.setting}</Text>
-        {/* The app switcher would show what the lock hides. */}
-        <Switch accessibilityLabel={t.lock.setting} value={lock.lock} onValueChange={(on) => void changeLock(on ? { lock: true, hide: true } : { lock: false })} />
-      </View>
+      <Text accessibilityRole="header" style={section}>{t.lock.section}</Text>
+      {/* The app switcher would show what the lock hides. */}
+      <SwitchRow label={t.lock.setting} value={lock.lock} onChange={(on) => void changeLock(on ? { lock: true, hide: true } : { lock: false })} />
       <Text style={help}>{t.lock.help}</Text>
       {lock.lock && (
         <>
@@ -195,24 +177,26 @@ export default function SettingsScreen() {
         </>
       )}
       {lockError && <ErrorText>{lockError}</ErrorText>}
-      <View style={row}>
-        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.lock.hide}</Text>
-        <Switch
-          accessibilityLabel={t.lock.hide}
-          value={lock.hide}
-          onValueChange={(hide) => {
+      <SwitchRow label={t.lock.hide} value={lock.hide} onChange={(hide) => {
             setLockError(null);
             try {
               appLock.change({ hide });
             } catch (err) {
               setLockError(errorText(err));
             }
-          }}
-        />
-      </View>
+          }} />
       <Text style={help}>{Platform.OS === 'android' && Number(Platform.Version) < 33 ? t.lock.hideHelpOldAndroid : t.lock.hideHelp}</Text>
 
-      <Text style={section}>{t.account}</Text>
+      <Text accessibilityRole="header" style={section}>{t.crash.setting}</Text>
+      <Choices
+        label={t.crash.setting}
+        items={crashChoices.map((id) => ({ id, name: t.crash.choices[id] }))}
+        value={crashChoice}
+        onChange={(id) => crashLog.choose(id as CrashChoice)}
+      />
+      <Text style={help}>{t.crash.settingHelp}</Text>
+
+      <Text accessibilityRole="header" style={section}>{t.account}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Face user={user} size={44} />
         <Text style={{ flex: 1, color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>

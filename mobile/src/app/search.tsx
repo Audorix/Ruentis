@@ -93,7 +93,7 @@ export default function SearchScreen() {
           returnKeyType="search"
           style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: palette.text, backgroundColor: palette.surface }}
         />
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {scopes.map((s) => (
             <Pressable
               key={s.key}

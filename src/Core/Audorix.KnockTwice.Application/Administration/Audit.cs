@@ -117,6 +117,7 @@ public static class AuditActions
     public const string ImportStarted = "organization.import_started";
     public const string ImportCompleted = "organization.import_completed";
     public const string ImportDeleted = "organization.import_deleted";
+    public const string AppCrashesDeleted = "admin.app_crashes.deleted";
     public const string RetentionApplied = "retention.applied";
     public const string OrganizationDeleted = "organization.deleted";
     public const string AdminOrganizationDeleted = "admin.organization.deleted";

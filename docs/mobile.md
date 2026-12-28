@@ -96,6 +96,14 @@ Saved, scheduled and reminders (Phase 145):
 - **Activity** has the lists **Reminders**, **Scheduled** and **Saved**, the same as on the web. Scheduled messages can be
   changed or cancelled there.
 
+Tablets, accessibility and crash reports (Phase 146):
+
+- On a tablet or an unfolded phone, the chats stay on the left and the open page is beside them. The app turns with the device.
+- Screen readers: every control has a name, new messages in the open chat are read out, and a message's menu is offered as an
+  action, without a long press. Text grows with the phone's text size.
+- After a crash, the app asks at the next start whether to send a report to your server. **Settings → Crash reports** has
+  **Ask me**, **Always send** and **Never send**. Administrators read the reports on the web, on the **Admin** overview.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

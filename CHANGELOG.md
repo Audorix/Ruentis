@@ -60,6 +60,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Tablets, accessibility and crash reports in the mobile app (Phase 146).** On a tablet the chats stay beside the open page, and
+  the app turns with the device. Screen readers reach every part of a message and read new ones out, large text fits, and small
+  text on your own messages is easier to read in dark mode. After a crash the app asks whether to send a report to your own
+  server, where administrators can read and download it; it does not say who sent it. See the
+  [Phase 146 record](docs/releases/phase-146-tablets-accessibility-and-crash-reports.md).
 - **Saved messages, scheduled messages and reminders in the mobile app (Phase 145).** Touch and hold a message to save it or be
   reminded of it, and hold **Send** to send later. Activity has the three lists. See the
   [Phase 145 record](docs/releases/phase-145-saved-scheduled-and-reminders.md).

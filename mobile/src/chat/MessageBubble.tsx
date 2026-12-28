@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse, ReplyPreview } from '@contracts';
-import type { RichTextMentions } from '@shared/messageFormat';
+import { linksIn, type RichTextMentions } from '@shared/messageFormat';
 import { type Author, withoutQuote } from '@/blocking';
 import { Face } from '@/Face';
 import { formatSize, isImage } from '@/files';
@@ -88,14 +88,22 @@ export function MessageBubble({
   const receipt = mine && !deleted ? actions.receipt?.(entry) : undefined;
   const face = !mine && !ours && actions.faces ? entry.actor : null;
   const side = mine || ours ? 'flex-end' : 'flex-start';
+  const name = entry.actor?.displayName ?? t.someone;
+  const translated = actions.translation?.(entry);
+  const parts = !deleted && (files.length > 0 || documents.length > 0 || !!entry.replyTo || !!translated?.text || linksIn(entry.body ?? '').length > 0 || /```/.test(entry.body ?? ''));
   const message = (
     <View style={{ alignSelf: side, maxWidth: face ? undefined : '85%', flexShrink: 1, gap: 4 }}>
+      {/* A message with buttons in it is not one element: VoiceOver could not reach them. Its last line opens the menu then. */}
       <Pressable
-        accessibilityHint={deleted ? undefined : t.messageActions}
+        {...(parts || deleted
+          ? { accessible: false }
+          : { accessibilityActions: [{ name: 'longpress', label: t.messageActions }], onAccessibilityAction: () => actions.showActions(entry) })}
+        accessibilityRole="none"
         disabled={deleted}
         onLongPress={() => actions.showActions(entry)}
         delayLongPress={350}
         style={{
+          maxWidth: 640,
           padding: 10,
           borderRadius: 12,
           backgroundColor: mine ? palette.mine : palette.surface,
@@ -104,7 +112,7 @@ export function MessageBubble({
           borderColor: highlighted ? palette.primary : 'transparent',
         }}
       >
-        {!mine && <Text style={{ color: palette.primary, fontWeight: '700' }}>{entry.actor?.displayName ?? t.someone}</Text>}
+        {!mine && <Text style={{ color: palette.primary, fontWeight: '700' }}>{name}</Text>}
         {entry.pinned && !deleted && <Text style={{ color: palette.muted, fontSize: 12 }}>📌 {t.pinned}</Text>}
         {entry.forwardedFrom && !deleted && (
           <Text style={{ color: palette.muted, fontSize: 12 }}>↪ {toolText('forwardedFrom', { name: entry.forwardedFrom.displayName })}</Text>
@@ -122,7 +130,7 @@ export function MessageBubble({
             )}
           </View>
         ) : (
-          !!entry.body && <MessageText body={entry.body} translation={actions.translation?.(entry)} mentions={actions.mentions?.(entry)} onLongPress={() => actions.showActions(entry)} />
+          !!entry.body && <MessageText body={entry.body} translation={translated} mentions={actions.mentions?.(entry)} onLongPress={() => actions.showActions(entry)} />
         )}
         {!!entry.translatedTo && !entry.deletedAtUtc && (
           <Text style={{ color: palette.muted, fontSize: 12 }}>🌐 {webText('sentAs', { language: languageName(entry.translatedTo) })}</Text>
@@ -148,7 +156,10 @@ export function MessageBubble({
         {documents.map((document) => (
           <DocumentItem key={document.url} document={document} />
         ))}
-        <Text style={{ color: palette.muted, fontSize: 11, alignSelf: 'flex-end' }}>
+        <Text
+          {...(parts ? { accessible: true, accessibilityRole: 'button', accessibilityLabel: `${t.messageActions}, ${name}, ${formatTime(entry.createdAtUtc)}${receipt ? `, ${receipt}` : ''}`, accessibilityActions: [{ name: 'activate' }], onAccessibilityAction: () => actions.showActions(entry) } : {})}
+          style={{ color: palette.muted, fontSize: 11, alignSelf: 'flex-end' }}
+        >
           {formatTime(entry.createdAtUtc)}
           {entry.editedAtUtc && !deleted ? ` · ${t.edited}` : ''}
           {entry.importedFrom && !deleted ? ` · ${t.imported}` : ''}
@@ -162,6 +173,7 @@ export function MessageBubble({
             return (
               <Pressable
                 key={r.emoji}
+                hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t.reaction(r.emoji, r.count, reacted)}
                 accessibilityState={{ selected: reacted }}
@@ -176,7 +188,7 @@ export function MessageBubble({
         </View>
       )}
       {actions.openThread && thread && thread.replyCount > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => actions.openThread?.(entry)} style={{ alignSelf: side, paddingVertical: 2 }}>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => actions.openThread?.(entry)} style={{ alignSelf: side, paddingVertical: 6 }}>
           <Text style={{ color: palette.primary, fontWeight: '600' }}>
             {t.replies(thread.replyCount)}
             {thread.unread ? ` · ${t.newReplies(thread.unread)}` : ''}

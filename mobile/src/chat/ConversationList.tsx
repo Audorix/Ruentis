@@ -1,6 +1,6 @@
-import { Redirect, Stack, router, useFocusEffect } from 'expo-router';
+import { Redirect, Stack, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse, PrivateChatResponse } from '@contracts';
 import { chatList, conversationDrafts, dueReminders } from '@/activity';
@@ -22,7 +22,36 @@ import { ConnectionBanner } from '@/realtime/ConnectionBanner';
  * conversation's draft and messages still waiting to be sent (Phase 73). With `archive` it lists
  * the person's own archive instead (Phase 77).
  */
-export function ConversationList({ archive = false }: { archive?: boolean }) {
+export function ConversationScreenList({ archive = false }: { archive?: boolean }) {
+  // Again on coming back from a conversation: its draft and unread count changed.
+  const [visits, setVisits] = useState(0);
+  useFocusEffect(useCallback(() => setVisits((n) => n + 1), []));
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: archive ? t.archiveTitle : t.chats,
+          headerRight: archive ? undefined : () => <LinkButton title={t.settings} onPress={() => router.push('/settings')} />,
+        }}
+      />
+      <ConnectionBanner />
+      <ConversationList archive={archive} visits={visits} />
+    </>
+  );
+}
+
+/** As high as the phone's own title bar, which stands beside it. */
+const headerHeight = Platform.OS === 'android' ? 64 : 50;
+
+/** Phase 146: beside the open page on a tablet, `openId` is the chat shown there. */
+export function ConversationList({ archive = false, visits, open = router.push, openId = null, beside = false }: {
+  archive?: boolean;
+  /** Rises each time the list is looked at again. */
+  visits: number;
+  open?: (href: Href) => void;
+  openId?: string | null;
+  beside?: boolean;
+}) {
   const { api, realtime, user, store, outbox, copy, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
   const online = useOnline();
@@ -79,11 +108,9 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     const inboxes = await Promise.all(desks.map((o) => knockTwice.supportInbox(api, o.id, { status: 'open', assignment: 'unassigned', take: 1 }).catch(() => null)));
     setWaiting(inboxes.reduce((sum, inbox) => sum + (inbox?.counts.unassignedOpen ?? 0), 0));
   }, [api, archive]);
-  useFocusEffect(
-    useCallback(() => {
-      void loadSupport().catch(() => undefined);
-    }, [loadSupport]),
-  );
+  useEffect(() => {
+    void loadSupport().catch(() => undefined);
+  }, [loadSupport, visits]);
   useEffect(() => {
     if (!realtime) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -103,7 +130,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const loadPrivate = useCallback(() => {
     if (api && !archive) knockTwice.privateChats(api).then(setPrivateChats, () => undefined);
   }, [api, archive]);
-  useFocusEffect(loadPrivate);
+  useEffect(loadPrivate, [loadPrivate, visits]);
   useEffect(() => {
     if (!realtime) return;
     const offs = [realtime.onPrivateChat(loadPrivate), realtime.onReconnected(loadPrivate)];
@@ -113,12 +140,9 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   // A message from the outbox went out (for example, when the app started again).
   useEffect(() => outbox?.onDelivered(() => void load()), [outbox, load]);
 
-  // On opening and on coming back from a conversation (its draft and unread count changed).
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  useEffect(() => {
+    void load();
+  }, [load, visits]);
 
   useEffect(() => {
     if (!realtime) return;
@@ -145,43 +169,49 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const privateText = invitedBy.length === 1 ? fill(privateTexts.inviteToast, { name: invitedBy[0]!.counterpart?.displayName ?? t.someone }) : invitedBy.length > 1 ? `${privateTexts.invitesLabel} (${invitedBy.length})` : privateTexts.listTitle;
   const isOnline = (c: ConversationSummaryResponse) => !!c.counterpart && online.has(c.counterpart.id);
   const unsent = (conversationId: string) => store?.outbox(conversationId).length ?? 0;
+  const lastText = (c: ConversationSummaryResponse) =>
+    c.lastMessage?.deleted ? t.deleted : isHidden(blocked, c.type, c.lastMessage?.author) ? hiddenText.hidden : c.lastMessage?.excerpt || (c.lastMessage ? t.fileOnly : '');
+  /** The second line, for screen readers. */
+  const summary = (c: ConversationSummaryResponse) =>
+    unsent(c.id) > 0 ? t.unsentCount(unsent(c.id)) : drafts.has(c.id) ? `${t.draft}: ${drafts.get(c.id)!}` : lastText(c);
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen
-        options={{
-          title: archive ? t.archiveTitle : t.chats,
-          headerRight: archive ? undefined : () => <LinkButton title={t.settings} onPress={() => router.push('/settings')} />,
-        }}
-      />
-      <ConnectionBanner />
+      {beside && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: headerHeight, paddingHorizontal: 16 }}>
+          <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: '700' }}>
+            {t.chats}
+          </Text>
+          <LinkButton title={t.settings} onPress={() => open('/settings')} />
+        </View>
+      )}
       {archive && <Text style={{ color: palette.muted, paddingHorizontal: 16, paddingVertical: 10 }}>{t.archiveHint}</Text>}
       {!archive && (
       <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: palette.border }}>
         <Pressable
           accessibilityRole="search"
           accessibilityLabel={t.search}
-          onPress={() => router.push('/search')}
+          onPress={() => open('/search')}
           style={{ justifyContent: 'center', borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: palette.surface }}
         >
           <Text numberOfLines={1} style={{ color: palette.muted }}>
             {t.search}
           </Text>
         </Pressable>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <CountButton
           title={contactText('title')}
           count={requests}
-          onPress={() => router.push(requests > 0 ? { pathname: '/contacts', params: { tab: 'requests' } } : '/contacts')}
+          onPress={() => open(requests > 0 ? { pathname: '/contacts', params: { tab: 'requests' } } : '/contacts')}
         />
-        <CountButton title={channelText('title')} count={0} onPress={() => router.push('/channels')} />
-        <CountButton title={t.activity} count={mentions + due} onPress={() => router.push('/activity')} />
+        <CountButton title={channelText('title')} count={0} onPress={() => open('/channels')} />
+        <CountButton title={t.activity} count={mentions + due} onPress={() => open('/activity')} />
         </View>
         {waiting !== null && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={waiting > 0 ? `${support.title}, ${t.supportWaiting(waiting)}` : support.title}
-            onPress={() => router.push('/support')}
+            onPress={() => open('/support')}
             style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', borderRadius: 10, borderWidth: 1, borderColor: palette.border, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: waiting > 0 ? palette.mine : palette.bg, opacity: pressed ? 0.7 : 1 })}
           >
             <Text style={{ color: waiting > 0 ? palette.text : palette.primary, fontWeight: '600' }}>{support.title}</Text>
@@ -192,7 +222,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={privateText}
-            onPress={() => router.push(privateChats.length === 1 ? { pathname: '/private/[id]', params: { id: privateChats[0]!.id } } : '/private')}
+            onPress={() => open(privateChats.length === 1 ? { pathname: '/private/[id]', params: { id: privateChats[0]!.id } } : '/private')}
             style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', gap: 8, borderRadius: 10, borderWidth: 1, borderColor: privatePalette.border, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: privatePalette.bg, opacity: pressed ? 0.7 : 1 })}
           >
             <Text style={{ flexShrink: 1, color: privatePalette.text, fontWeight: '600' }}>🔒 {privateText}</Text>
@@ -203,7 +233,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={countText('invitations', invitations)}
-            onPress={() => router.push('/invitations')}
+            onPress={() => open('/invitations')}
             style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: palette.mine, opacity: pressed ? 0.7 : 1 })}
           >
             <Text style={{ color: palette.text, fontWeight: '600' }}>{countText('invitations', invitations)}</Text>
@@ -234,22 +264,23 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
         ListEmptyComponent={
           <View style={{ padding: 24, gap: 16 }}>
             <Text style={{ color: palette.muted }}>{items === null ? t.loading : archive ? t.archiveEmpty : t.noChats}</Text>
-            {items !== null && !archive && <PrimaryButton title={t.newChat} onPress={() => router.push('/contacts')} />}
+            {items !== null && !archive && <PrimaryButton title={t.newChat} onPress={() => open('/contacts')} />}
           </View>
         }
         ListFooterComponent={
           !archive && archivedCount > 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <LinkButton title={t.archiveLink(archivedCount)} onPress={() => router.push('/conversations/archived')} />
+              <LinkButton title={t.archiveLink(archivedCount)} onPress={() => open('/conversations/archived')} />
             </View>
           ) : undefined
         }
-        extraData={online}
+        extraData={[online, openId]}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={[item.title, isOnline(item) && onlineText, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && item.unreadCount].filter(Boolean).join(', ')}
-            onPress={() => router.push({ pathname: '/conversations/[id]', params: { id: item.id, title: item.title } })}
+            accessibilityLabel={[item.title, isOnline(item) && onlineText, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && t.unreadCount(item.unreadCount), summary(item), formatTime(item.lastActivityAtUtc)].filter(Boolean).join(', ')}
+            accessibilityState={{ selected: item.id === openId }}
+            onPress={() => item.id !== openId && open({ pathname: '/conversations/[id]', params: { id: item.id, title: item.title } })}
             style={({ pressed }) => ({
               flexDirection: 'row',
               alignItems: 'center',
@@ -258,7 +289,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
               paddingVertical: 10,
               borderBottomWidth: 1,
               borderBottomColor: palette.border,
-              backgroundColor: pressed ? palette.surface : palette.bg,
+              backgroundColor: item.id === openId ? palette.mine : pressed ? palette.surface : palette.bg,
             })}
           >
             <ConversationFace conversation={item} size={44} online={isOnline(item)} />
@@ -279,12 +310,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
                       <Text style={{ color: palette.danger, fontWeight: '600' }}>{t.draft}: </Text>
                       {drafts.get(item.id)!.replace(/\s+/g, ' ')}
                     </>
-                  ) : item.lastMessage?.deleted ? (
-                    t.deleted
-                  ) : isHidden(blocked, item.type, item.lastMessage?.author) ? (
-                    hiddenText.hidden
                   ) : (
-                    item.lastMessage?.excerpt || (item.lastMessage ? t.fileOnly : '')
+                    lastText(item)
                   )}
                 </Text>
                 {item.unreadCount > 0 && (
@@ -300,7 +327,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
       {!archive && (items?.length ?? 0) > 0 && (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/contacts')}
+            onPress={() => open('/contacts')}
             style={({ pressed }) => ({
               position: 'absolute',
               right: 16,
@@ -332,7 +359,7 @@ function CountButton({ title, count, onPress }: { title: string; count: number; 
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${title}, ${count}` : title}
       onPress={onPress}
-      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: palette.border }}
+      style={{ flexGrow: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: palette.border }}
     >
       <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.primary, fontWeight: '600' }}>
         {title}
