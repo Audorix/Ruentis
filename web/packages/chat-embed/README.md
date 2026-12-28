@@ -1,19 +1,19 @@
-# @audorix/chatx-embed
+# @audorix/ruentis-embed
 
-React integration for the website chat of an [Ruentis](../../../README.md) installation.
+React integration for the website chat of a [Ruentis](../../../README.md) installation.
 
 The chat runs in an iframe served by your installation. This package only loads the
 installation's `widget.js` and drives it, so no chat code runs in your page and your page never
 sees the visitor's session.
 
 ```tsx
-import { ChatXWidget } from '@audorix/chatx-embed';
+import { RuentisWidget } from '@audorix/ruentis-embed';
 
 export function Layout({ identityToken }: { identityToken: string | null }) {
   return (
     <>
       {/* … your app … */}
-      <ChatXWidget
+      <RuentisWidget
         baseUrl="https://chat.example.org"
         widgetId="01a205e7-68c1-76f1-bcaf-e17aba6f1c76"
         identityToken={identityToken} // null for visitors who are not signed in
@@ -33,7 +33,7 @@ export function Layout({ identityToken }: { identityToken: string | null }) {
 | `open` | Controls whether the panel is open. |
 | `onReady`, `onUnreadChange`, `onOpenChange`, `onError` | Callbacks. |
 
-`loadChatXWidget(baseUrl)` returns the loader's API (`identify`, `logout`, `open`, `close`,
+`loadRuentisWidget(baseUrl)` returns the loader's API (`identify`, `logout`, `open`, `close`,
 `toggle`, `destroy`, `on`) if you prefer to drive it yourself.
 
 Your website's origin must be listed in the widget's allowed addresses; other sites cannot frame it.

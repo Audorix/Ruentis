@@ -21,7 +21,7 @@ Services in each profile:
 - `api` — starts only after `migrate` succeeded. Published on `http://localhost:5080`.
 - `web` — nginx serving the React build on `http://localhost:8080` and proxying `/api`,
   `/health`, `/openapi` and `/swagger` to `api` (same origin, so no CORS). Swagger UI:
-  `http://localhost:8080/swagger` while `CHATX_ENVIRONMENT=Development`.
+  `http://localhost:8080/swagger` while `RUENTIS_ENVIRONMENT=Development`.
 - `mailpit` — local SMTP server receiving all development email (confirmation and reset
   links). Inbox: `http://localhost:8025` (bound to 127.0.0.1). Messages are not persisted.
 - `postgres` (PostgreSQL profile only) — not published to the host by default.
@@ -46,7 +46,7 @@ beyond pulling public base images (`mcr.microsoft.com/dotnet/*`, `node`, `nginxi
 `postgres`, `axllent/mailpit`). The default captcha widget loads from Cloudflare.
 
 Run every command from the repository root. Run only one profile at a time, or change
-`CHATX_WEB_PORT`/`CHATX_API_PORT` in `docker/.env`, because both default to the same host ports.
+`RUENTIS_WEB_PORT`/`RUENTIS_API_PORT` in `docker/.env`, because both default to the same host ports.
 
 ## Environment file
 
@@ -54,7 +54,7 @@ Run every command from the repository root. Run only one profile at a time, or c
 Copy-Item docker/.env.example docker/.env
 ```
 
-Edit `docker/.env` (git-ignored). `CHATX_POSTGRES_PASSWORD` is required by the PostgreSQL
+Edit `docker/.env` (git-ignored). `RUENTIS_POSTGRES_PASSWORD` is required by the PostgreSQL
 profile; pick any local value without `;` characters (it is embedded in a connection string).
 
 ## SQLite profile
@@ -119,7 +119,7 @@ docker compose -f docker/compose.postgres.yaml down -v
 ## Notes
 
 - The API containers run as the non-root `app` user. `ASPNETCORE_ENVIRONMENT` defaults to
-  `Development` here so `/openapi/v1.json` is available; set `CHATX_ENVIRONMENT=Production` to
+  `Development` here so `/openapi/v1.json` is available; set `RUENTIS_ENVIRONMENT=Production` to
   check production behaviour.
 - PostgreSQL is the production-oriented path; SQLite is the lightweight single-instance path.
   These files are development profiles: a production deployment should terminate TLS at a

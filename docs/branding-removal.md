@@ -45,7 +45,7 @@ A key is `KT1.<payload>.<signature>`, both parts base64url. The payload is JSON:
 The signature is ECDSA P-256 with SHA-256 (IEEE P1363 format) over `KT1.<payload>`. `KT1` is only the name of the
 format and stays as it is, so that keys customers have keep working after the renaming to Ruentis. The API
 accepts keys signed by the public keys in `BrandingSigningKeys.AudorixPublicKeys`
-(`src/Api/Audorix.KnockTwice.Api/Administration/Branding.cs`). The key check proves permission. It
+(`src/Api/Audorix.Ruentis.Api/Administration/Branding.cs`). The key check proves permission. It
 does not stop anyone who changes the source code; the license is what protects the notice.
 
 ## For Audorix: issuing keys
@@ -54,7 +54,7 @@ The private signing key is never stored in this repository. Keep it in a passwor
 another secure store, with a backup.
 
 ```powershell
-dotnet run --project tools/Audorix.KnockTwice.BrandingKeys -- issue <private-key.pem> --licensee "Example Ltd" --domain chat.example.com
+dotnet run --project tools/Audorix.Ruentis.BrandingKeys -- issue <private-key.pem> --licensee "Example Ltd" --domain chat.example.com
 ```
 
 Options: `--domain` can be repeated, `--expires yyyy-MM-dd` sets an expiry, and `--id` sets the key

@@ -8,17 +8,18 @@ WORKDIR /src
 
 # Restore first so dependency layers are cached independently of source edits.
 COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
-COPY src/Core/Audorix.KnockTwice.Domain/Audorix.KnockTwice.Domain.csproj src/Core/Audorix.KnockTwice.Domain/
-COPY src/Core/Audorix.KnockTwice.Application/Audorix.KnockTwice.Application.csproj src/Core/Audorix.KnockTwice.Application/
-COPY src/Core/Audorix.KnockTwice.Contracts/Audorix.KnockTwice.Contracts.csproj src/Core/Audorix.KnockTwice.Contracts/
-COPY src/Infrastructure/Audorix.KnockTwice.Infrastructure/Audorix.KnockTwice.Infrastructure.csproj src/Infrastructure/Audorix.KnockTwice.Infrastructure/
-COPY src/Infrastructure/Audorix.KnockTwice.Persistence.Sqlite/Audorix.KnockTwice.Persistence.Sqlite.csproj src/Infrastructure/Audorix.KnockTwice.Persistence.Sqlite/
-COPY src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql/Audorix.KnockTwice.Persistence.PostgreSql.csproj src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql/
-COPY src/Api/Audorix.KnockTwice.Api/Audorix.KnockTwice.Api.csproj src/Api/Audorix.KnockTwice.Api/
-RUN dotnet restore src/Api/Audorix.KnockTwice.Api/Audorix.KnockTwice.Api.csproj
+COPY src/Core/Audorix.Ruentis.Domain/Audorix.Ruentis.Domain.csproj src/Core/Audorix.Ruentis.Domain/
+COPY src/Core/Audorix.Ruentis.Application/Audorix.Ruentis.Application.csproj src/Core/Audorix.Ruentis.Application/
+COPY src/Core/Audorix.Ruentis.Contracts/Audorix.Ruentis.Contracts.csproj src/Core/Audorix.Ruentis.Contracts/
+COPY src/Infrastructure/Audorix.Ruentis.Infrastructure/Audorix.Ruentis.Infrastructure.csproj src/Infrastructure/Audorix.Ruentis.Infrastructure/
+COPY src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/Audorix.Ruentis.Persistence.Sqlite.csproj src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/
+COPY src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/Audorix.Ruentis.Persistence.PostgreSql.csproj src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/
+COPY src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj src/Api/Audorix.Ruentis.Api/
+COPY src/Api/Audorix.Ruentis.FormerName/Audorix.Ruentis.FormerName.csproj src/Api/Audorix.Ruentis.FormerName/
+RUN dotnet restore src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj
 
 COPY src/ src/
-RUN dotnet publish src/Api/Audorix.KnockTwice.Api/Audorix.KnockTwice.Api.csproj \
+RUN dotnet publish src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj \
     --configuration Release --no-restore --output /app/publish -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
@@ -39,4 +40,4 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
 EXPOSE 8080
 USER $APP_UID
 
-ENTRYPOINT ["dotnet", "Audorix.ChatX.Api.dll"]
+ENTRYPOINT ["dotnet", "Audorix.Ruentis.Api.dll"]

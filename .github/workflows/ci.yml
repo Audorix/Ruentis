@@ -36,22 +36,22 @@ jobs:
     env:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-      # The integration tests create and drop their own chatx_test_* databases on this throwaway server.
-      CHATX_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=postgres
+      # The integration tests create and drop their own ruentis_test_* databases on this throwaway server.
+      RUENTIS_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=postgres
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - name: Restore
-        run: dotnet restore Audorix.KnockTwice.slnx
+        run: dotnet restore Audorix.Ruentis.slnx
       - name: Build
-        run: dotnet build Audorix.KnockTwice.slnx --no-restore --configuration Release
+        run: dotnet build Audorix.Ruentis.slnx --no-restore --configuration Release
       - name: Test
         shell: bash
         run: |
           set -o pipefail
-          dotnet test --solution Audorix.KnockTwice.slnx --no-build --configuration Release 2>&1 | tee test-output.log
+          dotnet test --solution Audorix.Ruentis.slnx --no-build --configuration Release 2>&1 | tee test-output.log
       # Failing tests as annotations on the run page, readable without opening (or signing in to) the log.
       - name: Report failing tests
         if: failure()

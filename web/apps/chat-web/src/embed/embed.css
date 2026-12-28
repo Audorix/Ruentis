@@ -2,15 +2,15 @@
    (it lives in its own frame). The frame is transparent; only the launcher and panel paint. */
 
 :root {
-  --chatx-accent: #2563eb;
-  --chatx-on-accent: #ffffff;
-  --chatx-surface: #ffffff;
-  --chatx-surface-2: #f3f4f6;
-  --chatx-text: #111827;
-  --chatx-muted: #5b6472;
-  --chatx-border: #e5e7eb;
-  --chatx-danger: #b42318;
-  --chatx-radius: 16px;
+  --ruentis-accent: #2563eb;
+  --ruentis-on-accent: #ffffff;
+  --ruentis-surface: #ffffff;
+  --ruentis-surface-2: #f3f4f6;
+  --ruentis-text: #111827;
+  --ruentis-muted: #5b6472;
+  --ruentis-border: #e5e7eb;
+  --ruentis-danger: #b42318;
+  --ruentis-radius: 16px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 15px;
   line-height: 1.4;
@@ -18,12 +18,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --chatx-surface: #16181d;
-    --chatx-surface-2: #23262d;
-    --chatx-text: #eef0f3;
-    --chatx-muted: #a3aab5;
-    --chatx-border: #31353d;
-    --chatx-danger: #ff8a80;
+    --ruentis-surface: #16181d;
+    --ruentis-surface-2: #23262d;
+    --ruentis-text: #eef0f3;
+    --ruentis-muted: #a3aab5;
+    --ruentis-border: #31353d;
+    --ruentis-danger: #ff8a80;
   }
 }
 
@@ -34,37 +34,37 @@
 }
 
 html,
-body.chatx-embed,
-body.chatx-embed > #root {
+body.ruentis-embed,
+body.ruentis-embed > #root {
   margin: 0;
   height: 100%;
   background: transparent;
   overflow: hidden;
 }
 
-.chatx-embed-root {
+.ruentis-embed-root {
   height: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  color: var(--chatx-text);
+  color: var(--ruentis-text);
 }
 
-.chatx-embed-root.chatx-left {
+.ruentis-embed-root.ruentis-left {
   justify-content: flex-start;
 }
 
 /* ---- Launcher ---------------------------------------------------------------------------- */
 
-.chatx-launcher {
+.ruentis-launcher {
   position: relative;
   width: 64px;
   height: 64px;
   margin: 4px;
   border: 0;
   border-radius: 50%;
-  background: var(--chatx-accent);
-  color: var(--chatx-on-accent);
+  background: var(--ruentis-accent);
+  color: var(--ruentis-on-accent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -72,21 +72,21 @@ body.chatx-embed > #root {
   transition: transform 0.15s ease;
 }
 
-.chatx-launcher:hover {
+.ruentis-launcher:hover {
   transform: translateY(-1px) scale(1.03);
 }
 
-.chatx-launcher:focus-visible,
-.chatx-icon-button:focus-visible,
-.chatx-send:focus-visible,
-.chatx-input:focus-visible,
-.chatx-older:focus-visible,
-.chatx-file:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--chatx-accent) 55%, white);
+.ruentis-launcher:focus-visible,
+.ruentis-icon-button:focus-visible,
+.ruentis-send:focus-visible,
+.ruentis-input:focus-visible,
+.ruentis-older:focus-visible,
+.ruentis-file:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ruentis-accent) 55%, white);
   outline-offset: 2px;
 }
 
-.chatx-badge {
+.ruentis-badge {
   position: absolute;
   top: 2px;
   inset-inline-end: 2px;
@@ -105,39 +105,39 @@ body.chatx-embed > #root {
 
 /* ---- Panel ------------------------------------------------------------------------------- */
 
-.chatx-panel {
+.ruentis-panel {
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--chatx-surface);
-  border: 1px solid var(--chatx-border);
-  border-radius: var(--chatx-radius);
+  background: var(--ruentis-surface);
+  border: 1px solid var(--ruentis-border);
+  border-radius: var(--ruentis-radius);
   overflow: hidden;
 }
 
 @media (max-width: 480px) {
-  .chatx-panel {
+  .ruentis-panel {
     border-radius: 0;
     border: 0;
   }
 }
 
-.chatx-header {
+.ruentis-header {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 14px 12px 14px 16px;
-  background: var(--chatx-accent);
-  color: var(--chatx-on-accent);
+  background: var(--ruentis-accent);
+  color: var(--ruentis-on-accent);
 }
 
-.chatx-header-text {
+.ruentis-header-text {
   flex: 1;
   min-width: 0;
 }
 
-.chatx-title {
+.ruentis-title {
   margin: 0;
   font-size: 16px;
   font-weight: 650;
@@ -146,7 +146,7 @@ body.chatx-embed > #root {
   text-overflow: ellipsis;
 }
 
-.chatx-subtitle {
+.ruentis-subtitle {
   margin: 2px 0 0;
   font-size: 13px;
   opacity: 0.85;
@@ -155,11 +155,11 @@ body.chatx-embed > #root {
   text-overflow: ellipsis;
 }
 
-.chatx-avatars {
+.ruentis-avatars {
   display: flex;
 }
 
-.chatx-avatar {
+.ruentis-avatar {
   width: 30px;
   height: 30px;
   margin-inline-start: -8px;
@@ -168,11 +168,11 @@ body.chatx-embed > #root {
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--chatx-on-accent) 22%, var(--chatx-accent));
-  border: 2px solid var(--chatx-accent);
+  background: color-mix(in srgb, var(--ruentis-on-accent) 22%, var(--ruentis-accent));
+  border: 2px solid var(--ruentis-accent);
 }
 
-.chatx-icon-button {
+.ruentis-icon-button {
   width: 36px;
   height: 36px;
   border: 0;
@@ -184,13 +184,13 @@ body.chatx-embed > #root {
   cursor: pointer;
 }
 
-.chatx-icon-button:hover {
+.ruentis-icon-button:hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 /* ---- Messages ---------------------------------------------------------------------------- */
 
-.chatx-messages {
+.ruentis-messages {
   flex: 1;
   overflow-y: auto;
   padding: 16px 14px 8px;
@@ -200,93 +200,93 @@ body.chatx-embed > #root {
   overscroll-behavior: contain;
 }
 
-.chatx-row {
+.ruentis-row {
   display: flex;
   flex-direction: column;
   max-width: 82%;
 }
 
-.chatx-mine {
+.ruentis-mine {
   align-self: flex-end;
   align-items: flex-end;
 }
 
-.chatx-theirs {
+.ruentis-theirs {
   align-self: flex-start;
   align-items: flex-start;
 }
 
-.chatx-author {
+.ruentis-author {
   font-size: 12px;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
   margin: 0 0 2px 4px;
 }
 
-.chatx-bubble {
+.ruentis-bubble {
   padding: 9px 13px;
   border-radius: 18px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.chatx-theirs .chatx-bubble {
-  background: var(--chatx-surface-2);
+.ruentis-theirs .ruentis-bubble {
+  background: var(--ruentis-surface-2);
   border-bottom-left-radius: 6px;
 }
 
-.chatx-mine .chatx-bubble {
-  background: var(--chatx-accent);
-  color: var(--chatx-on-accent);
+.ruentis-mine .ruentis-bubble {
+  background: var(--ruentis-accent);
+  color: var(--ruentis-on-accent);
   border-bottom-right-radius: 6px;
 }
 
-.chatx-welcome {
-  border: 1px dashed var(--chatx-border);
+.ruentis-welcome {
+  border: 1px dashed var(--ruentis-border);
 }
 
-.chatx-deleted {
+.ruentis-deleted {
   opacity: 0.75;
 }
 
-.chatx-time {
+.ruentis-time {
   font-size: 11px;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
   margin: 3px 6px 0;
 }
 
-.chatx-typing {
+.ruentis-typing {
   margin: 0 4px;
   font-size: 13px;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
   font-style: italic;
 }
 
-.chatx-older {
+.ruentis-older {
   align-self: center;
-  border: 1px solid var(--chatx-border);
-  background: var(--chatx-surface);
-  color: var(--chatx-text);
+  border: 1px solid var(--ruentis-border);
+  background: var(--ruentis-surface);
+  color: var(--ruentis-text);
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 13px;
   cursor: pointer;
 }
 
-.chatx-attachment {
+.ruentis-attachment {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-top: 6px;
 }
 
-.chatx-image {
+.ruentis-image {
   max-width: 100%;
   max-height: 220px;
   border-radius: 10px;
   object-fit: contain;
 }
 
-.chatx-file {
+.ruentis-file {
   border: 0;
   padding: 0;
   background: none;
@@ -300,20 +300,20 @@ body.chatx-embed > #root {
 
 /* ---- Composer ---------------------------------------------------------------------------- */
 
-.chatx-problem {
+.ruentis-problem {
   margin: 0;
   padding: 8px 16px;
   font-size: 13px;
-  color: var(--chatx-danger);
-  border-top: 1px solid var(--chatx-border);
+  color: var(--ruentis-danger);
+  border-top: 1px solid var(--ruentis-border);
 }
 
-.chatx-composer {
-  border-top: 1px solid var(--chatx-border);
+.ruentis-composer {
+  border-top: 1px solid var(--ruentis-border);
   padding: 10px 12px 8px;
 }
 
-.chatx-files {
+.ruentis-files {
   list-style: none;
   margin: 0 0 8px;
   padding: 0;
@@ -322,24 +322,24 @@ body.chatx-embed > #root {
   gap: 6px;
 }
 
-.chatx-files li {
+.ruentis-files li {
   display: flex;
   align-items: center;
   gap: 4px;
   max-width: 100%;
   padding: 2px 4px 2px 10px;
   border-radius: 999px;
-  background: var(--chatx-surface-2);
+  background: var(--ruentis-surface-2);
   font-size: 13px;
 }
 
-.chatx-files span {
+.ruentis-files span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.chatx-files button {
+.ruentis-files button {
   border: 0;
   background: none;
   color: inherit;
@@ -347,114 +347,114 @@ body.chatx-embed > #root {
   cursor: pointer;
 }
 
-.chatx-input-row {
+.ruentis-input-row {
   display: flex;
   align-items: flex-end;
   gap: 6px;
 }
 
-.chatx-input {
+.ruentis-input {
   flex: 1;
   min-height: 40px;
   max-height: 120px;
   resize: none;
   padding: 9px 12px;
-  border: 1px solid var(--chatx-border);
+  border: 1px solid var(--ruentis-border);
   border-radius: 20px;
-  background: var(--chatx-surface);
-  color: var(--chatx-text);
+  background: var(--ruentis-surface);
+  color: var(--ruentis-text);
   font: inherit;
   field-sizing: content;
 }
 
-.chatx-attach {
+.ruentis-attach {
   position: relative;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
 }
 
-.chatx-file-input {
+.ruentis-file-input {
   position: absolute;
   inset: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.chatx-send {
+.ruentis-send {
   width: 40px;
   height: 40px;
   border: 0;
   border-radius: 50%;
-  background: var(--chatx-accent);
-  color: var(--chatx-on-accent);
+  background: var(--ruentis-accent);
+  color: var(--ruentis-on-accent);
   display: grid;
   place-items: center;
   cursor: pointer;
 }
 
-.chatx-send:disabled {
+.ruentis-send:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-.chatx-notice {
+.ruentis-notice {
   margin: 6px 4px 0;
   font-size: 11px;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chatx-launcher {
+  .ruentis-launcher {
     transition: none;
   }
 }
 
 /* Phase 19: formatted messages */
-.chatx-text > * {
+.ruentis-text > * {
   margin: 0;
 }
 
-.chatx-text > * + * {
+.ruentis-text > * + * {
   margin-top: 0.25rem;
 }
 
-.chatx-text ul,
-.chatx-text ol {
+.ruentis-text ul,
+.ruentis-text ol {
   padding-left: 1.1rem;
 }
 
-.chatx-text pre {
+.ruentis-text pre {
   overflow-x: auto;
   white-space: pre;
 }
 
-.chatx-text a {
+.ruentis-text a {
   color: inherit;
   text-decoration: underline;
 }
 
 /* Phase 57: the owner's test conversation. */
-.chatx-test-note {
+.ruentis-test-note {
   margin: 0;
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--chatx-text);
-  background: color-mix(in srgb, #f59e0b 22%, var(--chatx-surface));
-  border-bottom: 1px solid var(--chatx-border);
+  color: var(--ruentis-text);
+  background: color-mix(in srgb, #f59e0b 22%, var(--ruentis-surface));
+  border-bottom: 1px solid var(--ruentis-border);
 }
 
 /* Phase 56: business hours, queue and reply address. */
-.chatx-status {
+.ruentis-status {
   padding: 8px 14px;
-  border-bottom: 1px solid var(--chatx-border);
-  background: var(--chatx-surface-2);
-  color: var(--chatx-text);
+  border-bottom: 1px solid var(--ruentis-border);
+  background: var(--ruentis-surface-2);
+  color: var(--ruentis-text);
   font-size: 13px;
 }
-.chatx-status p { margin: 0; }
-.chatx-status-line { font-weight: 600; }
-.chatx-status-case { color: var(--chatx-muted); margin-top: 2px; }
-.chatx-link {
+.ruentis-status p { margin: 0; }
+.ruentis-status-line { font-weight: 600; }
+.ruentis-status-case { color: var(--ruentis-muted); margin-top: 2px; }
+.ruentis-link {
   border: 0;
   background: none;
   padding: 0;
@@ -463,68 +463,68 @@ body.chatx-embed > #root {
   cursor: pointer;
   font: inherit;
 }
-.chatx-email-form, .chatx-email-first { margin-top: 6px; display: grid; gap: 4px; }
-.chatx-email-first { margin: 0 0 8px; }
-.chatx-email-label { font-size: 12px; color: var(--chatx-muted); }
-.chatx-email-row { display: flex; gap: 6px; }
-.chatx-email {
+.ruentis-email-form, .ruentis-email-first { margin-top: 6px; display: grid; gap: 4px; }
+.ruentis-email-first { margin: 0 0 8px; }
+.ruentis-email-label { font-size: 12px; color: var(--ruentis-muted); }
+.ruentis-email-row { display: flex; gap: 6px; }
+.ruentis-email {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--chatx-border);
+  border: 1px solid var(--ruentis-border);
   border-radius: 8px;
   padding: 6px 8px;
-  background: var(--chatx-surface);
-  color: var(--chatx-text);
+  background: var(--ruentis-surface);
+  color: var(--ruentis-text);
   font: inherit;
 }
-.chatx-email:focus-visible { outline: 2px solid var(--chatx-accent); outline-offset: 1px; }
-.chatx-email-save {
+.ruentis-email:focus-visible { outline: 2px solid var(--ruentis-accent); outline-offset: 1px; }
+.ruentis-email-save {
   border: 0;
   border-radius: 8px;
   padding: 6px 10px;
-  background: var(--chatx-accent);
-  color: var(--chatx-on-accent);
+  background: var(--ruentis-accent);
+  color: var(--ruentis-on-accent);
   font: inherit;
   cursor: pointer;
 }
 
 /* Phase 60: customer portal (signed-in visitors). */
-.chatx-portal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.chatx-portal-head { padding: 10px 14px 6px; border-bottom: 1px solid var(--chatx-border); }
-.chatx-portal-title { margin: 4px 0 0; font-size: 15px; font-weight: 650; }
-.chatx-portal-list { flex: 1; overflow-y: auto; padding: 8px 10px; }
-.chatx-portal-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.chatx-portal-note { margin: 8px 4px; font-size: 13px; color: var(--chatx-muted); }
-.chatx-portal-foot { padding: 10px 12px; border-top: 1px solid var(--chatx-border); display: grid; gap: 6px; }
-.chatx-case {
+.ruentis-portal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ruentis-portal-head { padding: 10px 14px 6px; border-bottom: 1px solid var(--ruentis-border); }
+.ruentis-portal-title { margin: 4px 0 0; font-size: 15px; font-weight: 650; }
+.ruentis-portal-list { flex: 1; overflow-y: auto; padding: 8px 10px; }
+.ruentis-portal-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ruentis-portal-note { margin: 8px 4px; font-size: 13px; color: var(--ruentis-muted); }
+.ruentis-portal-foot { padding: 10px 12px; border-top: 1px solid var(--ruentis-border); display: grid; gap: 6px; }
+.ruentis-case {
   width: 100%;
   display: grid;
   gap: 2px;
   text-align: start;
   padding: 8px 10px;
-  border: 1px solid var(--chatx-border);
+  border: 1px solid var(--ruentis-border);
   border-radius: 10px;
-  background: var(--chatx-surface);
-  color: var(--chatx-text);
+  background: var(--ruentis-surface);
+  color: var(--ruentis-text);
   font: inherit;
   cursor: pointer;
 }
-.chatx-case:hover, .chatx-case:focus-visible { background: var(--chatx-surface-2); }
-.chatx-case.is-current { border-color: var(--chatx-accent); }
-.chatx-case-meta { font-size: 12px; color: var(--chatx-muted); }
-.chatx-case-current { margin-inline-start: 6px; color: var(--chatx-accent); }
-.chatx-case-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ruentis-case:hover, .ruentis-case:focus-visible { background: var(--ruentis-surface-2); }
+.ruentis-case.is-current { border-color: var(--ruentis-accent); }
+.ruentis-case-meta { font-size: 12px; color: var(--ruentis-muted); }
+.ruentis-case-current { margin-inline-start: 6px; color: var(--ruentis-accent); }
+.ruentis-case-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The notice the license requires (LICENSE, "Attribution"): always visible in the open panel. */
-.chatx-copyright {
+.ruentis-copyright {
   flex: none;
   margin: 0;
   padding: 4px 12px 8px;
   font-size: 11px;
   text-align: center;
-  color: var(--chatx-muted);
+  color: var(--ruentis-muted);
 }
 
-.chatx-copyright a {
+.ruentis-copyright a {
   color: inherit;
 }

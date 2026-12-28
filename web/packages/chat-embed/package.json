@@ -1,10 +1,10 @@
 {
-  "name": "@audorix/chatx-embed",
+  "name": "@audorix/ruentis-embed",
   "version": "1.0.0",
   "description": "React integration for the Ruentis website chat (loads your installation's widget.js).",
   "license": "MIT",
   "author": "Audorix",
-  "keywords": ["audorix", "chatx", "chat", "live-chat", "widget", "react"],
+  "keywords": ["audorix", "ruentis", "chat", "live-chat", "widget", "react"],
   "repository": {
     "type": "git",
     "url": "https://github.com/Audorix/Ruentis.git",

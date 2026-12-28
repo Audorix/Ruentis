@@ -7,13 +7,14 @@ This page describes the **implemented** Phase 1 solution. Direction comes from
 
 | Project | Path | Responsibility today |
 | --- | --- | --- |
-| `Audorix.KnockTwice.Domain` | `src/Core/` | Entities and invariants: `Installation`, `UserProfile` (display name, UI language, initials), `UserSession`, role/permission vocabulary, `DomainRuleException`. |
-| `Audorix.KnockTwice.Application` | `src/Core/` | Use cases and ports: `AccountService` (registration, confirmation, recovery, password change, external provisioning), `SessionService`, `UserProfileService`, `InstallationService`; ports `IUserAccountManager`, `IUserProfileStore`, `ISessionStore`, `IEmailSender`, `ICaptchaVerifier`; localized account emails. |
-| `Audorix.KnockTwice.Contracts` | `src/Core/` | Wire DTOs for meta, health, auth, users and admin; stable `ErrorCodes`. |
-| `Audorix.KnockTwice.Infrastructure` | `src/Infrastructure/` | Provider-neutral EF Core model (`ChatXDbContext` incl. ASP.NET Core Identity tables and Data Protection keys), store adapters, `IdentityUserAccountManager`, email adapters (SMTP via MailKit, Postmark via HTTP), captcha adapters (Cloudflare Turnstile, disabled), options validation, readiness check, `DatabaseMigrator`. |
-| `Audorix.KnockTwice.Persistence.Sqlite` | `src/Infrastructure/` | SQLite adapter, its migrations and model snapshot, design-time factory. |
-| `Audorix.KnockTwice.Persistence.PostgreSql` | `src/Infrastructure/` | PostgreSQL (Npgsql) adapter, its migrations and model snapshot, design-time factory. |
-| `Audorix.KnockTwice.Api` | `src/Api/` | Composition root, HTTP pipeline, setup mode and wizard API, health/OpenAPI endpoints, the SignalR hub `/hubs/chat`, problem responses, localization resources, `migrate`/`grant-role` commands. |
+| `Audorix.Ruentis.Domain` | `src/Core/` | Entities and invariants: `Installation`, `UserProfile` (display name, UI language, initials), `UserSession`, role/permission vocabulary, `DomainRuleException`. |
+| `Audorix.Ruentis.Application` | `src/Core/` | Use cases and ports: `AccountService` (registration, confirmation, recovery, password change, external provisioning), `SessionService`, `UserProfileService`, `InstallationService`; ports `IUserAccountManager`, `IUserProfileStore`, `ISessionStore`, `IEmailSender`, `ICaptchaVerifier`; localized account emails. |
+| `Audorix.Ruentis.Contracts` | `src/Core/` | Wire DTOs for meta, health, auth, users and admin; stable `ErrorCodes`. |
+| `Audorix.Ruentis.Infrastructure` | `src/Infrastructure/` | Provider-neutral EF Core model (`RuentisDbContext` incl. ASP.NET Core Identity tables and Data Protection keys), store adapters, `IdentityUserAccountManager`, email adapters (SMTP via MailKit, Postmark via HTTP), captcha adapters (Cloudflare Turnstile, disabled), options validation, readiness check, `DatabaseMigrator`. |
+| `Audorix.Ruentis.Persistence.Sqlite` | `src/Infrastructure/` | SQLite adapter, its migrations and model snapshot, design-time factory. |
+| `Audorix.Ruentis.Persistence.PostgreSql` | `src/Infrastructure/` | PostgreSQL (Npgsql) adapter, its migrations and model snapshot, design-time factory. |
+| `Audorix.Ruentis.Api` | `src/Api/` | Composition root, HTTP pipeline, setup mode and wizard API, health/OpenAPI endpoints, the SignalR hub `/hubs/chat`, problem responses, localization resources, `migrate`/`grant-role` commands. |
+| `Audorix.Ruentis.FormerName` | `src/Api/` | Starts the server under its former file name `Audorix.ChatX.Api.dll`, until 3.0 (ADR-062). |
 | Test projects | `tests/` | `UnitTests`, `ArchitectureTests`, `IntegrationTests` (real SQLite/PostgreSQL). |
 
 ## Actual reference graph
@@ -25,6 +26,7 @@ flowchart LR
   Api --> Infrastructure
   Api --> Sqlite[Persistence.Sqlite]
   Api --> Pg[Persistence.PostgreSql]
+  Api -. ships beside itself .-> FormerName
   Sqlite --> Infrastructure
   Pg --> Infrastructure
   Infrastructure --> Application
@@ -48,7 +50,7 @@ flowchart LR
   reference each other.
 - **Api** is the only project that sees every adapter; `Database:Provider` selects one at runtime.
 
-The graph is enforced by `tests/Audorix.KnockTwice.ArchitectureTests`, which checks both the
+The graph is enforced by `tests/Audorix.Ruentis.ArchitectureTests`, which checks both the
 declared `ProjectReference`/`PackageReference` items and the references compiled into each
 assembly, plus that Contracts types expose only primitives, collections and other contracts.
 Adding an edge requires updating that test and this page.
@@ -161,11 +163,11 @@ requests, blocks) in Phase 3, `Realtime` (presence, typing, destinations; Phase 
 
 ### Setup mode
 
-`ChatXProgram` decides per process start: without `Setup:Completed` it builds a small **setup
+`RuentisProgram` decides per process start: without `Setup:Completed` it builds a small **setup
 host** (no database, Identity, authentication or application endpoints; only health, the setup API
 and a `setup_required` answer elsewhere). The wizard's `SetupProvisioner` layers the candidate
 settings over the host configuration and builds the *same* core service graph as the real host
-(`AddChatXCoreServices`) to validate options, probe the database (`IDatabaseProvider.ProbeAsync`),
+(`AddRuentisCoreServices`) to validate options, probe the database (`IDatabaseProvider.ProbeAsync`),
 run `DatabaseMigrator` and `AccountService.CreateInstallationAdministratorAsync`. Only then does it
 write the settings file atomically and restart the process in normal mode.
 
@@ -207,7 +209,7 @@ write the settings file atomically and restart the process in normal mode.
 
 | Choice | Reason |
 | --- | --- |
-| One `ChatXDbContext` in Infrastructure; migrations in each provider project via `MigrationsAssembly` | Shared logical model (ADR-004) with independent provider migrations and snapshots. |
+| One `RuentisDbContext` in Infrastructure; migrations in each provider project via `MigrationsAssembly` | Shared logical model (ADR-004) with independent provider migrations and snapshots. |
 | `IDatabaseProvider` port with two implementations | Lets Infrastructure validate and configure a provider without referencing provider packages. Not a generic repository. |
 | Each persistence project is its own design-time startup project | `dotnet ef migrations add` for SQLite never needs PostgreSQL and vice versa; no database is opened. |
 | `Installation` foundation record, single row enforced by a unique index + check constraint on a shadow `singleton` column | Proves migrations and CRUD on both providers without speculative chat, tenant or widget tables. Internal only: no endpoint reads or writes it. |

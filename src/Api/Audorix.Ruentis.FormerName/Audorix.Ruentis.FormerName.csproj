@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Audorix.Ruentis.FormerName</RootNamespace>
+    <!-- The former name of the server. Services and scripts from before 2.0 start it
+         ("dotnet Audorix.ChatX.Api.dll migrate"). Remove this project in 3.0. -->
+    <AssemblyName>Audorix.ChatX.Api</AssemblyName>
+    <!-- One place, also when a runtime is named, so that the server's project finds the result. -->
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+</Project>

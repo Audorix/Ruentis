@@ -21,7 +21,7 @@ working together, and what to do when the app starts to depend on something new.
 | `minimumVersion` | The oldest app this server works with. |
 | `nextMinimumVersion`, `nextMinimumFrom` | The next change of it and its day, or null. |
 
-The server's values are in `src/Api/Audorix.KnockTwice.Api/AppCompatibility.cs`. The app's are in `mobile/src/versions.ts`:
+The server's values are in `src/Api/Audorix.Ruentis.Api/AppCompatibility.cs`. The app's are in `mobile/src/versions.ts`:
 the list of levels, the level it needs, and the level a later app will need.
 
 A level is used instead of the server's version, so that the version stays unknown to people who are not signed in.

@@ -151,12 +151,12 @@ A complete example with server-signed identities is in
 ## Repository layout
 
 ```text
-src/Api/Audorix.KnockTwice.Api                       HTTP host, setup wizard, migrate/grant-role commands
-src/Core/Audorix.KnockTwice.Domain                   entities and invariants
-src/Core/Audorix.KnockTwice.Application              use cases and ports
-src/Core/Audorix.KnockTwice.Contracts                wire DTOs and error codes
-src/Infrastructure/Audorix.KnockTwice.Infrastructure EF Core model, Identity, email, storage adapters
-src/Infrastructure/Audorix.KnockTwice.Persistence.*  SQLite and PostgreSQL adapters with migrations
+src/Api/Audorix.Ruentis.Api                       HTTP host, setup wizard, migrate/grant-role commands
+src/Core/Audorix.Ruentis.Domain                   entities and invariants
+src/Core/Audorix.Ruentis.Application              use cases and ports
+src/Core/Audorix.Ruentis.Contracts                wire DTOs and error codes
+src/Infrastructure/Audorix.Ruentis.Infrastructure EF Core model, Identity, email, storage adapters
+src/Infrastructure/Audorix.Ruentis.Persistence.*  SQLite and PostgreSQL adapters with migrations
 tests/                                          unit, architecture and integration tests
 web/apps/chat-web                               React web app, embedded chat page, widget loader
 web/packages/chat-embed                         React integration for the website chat
@@ -167,10 +167,9 @@ scripts/                                        validation, migrations, license 
 docs/                                           guides, reference, ADRs, release records
 ```
 
-The .NET code lives in the **Audorix.KnockTwice** namespaces and projects. Some public names still
-carry the original name ChatX, for compatibility with existing installations and embeds: the
-`ChatXWidget` JavaScript API, `X-ChatX-*` headers, `CHATX_*` variables and the `Audorix.ChatX.Api.dll`
-file. New names come in 2.0; the old ones keep working in every 2.x version.
+The .NET code lives in the **Audorix.Ruentis** namespaces and projects. The names from before version 2.0 work in every
+2.x version: the `ChatXWidget` script, `X-ChatX-*` headers, `CHATX_*` variables and the start file `Audorix.ChatX.Api.dll`
+([Upgrade to 2.0](docs/upgrade-to-2.0.md)). Some stored names, such as the database `chatx.db`, stay for good.
 
 ## Contributing and security
 

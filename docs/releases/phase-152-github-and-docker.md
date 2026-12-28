@@ -37,12 +37,15 @@ With images built from this state as a test version, on one computer:
   with the backup.
 - **Release scripts:** the refusals, and the order of the uploads with a stand-in for `docker`.
 
-Not checked: a real upload to Docker Hub, and the new GitHub address, because neither exists yet.
+Not checked: a real upload to Docker Hub, because the account did not exist yet.
 
 ## Open for the owner
 
-- [ ] **GitHub:** rename the repository to `Ruentis` (Settings > General). Until then the new links do not work. Never create a
+- [x] **GitHub:** the repository is renamed to `Ruentis`, and the old address forwards. Never create a
       new repository called `KnockTwice` in the organization: that ends the forwarding.
-- [ ] **Docker Hub:** create the organization `audorix` and in it the public repositories `ruentis-api` and `ruentis-web`,
-      before the release candidate.
+- [x] **Docker Hub:** the account `audorix` exists, with the public repositories `ruentis-api` and `ruentis-web`. They are empty.
+      It is a free personal account, separate from `ikemyle`.
+- [ ] **Before the release candidate:** let `audorix` upload to the old repositories too, and create its access token
+      ([docker/hub](../../docker/hub/README.md#before-the-first-release)).
+- [ ] **Docker Hub pages:** paste the overview texts from `docker/hub`.
 - [ ] **At the release:** follow [docker/hub](../../docker/hub/README.md).

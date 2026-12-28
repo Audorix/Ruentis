@@ -17,13 +17,13 @@ shown; on bash replace `$env:NAME = "value";` with `export NAME="value"`.
 
 ```powershell
 dotnet tool restore
-dotnet build Audorix.KnockTwice.slnx
+dotnet build Audorix.Ruentis.slnx
 ```
 
 ## 2. Start the API
 
 ```powershell
-dotnet run --project src/Api/Audorix.KnockTwice.Api --launch-profile chatx
+dotnet run --project src/Api/Audorix.Ruentis.Api --launch-profile ruentis
 ```
 
 On the first start there is no completed setup, so the API runs in **setup mode** and prints a
@@ -33,7 +33,7 @@ setup code in its console, in the log and as a banner:
 ================================================================
   Ruentis setup code:  K7QM-2XRA-9PDN
   Open http://localhost:5173 to complete setup.
-  The code is also saved to ...\src\Api\Audorix.KnockTwice.Api\App_Data\setup-code.txt
+  The code is also saved to ...\src\Api\Audorix.Ruentis.Api\App_Data\setup-code.txt
 ================================================================
 ```
 
@@ -43,7 +43,7 @@ every kind of installation, are in
 [Finding the setup code](../installation.md#finding-the-setup-code).
 
 In setup mode the API serves only `/health/*` and the setup API (`/api/v1/setup/*`); every other
-API path answers 503 `setup_required`. The `chatx` launch profile opens Swagger UI
+API path answers 503 `setup_required`. The `ruentis` launch profile opens Swagger UI
 (`http://localhost:5080/swagger`) in Development, in setup mode as well as in normal mode; in setup
 mode it lists only the setup API.
 
@@ -72,7 +72,7 @@ instead of the application:
    confirmation email is sent; preselected in the Development environment), the web app address,
    default language and human verification (Cloudflare Turnstile keys, or off).
 6. **Review** — *Install* migrates the database, creates the administrator, writes
-   `src/Api/Audorix.KnockTwice.Api/App_Data/chatx.settings.json` (git-ignored; it contains your
+   `src/Api/Audorix.Ruentis.Api/App_Data/chatx.settings.json` (git-ignored; it contains your
    database and SMTP passwords) and restarts the API in normal mode. Then sign in.
 
 Nothing is written before *Install*. To run setup again, stop the API and delete the settings file
@@ -86,7 +86,7 @@ wizard when working offline.
 Further administrators are assigned from the command line after they registered:
 
 ```powershell
-dotnet run --project src/Api/Audorix.KnockTwice.Api --launch-profile chatx -- grant-role you@example.org InstallationAdministrator
+dotnet run --project src/Api/Audorix.Ruentis.Api --launch-profile ruentis -- grant-role you@example.org InstallationAdministrator
 ```
 
 Schema updates after pulling new code are applied automatically when the API starts in
@@ -95,19 +95,19 @@ explicit step (the API logs the pending migrations and reports "not ready" until
 again is safe:
 
 ```powershell
-dotnet run --project src/Api/Audorix.KnockTwice.Api --launch-profile chatx -- migrate
+dotnet run --project src/Api/Audorix.Ruentis.Api --launch-profile ruentis -- migrate
 ```
 
 ### Web application details
 
 Vite forwards `/api`, `/hubs`, `/health` and `/openapi` to the API (set
-`CHATX_DEV_API_URL` to use another API address). The status card shows **API ready** when the
+`RUENTIS_DEV_API_URL` to use another API address). The status card shows **API ready** when the
 API is running and migrated, **API not ready** when it runs but the database is unavailable or
 not migrated, and **API unavailable** when it cannot be reached.
 
 ### VS Code
 
-Open `chatx-web.code-workspace` (File › Open Workspace from File…). It contains the
+Open `ruentis-web.code-workspace` (File › Open Workspace from File…). It contains the
 `chat-web` app and the npm workspace root, tasks for dev/typecheck/test/build, Edge/Chrome
 debug launch configurations (they start the Vite dev server first) and recommended extensions,
 including TypeScript Native Preview, because the project compiles with TypeScript 7.
@@ -131,7 +131,7 @@ Stop either process with `Ctrl+C`; data is kept.
 API first; the next start shows the setup wizard again):
 
 ```powershell
-Remove-Item src/Api/Audorix.KnockTwice.Api/App_Data/chatx.settings.json, src/Api/Audorix.KnockTwice.Api/App_Data/chatx.db*
+Remove-Item src/Api/Audorix.Ruentis.Api/App_Data/chatx.settings.json, src/Api/Audorix.Ruentis.Api/App_Data/chatx.db*
 ```
 
 **Destructive — deletes a PostgreSQL development database** (only run against a database you
@@ -153,7 +153,7 @@ For controlled production rollouts, either run the image's `migrate` command as 
 before deploying the new API version, or hand a DBA an idempotent SQL script:
 
 ```powershell
-dotnet ef migrations script --idempotent --project src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql --startup-project src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql --output chatx-postgresql.sql
+dotnet ef migrations script --idempotent --project src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql --startup-project src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql --output chatx-postgresql.sql
 ```
 
 Next: [Docker profiles](docker.md) · [Configuration](configuration.md) · [Testing](testing.md) ·

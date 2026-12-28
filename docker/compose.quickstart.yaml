@@ -47,7 +47,7 @@ services:
     image: ikemyle/knocktwice-web:1.2.1
     ports:
       # Reachable from this computer only.
-      - "127.0.0.1:${KNOCKTWICE_PORT:-8080}:8080"
+      - "127.0.0.1:${RUENTIS_PORT:-${KNOCKTWICE_PORT:-8080}}:8080"
     depends_on:
       - api
     restart: unless-stopped
@@ -57,7 +57,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
-      - "127.0.0.1:${KNOCKTWICE_MAIL_PORT:-8025}:8025"
+      - "127.0.0.1:${RUENTIS_MAIL_PORT:-${KNOCKTWICE_MAIL_PORT:-8025}}:8025"
     restart: unless-stopped
 
 volumes:

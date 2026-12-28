@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj" />
+    <Project Path="src/Api/Audorix.Ruentis.FormerName/Audorix.Ruentis.FormerName.csproj" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Audorix.Ruentis.Application/Audorix.Ruentis.Application.csproj" />
+    <Project Path="src/Core/Audorix.Ruentis.Contracts/Audorix.Ruentis.Contracts.csproj" />
+    <Project Path="src/Core/Audorix.Ruentis.Domain/Audorix.Ruentis.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/Audorix.Ruentis.Infrastructure/Audorix.Ruentis.Infrastructure.csproj" />
+    <Project Path="src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/Audorix.Ruentis.Persistence.PostgreSql.csproj" />
+    <Project Path="src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/Audorix.Ruentis.Persistence.Sqlite.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Audorix.Ruentis.BrandingKeys/Audorix.Ruentis.BrandingKeys.csproj" />
+    <Project Path="tools/Audorix.Ruentis.LoadTest/Audorix.Ruentis.LoadTest.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Audorix.Ruentis.ArchitectureTests/Audorix.Ruentis.ArchitectureTests.csproj" />
+    <Project Path="tests/Audorix.Ruentis.IntegrationTests/Audorix.Ruentis.IntegrationTests.csproj" />
+    <Project Path="tests/Audorix.Ruentis.UnitTests/Audorix.Ruentis.UnitTests.csproj" />
+  </Folder>
+</Solution>

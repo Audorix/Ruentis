@@ -1,6 +1,6 @@
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
-/** Web Push in this browser (Phase 15): the service worker shows notifications while ChatX is closed. */
+/** Web Push in this browser (Phase 15): the service worker shows notifications while Ruentis is closed. */
 
 export interface PushConfiguration {
   enabled: boolean;

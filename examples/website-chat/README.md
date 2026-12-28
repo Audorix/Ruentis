@@ -19,16 +19,16 @@ In Ruentis, as an owner or administrator of an organization:
 
 ```sh
 cd examples/website-chat
-CHATX_URL=http://localhost:5173 CHATX_WIDGET_ID=<widget id> CHATX_WIDGET_SECRET=<signing secret> node server.mjs
+RUENTIS_URL=http://localhost:5173 RUENTIS_WIDGET_ID=<widget id> RUENTIS_WIDGET_SECRET=<signing secret> node server.mjs
 ```
 
 PowerShell:
 
 ```powershell
-$env:CHATX_URL='http://localhost:5173'; $env:CHATX_WIDGET_ID='<widget id>'; $env:CHATX_WIDGET_SECRET='<signing secret>'; node server.mjs
+$env:RUENTIS_URL='http://localhost:5173'; $env:RUENTIS_WIDGET_ID='<widget id>'; $env:RUENTIS_WIDGET_SECRET='<signing secret>'; node server.mjs
 ```
 
-`CHATX_URL` is the address people use to open Ruentis:
+`RUENTIS_URL` is the address people use to open Ruentis:
 
 - `http://localhost:5173` with the development servers;
 - `http://localhost:8080` with the Docker development profiles;
@@ -39,14 +39,14 @@ Open <http://localhost:3000> and use the chat button.
 - **Anonymous visitor:** chat without signing in (if the widget allows anonymous visitors).
 - **Identified customer:** sign in with any name. The page passes a freshly signed token. Your team
   sees the customer's name, and the same customer continues the same conversation on other devices.
-- **Sign out** ends the visitor session (`ChatXWidget.logout()`).
+- **Sign out** ends the visitor session (`RuentisWidget.logout()`).
 
 ## What to copy into your site
 
 ```html
 <script>
-  window.ChatXWidget = window.ChatXWidget || [];
-  window.ChatXWidget.push(['init', { widgetId: 'WIDGET-ID', identityToken: TOKEN_FROM_YOUR_SERVER_OR_NULL }]);
+  window.RuentisWidget = window.RuentisWidget || [];
+  window.RuentisWidget.push(['init', { widgetId: 'WIDGET-ID', identityToken: TOKEN_FROM_YOUR_SERVER_OR_NULL }]);
 </script>
 <script src="https://chat.example.org/widget.js" async></script>
 ```
@@ -59,7 +59,7 @@ uses **HS256** and sets these claims:
 - `iat` and `exp`: at most one hour apart;
 - optionally `name` and `email`.
 
-For React apps, use the `ChatXWidget` component from [`web/packages/chat-embed`](../../web/packages/chat-embed).
+For React apps, use the `RuentisWidget` component from [`web/packages/chat-embed`](../../web/packages/chat-embed).
 
 The full loader API (`identify`, `logout`, `open`, `close`, `toggle`, `destroy`, `on`) is
 documented at the top of [`widget.js`](../../web/apps/chat-web/public/widget.js).

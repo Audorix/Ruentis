@@ -1,6 +1,6 @@
 # Development profile 2: API + web with PostgreSQL and persistent database storage.
 # Production-oriented database path. Usage (from the repository root):
-#   copy docker/.env.example to docker/.env and set CHATX_POSTGRES_PASSWORD, then
+#   copy docker/.env.example to docker/.env and set RUENTIS_POSTGRES_PASSWORD, then
 #   docker compose -f docker/compose.postgres.yaml up --build -d
 # See docs/development/docker.md for migration, shutdown and reset commands.
 name: chatx-postgres
@@ -12,7 +12,7 @@ x-api-image: &api-image
   image: audorix/ruentis-api:dev
 
 x-api-environment: &api-environment
-  ASPNETCORE_ENVIRONMENT: ${CHATX_ENVIRONMENT:-Development}
+  ASPNETCORE_ENVIRONMENT: ${RUENTIS_ENVIRONMENT:-${CHATX_ENVIRONMENT:-Development}}
   # The setup wizard (http://localhost:8080 on first start) writes the web address, email
   # and captcha settings to this file in the data volume. The database below is fixed by
   # this profile, so the wizard shows it as locked. Use SMTP host "mailpit", port 1025.
@@ -20,7 +20,7 @@ x-api-environment: &api-environment
   # Attachments are stored privately in the data volume (Storage__Provider=S3 for object storage).
   Storage__Local__Path: /app/data/attachments
   Database__Provider: PostgreSql
-  Database__ConnectionString: Host=postgres;Port=5432;Database=chatx;Username=chatx;Password=${CHATX_POSTGRES_PASSWORD:?Set CHATX_POSTGRES_PASSWORD in docker/.env}
+  Database__ConnectionString: Host=postgres;Port=5432;Database=chatx;Username=chatx;Password=${RUENTIS_POSTGRES_PASSWORD:-${CHATX_POSTGRES_PASSWORD:?Set RUENTIS_POSTGRES_PASSWORD in docker/.env}}
 
 services:
   postgres:
@@ -28,7 +28,7 @@ services:
     environment:
       POSTGRES_DB: chatx
       POSTGRES_USER: chatx
-      POSTGRES_PASSWORD: ${CHATX_POSTGRES_PASSWORD:?Set CHATX_POSTGRES_PASSWORD in docker/.env}
+      POSTGRES_PASSWORD: ${RUENTIS_POSTGRES_PASSWORD:-${CHATX_POSTGRES_PASSWORD:?Set RUENTIS_POSTGRES_PASSWORD in docker/.env}}
     volumes:
       # PostgreSQL 18 images keep version-specific data under /var/lib/postgresql.
       - postgres-data:/var/lib/postgresql
@@ -39,7 +39,7 @@ services:
       retries: 20
     # Not published to the host by default. Uncomment to connect with local tools:
     # ports:
-    #   - "127.0.0.1:${CHATX_POSTGRES_PORT:-55432}:5432"
+    #   - "127.0.0.1:${RUENTIS_POSTGRES_PORT:-${CHATX_POSTGRES_PORT:-55432}}:5432"
     restart: unless-stopped
 
   # One-off schema migration; the API starts only after it succeeds.
@@ -58,7 +58,7 @@ services:
     volumes:
       - api-data:/app/data
     ports:
-      - "${CHATX_API_PORT:-5080}:8080"
+      - "${RUENTIS_API_PORT:-${CHATX_API_PORT:-5080}}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -67,11 +67,11 @@ services:
     restart: unless-stopped
 
   # Local SMTP server for development email (verification, password reset).
-  # Web UI: http://localhost:${CHATX_MAILPIT_PORT:-8025}. Messages are kept in memory only.
+  # Web UI: http://localhost:${RUENTIS_MAILPIT_PORT:-8025}. Messages are kept in memory only.
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
-      - "127.0.0.1:${CHATX_MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:${RUENTIS_MAILPIT_PORT:-${CHATX_MAILPIT_PORT:-8025}}:8025"
     restart: unless-stopped
 
   web:
@@ -80,7 +80,7 @@ services:
       dockerfile: docker/web.Dockerfile
     image: audorix/ruentis-web:dev
     ports:
-      - "${CHATX_WEB_PORT:-8080}:8080"
+      - "${RUENTIS_WEB_PORT:-${CHATX_WEB_PORT:-8080}}:8080"
     depends_on:
       - api
     restart: unless-stopped

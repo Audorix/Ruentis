@@ -76,7 +76,7 @@ it('shows a day as that day in every time zone', () => {
 });
 
 describe('the rules of docs/development/app-versions.md', () => {
-  const source = readFileSync(join(__dirname, '../../../src/Api/Audorix.KnockTwice.Api/AppCompatibility.cs'), 'utf8');
+  const source = readFileSync(join(__dirname, '../../../src/Api/Audorix.Ruentis.Api/AppCompatibility.cs'), 'utf8');
   const appVersion = /version: '([^']+)'/.exec(readFileSync(join(__dirname, '../../app.config.ts'), 'utf8'))![1]!;
   const serverLevel = Number(/int ApiLevel = (\d+);/.exec(source)![1]);
   const minimum = /string MinimumVersion = "([^"]+)";/.exec(source)![1]!;

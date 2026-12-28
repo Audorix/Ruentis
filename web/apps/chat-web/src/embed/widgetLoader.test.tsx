@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import loaderSource from '../../public/widget.js?raw';
-import { ChatXWidget, loadChatXWidget, normalizeBaseUrl, type ChatXWidgetApi } from '../../../../packages/chat-embed/src/index';
+import { RuentisWidget, loadRuentisWidget, normalizeBaseUrl, type RuentisWidgetApi } from '../../../../packages/chat-embed/src/index';
 
 const widgetId = '01a205e7-68c1-76f1-bcaf-e17aba6f1c76';
 const base = 'https://chat.example.org';
 
-type Win = Window & { ChatXWidget?: unknown };
+type Win = Window & { RuentisWidget?: unknown; ChatXWidget?: unknown };
 
 function runLoader(dataset: Record<string, string> = { widgetId }) {
   const script = document.createElement('script');
@@ -15,7 +15,7 @@ function runLoader(dataset: Record<string, string> = { widgetId }) {
   Object.defineProperty(document, 'currentScript', { configurable: true, get: () => script });
   window.eval(loaderSource);
   Object.defineProperty(document, 'currentScript', { configurable: true, get: () => null });
-  return (window as Win).ChatXWidget as ChatXWidgetApi;
+  return (window as Win).RuentisWidget as RuentisWidgetApi;
 }
 
 const frameOf = () => document.querySelector<HTMLIFrameElement>('iframe');
@@ -24,7 +24,8 @@ const fromFrame = (data: unknown, origin = base, source: Window | null = frameOf
 
 describe('widget.js loader', () => {
   afterEach(() => {
-    ((window as Win).ChatXWidget as ChatXWidgetApi | undefined)?.destroy?.();
+    ((window as Win).RuentisWidget as RuentisWidgetApi | undefined)?.destroy?.();
+    delete (window as Win).RuentisWidget;
     delete (window as Win).ChatXWidget;
   });
 
@@ -82,6 +83,18 @@ describe('widget.js loader', () => {
     vi.unstubAllGlobals();
   });
 
+  it('answers to the former name too, and runs calls queued under either name', () => {
+    (window as Win).ChatXWidget = [['init', { widgetId }]];
+    const onReady = vi.fn();
+    (window as Win).RuentisWidget = [['on', 'ready', onReady]];
+    const api = runLoader({});
+    expect((window as Win).ChatXWidget).toBe(api);
+    expect(frameOf()!.src).toContain(widgetId);
+    vi.spyOn(frameOf()!.contentWindow!, 'postMessage').mockImplementation(() => undefined);
+    fromFrame({ source: 'chatx', type: 'ready' });
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses to start without a valid widget id', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     runLoader({ widgetId: 'not-a-guid' });
@@ -90,9 +103,10 @@ describe('widget.js loader', () => {
   });
 });
 
-describe('@audorix/chatx-embed', () => {
+describe('@audorix/ruentis-embed', () => {
   afterEach(() => {
-    document.head.querySelectorAll('script[data-chatx-loader]').forEach((s) => s.remove());
+    document.head.querySelectorAll('script[data-ruentis-loader]').forEach((s) => s.remove());
+    delete (window as Win).RuentisWidget;
     delete (window as Win).ChatXWidget;
   });
 
@@ -111,27 +125,33 @@ describe('@audorix/chatx-embed', () => {
     return api;
   };
 
+  it('works with an installation before 2.0, which knows only the former name', async () => {
+    const api = fakeApi();
+    (window as Win).ChatXWidget = api;
+    await expect(loadRuentisWidget(base)).resolves.toBe(api);
+  });
+
   it('loads the installation loader once and drives it from props', async () => {
     expect(normalizeBaseUrl('https://chat.example.org/some/path')).toBe(base);
     expect(() => normalizeBaseUrl('javascript:alert(1)')).toThrow();
 
-    const { rerender, unmount } = render(<ChatXWidget baseUrl={base} widgetId={widgetId} identityToken="tok-a" />);
-    const again = loadChatXWidget(base);
-    const scripts = document.head.querySelectorAll<HTMLScriptElement>('script[data-chatx-loader]');
+    const { rerender, unmount } = render(<RuentisWidget baseUrl={base} widgetId={widgetId} identityToken="tok-a" />);
+    const again = loadRuentisWidget(base);
+    const scripts = document.head.querySelectorAll<HTMLScriptElement>('script[data-ruentis-loader]');
     expect(scripts).toHaveLength(1);
     expect(scripts[0]!.src).toBe(`${base}/widget.js`);
 
     const api = fakeApi();
     await act(async () => {
-      (window as Win).ChatXWidget = api;
+      (window as Win).RuentisWidget = api;
       scripts[0]!.dispatchEvent(new Event('load'));
       await again;
     });
     expect(api.init).toHaveBeenCalledWith({ widgetId, identityToken: 'tok-a' });
 
-    rerender(<ChatXWidget baseUrl={base} widgetId={widgetId} identityToken="tok-b" />);
+    rerender(<RuentisWidget baseUrl={base} widgetId={widgetId} identityToken="tok-b" />);
     expect(api.identify).toHaveBeenCalledWith('tok-b');
-    rerender(<ChatXWidget baseUrl={base} widgetId={widgetId} identityToken={null} />);
+    rerender(<RuentisWidget baseUrl={base} widgetId={widgetId} identityToken={null} />);
     expect(api.logout).toHaveBeenCalledTimes(1);
 
     unmount();

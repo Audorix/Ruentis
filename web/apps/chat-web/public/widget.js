@@ -5,12 +5,14 @@
  *   <script src="https://chat.example.org/widget.js" data-widget-id="WIDGET-ID" async></script>
  *
  * Optional attributes: data-language="en|es", data-open="true".
- * JavaScript API (after load, or queue calls with window.ChatXWidget = window.ChatXWidget || [];):
- *   ChatXWidget.init({ widgetId, identityToken, language, open })
- *   ChatXWidget.identify(identityToken)   // a JWT your server signed (HS256, widget secret)
- *   ChatXWidget.logout()                  // ends the visitor session (call when your user signs out)
- *   ChatXWidget.open() / close() / toggle() / destroy()
- *   ChatXWidget.on('ready' | 'open' | 'close' | 'unread', callback)
+ * JavaScript API (after load, or queue calls with window.RuentisWidget = window.RuentisWidget || [];):
+ *   RuentisWidget.init({ widgetId, identityToken, language, open })
+ *   RuentisWidget.identify(identityToken)   // a JWT your server signed (HS256, widget secret)
+ *   RuentisWidget.logout()                  // ends the visitor session (call when your user signs out)
+ *   RuentisWidget.open() / close() / toggle() / destroy()
+ *   RuentisWidget.on('ready' | 'open' | 'close' | 'unread', callback)
+ *
+ * The former name window.ChatXWidget is the same object and works until version 3.0.
  */
 (function () {
   'use strict';
@@ -99,7 +101,7 @@
     if (frame) return api;
     config = config || {};
     if (!GUID.test(String(config.widgetId || ''))) {
-      if (window.console) console.warn('ChatXWidget: a valid widgetId is required.');
+      if (window.console) console.warn('RuentisWidget: a valid widgetId is required.');
       return api;
     }
     options = config;
@@ -142,9 +144,12 @@
     },
   };
 
-  // Calls queued before the script loaded: window.ChatXWidget = [['init', {...}], ...]
-  var queued = Array.isArray(window.ChatXWidget) ? window.ChatXWidget : [];
-  window.ChatXWidget = api;
+  // Calls queued before the script loaded: window.RuentisWidget = [['init', {...}], ...]
+  // Pages from before 2.0 queue them under the former name.
+  var queued = [window.ChatXWidget, window.RuentisWidget].reduce(function (calls, queue) {
+    return Array.isArray(queue) ? calls.concat(queue) : calls;
+  }, []);
+  window.RuentisWidget = window.ChatXWidget = api;
   queued.forEach(function (call) {
     if (call && typeof api[call[0]] === 'function') api[call[0]].apply(api, Array.prototype.slice.call(call, 1));
   });

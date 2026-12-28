@@ -43,16 +43,16 @@ flowchart TD
 
 | Directory / project | Responsibility |
 | --- | --- |
-| `src/Api/Audorix.KnockTwice.Api` | HTTP and SignalR endpoints; composition root |
-| `src/Core/Audorix.KnockTwice.Domain` | Entities, value objects and business rules |
-| `src/Core/Audorix.KnockTwice.Application` | Use cases and provider ports |
-| `src/Core/Audorix.KnockTwice.Contracts` | Public DTOs and event envelopes |
-| `src/Infrastructure/Audorix.KnockTwice.Infrastructure` | EF mappings and initial adapters |
-| `src/Infrastructure/Audorix.KnockTwice.Persistence.Sqlite` | SQLite configuration and migrations |
-| `src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql` | PostgreSQL configuration and migrations |
+| `src/Api/Audorix.Ruentis.Api` | HTTP and SignalR endpoints; composition root |
+| `src/Core/Audorix.Ruentis.Domain` | Entities, value objects and business rules |
+| `src/Core/Audorix.Ruentis.Application` | Use cases and provider ports |
+| `src/Core/Audorix.Ruentis.Contracts` | Public DTOs and event envelopes |
+| `src/Infrastructure/Audorix.Ruentis.Infrastructure` | EF mappings and initial adapters |
+| `src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite` | SQLite configuration and migrations |
+| `src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql` | PostgreSQL configuration and migrations |
 | Logical module folders | Identity, Users, Organizations, Contacts, Conversations, Messaging, Presence, Notifications, Attachments, Widgets |
-| Optional later adapter projects | `Audorix.KnockTwice.Realtime.SignalR`, `Audorix.KnockTwice.Storage.Local`, `Audorix.KnockTwice.Storage.S3` |
-| Shared localization resources | Initially in the host/application; extract `Audorix.KnockTwice.Localization` only when reused |
+| Optional later adapter projects | `Audorix.Ruentis.Realtime.SignalR`, `Audorix.Ruentis.Storage.Local`, `Audorix.Ruentis.Storage.S3` |
+| Shared localization resources | Initially in the host/application; extract `Audorix.Ruentis.Localization` only when reused |
 
 The initial implementation should not create unnecessary assemblies. Closely related modules may initially live within the same project, provided their logical boundaries remain clear.
 
@@ -93,20 +93,20 @@ API:
 | --- | --- |
 | `web/apps/chat-web` | First-party chat and initial admin routes |
 | `web/apps/admin` | Optional later independent administration app |
-| `web/packages/chat-core` | `@audorix/chatx-core` |
-| `web/packages/chat-ui` | `@audorix/chatx-ui` |
-| `web/packages/chat-sdk` | `@audorix/chatx` |
-| `web/packages/chat-embed` | `@audorix/chatx-embed` |
-| `web/packages/api-client` | `@audorix/chatx-api-client` |
-| `web/packages/realtime` | `@audorix/chatx-realtime` |
-| `web/packages/localization` | `@audorix/chatx-localization` |
-| `web/packages/theme` | `@audorix/chatx-theme` |
+| `web/packages/chat-core` | `@audorix/ruentis-core` |
+| `web/packages/chat-ui` | `@audorix/ruentis-ui` |
+| `web/packages/chat-sdk` | `@audorix/ruentis` |
+| `web/packages/chat-embed` | `@audorix/ruentis-embed` |
+| `web/packages/api-client` | `@audorix/ruentis-api-client` |
+| `web/packages/realtime` | `@audorix/ruentis-realtime` |
+| `web/packages/localization` | `@audorix/ruentis-localization` |
+| `web/packages/theme` | `@audorix/ruentis-theme` |
 
 These are logical boundaries. Create packages when their implementation phase needs them, rather than generating empty packages in Phase 1.
 
-npm scope: `@audorix`. Public SDK package: `@audorix/chatx`.
+npm scope: `@audorix`. Public SDK package: `@audorix/ruentis`.
 
-Other packages use names such as `@audorix/chatx-ui` and `@audorix/chatx-embed`; `@audorix/chatx` is a complete package name, not a nested npm scope.
+Other packages use names such as `@audorix/ruentis-ui` and `@audorix/ruentis-embed`; `@audorix/ruentis` is a complete package name, not a nested npm scope.
 
 ### 4.2 Responsibilities
 
@@ -614,7 +614,7 @@ Only ready attachments can be linked to a message. Clean up expired uploads and 
 
 Use same-origin first-party web deployment where practical. Validate antiforgery tokens for cookie-authenticated mutations. Validate external-login state, nonce, callback and allowed return URL. Google and Microsoft configuration remain optional; disabled providers do not prevent local login.
 
-Widget public configuration contains no secrets. A host server can exchange a verified external identity for a ChatX visitor session bound to widget, organization, subject, audience, expiry and allowed actions. Do not accept a browser-supplied email as authenticated identity. Domain allowlists use exact normalized origins; a permitted origin does not grant access to another conversation. If using iframe messaging, validate both `event.origin` and sender window and use explicit target origins.
+Widget public configuration contains no secrets. A host server can exchange a verified external identity for a Ruentis visitor session bound to widget, organization, subject, audience, expiry and allowed actions. Do not accept a browser-supplied email as authenticated identity. Domain allowlists use exact normalized origins; a permitted origin does not grant access to another conversation. If using iframe messaging, validate both `event.origin` and sender window and use explicit target origins.
 
 Anonymous visitors require per-widget/session/network rate and storage limits. Do not depend on third-party cookies for widget authentication. Tokens, message bodies and attachment contents must be excluded from routine logs.
 

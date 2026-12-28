@@ -65,37 +65,37 @@ export function VisitorCases({ run, visitorUserId, language, onBack, onSwitched,
     const { item, entries } = viewing;
     const messages = entries?.filter((e) => e.kind === 'message' && !e.deletedAtUtc) ?? [];
     return (
-      <div className="chatx-portal">
-        <div className="chatx-portal-head">
-          <button type="button" className="chatx-link" onClick={() => setViewing(null)}>{t('embed.portal.backToList')}</button>
-          <h2 className="chatx-portal-title">
+      <div className="ruentis-portal">
+        <div className="ruentis-portal-head">
+          <button type="button" className="ruentis-link" onClick={() => setViewing(null)}>{t('embed.portal.backToList')}</button>
+          <h2 className="ruentis-portal-title">
             {item.caseNumber ? t('embed.portal.case', { number: item.caseNumber }) : t('embed.portal.conversation')}
             {' · '}{t(`embed.portal.statuses.${item.status}`)}
           </h2>
         </div>
-        <div className="chatx-messages" role="log" aria-label={t('embed.portal.history')}>
-          {entries === null ? <p className="chatx-portal-note">{t('embed.portal.loading')}</p> : messages.map((m) => {
+        <div className="ruentis-messages" role="log" aria-label={t('embed.portal.history')}>
+          {entries === null ? <p className="ruentis-portal-note">{t('embed.portal.loading')}</p> : messages.map((m) => {
             const mine = m.actor?.id === visitorUserId;
             return (
-              <div key={m.id} className={`chatx-row ${mine ? 'chatx-mine' : 'chatx-theirs'}`}>
-                {!mine && <span className="chatx-author">{m.actor?.displayName}</span>}
-                <div className="chatx-bubble">{m.body ? <RichText className="chatx-text" text={m.body} /> : null}</div>
-                {m.translatedTo && <span className="chatx-time">{t('embed.translated')}</span>}
-                <time className="chatx-time" dateTime={m.createdAtUtc}>{new Date(m.createdAtUtc).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })}</time>
+              <div key={m.id} className={`ruentis-row ${mine ? 'ruentis-mine' : 'ruentis-theirs'}`}>
+                {!mine && <span className="ruentis-author">{m.actor?.displayName}</span>}
+                <div className="ruentis-bubble">{m.body ? <RichText className="ruentis-text" text={m.body} /> : null}</div>
+                {m.translatedTo && <span className="ruentis-time">{t('embed.translated')}</span>}
+                <time className="ruentis-time" dateTime={m.createdAtUtc}>{new Date(m.createdAtUtc).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })}</time>
               </div>
             );
           })}
         </div>
-        {problem && <p className="chatx-problem" role="alert">{problem}</p>}
-        <div className="chatx-portal-foot">
+        {problem && <p className="ruentis-problem" role="alert">{problem}</p>}
+        <div className="ruentis-portal-foot">
           {item.canResume ? (
-            <button type="button" className="chatx-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.resumeCase(token, item.conversationId))}>
+            <button type="button" className="ruentis-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.resumeCase(token, item.conversationId))}>
               {t('embed.portal.continue')}
             </button>
           ) : (
             <>
-              <p className="chatx-portal-note">{t('embed.portal.readOnly')}</p>
-              <button type="button" className="chatx-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.newCase(token))}>
+              <p className="ruentis-portal-note">{t('embed.portal.readOnly')}</p>
+              <button type="button" className="ruentis-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.newCase(token))}>
                 {t('embed.portal.new')}
               </button>
             </>
@@ -106,37 +106,37 @@ export function VisitorCases({ run, visitorUserId, language, onBack, onSwitched,
   }
 
   return (
-    <div className="chatx-portal">
-      <div className="chatx-portal-head">
-        <button type="button" className="chatx-link" onClick={onBack}>{t('embed.portal.backToChat')}</button>
-        <h2 className="chatx-portal-title">{t('embed.portal.title')}</h2>
+    <div className="ruentis-portal">
+      <div className="ruentis-portal-head">
+        <button type="button" className="ruentis-link" onClick={onBack}>{t('embed.portal.backToChat')}</button>
+        <h2 className="ruentis-portal-title">{t('embed.portal.title')}</h2>
       </div>
-      {problem && <p className="chatx-problem" role="alert">{problem}</p>}
-      <div className="chatx-portal-list">
+      {problem && <p className="ruentis-problem" role="alert">{problem}</p>}
+      <div className="ruentis-portal-list">
         {cases === null ? (
-          <p className="chatx-portal-note">{t('embed.portal.loading')}</p>
+          <p className="ruentis-portal-note">{t('embed.portal.loading')}</p>
         ) : cases.length === 0 ? (
-          <p className="chatx-portal-note">{t('embed.portal.empty')}</p>
+          <p className="ruentis-portal-note">{t('embed.portal.empty')}</p>
         ) : (
           <ul>
             {cases.map((item) => (
               <li key={item.conversationId}>
-                <button type="button" className={`chatx-case${item.current ? ' is-current' : ''}`} onClick={() => open(item)}>
-                  <span className="chatx-case-meta">
+                <button type="button" className={`ruentis-case${item.current ? ' is-current' : ''}`} onClick={() => open(item)}>
+                  <span className="ruentis-case-meta">
                     {item.caseNumber ? t('embed.portal.case', { number: item.caseNumber }) : t('embed.portal.conversation')}
                     {' · '}{t(`embed.portal.statuses.${item.status}`)}
                     {' · '}{date(item.lastActivityAtUtc)}
-                    {item.current && <strong className="chatx-case-current">{t('embed.portal.current')}</strong>}
+                    {item.current && <strong className="ruentis-case-current">{t('embed.portal.current')}</strong>}
                   </span>
-                  <span className="chatx-case-title">{item.title ?? t('embed.portal.noMessage')}</span>
+                  <span className="ruentis-case-title">{item.title ?? t('embed.portal.noMessage')}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
-      <div className="chatx-portal-foot">
-        <button type="button" className="chatx-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.newCase(token))}>
+      <div className="ruentis-portal-foot">
+        <button type="button" className="ruentis-email-save" disabled={busy} onClick={() => void act((token) => widgetApi.newCase(token))}>
           {t('embed.portal.new')}
         </button>
       </div>

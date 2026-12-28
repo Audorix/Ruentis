@@ -495,7 +495,7 @@ function QuietHoursCard({ quiet, onSave }: { quiet: QuietHours | undefined; onSa
   );
 }
 
-/** Web Push for this browser (Phase 15): notifications while ChatX is closed. */
+/** Web Push for this browser (Phase 15): notifications while Ruentis is closed. */
 function PushToggle({ onError, onNotice }: { onError: (error: unknown) => void; onNotice: (notice: string | null) => void }) {
   const { t } = useTranslation();
   const [config, setConfig] = useState<PushConfiguration | null>(null);

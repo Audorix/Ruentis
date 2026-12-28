@@ -430,49 +430,49 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   // ---- Rendering -------------------------------------------------------------------------------------
   if (!ready) return null;
 
-  const style = { '--chatx-accent': ready.accentColor, '--chatx-on-accent': textOn(ready.accentColor) } as CSSProperties;
+  const style = { '--ruentis-accent': ready.accentColor, '--ruentis-on-accent': textOn(ready.accentColor) } as CSSProperties;
   const canAttach = !!session?.identified && ready.maxFileSize > 0;
   const typingNames = thread?.responders.filter((r) => typing.has(r.id)).map((r) => r.displayName) ?? [];
 
   if (!open) {
     return (
-      <div className={`chatx-embed-root chatx-launcher-only chatx-${ready.position}`} style={style}>
-        <button ref={launcherRef} type="button" className="chatx-launcher" onClick={() => setOpen(true)}
+      <div className={`ruentis-embed-root ruentis-launcher-only ruentis-${ready.position}`} style={style}>
+        <button ref={launcherRef} type="button" className="ruentis-launcher" onClick={() => setOpen(true)}
           aria-label={unread ? t('embed.openWithUnread', { count: unread }) : t('embed.open')}>
           <ChatGlyph />
-          {unread > 0 && <span className="chatx-badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
+          {unread > 0 && <span className="ruentis-badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
         </button>
       </div>
     );
   }
 
   return (
-    <div className={`chatx-embed-root chatx-${ready.position}`} style={style}>
-      <section className="chatx-panel" aria-label={ready.title} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-        <header className="chatx-header">
-          <div className="chatx-header-text">
-            <h1 className="chatx-title">{ready.title}</h1>
-            <p className="chatx-subtitle">
+    <div className={`ruentis-embed-root ruentis-${ready.position}`} style={style}>
+      <section className="ruentis-panel" aria-label={ready.title} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+        <header className="ruentis-header">
+          <div className="ruentis-header-text">
+            <h1 className="ruentis-title">{ready.title}</h1>
+            <p className="ruentis-subtitle">
               {supportCase?.assignedTo
                 ? t('embed.assignedTo', { name: supportCase.assignedTo.displayName })
                 : thread?.responders.length ? t('embed.answeredBy', { names: thread.responders.map((r) => r.displayName).join(', ') }) : t('embed.subtitle')}
             </p>
           </div>
           {session?.identified && !test && (
-            <button type="button" className="chatx-icon-button" aria-pressed={portal} onClick={() => setPortal(!portal)}
+            <button type="button" className="ruentis-icon-button" aria-pressed={portal} onClick={() => setPortal(!portal)}
               aria-label={t('embed.portal.open')} title={t('embed.portal.open')}>
               <ListGlyph />
             </button>
           )}
-          <div className="chatx-avatars" aria-hidden="true">
-            {thread?.responders.slice(0, 3).map((r) => <span key={r.id} className="chatx-avatar">{r.avatar.initials}</span>)}
+          <div className="ruentis-avatars" aria-hidden="true">
+            {thread?.responders.slice(0, 3).map((r) => <span key={r.id} className="ruentis-avatar">{r.avatar.initials}</span>)}
           </div>
-          <button type="button" className="chatx-icon-button" onClick={() => setOpen(false)} aria-label={t('embed.close')}>
+          <button type="button" className="ruentis-icon-button" onClick={() => setOpen(false)} aria-label={t('embed.close')}>
             <CloseGlyph />
           </button>
         </header>
 
-        {test && <p className="chatx-test-note">{t('embed.testNote')}</p>}
+        {test && <p className="ruentis-test-note">{t('embed.testNote')}</p>}
         {portal && session?.identified ? (
           <VisitorCases run={withSession} visitorUserId={thread?.visitorUserId ?? null} language={language} errorText={errorText}
             onBack={() => setPortal(false)}
@@ -488,54 +488,54 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
             }} />
         ) : (<>
         {(closed || waiting || supportCase?.caseNumber) && (
-          <div className="chatx-status" role="status">
+          <div className="ruentis-status" role="status">
             {closed && (
-              <p className="chatx-status-line">
+              <p className="ruentis-status-line">
                 {ready.opensAtUtc
                   ? t('embed.closed', { when: new Date(ready.opensAtUtc).toLocaleString(language, { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })
                   : t('embed.closedNoTime')}
               </p>
             )}
             {waiting && !closed && (
-              <p className="chatx-status-line">
+              <p className="ruentis-status-line">
                 {supportCase?.queuePosition ? t('embed.waitingPosition', { position: supportCase.queuePosition }) : t('embed.waiting')}
               </p>
             )}
-            {supportCase?.caseNumber && <p className="chatx-status-case">{t('embed.caseReference', { number: supportCase.caseNumber })}</p>}
+            {supportCase?.caseNumber && <p className="ruentis-status-case">{t('embed.caseReference', { number: supportCase.caseNumber })}</p>}
             {supportCase?.replyEmail && !editingEmail && (
-              <p className="chatx-status-case">
+              <p className="ruentis-status-case">
                 {t('embed.replyByEmail', { email: supportCase.replyEmail })}{' '}
-                <button type="button" className="chatx-link" onClick={() => { setEmail(supportCase.replyEmail ?? ''); setEditingEmail(true); }}>
+                <button type="button" className="ruentis-link" onClick={() => { setEmail(supportCase.replyEmail ?? ''); setEditingEmail(true); }}>
                   {t('embed.changeEmail')}
                 </button>
               </p>
             )}
             {askEmail && thread?.conversationId && (
-              <form className="chatx-email-form" onSubmit={(e) => {
+              <form className="ruentis-email-form" onSubmit={(e) => {
                 e.preventDefault();
                 if (!looksLikeEmail(email)) { setProblem(t('embed.emailNeeded')); return; }
                 setProblem(null);
                 void saveEmail(email).catch((error: unknown) => setProblem(errorText(error)));
               }}>
-                <label className="chatx-email-label" htmlFor="chatx-reply-email">{t('embed.emailLabel')}</label>
-                <div className="chatx-email-row">
-                  <input id="chatx-reply-email" className="chatx-email" type="email" autoComplete="email" maxLength={254} value={email}
+                <label className="ruentis-email-label" htmlFor="ruentis-reply-email">{t('embed.emailLabel')}</label>
+                <div className="ruentis-email-row">
+                  <input id="ruentis-reply-email" className="ruentis-email" type="email" autoComplete="email" maxLength={254} value={email}
                     placeholder={t('embed.emailPlaceholder')} onChange={(e) => setEmail(e.target.value)} />
-                  <button type="submit" className="chatx-email-save">{t('embed.saveEmail')}</button>
+                  <button type="submit" className="ruentis-email-save">{t('embed.saveEmail')}</button>
                 </div>
               </form>
             )}
           </div>
         )}
 
-        <div className="chatx-messages" ref={listRef} role="log" aria-live="polite" aria-label={t('embed.messages')}>
+        <div className="ruentis-messages" ref={listRef} role="log" aria-live="polite" aria-label={t('embed.messages')}>
           {ready.welcomeMessage && (
-            <div className="chatx-row chatx-theirs">
-              <div className="chatx-bubble chatx-welcome">{ready.welcomeMessage}</div>
+            <div className="ruentis-row ruentis-theirs">
+              <div className="ruentis-bubble ruentis-welcome">{ready.welcomeMessage}</div>
             </div>
           )}
           {thread?.hasMore && thread.nextCursor && (
-            <button type="button" className="chatx-older" onClick={() => void withSession((token) => widgetApi.conversation(token, thread.nextCursor!)).then((page) =>
+            <button type="button" className="ruentis-older" onClick={() => void withSession((token) => widgetApi.conversation(token, thread.nextCursor!)).then((page) =>
               setThread((current) => (current ? { ...current, items: mergeEntries(current.items, page.items), nextCursor: page.nextCursor, hasMore: page.hasMore } : current)))}>
               {t('embed.older')}
             </button>
@@ -543,34 +543,34 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
           {messages.map((m) => {
             const mine = m.actor?.id === thread?.visitorUserId;
             return (
-              <div key={m.id} className={`chatx-row ${mine ? 'chatx-mine' : 'chatx-theirs'}`}>
-                {!mine && <span className="chatx-author">{m.actor?.displayName}</span>}
-                <div className="chatx-bubble">
-                  {m.deletedAtUtc ? <em className="chatx-deleted">{t('embed.deleted')}</em> : m.body ? <RichText className="chatx-text" text={m.body} /> : null}
+              <div key={m.id} className={`ruentis-row ${mine ? 'ruentis-mine' : 'ruentis-theirs'}`}>
+                {!mine && <span className="ruentis-author">{m.actor?.displayName}</span>}
+                <div className="ruentis-bubble">
+                  {m.deletedAtUtc ? <em className="ruentis-deleted">{t('embed.deleted')}</em> : m.body ? <RichText className="ruentis-text" text={m.body} /> : null}
                   {m.attachments?.map((a) => <AttachmentChip key={a.id} attachment={a} token={session?.token ?? ''} />)}
                 </div>
-                {m.translatedTo && !m.deletedAtUtc && <span className="chatx-time">{t('embed.translated')}</span>}
-                <time className="chatx-time" dateTime={m.createdAtUtc}>
+                {m.translatedTo && !m.deletedAtUtc && <span className="ruentis-time">{t('embed.translated')}</span>}
+                <time className="ruentis-time" dateTime={m.createdAtUtc}>
                   {new Date(m.createdAtUtc).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}
                 </time>
               </div>
             );
           })}
-          {typingNames.length > 0 && <p className="chatx-typing">{t('embed.typing', { names: typingNames.join(', ') })}</p>}
+          {typingNames.length > 0 && <p className="ruentis-typing">{t('embed.typing', { names: typingNames.join(', ') })}</p>}
         </div>
 
-        {problem && <p className="chatx-problem" role="alert">{problem}</p>}
+        {problem && <p className="ruentis-problem" role="alert">{problem}</p>}
 
-        <form className="chatx-composer" onSubmit={(e) => void send(e)}>
+        <form className="ruentis-composer" onSubmit={(e) => void send(e)}>
           {askEmail && !thread?.conversationId && (
-            <div className="chatx-email-first">
-              <label className="chatx-email-label" htmlFor="chatx-first-email">{emailRequired ? t('embed.emailRequiredLabel') : t('embed.emailLabel')}</label>
-              <input id="chatx-first-email" className="chatx-email" type="email" autoComplete="email" maxLength={254} value={email} required={emailRequired}
+            <div className="ruentis-email-first">
+              <label className="ruentis-email-label" htmlFor="ruentis-first-email">{emailRequired ? t('embed.emailRequiredLabel') : t('embed.emailLabel')}</label>
+              <input id="ruentis-first-email" className="ruentis-email" type="email" autoComplete="email" maxLength={254} value={email} required={emailRequired}
                 placeholder={t('embed.emailPlaceholder')} onChange={(e) => setEmail(e.target.value)} />
             </div>
           )}
           {files.length > 0 && (
-            <ul className="chatx-files" aria-label={t('embed.attached')}>
+            <ul className="ruentis-files" aria-label={t('embed.attached')}>
               {files.map((f) => (
                 <li key={f.id}>
                   <span>{f.fileName}</span>
@@ -579,25 +579,25 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
               ))}
             </ul>
           )}
-          <div className="chatx-input-row">
+          <div className="ruentis-input-row">
             {canAttach && (
-              <label className="chatx-icon-button chatx-attach" title={t('embed.attach')}>
-                <input type="file" className="chatx-file-input" aria-label={t('embed.attach')} disabled={busy}
+              <label className="ruentis-icon-button ruentis-attach" title={t('embed.attach')}>
+                <input type="file" className="ruentis-file-input" aria-label={t('embed.attach')} disabled={busy}
                   onChange={(e) => { void attach(e.target.files); e.target.value = ''; }} />
                 <ClipGlyph />
               </label>
             )}
-            <textarea ref={inputRef} className="chatx-input" rows={1} maxLength={4000} value={draft} placeholder={t('embed.placeholder')}
+            <textarea ref={inputRef} className="ruentis-input" rows={1} maxLength={4000} value={draft} placeholder={t('embed.placeholder')}
               aria-label={t('embed.placeholder')} onChange={(e) => onDraft(e.target.value)} onKeyDown={onKeyDown}
               onBlur={() => void realtime.current?.typing(false)} />
-            <button type="submit" className="chatx-send" disabled={busy || (!draft.trim() && files.length === 0)} aria-label={t('embed.send')}>
+            <button type="submit" className="ruentis-send" disabled={busy || (!draft.trim() && files.length === 0)} aria-label={t('embed.send')}>
               <SendGlyph />
             </button>
           </div>
-          {!test && <p className="chatx-notice">{session?.identified ? t('embed.noticeIdentified', { name: session.displayName }) : t('embed.notice')}</p>}
+          {!test && <p className="ruentis-notice">{session?.identified ? t('embed.noticeIdentified', { name: session.displayName }) : t('embed.notice')}</p>}
         </form>
         </>)}
-        {!ready.brandingRemoved && <CopyrightNotice className="chatx-copyright" />}
+        {!ready.brandingRemoved && <CopyrightNotice className="ruentis-copyright" />}
       </section>
     </div>
   );
@@ -633,9 +633,9 @@ function AttachmentChip({ attachment, token }: { attachment: MessageAttachmentRe
   };
 
   return (
-    <span className="chatx-attachment">
-      {image && url && <img src={url} alt={attachment.fileName} className="chatx-image" />}
-      <button type="button" className="chatx-file" onClick={() => void save()} aria-label={t('embed.download', { name: attachment.fileName })}>
+    <span className="ruentis-attachment">
+      {image && url && <img src={url} alt={attachment.fileName} className="ruentis-image" />}
+      <button type="button" className="ruentis-file" onClick={() => void save()} aria-label={t('embed.download', { name: attachment.fileName })}>
         {attachment.fileName}
       </button>
     </span>

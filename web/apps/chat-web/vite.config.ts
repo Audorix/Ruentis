@@ -23,7 +23,7 @@ function widgetFramePolicy(apiTarget: string): Plugin {
     if (!GUID.test(widget)) return deny();
     fetch(`${apiTarget}/api/v1/widget/${widget}/frame-policy`, { signal: AbortSignal.timeout(3000) })
       .then((response) => {
-        const ancestors = response.ok ? response.headers.get('x-chatx-frame-ancestors') : null;
+        const ancestors = response.ok ? response.headers.get('x-ruentis-frame-ancestors') : null;
         res.setHeader('Content-Security-Policy', `frame-ancestors ${ancestors || "'none'"}`);
         res.setHeader('Cache-Control', 'no-store');
         next();
@@ -31,7 +31,7 @@ function widgetFramePolicy(apiTarget: string): Plugin {
       .catch(deny);
   };
   return {
-    name: 'chatx-widget-frame-policy',
+    name: 'ruentis-widget-frame-policy',
     configureServer: (server) => void server.middlewares.use(middleware),
     configurePreviewServer: (server) => void server.middlewares.use(middleware),
   };
@@ -41,8 +41,8 @@ function widgetFramePolicy(apiTarget: string): Plugin {
 // ASP.NET Core host. No CORS is configured on the API. In Docker, nginx does the same job.
 export default defineConfig(({ mode }) => {
   // Read .env files next to this config, regardless of the directory Vite was started from.
-  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'CHATX_');
-  const apiTarget = env.CHATX_DEV_API_URL || 'http://localhost:5080';
+  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), ['RUENTIS_', 'CHATX_']);
+  const apiTarget = env.RUENTIS_DEV_API_URL || env.CHATX_DEV_API_URL || 'http://localhost:5080';
   const proxied = { target: apiTarget, changeOrigin: false, secure: true };
 
   return {

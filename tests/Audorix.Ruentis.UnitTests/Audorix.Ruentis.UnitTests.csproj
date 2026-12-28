@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core\Audorix.Ruentis.Domain\Audorix.Ruentis.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Core\Audorix.Ruentis.Application\Audorix.Ruentis.Application.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Audorix.Ruentis.Infrastructure\Audorix.Ruentis.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Audorix.Ruentis.Persistence.Sqlite\Audorix.Ruentis.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Audorix.Ruentis.Persistence.PostgreSql\Audorix.Ruentis.Persistence.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Api\Audorix.Ruentis.Api\Audorix.Ruentis.Api.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,18 +5,18 @@
 .DESCRIPTION
   1. Restores, builds and tests the .NET solution (unit, architecture and integration tests).
      Integration tests use real, disposable SQLite files. PostgreSQL integration tests run
-     only when -PostgresAdminConnectionString (or CHATX_TEST_POSTGRES) is provided; they
-     create and drop uniquely named chatx_test_* databases and touch nothing else.
+     only when -PostgresAdminConnectionString (or RUENTIS_TEST_POSTGRES) is provided; they
+     create and drop uniquely named ruentis_test_* databases and touch nothing else.
   2. Installs frontend dependencies from the lockfile, type-checks, tests and builds.
 
 .EXAMPLE
   ./scripts/validate.ps1
 .EXAMPLE
-  ./scripts/validate.ps1 -PostgresAdminConnectionString "Host=localhost;Username=chatx_test;Password=..."
+  ./scripts/validate.ps1 -PostgresAdminConnectionString "Host=localhost;Username=ruentis_test;Password=..."
 #>
 [CmdletBinding()]
 param(
-    [string] $PostgresAdminConnectionString = $env:CHATX_TEST_POSTGRES,
+    [string] $PostgresAdminConnectionString = $env:RUENTIS_TEST_POSTGRES,
     [switch] $SkipFrontend
 )
 
@@ -31,16 +31,16 @@ try {
     }
 
     if ($PostgresAdminConnectionString) {
-        $env:CHATX_TEST_POSTGRES = $PostgresAdminConnectionString
+        $env:RUENTIS_TEST_POSTGRES = $PostgresAdminConnectionString
         Write-Host 'PostgreSQL integration tests: enabled'
     } else {
-        Write-Host 'PostgreSQL integration tests: SKIPPED (set CHATX_TEST_POSTGRES to enable)' -ForegroundColor Yellow
+        Write-Host 'PostgreSQL integration tests: SKIPPED (set RUENTIS_TEST_POSTGRES to enable)' -ForegroundColor Yellow
     }
 
     Invoke-Step 'dotnet tool restore' { dotnet tool restore }
-    Invoke-Step 'dotnet restore' { dotnet restore Audorix.KnockTwice.slnx }
-    Invoke-Step 'dotnet build' { dotnet build Audorix.KnockTwice.slnx --no-restore --configuration Release }
-    Invoke-Step 'dotnet test' { dotnet test --solution Audorix.KnockTwice.slnx --no-build --configuration Release }
+    Invoke-Step 'dotnet restore' { dotnet restore Audorix.Ruentis.slnx }
+    Invoke-Step 'dotnet build' { dotnet build Audorix.Ruentis.slnx --no-restore --configuration Release }
+    Invoke-Step 'dotnet test' { dotnet test --solution Audorix.Ruentis.slnx --no-build --configuration Release }
 
     if (-not $SkipFrontend) {
         Push-Location web

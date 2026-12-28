@@ -526,7 +526,7 @@ describe('AdminPage', () => {
     };
     mockFetch({
       'GET /api/v1/auth/config': () => json(200, authConfig),
-      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-ChatX-CSRF' }),
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
       'GET /api/v1/users/me': () => json(200, me(allPermissions, ['InstallationAdministrator'])),
       'GET /api/v1/admin/overview': () => json(200, {
         installationId: null, version: '0.1.0', environment: 'Production', users: 3, disabledUsers: 0, organizations: 1,

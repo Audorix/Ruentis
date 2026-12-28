@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
-const assets = JSON.parse(readFileSync(join(root, 'src/Api/Audorix.KnockTwice.Api/obj/project.assets.json'), 'utf8'));
+const assets = JSON.parse(readFileSync(join(root, 'src/Api/Audorix.Ruentis.Api/obj/project.assets.json'), 'utf8'));
 const packagesRoot = assets.project?.restore?.packagesPath ?? join(homedir(), '.nuget', 'packages');
 
 function nugetLicense(id, version) {

@@ -76,27 +76,27 @@ Choose other ports with these variables:
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `KNOCKTWICE_PORT` | `8080` | The Ruentis web app |
-| `KNOCKTWICE_MAIL_PORT` | `8025` | The Mailpit inbox, where you read the emails the app sends |
+| `RUENTIS_PORT` | `8080` | The Ruentis web app |
+| `RUENTIS_MAIL_PORT` | `8025` | The Mailpit inbox, where you read the emails the app sends |
 
 Set them in the same command that starts Ruentis. In PowerShell:
 
 ```powershell
-$env:KNOCKTWICE_MAIL_PORT = "8026"; docker compose -f compose.quickstart.yaml up -d
+$env:RUENTIS_MAIL_PORT = "8026"; docker compose -f compose.quickstart.yaml up -d
 ```
 
 On Linux or Mac:
 
 ```sh
-KNOCKTWICE_MAIL_PORT=8026 docker compose -f compose.quickstart.yaml up -d
+RUENTIS_MAIL_PORT=8026 docker compose -f compose.quickstart.yaml up -d
 ```
 
 To keep the choice, so you do not have to set it every time, put it in a file named `.env` next to
 `compose.quickstart.yaml`. Docker Compose reads that file by itself on every start:
 
 ```text
-KNOCKTWICE_PORT=8090
-KNOCKTWICE_MAIL_PORT=8026
+RUENTIS_PORT=8090
+RUENTIS_MAIL_PORT=8026
 ```
 
 Good to know:

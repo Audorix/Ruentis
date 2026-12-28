@@ -34,7 +34,7 @@ sqlite3 /opt/chatx/api/App_Data/chatx.db ".backup '/backup/chatx.db'"
 ```
 
 **Restore:** stop the API, put `App_Data` back (database file, `attachments`, settings file), run
-`dotnet Audorix.ChatX.Api.dll migrate` (needed when the backup is older than the installed
+`dotnet Audorix.Ruentis.Api.dll migrate` (needed when the backup is older than the installed
 version; safe otherwise) and start the API.
 
 ## PostgreSQL (without Docker)
@@ -53,7 +53,7 @@ may be in the archive without a record, which is harmless.
 createdb -h db.example.org -U postgres -O chatx chatx
 pg_restore -h db.example.org -U chatx -d chatx --no-owner chatx-2026-11-23.dump
 tar xzf chatx-files-2026-11-23.tgz -C /opt/chatx/api
-dotnet Audorix.ChatX.Api.dll migrate
+dotnet Audorix.Ruentis.Api.dll migrate
 ```
 
 To restore over an existing database instead, add `--clean --if-exists` to `pg_restore`.
@@ -115,9 +115,9 @@ get one email when backups fail or stop ([Phase 87](releases/phase-87-recovery-t
 ```sh
 cd /opt/chatx/api
 if /opt/chatx/backup.sh; then
-  dotnet Audorix.ChatX.Api.dll report-backup ok
+  dotnet Audorix.Ruentis.Api.dll report-backup ok
 else
-  dotnet Audorix.ChatX.Api.dll report-backup failed all "see /var/log/chatx-backup.log"
+  dotnet Audorix.Ruentis.Api.dll report-backup failed all "see /var/log/chatx-backup.log"
 fi
 ```
 
@@ -135,8 +135,8 @@ good backup may be, 2 days by default. The command needs the same configuration 
 4. Take the result to the live installation and record it there.
 
 ```sh
-dotnet Audorix.ChatX.Api.dll verify-restore restore-check.json     # on the copy
-dotnet Audorix.ChatX.Api.dll report-restore restore-check.json     # in the live installation
+dotnet Audorix.Ruentis.Api.dll verify-restore restore-check.json     # on the copy
+dotnet Audorix.Ruentis.Api.dll report-restore restore-check.json     # in the live installation
 ```
 
 The check reads every file and changes nothing. [What it checks](releases/phase-87-recovery-tools.md#what-is-checked-in-a-restored-copy).
@@ -153,12 +153,12 @@ conversation, a message and an attachment, takes a backup, restores it into a ne
 unchanged (SHA-256).
 
 ```powershell
-dotnet build Audorix.KnockTwice.slnx -c Release
+dotnet build Audorix.Ruentis.slnx -c Release
 ./scripts/restore-drill.ps1 -Provider Sqlite
 ```
 
 ```powershell
-$env:CHATX_TEST_POSTGRES = "Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres"
+$env:RUENTIS_TEST_POSTGRES = "Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres"
 ./scripts/restore-drill.ps1 -Provider PostgreSql -PgBin "C:\Program Files\PostgreSQL\18\bin"
 ```
 

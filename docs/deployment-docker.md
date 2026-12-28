@@ -67,8 +67,8 @@ docker compose -f docker/compose.production.yaml --env-file docker/.env.producti
 
 Leave out `--build`, which would compile the images from the checked-out code instead. The
 default tags match the Compose file in the release you cloned. To run another version, set
-`CHATX_API_IMAGE` and `CHATX_WEB_IMAGE` in `docker/.env.production`, for example
-`CHATX_API_IMAGE=ikemyle/knocktwice-api:1.2.1`, and always use the same version for both images.
+`RUENTIS_API_IMAGE` and `RUENTIS_WEB_IMAGE` in `docker/.env.production`, for example
+`RUENTIS_API_IMAGE=ikemyle/knocktwice-api:1.2.1`, and always use the same version for both images.
 
 **Option B: build from the code.**
 
@@ -177,7 +177,7 @@ docker compose -f docker/compose.production.yaml --env-file docker/.env.producti
 docker compose -f docker/compose.production.yaml --env-file docker/.env.production up -d
 ```
 
-If you pinned versions with `CHATX_API_IMAGE`/`CHATX_WEB_IMAGE`, update both first. When you build
+If you pinned versions with `RUENTIS_API_IMAGE`/`RUENTIS_WEB_IMAGE`, update both first. When you build
 the images yourself, run `build` instead of `pull`.
 
 Read the release notes (`CHANGELOG.md`) first and back up before upgrading. From 1.2.1 or earlier to 2.0, also read
@@ -238,7 +238,7 @@ services:
       Email__Smtp__Port: "587"
       Email__Smtp__Security: StartTls
       Email__Smtp__Username: chat@example.org
-      Email__Smtp__Password: ${CHATX_SMTP_PASSWORD}
+      Email__Smtp__Password: ${RUENTIS_SMTP_PASSWORD}
 ```
 
 and add `-f docker/compose.override.production.yaml` to every command. Object storage
@@ -249,7 +249,7 @@ configured the same way.
 
 For unattended installs, set both `Database__Provider` and `Database__ConnectionString` on the
 `api` and `migrate` services in a private Compose override. The same connection string can be
-provided through a protected environment file as `CHATX_DATABASE_CONNECTION_STRING` and expanded
+provided through a protected environment file as `RUENTIS_DATABASE_CONNECTION_STRING` and expanded
 in that override. The wizard then shows the database as locked. Environment values are visible to
 Docker administrators through container inspection, so use the secret-file option below when that
 exposure is not acceptable.
@@ -259,11 +259,11 @@ services:
   api:
     environment:
       Database__Provider: PostgreSql
-      Database__ConnectionString: ${CHATX_DATABASE_CONNECTION_STRING:?Set in the protected env file}
+      Database__ConnectionString: ${RUENTIS_DATABASE_CONNECTION_STRING:?Set in the protected env file}
   migrate:
     environment:
       Database__Provider: PostgreSql
-      Database__ConnectionString: ${CHATX_DATABASE_CONNECTION_STRING:?Set in the protected env file}
+      Database__ConnectionString: ${RUENTIS_DATABASE_CONNECTION_STRING:?Set in the protected env file}
 ```
 
 ### Database connection from a secret file
@@ -320,5 +320,5 @@ empty-volume initialization.
   [Phase 52](releases/phase-52-multi-node-signalr.md); the actual two-node test has not yet run in
   this environment.
 - SQLite is supported for small single-server installs (use
-  `docker/compose.sqlite.yaml` as a starting point and set `CHATX_ENVIRONMENT=Production`), but
+  `docker/compose.sqlite.yaml` as a starting point and set `RUENTIS_ENVIRONMENT=Production`), but
   PostgreSQL is the recommended production database.

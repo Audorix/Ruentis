@@ -17,7 +17,7 @@
     6. Checks that members have the access they had, that the accounts sign in with their passwords, the contact and the history are
        there, and the attachment downloads with the same SHA-256 as the uploaded file.
 
-  Requires a Release build (dotnet build -c Release). PostgreSQL needs the CHATX_TEST_POSTGRES
+  Requires a Release build (dotnet build -c Release). PostgreSQL needs the RUENTIS_TEST_POSTGRES
   connection string of an account that may CREATE DATABASE (as for the integration tests) and the
   PostgreSQL client tools (pg_dump, pg_restore, psql); the drill databases are dropped at the end.
   Nothing is written outside the temporary directory, and no password is written to disk.
@@ -26,7 +26,7 @@
   ./scripts/restore-drill.ps1 -Provider Sqlite
 
 .EXAMPLE
-  $env:CHATX_TEST_POSTGRES = "Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres"
+  $env:RUENTIS_TEST_POSTGRES = "Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres"
   ./scripts/restore-drill.ps1 -Provider PostgreSql -PgBin "C:\Program Files\PostgreSQL\18\bin"
 #>
 [CmdletBinding()]
@@ -40,10 +40,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
 $root = Split-Path -Parent $PSScriptRoot
-$apiDir = Join-Path $root 'src/Api/Audorix.KnockTwice.Api/bin/Release/net10.0'
-if (-not (Test-Path (Join-Path $apiDir 'Audorix.ChatX.Api.dll'))) { throw 'Build first: dotnet build Audorix.KnockTwice.slnx -c Release' }
+$apiDir = Join-Path $root 'src/Api/Audorix.Ruentis.Api/bin/Release/net10.0'
+if (-not (Test-Path (Join-Path $apiDir 'Audorix.Ruentis.Api.dll'))) { throw 'Build first: dotnet build Audorix.Ruentis.slnx -c Release' }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) ('chatx-restore-drill-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ('ruentis-restore-drill-' + [guid]::NewGuid().ToString('N'))
 $live = Join-Path $work 'live'
 $backup = Join-Path $work 'backup'
 $restored = Join-Path $work 'restored'
@@ -55,9 +55,9 @@ $checks = New-Object System.Collections.Generic.List[string]
 # ---- PostgreSQL helpers ------------------------------------------------------------------------
 $pg = $null
 if ($Provider -eq 'PostgreSql') {
-    if (-not $env:CHATX_TEST_POSTGRES) { throw 'Set CHATX_TEST_POSTGRES (see docs/development/testing.md).' }
+    if (-not $env:RUENTIS_TEST_POSTGRES) { throw 'Set RUENTIS_TEST_POSTGRES (see docs/development/testing.md).' }
     $pg = @{}
-    foreach ($part in $env:CHATX_TEST_POSTGRES.Split(';')) {
+    foreach ($part in $env:RUENTIS_TEST_POSTGRES.Split(';')) {
         $pair = $part.Split('=', 2)
         if ($pair.Count -eq 2) { $pg[$pair[0].Trim().ToLowerInvariant()] = $pair[1] }
     }
@@ -103,14 +103,14 @@ function Get-ApiArguments([string] $where) {
 }
 
 function Invoke-Api([string] $where, [string[]] $command) {
-    $arguments = @((Join-Path $apiDir 'Audorix.ChatX.Api.dll')) + $command + (Get-ApiArguments $where)
+    $arguments = @((Join-Path $apiDir 'Audorix.Ruentis.Api.dll')) + $command + (Get-ApiArguments $where)
     $process = Start-Process dotnet -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' }) -WorkingDirectory $apiDir -NoNewWindow -PassThru -Wait `
         -RedirectStandardOutput (Join-Path $work 'command.log') -RedirectStandardError (Join-Path $work 'command.err')
     if ($process.ExitCode -ne 0) { throw "API command '$($command -join ' ')' failed; see $work" }
 }
 
 function Start-Api([string] $where) {
-    $arguments = @((Join-Path $apiDir 'Audorix.ChatX.Api.dll')) + (Get-ApiArguments $where)
+    $arguments = @((Join-Path $apiDir 'Audorix.Ruentis.Api.dll')) + (Get-ApiArguments $where)
     $process = Start-Process dotnet -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' }) -WorkingDirectory $apiDir -PassThru `
         -RedirectStandardOutput (Join-Path $where 'api.log') -RedirectStandardError (Join-Path $where 'api.err') -WindowStyle Hidden
     $lastReadiness = 'No response received.'

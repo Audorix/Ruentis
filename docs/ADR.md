@@ -29,15 +29,15 @@ Microservices are explicitly excluded from the initial release.
 
 **Decision:** Use ASP.NET Core Web API with .NET 10.
 
-**Namespace root:** `Audorix.KnockTwice`
+**Namespace root:** `Audorix.Ruentis`
 
 All backend projects must use the following namespace convention:
 
-- `Audorix.KnockTwice.Api`
-- `Audorix.KnockTwice.Domain`
-- `Audorix.KnockTwice.Application`
-- `Audorix.KnockTwice.Contracts`
-- `Audorix.KnockTwice.Infrastructure`
+- `Audorix.Ruentis.Api`
+- `Audorix.Ruentis.Domain`
+- `Audorix.Ruentis.Application`
+- `Audorix.Ruentis.Contracts`
+- `Audorix.Ruentis.Infrastructure`
 
 Additional projects follow the same convention.
 
@@ -45,7 +45,7 @@ Additional projects follow the same convention.
 
 **Decision:** Use React with TypeScript and Vite.
 
-**Package naming:** `@audorix/chatx`
+**Package naming:** `@audorix/ruentis`
 
 The frontend must be mobile-first and responsive.
 
@@ -532,10 +532,10 @@ The nineteen source ADRs above preserve the supplied draft's direction. The foll
 
 **Decision:**
 
-- *Change feed.* Every new or changed history entry, and every entry whose reactions changed, adds a row to `change_log` (identity id, conversation, entry, time) in the same transaction as the change (`ChatXDbContext`, like the search and push queues). `GET /api/v1/changes/cursor` returns an opaque cursor for "now"; `GET /api/v1/changes?since=` returns the current state of every changed entry the caller may still see (membership and visible-from position re-checked), the ids of conversations touched, and a new cursor.
+- *Change feed.* Every new or changed history entry, and every entry whose reactions changed, adds a row to `change_log` (identity id, conversation, entry, time) in the same transaction as the change (`RuentisDbContext`, like the search and push queues). `GET /api/v1/changes/cursor` returns an opaque cursor for "now"; `GET /api/v1/changes?since=` returns the current state of every changed entry the caller may still see (membership and visible-from position re-checked), the ids of conversations touched, and a new cursor.
   - *Limits (owner decision):* more than **500** changes, or a cursor older than the **24-hour** retention, returns `reset: true` and the client reloads; the purge runs with the hourly planning cleanup.
   - *Ordering:* identity values can commit out of order, so the returned cursor only advances past changes older than 5 seconds; clients may receive a recent change twice and deduplicate by entry id and version.
-- *Capacity targets (owner decision, "mid-size", one server):* 2,000 connected people, 100 messages a second, p95 send under 300 ms, p95 history page under 200 ms, no errors. `tools/Audorix.KnockTwice.LoadTest` measures them against any installation through the public API (it needs a test installation in development mode); it also reports delivery latency to each recipient (target p95 under 1 s).
+- *Capacity targets (owner decision, "mid-size", one server):* 2,000 connected people, 100 messages a second, p95 send under 300 ms, p95 history page under 200 ms, no errors. `tools/Audorix.Ruentis.LoadTest` measures them against any installation through the public API (it needs a test installation in development mode); it also reports delivery latency to each recipient (target p95 under 1 s).
 - *Web bundle.* Pages other than the conversations, home and sign-in pages are loaded on demand (`React.lazy`), the SignalR client is loaded when realtime starts, and `scripts/check-bundle.mjs` fails CI when the first download exceeds 180 kB gzip or any chunk 80 kB.
 - *Presence audience (owner decision, after the first baseline).* Presence goes to contacts and to people sharing an active direct chat or group, minus blocks, instead of everyone sharing an organization. Channels and website chats do not count (their size is unbounded; groups are capped by `Conversations:MaxGroupParticipants`). The audience was the whole organization, so connecting everyone in a 2,000-person organization meant about 4 million announcements; it is now bounded by a person's chats.
 - *Conversation list pages.* `GET /api/v1/conversations/page?limit=&after=` returns the list in the same order 50 at a time (at most 200); the existing unpaged endpoint stays for other callers. The page boundary is (activity time, id), so a conversation that becomes active moves to the top and arrives through realtime updates rather than being repeated.
@@ -1024,3 +1024,24 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 | Performance and capacity targets | **Resolved** (owner, 2026-11-23): ADR-036 — one server for 2,000 connected people and 100 messages a second, p95 send under 300 ms and history page under 200 ms, no errors; reconnect catch-up up to 500 changes or 24 hours, otherwise reload. | Done (Phase 22) |
 
 These questions do not block creating the Phase 1 foundation. Resolve each before implementing the behavior it governs.
+
+## ADR-062: Former names after the renaming to Ruentis
+
+**Context:** The product was called ChatX in its code, then Knock Twice, and is now Ruentis. Installations, websites of customers and
+scripts use names from both times.
+
+**Decision:** Every former name belongs to one of three groups.
+
+- *Internal names* change at once: projects, namespaces, classes, CSS classes, settings for developers.
+- *Public names* get a new one next to the old one. The old one works in every 2.x version and ends with 3.0: `ChatXWidget`,
+  `X-ChatX-*` headers, `CHATX_*` and `KNOCKTWICE_*` in the Compose files, `Audorix.ChatX.Api.dll`, log levels for
+  `Audorix.KnockTwice`, and the Docker images. If both are set, the new one counts.
+- *Names that lead to stored data* never change: the texts that protect saved secrets, cookies and claims, keys in the browser's storage,
+  the database, settings file, volumes, search index and Redis streams, the DNS record, email thread ids, ticket references, the
+  export format and folders on company drives. `FormerNameTests` fails if someone renames one of the server's.
+
+The messages between `widget.js` and the framed chat page also keep their former sender names in 2.x, because a website or a
+browser may still have an older `widget.js`.
+
+**Consequences:** `Audorix.ChatX.Api.dll` is a small program of its own (`Audorix.Ruentis.FormerName`) that starts the server. In 3.0 it is
+deleted together with the other names marked "until 3.0" in the code.

@@ -25,7 +25,7 @@ Follow [docs/development/getting-started.md](docs/development/getting-started.md
 
 **Run it**
 
-1. Run the API (`dotnet run --project src/Api/Audorix.KnockTwice.Api --launch-profile chatx`).
+1. Run the API (`dotnet run --project src/Api/Audorix.Ruentis.Api --launch-profile ruentis`).
 2. Start the web app (`cd web && npm ci && npm run dev`).
 3. Complete the setup wizard at <http://localhost:5173>.
 4. **Populate demo data** on the home page gives you people, organizations and conversations to
@@ -50,7 +50,7 @@ Follow [docs/development/getting-started.md](docs/development/getting-started.md
 - `web/apps/chat-web/src/i18n/locales/{en,es}.json` (loaded up front), or the section files of an
   area that loads its texts on demand: `locales/admin/{en,es}.json` (administration) and
   `locales/setup/{en,es}.json` (setup wizard), registered in `src/i18n/i18n.ts`;
-- API error titles in `src/Api/Audorix.KnockTwice.Api/Resources/Localization/ErrorMessages*.resx`.
+- API error titles in `src/Api/Audorix.Ruentis.Api/Resources/Localization/ErrorMessages*.resx`.
 
 New error codes are lower_snake_case, stable, and get translations.
 
@@ -77,25 +77,25 @@ updates; test at phone width and in dark mode.
 
 Add or update tests with every behaviour change:
 
-- **Domain rules:** `tests/Audorix.KnockTwice.UnitTests`.
-- **API behaviour, authorization and persistence:** `tests/Audorix.KnockTwice.IntegrationTests`. These
-  run against the real API with SQLite and, when `CHATX_TEST_POSTGRES` is set, PostgreSQL. Use the
+- **Domain rules:** `tests/Audorix.Ruentis.UnitTests`.
+- **API behaviour, authorization and persistence:** `tests/Audorix.Ruentis.IntegrationTests`. These
+  run against the real API with SQLite and, when `RUENTIS_TEST_POSTGRES` is set, PostgreSQL. Use the
   `Providers` theory data for anything that touches the database.
 - **Web:** Vitest + Testing Library next to the component (`*.test.tsx`).
 
 Run everything before opening a pull request:
 
 ```powershell
-$env:CHATX_TEST_POSTGRES = "Host=localhost;Username=<user>;Password=<password>;Database=postgres"
+$env:RUENTIS_TEST_POSTGRES = "Host=localhost;Username=<user>;Password=<password>;Database=postgres"
 ./scripts/validate.ps1
 ```
 
 ```sh
-CHATX_TEST_POSTGRES="Host=localhost;Username=<user>;Password=<password>;Database=postgres" ./scripts/validate.sh
+RUENTIS_TEST_POSTGRES="Host=localhost;Username=<user>;Password=<password>;Database=postgres" ./scripts/validate.sh
 ```
 
 The PostgreSQL account needs permission to create databases. The tests create and drop uniquely
-named `chatx_test_*` databases.
+named `ruentis_test_*` databases.
 
 `validate` runs `npm ci`, which replaces `web/node_modules`; stop running dev servers first.
 

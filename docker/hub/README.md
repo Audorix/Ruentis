@@ -19,6 +19,15 @@ Categories: API: Networking, Message queues. Web: Networking, Web servers.
 
 On each release, update the **Tags** list in all four files and on Docker Hub.
 
+## Before the first release
+
+`audorix` and `ikemyle` are separate accounts, and Docker keeps only one sign-in for Docker Hub. The upload script needs one
+account that may upload under both names:
+
+1. As `ikemyle`, add `audorix` as a collaborator to `knocktwice-api` and `knocktwice-web` on Docker Hub.
+2. As `audorix`, create an access token with read and write permission. Use it as the password for `docker login`, and never
+   save it in this repository.
+
 ## Publish a release
 
 1. Set the version in all files that name it, and commit:
@@ -33,7 +42,7 @@ On each release, update the **Tags** list in all four files and on Docker Hub.
    ./scripts/publish-images.ps1 -Version 2.0.0
    ```
 
-3. Sign in with `docker login` as an account that may push to `audorix` and `ikemyle`, then upload:
+3. Sign in with `docker login -u audorix` and the access token, then upload:
 
    ```powershell
    ./scripts/publish-images.ps1 -Version 2.0.0 -Push

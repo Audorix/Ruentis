@@ -11,7 +11,7 @@ x-api-image: &api-image
   image: audorix/ruentis-api:dev
 
 x-api-environment: &api-environment
-  ASPNETCORE_ENVIRONMENT: ${CHATX_ENVIRONMENT:-Development}
+  ASPNETCORE_ENVIRONMENT: ${RUENTIS_ENVIRONMENT:-${CHATX_ENVIRONMENT:-Development}}
   # The setup wizard (http://localhost:8080 on first start) writes the web address, email
   # and captcha settings to this file in the data volume. The database below is fixed by
   # this profile, so the wizard shows it as locked. Use SMTP host "mailpit", port 1025.
@@ -37,7 +37,7 @@ services:
     volumes:
       - sqlite-data:/app/data
     ports:
-      - "${CHATX_API_PORT:-5080}:8080"
+      - "${RUENTIS_API_PORT:-${CHATX_API_PORT:-5080}}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -46,11 +46,11 @@ services:
     restart: unless-stopped
 
   # Local SMTP server for development email (verification, password reset).
-  # Web UI: http://localhost:${CHATX_MAILPIT_PORT:-8025}. Messages are kept in memory only.
+  # Web UI: http://localhost:${RUENTIS_MAILPIT_PORT:-8025}. Messages are kept in memory only.
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
-      - "127.0.0.1:${CHATX_MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:${RUENTIS_MAILPIT_PORT:-${CHATX_MAILPIT_PORT:-8025}}:8025"
     restart: unless-stopped
 
   web:
@@ -59,7 +59,7 @@ services:
       dockerfile: docker/web.Dockerfile
     image: audorix/ruentis-web:dev
     ports:
-      - "${CHATX_WEB_PORT:-8080}:8080"
+      - "${RUENTIS_WEB_PORT:-${CHATX_WEB_PORT:-8080}}:8080"
     depends_on:
       - api
     restart: unless-stopped

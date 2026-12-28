@@ -39,6 +39,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
+- **New technical names next to the old ones (Phase 153).** `RuentisWidget`, `X-Ruentis-*` headers, `RUENTIS_*` settings for Docker
+  and the start file `Audorix.Ruentis.Api.dll`. The old names `ChatXWidget`, `X-ChatX-*`, `CHATX_*`, `KNOCKTWICE_*` and
+  `Audorix.ChatX.Api.dll` work in every 2.x version and end with 3.0. The categories in the log now begin with `Audorix.Ruentis`:
+  change log filters that look for `Audorix.KnockTwice`. The complete list is in [Upgrade to 2.0](docs/upgrade-to-2.0.md).
 - **New addresses for the source code and the Docker images (Phase 152).** The code is at `github.com/Audorix/Ruentis`, and the
   images from 2.0 on are `audorix/ruentis-api` and `audorix/ruentis-web`. The old image names `ikemyle/knocktwice-api` and
   `ikemyle/knocktwice-web` get every 2.x version too and end with 3.0. Keep the Compose project name and the volumes: they hold

@@ -37,7 +37,7 @@ Do not implement all modules simultaneously.
 
 Namespace root:
 
-`Audorix.KnockTwice`
+`Audorix.Ruentis`
 
 ### 2.2 Frontend
 
@@ -51,9 +51,9 @@ Namespace root:
 - Typed API contracts.
 - Centralized API error handling.
 
-npm scope: `@audorix`. Public SDK package: `@audorix/chatx`.
+npm scope: `@audorix`. Public SDK package: `@audorix/ruentis`.
 
-Other packages use names such as `@audorix/chatx-ui` and `@audorix/chatx-embed`; `@audorix/chatx` is a complete package name, not a nested npm scope.
+Other packages use names such as `@audorix/ruentis-ui` and `@audorix/ruentis-embed`; `@audorix/ruentis` is a complete package name, not a nested npm scope.
 
 ### 2.3 Code quality
 
@@ -539,7 +539,7 @@ Deliverables:
 - Reconnect catch-up: a change log written with every history change, `GET /api/v1/changes` with a cursor, and the web app applying the changes after a reconnect (reload over 500 changes or after 24 hours).
 - Route-level code splitting of the web app and a bundle budget checked in CI.
 - A paged conversation list (`GET /api/v1/conversations/page`) used by the web app with "Show more conversations".
-- `tools/Audorix.KnockTwice.LoadTest`, a repeatable load test with the agreed targets, and a measured baseline.
+- `tools/Audorix.Ruentis.LoadTest`, a repeatable load test with the agreed targets, and a measured baseline.
 
 Acceptance criteria:
 
@@ -699,7 +699,7 @@ Acceptance criteria:
 - Focused retry and dead-letter tests pass against SQLite.
 - Duplicate-delivery and crashed-consumer recovery tests pass against Redis 7 in Docker.
 - The full unit and integration suites pass, with PostgreSQL runtime tests run when
-  `CHATX_TEST_POSTGRES` is configured.
+  `RUENTIS_TEST_POSTGRES` is configured.
 
 ### Phase 30 - Guided organization setup
 
@@ -1200,9 +1200,9 @@ Once the foundation is stable, proceed to Identity.
 
 ---
 
-**Project identity:** Audorix.KnockTwice\
-**Root namespace:** Audorix.KnockTwice\
-**npm scope:** @audorix; **SDK package:** @audorix/chatx\
+**Project identity:** Audorix.Ruentis\
+**Root namespace:** Audorix.Ruentis\
+**npm scope:** @audorix; **SDK package:** @audorix/ruentis\
 **License:** MIT\
 **Architecture:** Modular monolith\
 **Initial release:** General-purpose chat with business-ready and embeddable foundations.
@@ -1223,7 +1223,7 @@ Channels, teams, support-agent workflows and widgets are unavailable until their
 ### 12.1 Foundation work order
 
 1. Inspect the repository and existing instructions; preserve unrelated work. Confirm this is documentation-only until implementation is explicitly requested.
-2. For implementation, create the minimal project dependencies in Architecture section 17.1 and apply `Audorix.KnockTwice` namespaces.
+2. For implementation, create the minimal project dependencies in Architecture section 17.1 and apply `Audorix.Ruentis` namespaces.
 3. Add configuration validation and database provider selection; unsupported provider values fail startup with a useful error.
 4. Establish provider-specific migration assemblies. Exercise a minimal persisted foundation record on both providers without creating all future entities.
 5. Add API error envelopes, health endpoints and structured logs with sensitive-field exclusion.

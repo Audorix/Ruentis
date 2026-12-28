@@ -27,7 +27,7 @@ Ruentis is one ASP.NET Core API plus a static web app. Choose:
 From the repository root:
 
 ```sh
-dotnet publish src/Api/Audorix.KnockTwice.Api -c Release -o /opt/chatx/api
+dotnet publish src/Api/Audorix.Ruentis.Api -c Release -o /opt/chatx/api
 cd web && npm ci && npm run build && cd ..
 mkdir -p /opt/chatx/web && cp -r web/apps/chat-web/dist/* /opt/chatx/web/
 ```
@@ -38,7 +38,7 @@ On Windows use the same commands in PowerShell with Windows paths (for example `
 
 ```sh
 cd /opt/chatx/api
-ASPNETCORE_ENVIRONMENT=Production dotnet Audorix.ChatX.Api.dll --urls http://127.0.0.1:5080
+ASPNETCORE_ENVIRONMENT=Production dotnet Audorix.Ruentis.Api.dll --urls http://127.0.0.1:5080
 ```
 
 Run it as a service in production (a systemd unit, a Windows service, …) with the working
@@ -55,7 +55,7 @@ After=network.target postgresql.service
 
 [Service]
 WorkingDirectory=/opt/chatx/api
-ExecStart=/usr/bin/dotnet /opt/chatx/api/Audorix.ChatX.Api.dll --urls http://127.0.0.1:5080
+ExecStart=/usr/bin/dotnet /opt/chatx/api/Audorix.Ruentis.Api.dll --urls http://127.0.0.1:5080
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=Network__TrustedProxies__0=127.0.0.1
 User=chatx
@@ -120,7 +120,7 @@ file. See [Deploying with Docker](deployment-docker.md) for examples.
    variables. Start from
    [samples/appsettings.Production.example.json](samples/appsettings.Production.example.json).
    `Setup:Completed: true` tells the API not to start the wizard.
-2. Run `dotnet Audorix.ChatX.Api.dll migrate`.
+2. Run `dotnet Audorix.Ruentis.Api.dll migrate`.
 3. Start the API.
 4. Register the first account in the web app.
 5. Make it an administrator with `grant-role` (below).
@@ -149,7 +149,7 @@ In setup mode the API prints a new code at every start, in three places:
 | --- | --- |
 | Without Docker (systemd) | `journalctl -u chatx \| grep -i "setup code"`, or `App_Data/setup-code.txt` next to the DLL |
 | Docker | `docker compose -f docker/compose.production.yaml --env-file docker/.env.production logs api \| grep -i "setup code"`, or `docker compose ... exec api cat /app/data/setup-code.txt` |
-| Local development (`dotnet run`) | the API console, or `src/Api/Audorix.KnockTwice.Api/App_Data/setup-code.txt` |
+| Local development (`dotnet run`) | the API console, or `src/Api/Audorix.Ruentis.Api/App_Data/setup-code.txt` |
 
 Only the most recent code works: after a restart, use the new one. To choose the code yourself (for
 automated installs), set `Setup:Token` to at least 12 characters; the API then logs that a
@@ -164,7 +164,7 @@ for example after moving or renaming the install folder, instead of running setu
 Make an existing account an installation administrator:
 
 ```sh
-dotnet Audorix.ChatX.Api.dll grant-role someone@example.org InstallationAdministrator
+dotnet Audorix.Ruentis.Api.dll grant-role someone@example.org InstallationAdministrator
 ```
 
 Use `Auditor` for read-only access to the administration. Afterwards roles are managed in the web
@@ -192,7 +192,7 @@ From 1.2.1 or earlier to 2.0, also read [Upgrade to 2.0](upgrade-to-2.0.md).
 
 1. Read `CHANGELOG.md` and back up the database and `App_Data` ([backup-restore.md](backup-restore.md)).
 2. Stop the API, publish the new version over the old folder (keep `App_Data`), rebuild the web app.
-3. Apply migrations: `dotnet Audorix.ChatX.Api.dll migrate` (safe to repeat). Until you do, the
+3. Apply migrations: `dotnet Audorix.Ruentis.Api.dll migrate` (safe to repeat). Until you do, the
    API logs the pending migrations and `/health/ready` reports not ready.
 4. Start the API.
 
