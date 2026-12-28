@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { t } from '@/i18n';
 import { IncomingShares } from '@/IncomingShares';
+import { LockGate } from '@/LockGate';
 import { LiveNotifications } from '@/LiveNotifications';
 import { setUpNotifications } from '@/push';
 import { SessionProvider, useSession } from '@/session';
@@ -31,13 +32,15 @@ export default function RootLayout() {
         <IncomingShares />
         <LeaveWhenEnded />
         <VersionGate>
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: palette.bg },
-              headerTintColor: palette.text,
-              contentStyle: { backgroundColor: palette.bg },
-            }}
-          />
+          <LockGate>
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: palette.bg },
+                headerTintColor: palette.text,
+                contentStyle: { backgroundColor: palette.bg },
+              }}
+            />
+          </LockGate>
         </VersionGate>
       </SessionProvider>
     </SafeAreaProvider>

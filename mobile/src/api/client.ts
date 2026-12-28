@@ -1,5 +1,9 @@
 import type { CsrfTokenResponse, ProblemDocument } from '@contracts';
+import { Platform } from 'react-native';
 import { FileUpload } from './fileUpload';
+
+/** The list of signed-in devices names the app by it (Phase 143); the server keeps no more than that. */
+export const userAgent = `KnockTwice (${Platform.OS === 'ios' ? 'iPhone' : 'Android'})`;
 
 export type ApiFailureKind = 'network' | 'timeout' | 'http';
 
@@ -97,6 +101,7 @@ export class ApiClient {
   private async fetchRaw(method: string, path: string, body: unknown, headers: Record<string, string>, timeoutMs: number): Promise<Response> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    headers['User-Agent'] = userAgent;
     const language = this.language();
     if (language) headers['Accept-Language'] = language;
     if (body !== undefined) headers['Content-Type'] = body instanceof FileUpload ? body.contentType : 'application/json';

@@ -30,6 +30,7 @@ import type {
   ReportReason,
   SavedReplyResponse,
   SearchResponse,
+  SessionResponse,
   SupportConversationResponse,
   SupportInboxPageResponse,
   SupportNoteResponse,
@@ -335,6 +336,18 @@ export const knockTwice = {
   /** Quiet hours, previews and the reading language (Phases 15, 66 and 89); returns the updated user. */
   savePreferences: async (api: ApiClient, change: { quietHours?: QuietHours; notificationPreviews?: boolean; translationLanguage?: string }) =>
     (await api.send<CurrentUserResponse>('PUT', '/api/v1/users/me/preferences', change))!,
+
+  // Profile and security (Phase 143 in the app).
+  saveProfile: async (api: ApiClient, displayName: string, handle?: string) =>
+    (await api.send<CurrentUserResponse>('PUT', '/api/v1/users/me', handle === undefined ? { displayName } : { displayName, handle }))!,
+  savePhoto: async (api: ApiClient, photo: LocalFile) =>
+    (await api.send<CurrentUserResponse>('POST', '/api/v1/users/me/photo', new FileUpload(photo.name, () => photo.blob.bytes())))!,
+  /** Takes away a photo or a drawn picture. */
+  useInitials: async (api: ApiClient) => (await api.send<CurrentUserResponse>('DELETE', '/api/v1/users/me/photo'))!,
+  changePassword: (api: ApiClient, currentPassword: string, newPassword: string) => api.send('POST', '/api/v1/users/me/password', { currentPassword, newPassword }),
+  sessions: async (api: ApiClient) => (await api.get<SessionResponse[]>('/api/v1/auth/sessions')) ?? [],
+  endSession: (api: ApiClient, id: string) => api.send('DELETE', `/api/v1/auth/sessions/${encodeURIComponent(id)}`),
+  endOtherSessions: (api: ApiClient) => api.send('POST', '/api/v1/auth/sessions/revoke-others'),
 
   // The support desk (Phase 141 in the app).
   supportInbox: async (api: ApiClient, organizationId: string, filter: InboxFilter) =>

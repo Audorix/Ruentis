@@ -4,6 +4,8 @@ import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
 import { ApiError, isUnreachable } from '@/api/client';
+import { appLock } from '@/appLock';
+import { useOnVisible } from '@/LockGate';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
@@ -60,12 +62,13 @@ export default function ConversationScreen() {
   const markRead = useCallback(
     (list: readonly ConversationEntryResponse[]) => {
       const last = list.at(-1)?.sequence ?? 0;
-      if (!api || last <= lastRead.current) return;
+      if (!api || !appLock.visible() || last <= lastRead.current) return;
       lastRead.current = last;
       void knockTwice.markRead(api, id, last).catch(() => undefined);
     },
     [api, id],
   );
+  useOnVisible(() => !kept.current && markRead(shown.current));
 
   const load = useCallback(async () => {
     if (!api) return;

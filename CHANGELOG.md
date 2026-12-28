@@ -60,6 +60,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Profile and security in the mobile app (Phase 143).** Change your name, photo and password, see and end your other sessions,
+  lock the app with fingerprint, face or PIN, and hide chats in the app switcher. The list of devices names the app. See the
+  [Phase 143 record](docs/releases/phase-143-profile-and-security.md).
 - **Share into the mobile app (Phase 142).** Send photos, files, links and text from other apps to a chat. You pick the chat and
   can still change the message before it goes out. iPhone builds need a second provisioning profile. See the
   [Phase 142 record](docs/releases/phase-142-sharing-into-the-app.md).

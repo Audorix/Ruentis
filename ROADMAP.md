@@ -531,7 +531,7 @@ parts are missing.
 | --- | --- | --- |
 | 141 | Support desk on the phone: availability, queue, claiming, customer replies, internal notes, handoffs and closing | **Done**; not yet tried on a real phone ([release note](docs/releases/phase-141-support-desk.md)) |
 | 142 | Sharing into the app: send a photo, file or link from another app to a chat | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-142-sharing-into-the-app.md)) |
-| 143 | Profile and security: name and photo, password, signed-in devices, a lock with fingerprint or face, and chats hidden in the app switcher | Planned |
+| 143 | Profile and security: name and photo, password, signed-in devices, a lock with fingerprint or face, and chats hidden in the app switcher | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-143-profile-and-security.md)) |
 | 144 | Temporary private chats in the app | Planned |
 | 145 | Saved messages, scheduled messages and reminders | Planned |
 | 146 | Release quality: tablet layout, checks with screen readers and large text, and crash reports only when the person agrees | Planned |

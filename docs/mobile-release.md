@@ -132,6 +132,8 @@ the forms' current questions; the answers are yours to give.
 - Encryption: only HTTPS and the system's own, declared in the build as exempt.
 - Permissions: notifications, the camera (for taking a photo) and the microphone (for voice notes), each asked for when it
   is first used, and on Android 12 and earlier access to photos when sending one. No location or contacts.
+- The app lock (Phase 143) uses the phone's own check for fingerprint, face or PIN. The app learns only whether it succeeded;
+  no biometric data reaches it or a server. iPhones ask for Face ID when the lock is first used.
 - Voice notes and photos are user content: declare them as collected for the app's function, sent only to the server the
   person chose. Nothing is recorded in the background.
 - Accounts are created on the server's page, which the app opens, or by a first sign-in with Google, Microsoft or Apple.
@@ -187,6 +189,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Open a photo, enlarge it and swipe to the next one; play a video and a voice note from the web, also with an iPhone's
       silent switch on.
 - [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
+- [ ] Turn on the app lock: it asks at the start and after the chosen time, also with a photo open, and takes the PIN instead.
+      The app switcher shows no chat. Change the photo and the password, and sign out another device.
 - [ ] From other apps, share a photo, several photos, a PDF, a link and a text to a chat, with the app closed and open. Share
       once while signed out, and cancel once: the share does not come back.
 - [ ] With somebody on the web: see each other online and typing, and **Delivered** and **Read** on both sides; look at a photo

@@ -8,6 +8,7 @@ import { ApiClient, ApiError } from './api/client';
 import { isConfiguration, knockTwice } from './api/knockTwice';
 import type { BlockedIds } from './blocking';
 import { finishSignIn, onArrived, openSignIn, takeArrived } from './browserSignIn';
+import { appLock } from './appLock';
 import { clearDownloads } from './files';
 import { errorText, language } from './i18n';
 import { fileBacking, LocalStore, storeFileName } from './localStore';
@@ -367,6 +368,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     current.current = null;
     store?.clear();
     forgetChats();
+    appLock.reset();
     setUser(null);
   }, [api, store, forgetChats]);
 
@@ -382,6 +384,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await forgetDevice(api);
       await finishSignOut(api);
     }
+    appLock.reset();
     setUser(null);
   }, [api, server, store, forgetChats]);
 

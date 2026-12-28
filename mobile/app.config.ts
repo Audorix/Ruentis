@@ -65,6 +65,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    // Phase 143: the app's own lock.
+    ['expo-local-authentication', { faceIDPermission: 'Knock Twice uses Face ID to unlock the app when you turn on its lock.' }],
     // Phase 139: the camera and the microphone are used only while the person takes a photo or records.
     ['expo-image-picker', { photosPermission: 'Knock Twice opens your photos so you can send them in a chat.', cameraPermission: 'Knock Twice uses the camera when you take a photo for a chat.', microphonePermission }],
     // Nothing plays or records in the background: that needs permissions and declarations in both stores.

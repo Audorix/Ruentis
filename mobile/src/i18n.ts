@@ -122,6 +122,30 @@ const texts = {
     unfollow: 'Unfollow',
     alsoInConversation: 'Also send to the conversation',
     noReplies: 'No replies yet.',
+    lock: {
+      section: 'Privacy',
+      setting: 'Lock the app',
+      help: "Unlock Knock Twice with your fingerprint or face, or the phone's PIN. You can still answer from notifications while it is locked.",
+      after: 'Lock after leaving the app for',
+      delays: { 0: 'At once', 60: '1 minute', 300: '5 minutes', 900: '15 minutes' } as Record<number, string>,
+      hide: 'Hide chats in the app switcher',
+      hideHelp: 'The list of recent apps shows no messages.',
+      hideHelpOldAndroid: 'The list of recent apps shows no messages. On this version of Android, it also blocks screenshots.',
+      needsPhoneLock: "Set up a screen lock in the phone's settings first: a fingerprint, a face or a PIN.",
+      prompt: 'Unlock Knock Twice',
+      title: 'Knock Twice is locked',
+      page: "Use your fingerprint or face, or the phone's PIN.",
+      phoneUnlocked: "The phone no longer has a screen lock. Set one up in the phone's settings, or sign out.",
+      unlock: 'Unlock',
+      signOutWarning: 'Sign out of Knock Twice on this phone? Drafts and unsent messages on it are deleted.',
+    },
+    profile: { choosePhoto: 'Choose a photo', name: 'Display name' },
+    devices: {
+      thisApp: 'Knock Twice app',
+      endOne: (name: string) => `Sign out ${name}?`,
+      endOthers: 'Sign out everywhere else?',
+      endHint: 'You can sign in there again at any time.',
+    },
     fileOnly: 'Sent a file',
     shareTitle: 'Share to a chat',
     shareHint: 'Pick a chat. You can still change the message there before you send it.',
@@ -339,6 +363,30 @@ const texts = {
     unfollow: 'Dejar de seguir',
     alsoInConversation: 'Enviar también a la conversación',
     noReplies: 'Todavía no hay respuestas.',
+    lock: {
+      section: 'Privacidad',
+      setting: 'Bloquear la aplicación',
+      help: 'Desbloquee Knock Twice con su huella, su cara o el PIN del teléfono. Aun bloqueada, puede responder desde las notificaciones.',
+      after: 'Bloquear al dejar la aplicación durante',
+      delays: { 0: 'Enseguida', 60: '1 minuto', 300: '5 minutos', 900: '15 minutos' } as Record<number, string>,
+      hide: 'Ocultar los chats en las aplicaciones recientes',
+      hideHelp: 'La lista de aplicaciones recientes no muestra mensajes.',
+      hideHelpOldAndroid: 'La lista de aplicaciones recientes no muestra mensajes. En esta versión de Android también impide las capturas de pantalla.',
+      needsPhoneLock: 'Configure primero un bloqueo de pantalla en los ajustes del teléfono: huella, cara o PIN.',
+      prompt: 'Desbloquear Knock Twice',
+      title: 'Knock Twice está bloqueada',
+      page: 'Use su huella, su cara o el PIN del teléfono.',
+      phoneUnlocked: 'El teléfono ya no tiene bloqueo de pantalla. Configure uno en los ajustes del teléfono o cierre sesión.',
+      unlock: 'Desbloquear',
+      signOutWarning: '¿Cerrar sesión en Knock Twice en este teléfono? Se borran sus borradores y mensajes sin enviar.',
+    },
+    profile: { choosePhoto: 'Elegir una foto', name: 'Nombre visible' },
+    devices: {
+      thisApp: 'Aplicación Knock Twice',
+      endOne: (name: string) => `¿Cerrar la sesión de ${name}?`,
+      endOthers: '¿Cerrar todas las demás sesiones?',
+      endHint: 'Puede volver a iniciar sesión allí cuando quiera.',
+    },
     fileOnly: 'Envió un archivo',
     shareTitle: 'Compartir en un chat',
     shareHint: 'Elija un chat. Allí todavía puede cambiar el mensaje antes de enviarlo.',
@@ -500,6 +548,27 @@ export function deletionText(key: keyof typeof webEn.account.deletion, values: R
 export function deletionError(password: boolean, lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).fieldErrors[password ? 'password_incorrect' : 'confirmation_mismatch'];
 }
+
+/** The web app's texts about the account (Phase 143). */
+const web = language === 'es' ? webEs : webEn;
+export const accountTexts = web.account;
+export const profileTexts = web.profile;
+export const currentPasswordLabel = web.auth.fields.currentPassword;
+export const newPasswordLabel = web.auth.fields.newPassword;
+export const passwordHint = (count: number) => fillIn(count === 1 ? web.auth.passwordHint_one : web.auth.passwordHint_other, { count: String(count) });
+export function externalOnlyText(providers: readonly string[]): string {
+  const names: Record<string, string> = web.auth.providerNames;
+  return fillIn(web.account.password.externalOnly, { providers: providers.map((p) => names[p] ?? p).join(', ') });
+}
+/** What is wrong with one field. `prefix`: codes that some refusals carry on their own, without naming the field. */
+export function fieldError(error: unknown, field: string, prefix?: string, lang: Language = language): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const texts: Record<string, string> = { ...webErrors[lang], ...(lang === 'es' ? webEs : webEn).fieldErrors };
+  const code = error.errors?.[field]?.[0] ?? (prefix && error.code?.startsWith(prefix) ? error.code : undefined);
+  return code ? (texts[code] ?? texts.invalid!) : null;
+}
+export const sessionTime = (at: string, lang: Language = language) =>
+  new Date(at).toLocaleString(lang, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 type BannerText = 'someone' | 'reminderTitle' | 'reminderFrom' | 'supportAssigned' | 'supportRouted' | 'websiteChat';
 /** The web app's texts in notifications (Phase 138). */

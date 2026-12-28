@@ -4,6 +4,8 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, SupportConversationResponse, SupportNoteResponse } from '@contracts';
 import { ApiError } from '@/api/client';
+import { appLock } from '@/appLock';
+import { useOnVisible } from '@/LockGate';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
 import { MessageActions } from '@/chat/MessageActions';
@@ -61,11 +63,12 @@ export default function CaseScreen() {
 
   const markRead = useCallback(() => {
     const last = shown.current.at(-1)?.sequence ?? 0;
-    if (!api || !focused.current || !participating.current || last <= lastRead.current) return;
+    if (!api || !appLock.visible() || !focused.current || !participating.current || last <= lastRead.current) return;
     lastRead.current = last;
     void knockTwice.markRead(api, id, last).catch(() => undefined);
   }, [api, id]);
   useEffect(markRead, [entries, item?.participating, markRead]);
+  useOnVisible(markRead);
 
   const request = useRef(0);
   const load = useCallback(async () => {

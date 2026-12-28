@@ -74,6 +74,13 @@ Sharing into the app (Phase 142):
   message field, to be sent with **Send**.
 - The app copies shared files into its cache and erases them after the upload. It does not open shared links.
 
+Profile and security (Phase 143), in **Settings**:
+
+- **My profile** has your name, Display ID and photo; **Password** changes it; **Where you are signed in** ends other sessions.
+- **Lock the app** asks for fingerprint, face or the phone's PIN when the app starts and after some time away. Messages that
+  arrive meanwhile stay unread. The lock belongs to the phone and goes when you sign out.
+- **Hide chats in the app switcher** keeps messages out of the list of recent apps.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

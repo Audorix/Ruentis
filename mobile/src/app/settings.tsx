@@ -1,11 +1,14 @@
 import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
+import { appLock, lockDelays, type LockSettings } from '@/appLock';
+import { Choices, CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
 import { Face } from '@/Face';
 import { knockTwice } from '@/api/knockTwice';
-import { deletionText, errorText, languageName, shortDate, t, translationLanguages, webText } from '@/i18n';
+import { useLock } from '@/LockGate';
+import { askForOwner, canAskForOwner } from '@/phoneOwner';
+import { accountTexts, deletionText, errorText, languageName, profileTexts, shortDate, t, translationLanguages, webText } from '@/i18n';
 import { disablePush, enablePush, phoneTimeZone, quietTime } from '@/push';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -26,6 +29,8 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { settings: lock } = useLock();
+  const [lockError, setLockError] = useState<string | null>(null);
 
   if (!user || !api || !server) return <Redirect href="/" />;
   const host = server.replace(/^https?:\/\//, '');
@@ -66,6 +71,20 @@ export default function SettingsScreen() {
       if (end) setTo(end);
       setSaved(true);
     });
+  };
+
+  /** Turning the lock on or off takes the phone's owner, so nobody else can lock them out or let themselves in later. */
+  const changeLock = async (change: Partial<LockSettings>) => {
+    setLockError(null);
+    try {
+      if (!(await canAskForOwner())) {
+        setLockError(t.lock.needsPhoneLock);
+        return;
+      }
+      if (await appLock.ask(askForOwner)) appLock.change(change);
+    } catch (err) {
+      setLockError(errorText(err));
+    }
   };
 
   const section = { color: palette.muted, fontSize: 13, fontWeight: '700' as const, textTransform: 'uppercase' as const, marginTop: 8 };
@@ -157,11 +176,50 @@ export default function SettingsScreen() {
         </>
       )}
 
+      <Text style={section}>{t.lock.section}</Text>
+      <View style={row}>
+        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.lock.setting}</Text>
+        {/* The app switcher would show what the lock hides. */}
+        <Switch accessibilityLabel={t.lock.setting} value={lock.lock} onValueChange={(on) => void changeLock(on ? { lock: true, hide: true } : { lock: false })} />
+      </View>
+      <Text style={help}>{t.lock.help}</Text>
+      {lock.lock && (
+        <>
+          <Text style={{ color: palette.text, fontSize: 16 }}>{t.lock.after}</Text>
+          <Choices
+            label={t.lock.after}
+            items={lockDelays.map((delay) => ({ id: String(delay), name: t.lock.delays[delay]! }))}
+            value={String(lock.after)}
+            onChange={(id) => Number(id) !== lock.after && void changeLock({ after: Number(id) })}
+          />
+        </>
+      )}
+      {lockError && <ErrorText>{lockError}</ErrorText>}
+      <View style={row}>
+        <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.lock.hide}</Text>
+        <Switch
+          accessibilityLabel={t.lock.hide}
+          value={lock.hide}
+          onValueChange={(hide) => {
+            setLockError(null);
+            try {
+              appLock.change({ hide });
+            } catch (err) {
+              setLockError(errorText(err));
+            }
+          }}
+        />
+      </View>
+      <Text style={help}>{Platform.OS === 'android' && Number(Platform.Version) < 33 ? t.lock.hideHelpOldAndroid : t.lock.hideHelp}</Text>
+
       <Text style={section}>{t.account}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Face user={user} size={44} />
         <Text style={{ flex: 1, color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>
       </View>
+      <LinkButton title={profileTexts.title} onPress={() => router.push('/profile')} />
+      <LinkButton title={accountTexts.password.title} onPress={() => router.push('/password')} />
+      <LinkButton title={accountTexts.sessions.title} onPress={() => router.push('/devices')} />
       <LinkButton title={t.signOut} onPress={() => void signOut().then(() => router.replace('/sign-in'))} />
       <LinkButton title={deletionText('start')} onPress={() => router.push('/delete-account')} />
       {appVersion && <Text style={help}>{t.appVersion(appVersion)}</Text>}

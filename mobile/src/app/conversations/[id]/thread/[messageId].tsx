@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse } from '@contracts';
+import { appLock } from '@/appLock';
+import { useOnVisible } from '@/LockGate';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
@@ -36,12 +38,13 @@ export default function ThreadScreen() {
   const markRead = useCallback(
     (list: readonly ConversationEntryResponse[]) => {
       const last = list.filter((e) => e.id !== messageId).at(-1)?.sequence ?? 0;
-      if (!api || last <= lastRead.current) return;
+      if (!api || !appLock.visible() || last <= lastRead.current) return;
       lastRead.current = last;
       void knockTwice.markThreadRead(api, id, messageId, last).catch(() => undefined);
     },
     [api, id, messageId],
   );
+  useOnVisible(() => markRead(entries));
 
   const load = useCallback(async () => {
     if (!api) return;
