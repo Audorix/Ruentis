@@ -12,7 +12,7 @@ present name, logo and colours until Phases 149 and 151 change them together.
 ## Addresses
 
 - `ruentis.com`: website, documentation, support and privacy policy.
-- `ruentis.app`: links that open the app, and the push gateway. Companies with their own server keep their own address.
+- `ruentis.app`: links that open the app (`/open`). The push gateway gets `push.ruentis.app`. Companies with their own server keep their own address.
 
 ## Logo
 
