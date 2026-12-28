@@ -20,14 +20,14 @@ it. On Linux, Docker Engine with the Compose plugin works the same way.
 
 ## 2. Download the quick-start file
 
-Save [`compose.quickstart.yaml`](https://raw.githubusercontent.com/Audorix/KnockTwice/master/docker/compose.quickstart.yaml)
+Save [`compose.quickstart.yaml`](https://raw.githubusercontent.com/Audorix/Ruentis/master/docker/compose.quickstart.yaml)
 into an empty folder, with the browser (right-click, *Save link as*) or from a terminal:
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/Audorix/KnockTwice/master/docker/compose.quickstart.yaml -OutFile compose.quickstart.yaml
+Invoke-WebRequest https://raw.githubusercontent.com/Audorix/Ruentis/master/docker/compose.quickstart.yaml -OutFile compose.quickstart.yaml
 ```
 
-On Linux or Mac: `curl -fsSLO https://raw.githubusercontent.com/Audorix/KnockTwice/master/docker/compose.quickstart.yaml`.
+On Linux or Mac: `curl -fsSLO https://raw.githubusercontent.com/Audorix/Ruentis/master/docker/compose.quickstart.yaml`.
 If you cloned the repository, the file is already in `docker/`.
 
 ## 3. Start it
@@ -123,7 +123,8 @@ Good to know:
 | Start again | `docker compose -f compose.quickstart.yaml up -d` |
 | Remove everything, including all data | `docker compose -f compose.quickstart.yaml down -v` |
 
-The data (database, uploaded files, settings) is kept in the Docker volume `knocktwice_data`.
+The data (database, uploaded files, settings) is kept in the Docker volume `knocktwice_data`. The volume and the group in
+Docker Desktop keep the former product name, so that existing installations find their data.
 
 Use a current Chrome, Edge or Firefox: sign-in cookies require HTTPS, which these browsers also
 accept on `http://localhost`.

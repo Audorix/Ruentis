@@ -9,7 +9,7 @@ x-api-image: &api-image
   build:
     context: ..
     dockerfile: docker/api.Dockerfile
-  image: ikemyle/knocktwice-api:dev
+  image: audorix/ruentis-api:dev
 
 x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: ${CHATX_ENVIRONMENT:-Development}
@@ -78,7 +78,7 @@ services:
     build:
       context: ..
       dockerfile: docker/web.Dockerfile
-    image: ikemyle/knocktwice-web:dev
+    image: audorix/ruentis-web:dev
     ports:
       - "${CHATX_WEB_PORT:-8080}:8080"
     depends_on:

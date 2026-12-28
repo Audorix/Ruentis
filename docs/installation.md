@@ -188,6 +188,8 @@ Backups keep deleted data until they expire ([backup-restore.md](backup-restore.
 
 ## Upgrading
 
+From 1.2.1 or earlier to 2.0, also read [Upgrade to 2.0](upgrade-to-2.0.md).
+
 1. Read `CHANGELOG.md` and back up the database and `App_Data` ([backup-restore.md](backup-restore.md)).
 2. Stop the API, publish the new version over the old folder (keep `App_Data`), rebuild the web app.
 3. Apply migrations: `dotnet Audorix.ChatX.Api.dll migrate` (safe to repeat). Until you do, the

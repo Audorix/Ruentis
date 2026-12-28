@@ -39,6 +39,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
+- **New addresses for the source code and the Docker images (Phase 152).** The code is at `github.com/Audorix/Ruentis`, and the
+  images from 2.0 on are `audorix/ruentis-api` and `audorix/ruentis-web`. The old image names `ikemyle/knocktwice-api` and
+  `ikemyle/knocktwice-web` get every 2.x version too and end with 3.0. Keep the Compose project name and the volumes: they hold
+  your data. Read [Upgrade to 2.0](docs/upgrade-to-2.0.md).
 - **The mobile app is now Ruentis too (Phase 151)**, with the new icon and colours and its permanent identifier `com.ruentis.app`.
   Test versions named Knock Twice are a different app for the phone: remove them and install the new one. Servers that set
   `Notifications:Apns:BundleId` themselves, and own builds that use `KNOCKTWICE_…` settings, need the new names. See the
@@ -1141,11 +1145,11 @@ First public release. Delivery records for each phase are in [docs/releases](doc
 - **Data deletion:** account deletion and data-retention policies are still to be decided
   (delivered in Phase 13, see Unreleased).
 
-[Unreleased]: https://github.com/Audorix/KnockTwice/compare/v1.2.1...HEAD
-[1.2.1]: https://github.com/Audorix/KnockTwice/compare/v1.2.0...v1.2.1
-[1.2.0]: https://github.com/Audorix/KnockTwice/compare/v1.1.0...v1.2.0
-[1.2.0-rc.2]: https://github.com/Audorix/KnockTwice/compare/v1.2.0-rc.1...v1.2.0-rc.2
-[1.2.0-rc.1]: https://github.com/Audorix/KnockTwice/compare/v1.1.0...v1.2.0-rc.1
-[1.1.0]: https://github.com/Audorix/KnockTwice/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/Audorix/KnockTwice/releases/tag/v1.0.0
-[0.1.0]: https://github.com/Audorix/KnockTwice/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Audorix/Ruentis/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Audorix/Ruentis/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/Audorix/Ruentis/compare/v1.1.0...v1.2.0
+[1.2.0-rc.2]: https://github.com/Audorix/Ruentis/compare/v1.2.0-rc.1...v1.2.0-rc.2
+[1.2.0-rc.1]: https://github.com/Audorix/Ruentis/compare/v1.1.0...v1.2.0-rc.1
+[1.1.0]: https://github.com/Audorix/Ruentis/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Audorix/Ruentis/releases/tag/v1.0.0
+[0.1.0]: https://github.com/Audorix/Ruentis/releases/tag/v0.1.0

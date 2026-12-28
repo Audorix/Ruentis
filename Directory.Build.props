@@ -11,12 +11,12 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
     <Version>1.2.1</Version>
-    <Authors>Knock Twice contributors</Authors>
+    <Authors>Ruentis contributors</Authors>
     <Company>Audorix</Company>
     <Copyright>Copyright 2026 Ruentis by audorix.com</Copyright>
-    <Product>Knock Twice</Product>
+    <Product>Ruentis</Product>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
-    <RepositoryUrl>https://github.com/Audorix/KnockTwice</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Audorix/Ruentis</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <!-- CA1848/CA1873: LoggerMessage source generators are not required for the foundation's few log sites. -->
     <NoWarn>$(NoWarn);CA1848;CA1873</NoWarn>

@@ -11,6 +11,8 @@
 # This is for trying it out: SQLite, everything on this computer only. For a server use
 # docker/compose.production.yaml (PostgreSQL, HTTPS); see docs/deployment-docker.md.
 # Stop: docker compose -f compose.quickstart.yaml down   (add -v to delete all data too)
+# Keep this name: it is part of the name of the data volume. Under another name an existing
+# installation would start empty.
 name: knocktwice
 
 x-api: &api

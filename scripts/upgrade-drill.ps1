@@ -24,17 +24,17 @@
   Needs Docker and both API images. Build an older release from its tag, for example:
 
     git worktree add --detach ../kt-1.0.0 v1.0.0
-    docker build -f docker/api.Dockerfile -t knocktwice-upgrade-test/api:1.0.0 ../kt-1.0.0
+    docker build -f docker/api.Dockerfile -t ruentis-upgrade-test/api:1.0.0 ../kt-1.0.0
 
   (v1.0.0 needs -p:TreatWarningsAsErrors=false added to the dotnet publish line of its
   Dockerfile: newer SDK images report CA1861 in its migration files.)
 
 .EXAMPLE
-  ./scripts/upgrade-drill.ps1 -OldImage knocktwice-upgrade-test/api:1.0.0 -NewImage ikemyle/knocktwice-api:1.1.0
+  ./scripts/upgrade-drill.ps1 -OldImage ruentis-upgrade-test/api:1.0.0 -NewImage audorix/ruentis-api:2.0.0
 #>
 param(
   [Parameter(Mandatory)] [string] $OldImage,
-  [string] $NewImage = 'ikemyle/knocktwice-api:1.1.0',
+  [Parameter(Mandatory)] [string] $NewImage,
   [int] $Port = 5095,
   [switch] $Keep
 )

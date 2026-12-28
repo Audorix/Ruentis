@@ -33,8 +33,8 @@ Sign-in cookies are `Secure`, so the application must be reached over HTTPS.
 ## 1. Get the code and configure secrets
 
 ```sh
-git clone https://github.com/Audorix/KnockTwice.git
-cd KnockTwice
+git clone https://github.com/Audorix/Ruentis.git
+cd Ruentis
 cp docker/.env.production.example docker/.env.production
 chmod 600 docker/.env.production
 mkdir -p docker/secrets
@@ -180,7 +180,8 @@ docker compose -f docker/compose.production.yaml --env-file docker/.env.producti
 If you pinned versions with `CHATX_API_IMAGE`/`CHATX_WEB_IMAGE`, update both first. When you build
 the images yourself, run `build` instead of `pull`.
 
-Read the release notes (`CHANGELOG.md`) first and back up before upgrading.
+Read the release notes (`CHANGELOG.md`) first and back up before upgrading. From 1.2.1 or earlier to 2.0, also read
+[Upgrade to 2.0](upgrade-to-2.0.md): the images have a new name.
 
 **Upgrading an older Compose install.** Earlier production Compose files supplied the database
 connection only through environment variables, so it may not exist in `chatx.settings.json`. Before

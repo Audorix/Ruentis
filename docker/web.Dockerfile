@@ -12,6 +12,10 @@ COPY web/ ./
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+LABEL org.opencontainers.image.title="Ruentis web app" \
+      org.opencontainers.image.description="Self-hosted team and customer chat: the web app and website chat" \
+      org.opencontainers.image.vendor="Audorix" \
+      org.opencontainers.image.source="https://github.com/Audorix/Ruentis"
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/apps/chat-web/dist /usr/share/nginx/html
 EXPOSE 8080

@@ -39,7 +39,7 @@ Pictures from version 1.2.1. The companies and people are invented.
 
 You need [Docker](https://www.docker.com/products/docker-desktop/).
 
-1. Download [`compose.quickstart.yaml`](https://raw.githubusercontent.com/Audorix/KnockTwice/master/docker/compose.quickstart.yaml)
+1. Download [`compose.quickstart.yaml`](https://raw.githubusercontent.com/Audorix/Ruentis/master/docker/compose.quickstart.yaml)
    into an empty folder.
 2. Run this in that folder:
 
@@ -63,7 +63,7 @@ Ready for a real server? Follow the [Docker deployment guide](docs/deployment-do
   old name; [version 2.0](ROADMAP.md#renaming-to-ruentis) brings the new one.
 
 If Ruentis is useful to you, a star helps other people find it. Questions and problems are welcome in the
-[issues](https://github.com/Audorix/KnockTwice/issues).
+[issues](https://github.com/Audorix/Ruentis/issues).
 
 ## Features
 

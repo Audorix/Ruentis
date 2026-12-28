@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Ruentis API image. Build context: repository root.
-#   docker build -f docker/api.Dockerfile -t ikemyle/knocktwice-api:dev .
-# The same image serves HTTP (default) or applies migrations: `... ikemyle/knocktwice-api:dev migrate`.
+#   docker build -f docker/api.Dockerfile -t audorix/ruentis-api:dev .
+# The same image serves HTTP (default) or applies migrations: `... audorix/ruentis-api:dev migrate`.
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -22,6 +22,10 @@ RUN dotnet publish src/Api/Audorix.KnockTwice.Api/Audorix.KnockTwice.Api.csproj 
     --configuration Release --no-restore --output /app/publish -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+LABEL org.opencontainers.image.title="Ruentis API" \
+      org.opencontainers.image.description="Self-hosted team and customer chat: the server" \
+      org.opencontainers.image.vendor="Audorix" \
+      org.opencontainers.image.source="https://github.com/Audorix/Ruentis"
 WORKDIR /app
 
 # /app/data holds the SQLite database in the SQLite profile; mount a volume there.
