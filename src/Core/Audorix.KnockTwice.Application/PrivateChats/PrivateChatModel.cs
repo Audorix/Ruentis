@@ -137,6 +137,9 @@ public sealed class PrivateChat
 
     public string? EndReason { get; internal set; }
 
+    /// <summary>The invitee was, or need not be, notified of the invitation (Phase 144).</summary>
+    internal bool Announced { get; set; }
+
     internal List<PrivateMessage> Messages { get; } = [];
 
     internal Dictionary<Guid, PrivateFile> Files { get; } = [];
@@ -166,12 +169,24 @@ public sealed class PrivateChat
 public sealed class PrivateChatRegistry
 {
     private readonly ConcurrentDictionary<Guid, PrivateChat> _chats = new();
+    private readonly ConcurrentDictionary<(Guid From, Guid To), DateTimeOffset> _announced = new();
 
     public PrivateChat? Find(Guid id) => _chats.TryGetValue(id, out var chat) ? chat : null;
 
     public IReadOnlyList<PrivateChat> All() => _chats.Values.ToList();
 
     internal void Add(PrivateChat chat) => _chats[chat.Id] = chat;
+
+    /// <summary>False when the same person's last invitation was announced less than <paramref name="pause"/> ago.</summary>
+    internal bool MayAnnounce(Guid from, Guid to, DateTimeOffset now, TimeSpan pause)
+    {
+        foreach (var old in _announced.Where(a => now - a.Value >= pause).ToList())
+        {
+            _announced.TryRemove(old);
+        }
+
+        return _announced.TryAdd((from, to), now);
+    }
 
     internal bool Remove(Guid id) => _chats.TryRemove(id, out _);
 }

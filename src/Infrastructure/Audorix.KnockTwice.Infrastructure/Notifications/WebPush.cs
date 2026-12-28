@@ -139,7 +139,7 @@ internal sealed class WebPushSender(
     public async Task<string> GetPublicKeyAsync(CancellationToken cancellationToken) =>
         (await GetKeysAsync(cancellationToken).ConfigureAwait(false)).PublicKey;
 
-    public async Task<PushOutcome> SendAsync(PushSubscription subscription, string payload, CancellationToken cancellationToken)
+    public async Task<PushOutcome> SendAsync(PushSubscription subscription, string payload, TimeSpan? lifetime, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
         var keys = await GetKeysAsync(cancellationToken).ConfigureAwait(false);
@@ -161,7 +161,7 @@ internal sealed class WebPushSender(
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         request.Content.Headers.ContentEncoding.Add("aes128gcm");
         request.Headers.TryAddWithoutValidation("Authorization", $"vapid t={token}, k={keys.PublicKey}");
-        request.Headers.Add("TTL", "86400");
+        request.Headers.Add("TTL", ((int)(lifetime ?? TimeSpan.FromDays(1)).TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
         request.Headers.Add("Urgency", "normal");
         try
         {

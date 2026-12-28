@@ -7,6 +7,6 @@ import { t } from '@/i18n';
 export async function showFile(api: ApiClient, file: OpenableFile, beside: readonly OpenableFile[] = [file]): Promise<void> {
   const shown = isImage(file) ? beside.filter(isImage) : file.kind === 'video' ? [file] : null;
   if (!shown) return openAttachment(api, file, t.openWith);
-  const files = shown.map(({ id, fileName, contentType, kind, size }) => ({ id, fileName, contentType, kind, size }));
+  const files = shown.map(({ id, fileName, contentType, kind, size, privateChat }) => ({ id, fileName, contentType, kind, size, privateChat }));
   router.push({ pathname: '/media', params: { files: JSON.stringify(files), index: String(shown.findIndex((f) => f.id === file.id)) } });
 }

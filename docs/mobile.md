@@ -81,6 +81,14 @@ Profile and security (Phase 143), in **Settings**:
   arrive meanwhile stay unread. The lock belongs to the phone and goes when you sign out.
 - **Hide chats in the app switcher** keeps messages out of the list of recent apps.
 
+Temporary private chats (Phase 144):
+
+- **Private chat**, in the **Details** of a chat with one person or the menu beside a contact, invites somebody to a chat that is
+  never saved. It ends when the person who started it ends it or signs out.
+- A line above the chats leads to running private chats and invitations.
+- Messages and drafts exist only on the open screen. Copies of files are erased when the chat ends or its screen is left.
+- Notifications never show what was written. A closed app is only told of an invitation, without a name.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

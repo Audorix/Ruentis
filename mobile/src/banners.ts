@@ -1,9 +1,9 @@
-import type { ConversationSummaryResponse, CurrentUserResponse } from '@contracts';
+import type { ConversationSummaryResponse, CurrentUserResponse, PrivateChatResponse } from '@contracts';
 import { toPlainText } from '@shared/messageFormat';
 import { isQuietNow, wantsNotification } from '@shared/notificationRules';
-import { bannerText, t } from './i18n';
+import { bannerText, fill, privateTexts, t } from './i18n';
 import { messageCategory, type PushedMessage } from './notificationActions';
-import type { MessageEvent, ReminderDueEvent, SupportAssignedEvent } from './realtime/realtime';
+import type { MessageEvent, PrivateMessageEvent, ReminderDueEvent, SupportAssignedEvent } from './realtime/realtime';
 
 /**
  * Notifications the app shows itself while it is open (Phase 138): the server sends none then. They
@@ -83,4 +83,19 @@ export function supportBanner(event: SupportAssignedEvent, preferences: Preferen
     body: event.title || bannerText('websiteChat'),
     data: { url: `/support?org=${event.organizationId}&id=${event.conversationId}`, banner: true },
   };
+}
+
+/** Phase 144: one per private chat, which the end of the chat takes away. `open` is the one on the screen. */
+const privateBanner = (chatId: string, title: string, body: string): Banner => ({ id: `private-${chatId}`, title, body, data: { url: `/private?id=${chatId}`, banner: true } });
+
+export function privateInviteBanner(chat: PrivateChatResponse | undefined, preferences: Preferences, open: string | null, now?: Date): Banner | null {
+  // Your own invitation is announced to this phone too.
+  if (!chat || chat.isInitiator || chat.status !== 'invited' || chat.id === open || quiet(preferences, now)) return null;
+  return privateBanner(chat.id, bannerText('privateInvite'), fill(privateTexts.inviteToast, { name: chat.counterpart?.displayName ?? bannerText('someone') }));
+}
+
+/** Never says what was written. */
+export function privateMessageBanner({ chatId, message }: PrivateMessageEvent, me: Pick<CurrentUserResponse, 'id' | 'preferences'>, open: string | null, now?: Date): Banner | null {
+  if (message.authorId === me.id || chatId === open || quiet(me.preferences, now)) return null;
+  return privateBanner(chatId, bannerText('privateFrom', { name: message.author?.displayName ?? bannerText('someone') }), bannerText('privateHidden'));
 }

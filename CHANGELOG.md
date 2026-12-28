@@ -60,6 +60,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Temporary private chats in the mobile app (Phase 144).** Start or accept a chat that is never saved, with text, photos and
+  files. Phones and browsers are told of an invitation while Knock Twice is closed, without a name. See the
+  [Phase 144 record](docs/releases/phase-144-private-chats-in-the-app.md).
 - **Profile and security in the mobile app (Phase 143).** Change your name, photo and password, see and end your other sessions,
   lock the app with fingerprint, face or PIN, and hide chats in the app switcher. The list of devices names the app. See the
   [Phase 143 record](docs/releases/phase-143-profile-and-security.md).

@@ -23,6 +23,10 @@ import type {
   OrganizationResponse,
   OrganizationSsoSignInResponse,
   ParticipantRole,
+  PrivateAttachmentResponse,
+  PrivateChatDetailResponse,
+  PrivateChatResponse,
+  PrivateMessageResponse,
   QuietHours,
   PinnedFileResponse,
   PinnedMessageResponse,
@@ -349,6 +353,20 @@ export const knockTwice = {
   endSession: (api: ApiClient, id: string) => api.send('DELETE', `/api/v1/auth/sessions/${encodeURIComponent(id)}`),
   endOtherSessions: (api: ApiClient) => api.send('POST', '/api/v1/auth/sessions/revoke-others'),
 
+  // Temporary private chats (Phase 144 in the app).
+  privateChats: async (api: ApiClient) => (await api.get<PrivateChatResponse[]>('/api/v1/private-chats')) ?? [],
+  startPrivateChat: async (api: ApiClient, userId: string, organizationId?: string) =>
+    (await api.send<PrivateChatResponse>('POST', '/api/v1/private-chats', organizationId ? { userId, organizationId } : { userId }))!,
+  privateChat: async (api: ApiClient, id: string) => (await api.get<PrivateChatDetailResponse>(privateChat(id)))!,
+  acceptPrivateChat: async (api: ApiClient, id: string) => (await api.send<PrivateChatResponse>('POST', `${privateChat(id)}/accept`))!,
+  /** Ends the chat or takes back the invitation (who started it), or declines it. */
+  endPrivateChat: (api: ApiClient, id: string) => api.send('DELETE', privateChat(id)),
+  sendPrivateMessage: async (api: ApiClient, id: string, message: { clientMessageId: string; body: string; attachmentIds: string[] }) =>
+    (await api.send<PrivateMessageResponse>('POST', `${privateChat(id)}/messages`, message))!,
+  uploadPrivateFile: async (api: ApiClient, id: string, file: LocalFile) =>
+    (await api.send<PrivateAttachmentResponse>('POST', `${privateChat(id)}/attachments`, new FileUpload(file.name, () => file.blob.bytes())))!,
+  privateContentPath: (id: string, fileId: string) => `${privateChat(id)}/attachments/${encodeURIComponent(fileId)}/content`,
+
   // The support desk (Phase 141 in the app).
   supportInbox: async (api: ApiClient, organizationId: string, filter: InboxFilter) =>
     (await api.get<SupportInboxPageResponse>(`${organization(organizationId)}/support/inbox?${inboxQuery(filter)}`))!,
@@ -440,6 +458,7 @@ export interface LocalFile {
 
 const conversation = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;
 const message = (conversationId: string, messageId: string) => `${conversation(conversationId)}/messages/${encodeURIComponent(messageId)}`;
+const privateChat = (id: string) => `/api/v1/private-chats/${encodeURIComponent(id)}`;
 const organization = (id: string) => `/api/v1/organizations/${encodeURIComponent(id)}`;
 const supportCase = (id: string) => `/api/v1/support/conversations/${encodeURIComponent(id)}`;
 const channel = (id: string) => `/api/v1/channels/${encodeURIComponent(id)}`;

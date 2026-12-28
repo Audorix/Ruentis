@@ -1,5 +1,5 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr';
-import type { ConversationEntryResponse, ReactionChangedEvent } from '@contracts';
+import type { ConversationEntryResponse, PrivateMessageResponse, ReactionChangedEvent } from '@contracts';
 
 const nobody: ReadonlySet<string> = new Set();
 
@@ -43,6 +43,19 @@ export interface ReceiptEvent {
   sequence: number;
 }
 
+/** Phase 144: a private chat was offered (invited), accepted (active) or ended; then forget everything of it. */
+export interface PrivateChatEvent {
+  chatId: string;
+  status: 'invited' | 'active' | 'ended';
+  reason: string | null;
+}
+
+/** A message of a private chat: keep it in memory only. */
+export interface PrivateMessageEvent {
+  chatId: string;
+  message: PrivateMessageResponse;
+}
+
 export interface TypingEvent {
   conversationId: string;
   userId: string;
@@ -69,6 +82,8 @@ export class Realtime {
   private readonly invitationsListeners = new Set<() => void>();
   private readonly reminderListeners = new Set<(event: ReminderDueEvent) => void>();
   private readonly supportListeners = new Set<(event: SupportAssignedEvent) => void>();
+  private readonly privateChatListeners = new Set<(event: PrivateChatEvent) => void>();
+  private readonly privateMessageListeners = new Set<(event: PrivateMessageEvent) => void>();
   private readonly receiptListeners = new Set<(type: ReceiptType, event: ReceiptEvent) => void>();
   private readonly typingListeners = new Set<(event: TypingEvent) => void>();
   private readonly presenceListeners = new Set<() => void>();
@@ -130,6 +145,16 @@ export class Realtime {
     return () => this.supportListeners.delete(listener);
   }
 
+  onPrivateChat(listener: (event: PrivateChatEvent) => void): () => void {
+    this.privateChatListeners.add(listener);
+    return () => void this.privateChatListeners.delete(listener);
+  }
+
+  onPrivateMessage(listener: (event: PrivateMessageEvent) => void): () => void {
+    this.privateMessageListeners.add(listener);
+    return () => this.privateMessageListeners.delete(listener);
+  }
+
   onReceipt(listener: (type: ReceiptType, event: ReceiptEvent) => void): () => void {
     this.receiptListeners.add(listener);
     return () => this.receiptListeners.delete(listener);
@@ -181,6 +206,8 @@ export class Realtime {
     hub.on('InvitationsChanged', () => this.invitationsListeners.forEach((l) => l()));
     hub.on('ReminderDue', (event: ReminderDueEvent) => this.reminderListeners.forEach((l) => l(event)));
     hub.on('SupportCaseAssigned', (event: SupportAssignedEvent) => this.supportListeners.forEach((l) => l(event)));
+    hub.on('PrivateChatChanged', (event: PrivateChatEvent) => this.privateChatListeners.forEach((l) => l(event)));
+    hub.on('PrivateMessageCreated', (event: PrivateMessageEvent) => this.privateMessageListeners.forEach((l) => l(event)));
     for (const type of ['MessageDelivered', 'MessageRead'] as const) {
       hub.on(type, (event: ReceiptEvent) => this.receiptListeners.forEach((l) => l(type, event)));
     }

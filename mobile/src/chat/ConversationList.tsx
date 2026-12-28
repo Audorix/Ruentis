@@ -2,18 +2,19 @@ import { Redirect, Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ConversationSummaryResponse } from '@contracts';
+import type { ConversationSummaryResponse, PrivateChatResponse } from '@contracts';
 import { chatList, conversationDrafts } from '@/activity';
 import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { channelText, contactText, countText, errorText, formatTime, hiddenText, onlineText, support, t } from '@/i18n';
+import { channelText, contactText, countText, errorText, fill, formatTime, hiddenText, onlineText, privateTexts, support, t } from '@/i18n';
 import { ConversationFace, useOnline } from '@/Face';
 import { incomingRequests } from '@/people';
+import { invitationsIn } from '@/privateChats';
 import { useSession } from '@/session';
 import { supportOrganizations } from '@/support';
-import { usePalette } from '@/theme';
+import { privatePalette, usePalette } from '@/theme';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 
 /**
@@ -35,6 +36,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const [archivedCount, setArchivedCount] = useState(() => (kept ? chatList(kept, true).length : 0));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  /** Phase 144: running private chats, and those you are invited to. */
+  const [privateChats, setPrivateChats] = useState<PrivateChatResponse[]>([]);
   /** Phase 141: customers nobody has taken yet; null for people without a support inbox. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const [storeVersion, setStoreVersion] = useState(0);
@@ -94,6 +97,16 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     };
   }, [realtime, loadSupport]);
 
+  const loadPrivate = useCallback(() => {
+    if (api && !archive) knockTwice.privateChats(api).then(setPrivateChats, () => undefined);
+  }, [api, archive]);
+  useFocusEffect(loadPrivate);
+  useEffect(() => {
+    if (!realtime) return;
+    const offs = [realtime.onPrivateChat(loadPrivate), realtime.onReconnected(loadPrivate)];
+    return () => offs.forEach((off) => off());
+  }, [realtime, loadPrivate]);
+
   // A message from the outbox went out (for example, when the app started again).
   useEffect(() => outbox?.onDelivered(() => void load()), [outbox, load]);
 
@@ -121,6 +134,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   }, [realtime, load]);
 
   if (!user) return <Redirect href="/" />;
+  const invitedBy = invitationsIn(privateChats);
+  const privateText = invitedBy.length === 1 ? fill(privateTexts.inviteToast, { name: invitedBy[0]!.counterpart?.displayName ?? t.someone }) : invitedBy.length > 1 ? `${privateTexts.invitesLabel} (${invitedBy.length})` : privateTexts.listTitle;
   const isOnline = (c: ConversationSummaryResponse) => !!c.counterpart && online.has(c.counterpart.id);
   const unsent = (conversationId: string) => store?.outbox(conversationId).length ?? 0;
 
@@ -164,6 +179,17 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
           >
             <Text style={{ color: waiting > 0 ? palette.text : palette.primary, fontWeight: '600' }}>{support.title}</Text>
             <Text style={{ color: palette.text }}>{waiting > 0 ? `${t.supportWaiting(waiting)} ›` : '›'}</Text>
+          </Pressable>
+        )}
+        {privateChats.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={privateText}
+            onPress={() => router.push(privateChats.length === 1 ? { pathname: '/private/[id]', params: { id: privateChats[0]!.id } } : '/private')}
+            style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', gap: 8, borderRadius: 10, borderWidth: 1, borderColor: privatePalette.border, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: privatePalette.bg, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Text style={{ flexShrink: 1, color: privatePalette.text, fontWeight: '600' }}>🔒 {privateText}</Text>
+            <Text style={{ color: privatePalette.text }}>›</Text>
           </Pressable>
         )}
         {invitations > 0 && (

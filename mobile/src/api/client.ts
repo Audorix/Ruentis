@@ -89,9 +89,10 @@ export class ApiClient {
     return response.arrayBuffer();
   }
 
+  /** `no-store`: Android would otherwise keep answers with messages in its cache, also after signing out (Phase 144). */
   private async request<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T | undefined> {
     const upload = body instanceof FileUpload;
-    const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', ...extraHeaders }, upload ? 120000 : this.timeoutMs);
+    const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', 'Cache-Control': 'no-store', ...extraHeaders }, upload ? 120000 : this.timeoutMs);
     if (!response.ok) throw await this.failure(response);
     // The API never answers with a page: this is a Wi-Fi sign-in page or a proxy in its place.
     if (isPage(response)) throw new ApiError('network');

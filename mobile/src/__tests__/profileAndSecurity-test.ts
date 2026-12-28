@@ -22,13 +22,24 @@ describe('the app lock (Phase 143)', () => {
   it('is off until somebody turns it on, and then asks at every start', () => {
     const { start } = phone();
     const lock = start();
-    expect(lock.current()).toEqual({ settings: { lock: false, after: 60, hide: false }, locked: false, covered: false });
+    expect(lock.current()).toEqual({ settings: { lock: false, after: 60, hide: false }, locked: false, covered: false, concealed: 0 });
     lock.background();
     lock.foreground();
     expect(lock.visible()).toBe(true);
     lock.change({ lock: true, hide: true });
     expect(lock.visible()).toBe(true); // it was the owner who turned it on
-    expect(start().current()).toEqual({ settings: { lock: true, after: 60, hide: true }, locked: true, covered: false });
+    expect(start().current()).toEqual({ settings: { lock: true, after: 60, hide: true }, locked: true, covered: false, concealed: 0 });
+  });
+
+  it('hides the app in the app switcher while a private chat is on the screen (Phase 144)', () => {
+    const lock = phone().start();
+    const first = lock.conceal();
+    const second = lock.conceal();
+    first();
+    first();
+    expect(lock.current()).toMatchObject({ settings: { hide: false }, concealed: 1 });
+    second();
+    expect(lock.current().concealed).toBe(0);
   });
 
   it('opens only for the owner of the phone', async () => {

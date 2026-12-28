@@ -228,7 +228,7 @@ public interface IWebPushSender
     /// <summary>The installation's VAPID public key (uncompressed P-256 point, base64url), created on first use.</summary>
     Task<string> GetPublicKeyAsync(CancellationToken cancellationToken);
 
-    Task<PushOutcome> SendAsync(PushSubscription subscription, string payload, CancellationToken cancellationToken);
+    Task<PushOutcome> SendAsync(PushSubscription subscription, string payload, TimeSpan? lifetime, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -248,7 +248,9 @@ public interface INativePushSender
 /// is the web app path to open; <paramref name="Tag"/> groups notifications (one per conversation).
 /// </summary>
 /// <param name="Message">For a new message (Phase 138): what phones need for their buttons and the count on the icon. Browsers do not get it.</param>
-public sealed record PushPayload(string Title, string Body, string Url, string Tag, [property: System.Text.Json.Serialization.JsonIgnore] PushedMessage? Message = null);
+/// <param name="Lifetime">After this time, an undelivered notification is of no use any more (Phase 144).</param>
+public sealed record PushPayload(string Title, string Body, string Url, string Tag, [property: System.Text.Json.Serialization.JsonIgnore] PushedMessage? Message = null,
+    [property: System.Text.Json.Serialization.JsonIgnore] TimeSpan? Lifetime = null);
 
 /// <summary>The message a notification is about, so it can be answered or marked as read without opening the app (Phase 138).</summary>
 /// <param name="ThreadRootId">Set for a reply that is only in its thread: the answer goes there too.</param>
@@ -542,7 +544,7 @@ public sealed class NotificationService(
                 continue;
             }
 
-            switch (await push.SendAsync(subscription, json, cancellationToken).ConfigureAwait(false))
+            switch (await push.SendAsync(subscription, json, payload.Lifetime, cancellationToken).ConfigureAwait(false))
             {
                 case PushOutcome.Delivered:
                     subscription.Delivered(time.GetUtcNow());
@@ -776,6 +778,29 @@ public sealed class NotificationService(
         return invitedId is not { } id || await contacts.FindBlockAsync(id, invitedBy, cancellationToken).ConfigureAwait(false) is not null
             ? 0
             : await PushAskAsync(id, invitedBy, compose, cancellationToken).ConfigureAwait(false);
+    }
+
+    // ---- Private chats (Phase 144) ---------------------------------------------------------------
+
+    /// <summary>
+    /// Tells somebody who is not online that they are invited to a private chat, for as long as the
+    /// invitation lasts. It does not say by whom (owner decision): the push services see no name.
+    /// </summary>
+    public async Task<int> PushPrivateInvitationAsync(Guid inviteeId, Guid invitedBy, Guid chatId, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        if (!settings.Value.PushEnabled || lifetime <= TimeSpan.Zero)
+        {
+            return 0;
+        }
+
+        var sent = await PushAskAsync(inviteeId, invitedBy, (spanish, _) => new PushPayload(
+            spanish ? "Chat privado" : "Private chat",
+            spanish ? "Tiene una invitación a un chat privado" : "You are invited to a private chat",
+            $"/private?id={chatId}",
+            $"private-{chatId}",
+            Lifetime: lifetime), cancellationToken).ConfigureAwait(false);
+        await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return sent;
     }
 
     private static bool AskedShortlyBefore(IReadOnlyList<DateTimeOffset> times, DateTimeOffset askedAt) =>

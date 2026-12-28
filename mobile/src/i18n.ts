@@ -146,6 +146,10 @@ const texts = {
       endOthers: 'Sign out everywhere else?',
       endHint: 'You can sign in there again at any time.',
     },
+    privateChat: {
+      thisPhone: 'On this phone only',
+      howToStart: 'Open “Details” in a chat with one person, or the menu beside a name in Contacts, and choose “Private chat”.',
+    },
     fileOnly: 'Sent a file',
     shareTitle: 'Share to a chat',
     shareHint: 'Pick a chat. You can still change the message there before you send it.',
@@ -387,6 +391,10 @@ const texts = {
       endOthers: '¿Cerrar todas las demás sesiones?',
       endHint: 'Puede volver a iniciar sesión allí cuando quiera.',
     },
+    privateChat: {
+      thisPhone: 'Solo en este teléfono',
+      howToStart: 'Abra «Detalles» en un chat con una persona, o el menú junto a un nombre en Contactos, y elija «Chat privado».',
+    },
     fileOnly: 'Envió un archivo',
     shareTitle: 'Compartir en un chat',
     shareHint: 'Elija un chat. Allí todavía puede cambiar el mensaje antes de enviarlo.',
@@ -553,6 +561,8 @@ export function deletionError(password: boolean, lang: Language = language): str
 const web = language === 'es' ? webEs : webEn;
 export const accountTexts = web.account;
 export const profileTexts = web.profile;
+/** The web app's texts about private chats (Phase 144). */
+export const privateTexts = web.private;
 export const currentPasswordLabel = web.auth.fields.currentPassword;
 export const newPasswordLabel = web.auth.fields.newPassword;
 export const passwordHint = (count: number) => fillIn(count === 1 ? web.auth.passwordHint_one : web.auth.passwordHint_other, { count: String(count) });
@@ -570,7 +580,7 @@ export function fieldError(error: unknown, field: string, prefix?: string, lang:
 export const sessionTime = (at: string, lang: Language = language) =>
   new Date(at).toLocaleString(lang, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-type BannerText = 'someone' | 'reminderTitle' | 'reminderFrom' | 'supportAssigned' | 'supportRouted' | 'websiteChat';
+type BannerText = 'someone' | 'reminderTitle' | 'reminderFrom' | 'supportAssigned' | 'supportRouted' | 'websiteChat' | 'privateInvite' | 'privateFrom' | 'privateHidden';
 /** The web app's texts in notifications (Phase 138). */
 export function bannerText(key: BannerText, values: Record<string, string> = {}, lang: Language = language): string {
   const web = lang === 'es' ? webEs : webEn;

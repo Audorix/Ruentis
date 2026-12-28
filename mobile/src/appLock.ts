@@ -18,6 +18,8 @@ export interface LockState {
   locked: boolean;
   /** Away from the app: nothing shows until it is known whether it locks. */
   covered: boolean;
+  /** Open screens that the app switcher must not show, whatever the setting (Phase 144). */
+  concealed: number;
 }
 
 export interface LockBacking {
@@ -61,7 +63,7 @@ export class AppLock {
       // Not readable: as on a new phone.
     }
     // A start of the app always asks.
-    this.state = { settings, locked: settings.lock, covered: false };
+    this.state = { settings, locked: settings.lock, covered: false, concealed: 0 };
   }
 
   readonly current = (): LockState => this.state;
@@ -71,6 +73,17 @@ export class AppLock {
   };
   /** Somebody can see the chats: what arrives there counts as read. */
   readonly visible = (): boolean => !this.state.locked && !this.state.covered;
+
+  /** Hides the app in the app switcher until the returned function is called. */
+  conceal(): () => void {
+    this.set({ concealed: this.state.concealed + 1 });
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.set({ concealed: this.state.concealed - 1 });
+    };
+  }
 
   /** The phone's own question is open. */
   readonly isAsking = (): boolean => this.asking;

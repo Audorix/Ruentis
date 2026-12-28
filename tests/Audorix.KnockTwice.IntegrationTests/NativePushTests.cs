@@ -320,6 +320,55 @@ public sealed class NativePushTests
         Assert.Equal(3, (await JsonAsync(await ben.GetAsync("/api/v1/contacts/requests"))).GetArrayLength());
     }
 
+    /// <summary>Phase 144: an invitation to a private chat reaches a phone whose app is closed, without a name and only while it lasts.</summary>
+    [Fact]
+    public async Task Private_chat_invitations_are_pushed_without_a_name_and_not_repeatedly()
+    {
+        using var google = RSA.Create(2048);
+        using var apple = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var services = new FakePushServices();
+        var settings = Settings(google, apple);
+        settings["PrivateChats:SweepInterval"] = "00:00:00.200";
+        await using var db = await TestDatabase.CreateAsync("Sqlite");
+        await using var api = await StartAsync(db, settings, s =>
+        {
+            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+        });
+        var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
+        using var _1 = ana;
+        using var _2 = ben;
+        await BecomeContactsAsync(ana, anaId, ben, benId);
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "android", token = FcmToken }));
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "ios", token = ApnsToken }));
+        static bool IsFcm(ServiceRequest r) => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal) && r.Body.Contains("/private", StringComparison.Ordinal);
+        static bool IsApns(ServiceRequest r) => r.Url.StartsWith("https://apns.test/", StringComparison.Ordinal) && r.Body.Contains("/private", StringComparison.Ordinal);
+
+        var chatId = (await JsonAsync(await ana.PostAsync("/api/v1/private-chats", new { userId = benId }))).GetProperty("id").GetGuid();
+        var android = (await services.WaitAsync(IsFcm)).Body;
+        using (var body = JsonDocument.Parse(android))
+        {
+            var m = body.RootElement.GetProperty("message");
+            Assert.Equal("You are invited to a private chat", m.GetProperty("data").GetProperty("message").GetString());
+            Assert.Equal($"/private?id={chatId}", m.GetProperty("data").GetProperty("url").GetString());
+            Assert.InRange(int.Parse(m.GetProperty("android").GetProperty("ttl").GetString()!.TrimEnd('s'), System.Globalization.CultureInfo.InvariantCulture), 500, 600);
+        }
+
+        var iphone = await services.WaitAsync(IsApns);
+        Assert.DoesNotContain("Ana", android + iphone.Body, StringComparison.Ordinal);
+        Assert.InRange(long.Parse(iphone.Headers["apns-expiration"], System.Globalization.CultureInfo.InvariantCulture), DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 480, DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 601);
+
+        // Taking it back and inviting again does not notify again, and messages never do.
+        AssertStatus(HttpStatusCode.NoContent, await ana.SendAsync(HttpMethod.Delete, $"/api/v1/private-chats/{chatId}"));
+        var second = (await JsonAsync(await ana.PostAsync("/api/v1/private-chats", new { userId = benId }))).GetProperty("id").GetGuid();
+        AssertStatus(HttpStatusCode.OK, await ben.PostAsync($"/api/v1/private-chats/{second}/accept"));
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/private-chats/{second}/messages", new { clientMessageId = "a1", body = "Between us" }));
+        await Task.Delay(1500, Ct);
+        Assert.Equal(1, services.Requests.Count(IsFcm));
+        Assert.DoesNotContain(services.Requests, r => r.Body.Contains("Between us", StringComparison.Ordinal));
+    }
+
     /// <summary>Phase 136: an invitation reaches the phone of the invited person, with the limits of contact requests.</summary>
     [Theory]
     [MemberData(nameof(Providers))]

@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApiClient } from '@/api/client';
@@ -16,7 +16,7 @@ import { useSession } from '@/session';
 export default function MediaScreen() {
   const params = useLocalSearchParams<{ files: string; index?: string }>();
   const files = useMemo(() => JSON.parse(params.files) as OpenableFile[], [params.files]);
-  const { api } = useSession();
+  const { api, realtime } = useSession();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const size = useMemo(() => ({ width: screen.width, height: screen.height }), [screen.width, screen.height]);
@@ -29,6 +29,10 @@ export default function MediaScreen() {
   const video = file.kind === 'video';
 
   useEffect(() => playback.pause(), []);
+
+  // Phase 144: a private chat that ends takes its open picture away.
+  const chatId = file.privateChat;
+  useEffect(() => (chatId ? realtime?.onPrivateChat((event) => event.chatId === chatId && event.status === 'ended' && router.back()) : undefined), [chatId, realtime]);
 
   const openElsewhere = async () => {
     if (!api || opening) return;
@@ -72,8 +76,9 @@ export default function MediaScreen() {
             }
           }}
           renderItem={({ item, index: i }) => (
-            <ZoomablePicture
-              uri={api.url(knockTwice.contentPath(item.id))}
+            <Picture
+              api={api}
+              file={item}
               name={item.fileName}
               screen={size}
               active={i === index}
@@ -108,6 +113,25 @@ export default function MediaScreen() {
       )}
     </View>
   );
+}
+
+/** Pictures of a private chat come from the app's own copy, so that the phone keeps none. */
+function Picture({ api, file, ...shown }: { api: ApiClient; file: OpenableFile } & Omit<ComponentProps<typeof ZoomablePicture>, 'uri'>) {
+  const [uri, setUri] = useState(() => (file.privateChat ? null : api.url(knockTwice.contentPath(file.id))));
+  const { onFailed } = shown;
+  useEffect(() => {
+    if (uri) return;
+    let current = true;
+    downloadFile(api, file).then(
+      (local) => current && setUri(local),
+      () => current && onFailed(),
+    );
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, file.id]);
+  return uri ? <ZoomablePicture uri={uri} {...shown} /> : <View style={shown.screen} />;
 }
 
 /** Brings the video to the phone, then plays it: the phone's player cannot use the app's sign-in. */

@@ -31,7 +31,8 @@ export function useOnVisible(run: () => void): void {
  */
 export function LockGate({ children }: { children: ReactNode }) {
   const { user, ready } = useSession();
-  const { settings, locked, covered } = useLock();
+  const { settings, locked, covered, concealed } = useLock();
+  const hidden = settings.hide || concealed > 0;
   const [started, setStarted] = useState(!locked);
 
   useEffect(() => {
@@ -43,8 +44,8 @@ export function LockGate({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void hideInSwitcher(settings.hide).catch(() => undefined);
-  }, [settings.hide]);
+    void hideInSwitcher(hidden).catch(() => undefined);
+  }, [hidden]);
 
   // Without anybody signed in there is nothing to lock: the sign-in is the lock.
   const open = !locked || (ready && !user);

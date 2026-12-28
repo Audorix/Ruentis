@@ -184,6 +184,35 @@ public sealed class PrivateChatService(
         return ended;
     }
 
+    /// <summary>
+    /// New invitations their invitees should be notified of, each once (Phase 144). Cancelling and
+    /// inviting again does not notify again until the first invitation would have expired.
+    /// </summary>
+    public IReadOnlyList<(Guid ChatId, Guid InviteeId, Guid InvitedBy, TimeSpan Remaining)> TakeInvitationsToAnnounce()
+    {
+        var now = time.GetUtcNow();
+        var invitations = new List<(Guid, Guid, Guid, TimeSpan)>();
+        foreach (var chat in registry.All())
+        {
+            lock (chat.Gate)
+            {
+                if (chat.Announced || chat.Status != PrivateChatStatus.Invited)
+                {
+                    continue;
+                }
+
+                chat.Announced = true;
+            }
+
+            if (registry.MayAnnounce(chat.InitiatorUserId, chat.InviteeUserId, now, settings.Value.InvitationTimeout))
+            {
+                invitations.Add((chat.Id, chat.InviteeUserId, chat.InitiatorUserId, chat.InvitationExpiresAtUtc - now));
+            }
+        }
+
+        return invitations;
+    }
+
     /// <summary>Ends everything (host shutdown): nothing survives the process.</summary>
     public async Task EndAllAsync(CancellationToken cancellationToken)
     {

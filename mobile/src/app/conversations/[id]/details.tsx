@@ -9,7 +9,7 @@ import { afterSheetMs } from '@/chat/useAfterSheet';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
 import { ConversationFace, Face, useOnline } from '@/Face';
 import { memberActions, placeOf, type Member } from '@/groups';
-import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, onlineText, roleText, t } from '@/i18n';
+import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, onlineText, privateTexts, roleText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -277,6 +277,12 @@ export default function DetailsScreen() {
         <View style={{ gap: 10 }}>
           {c.type === 'website' && c.organizationId && (
             <OutlineButton title={t.supportOpenCase} onPress={() => router.push({ pathname: '/support/[id]', params: { id, org: c.organizationId! } })} />
+          )}
+          {c.type === 'direct' && c.counterpart && !c.counterpart.deleted && (
+            <OutlineButton
+              title={privateTexts.menuItem}
+              onPress={() => router.push({ pathname: '/private/new', params: { userId: c.counterpart!.id, name: c.counterpart!.displayName, ...(c.organizationId ? { org: c.organizationId } : {}) } })}
+            />
           )}
           {c.type !== 'website' && (
             <OutlineButton

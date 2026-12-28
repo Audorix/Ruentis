@@ -84,10 +84,13 @@ internal sealed class NativePushSender(
             data["badge"] = Math.Max(1, pushed.Unread).ToString(CultureInfo.InvariantCulture);
         }
 
-        var message = new
+        var android = new Dictionary<string, string> { ["priority"] = "HIGH", ["collapse_key"] = Collapse(payload.Tag) };
+        if (payload.Lifetime is { } lifetime)
         {
-            message = new { token, data, android = new { priority = "HIGH", collapse_key = Collapse(payload.Tag) } },
-        };
+            android["ttl"] = string.Create(CultureInfo.InvariantCulture, $"{(int)lifetime.TotalSeconds}s");
+        }
+
+        var message = new { message = new { token, data, android } };
 
         for (var attempt = 0; ; attempt++)
         {
@@ -255,6 +258,11 @@ internal sealed class NativePushSender(
             request.Headers.Add("apns-topic", options.BundleId);
             request.Headers.Add("apns-push-type", "alert");
             request.Headers.Add("apns-priority", "10");
+            if (payload.Lifetime is { } lifetime)
+            {
+                request.Headers.Add("apns-expiration", time.GetUtcNow().Add(lifetime).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+            }
+
             request.Headers.Add("apns-collapse-id", payload.Tag.Length <= 64 ? payload.Tag : payload.Tag[..64]);
             using var response = await clients.CreateClient(ApnsClientName).SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)

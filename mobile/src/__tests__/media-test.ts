@@ -2,7 +2,7 @@ import type { ApiClient } from '../api/client';
 import { placeOf } from '../banners';
 import { Playback, type NativePlayer, type NativeStatus } from '../chat/playback';
 import { showFile } from '../chat/showFile';
-import { downloadFile } from '../files';
+import { clearPrivateFiles, downloadFile } from '../files';
 import { doubleTapped, fitted, formatDuration, nextSpeed, pinched, stampedName, unzoomed, within } from '../mediaRules';
 
 const mockPush = jest.fn();
@@ -19,6 +19,9 @@ jest.mock('expo-file-system', () => {
     exists = true;
     constructor(...parts: unknown[]) {
       this.uri = join(parts);
+    }
+    delete() {
+      for (const uri of [...mockDisk.keys()]) if (uri.startsWith(`${this.uri}/`)) mockDisk.delete(uri);
     }
   }
   class File {
@@ -184,6 +187,23 @@ describe('files', () => {
     mockDisk.set(first, 1);
     await downloadFile(server, song);
     expect(server.bytes).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps files of a private chat apart, and erases them with it (Phase 144)', async () => {
+    const server = api();
+    const kept = await downloadFile(server, file('k', 'image', 'image/png'));
+    const secret = { ...file('s', 'image', 'image/png'), privateChat: 'p1' };
+    const other = await downloadFile(server, { ...secret, id: 'o', privateChat: 'p2' });
+    await downloadFile(server, secret);
+    expect(server.bytes).toHaveBeenLastCalledWith('/api/v1/private-chats/p1/attachments/s/content');
+    clearPrivateFiles('p1');
+    expect([...mockDisk.keys()]).toEqual([kept, other]);
+    // One still on its way when the chat ends is not kept either.
+    const late = downloadFile(server, secret);
+    clearPrivateFiles('p1');
+    await expect(late).rejects.toThrow();
+    clearPrivateFiles();
+    expect([...mockDisk.keys()]).toEqual([kept]);
   });
 
   it('shows the pictures of a message together, a video alone, and gives the rest to another app', async () => {

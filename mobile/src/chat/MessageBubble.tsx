@@ -294,7 +294,7 @@ function DocumentItem({ document }: { document: LinkedDocumentResponse }) {
   );
 }
 
-function FileItem({ file, url, onOpen, onLongPress }: { file: MessageAttachmentResponse; url: string; onOpen: () => void; onLongPress: () => void }) {
+export function FileItem({ file, url, onOpen, onLongPress }: { file: Pick<MessageAttachmentResponse, 'fileName' | 'contentType' | 'kind' | 'size'>; url: string; onOpen: () => void; onLongPress?: () => void }) {
   const palette = usePalette();
   if (isImage(file)) {
     return (

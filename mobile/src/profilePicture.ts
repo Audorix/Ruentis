@@ -2,6 +2,7 @@ import { File } from 'expo-file-system';
 import { manipulateAsync, SaveFormat, type Action } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import type { LocalFile } from './api/knockTwice';
+import { eraseLocal } from './localFile';
 
 /** As large as the web app makes them; the server takes up to 1 MB. */
 const side = 512;
@@ -23,17 +24,8 @@ export async function profilePicture(from: 'library' | 'camera'): Promise<LocalF
     const { uri } = await manipulateAsync(picked.uri, squareActions(picked.width, picked.height), { format: SaveFormat.JPEG, compress: 0.9 });
     return { uri, blob: new File(uri), name: 'profile.jpg', type: 'image/jpeg' };
   } finally {
-    erase(picked.uri); // the picker's copy; the original stays in the phone's photos
+    eraseLocal(picked.uri); // the picker's copy; the original stays in the phone's photos
   }
 }
 
-export const discardPicture = (picture: LocalFile): void => erase(picture.uri);
-
-function erase(uri: string): void {
-  try {
-    const file = new File(uri);
-    if (file.exists) file.delete();
-  } catch {
-    // The system clears the cache later.
-  }
-}
+export const discardPicture = (picture: LocalFile): void => eraseLocal(picture.uri);

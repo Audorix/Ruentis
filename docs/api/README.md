@@ -484,6 +484,9 @@ they take part in, from their join, never deleted messages), newest first.
   are offline (`url`: `/support?org=…&id=…`).
 - Waiting customers (Phase 141): when a website chat starts to wait and routing finds nobody, a push with the same `url` goes
   once to agents who are available, have room and are not connected. `supportAssignmentAlerts` and quiet hours apply.
+- Private chat invitations (Phase 144): a push goes to the invited person while they are offline (`url`: `/private?id=…`). It does
+  not say who invites, expires with the invitation, and is not repeated within 10 minutes for the same person asking. Messages of
+  private chats are never pushed.
 - Contact requests (Phase 130): a push goes to the person asked while they are offline (`url`:
   `/contacts?tab=requests`), at most one a day for each person asking.
 - People you blocked cause no pushes and no emails (Phase 131), except in website conversations.

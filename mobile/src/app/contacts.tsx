@@ -7,7 +7,7 @@ import { knockTwice } from '@/api/knockTwice';
 import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
 import { CopyrightNotice, ErrorText, LinkButton, OutlineButton } from '@/components';
 import { Face, useOnline } from '@/Face';
-import { contactText, errorText, formatTime, hiddenText, onlineText, requestsTab, t } from '@/i18n';
+import { contactText, errorText, formatTime, hiddenText, onlineText, privateTexts, requestsTab, t } from '@/i18n';
 import { colleaguesOf, incomingRequests, peopleLists, type Colleague, type Person } from '@/people';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
@@ -41,6 +41,8 @@ export default function ContactsScreen() {
   const [blocked, setBlocked] = useState<ContactResponse[]>([]);
   /** The person whose menu (report, block) is open, and the sheet it leads to (Phase 131). */
   const [menu, setMenu] = useState<UserSummary | null>(null);
+  /** Set when the menu can also start a private chat with them (Phase 144). */
+  const [menuPerson, setMenuPerson] = useState<Person | null>(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
@@ -360,7 +362,10 @@ export default function ContactsScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t.moreNamed(item.user.displayName)}
-                    onPress={() => setMenu(item.user)}
+                    onPress={() => {
+                      setMenuPerson(person && (person.relation === 'contact' || person.organization) ? person : null);
+                      setMenu(item.user);
+                    }}
                     style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}
                   >
                     <Text style={{ color: palette.muted, fontSize: 20, fontWeight: '700' }}>⋮</Text>
@@ -378,6 +383,15 @@ export default function ContactsScreen() {
             <Text accessibilityRole="header" numberOfLines={1} style={{ color: palette.text, fontWeight: '700', fontSize: 16, padding: 8 }}>
               {menu.displayName}
             </Text>
+            {menuPerson && (
+              <LinkButton
+                title={privateTexts.menuItem}
+                onPress={() => {
+                  setMenu(null);
+                  router.push({ pathname: '/private/new', params: { userId: menu.id, name: menu.displayName, ...(menuPerson.organization ? { org: menuPerson.organization.id } : {}) } });
+                }}
+              />
+            )}
             {(['report', 'block'] as const).map((kind) => (
               <LinkButton
                 key={kind}

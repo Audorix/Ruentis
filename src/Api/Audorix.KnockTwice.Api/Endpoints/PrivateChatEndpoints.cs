@@ -16,6 +16,12 @@ internal static class PrivateChatEndpoints
     public static RouteGroupBuilder MapPrivateChatEndpoints(this RouteGroupBuilder v1)
     {
         var chats = v1.MapGroup("/private-chats").RequireAuthorization().WithTags("Private chats");
+        // Not even who talks to whom may stay in a browser's or phone's cache (Phase 144).
+        chats.AddEndpointFilter((context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+            return next(context);
+        });
 
         chats.MapGet(string.Empty, async (HttpContext http, PrivateChatService service, CancellationToken ct) =>
             TypedResults.Ok((await service.ListAsync(http.User.RequireUserId(), http.User.RequireSessionId(), ct)).Select(ToResponse).ToList()))

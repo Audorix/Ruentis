@@ -199,7 +199,8 @@ internal sealed class GuestAccessService(IServiceScopeFactory scopes, TimeProvid
 }
 
 /// <summary>
-/// Private chats: expires unanswered invitations and ends chats whose initiator session ended.
+/// Private chats: expires unanswered invitations, ends chats whose initiator session ended, and
+/// notifies invitees who are away.
 /// On shutdown every private chat ends and is wiped (nothing survives the process).
 /// </summary>
 internal sealed class PrivateChatMaintenanceService(
@@ -216,7 +217,13 @@ internal sealed class PrivateChatMaintenanceService(
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<Application.PrivateChats.PrivateChatService>().SweepAsync(stoppingToken).ConfigureAwait(false);
+                var chats = scope.ServiceProvider.GetRequiredService<Application.PrivateChats.PrivateChatService>();
+                await chats.SweepAsync(stoppingToken).ConfigureAwait(false);
+                foreach (var (chatId, invitee, invitedBy, remaining) in chats.TakeInvitationsToAnnounce())
+                {
+                    await scope.ServiceProvider.GetRequiredService<Application.Notifications.NotificationService>()
+                        .PushPrivateInvitationAsync(invitee, invitedBy, chatId, remaining, stoppingToken).ConfigureAwait(false);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -94,17 +94,35 @@ export async function pickDocuments(): Promise<LocalFile[]> {
 /** Erases every file opened, taken or recorded on this phone (after signing out, or when the session ended). */
 export function clearDownloads(): void {
   // The last two are where the camera, the photo picker and the recorder keep their files.
-  for (const name of ['attachments', 'ImagePicker', 'Audio']) {
-    try {
-      const folder = new Directory(Paths.cache, name);
-      if (folder.exists) folder.delete();
-    } catch {
-      // A file is still open in another app: the system clears the cache later.
-    }
+  for (const name of ['attachments', 'ImagePicker', 'Audio']) eraseFolder(name);
+}
+
+/** Phase 144: the files opened from one private chat, or from all of them. */
+export function clearPrivateFiles(chatId?: string): void {
+  erasures++;
+  eraseFolder(...privateFolder, ...(chatId ? [chatId] : []));
+}
+
+const privateFolder = ['attachments', 'private'];
+/** Counts the erasing of private files, for downloads that finish afterwards. */
+let erasures = 0;
+
+function eraseFolder(...path: string[]): void {
+  try {
+    const folder = new Directory(Paths.cache, ...path);
+    if (folder.exists) folder.delete();
+  } catch {
+    // A file is still open in another app: the system clears the cache later.
   }
 }
 
-export type OpenableFile = Pick<MessageAttachmentResponse, 'id' | 'fileName' | 'contentType' | 'size'> & { kind: string };
+export type OpenableFile = Pick<MessageAttachmentResponse, 'id' | 'fileName' | 'contentType' | 'size'> & {
+  kind: string;
+  /** Set for a file of a private chat (Phase 144): it has another address, and its copy here is erased with the chat. */
+  privateChat?: string;
+};
+
+const contentPath = (file: OpenableFile) => (file.privateChat ? knockTwice.privateContentPath(file.privateChat, file.id) : knockTwice.contentPath(file.id));
 
 const downloads = new Map<string, Promise<string>>();
 
@@ -118,14 +136,16 @@ export function downloadFile(api: ApiClient, file: OpenableFile): Promise<string
 }
 
 async function fetchFile(api: ApiClient, file: OpenableFile): Promise<string> {
-  const folder = new Directory(Paths.cache, 'attachments', file.id);
+  const folder = new Directory(Paths.cache, ...(file.privateChat ? [...privateFolder, file.privateChat] : ['attachments']), file.id);
   if (!folder.exists) folder.create({ intermediates: true });
   const local = new File(folder, safeFileName(file.fileName));
   if (local.exists) {
     if (local.size === file.size) return local.uri;
     local.delete(); // cut off when the app was closed
   }
-  const bytes = await api.bytes(knockTwice.contentPath(file.id));
+  const before = erasures;
+  const bytes = await api.bytes(contentPath(file));
+  if (file.privateChat && erasures !== before) throw new Error('The private chat was closed');
   local.create();
   try {
     await local.write(new Uint8Array(bytes));

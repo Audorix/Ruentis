@@ -49,7 +49,9 @@ public sealed class PrivateChatTests
         Assert.Equal(("invited", true), (chat.GetProperty("status").GetString(), chat.GetProperty("isInitiator").GetBoolean()));
         Assert.Equal(("invited", chatId), await benEvents.NextChangeAsync());
 
-        var invitations = await JsonAsync(await ben.Session.GetAsync("/api/v1/private-chats"));
+        var listed = await ben.Session.GetAsync("/api/v1/private-chats");
+        Assert.Equal("no-store", listed.Headers.CacheControl!.ToString());
+        var invitations = await JsonAsync(listed);
         Assert.Equal(chatId, invitations.EnumerateArray().Single().GetProperty("id").GetGuid());
         Assert.Equal("private_chat_not_active", await ErrorCodeAsync(await ben.Session.PostAsync($"/api/v1/private-chats/{chatId}/messages", new { clientMessageId = "b0", body = "Early" })));
 
