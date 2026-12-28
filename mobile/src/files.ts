@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import type { ApiClient } from '@/api/client';
 import { knockTwice, type LocalFile } from '@/api/knockTwice';
+import { stampedName } from '@/mediaRules';
 
 /** "2.4 MB" style sizes, in the device language's number format. */
 export function formatSize(bytes: number): string {
@@ -25,7 +26,7 @@ export function safeFileName(name: string): string {
   return (cleaned || 'file').slice(-120);
 }
 
-export const isImage = (file: Pick<MessageAttachmentResponse, 'kind' | 'contentType'>) => file.kind === 'image' && file.contentType !== 'image/svg+xml';
+export const isImage = (file: Pick<OpenableFile, 'kind' | 'contentType'>) => file.kind === 'image' && file.contentType !== 'image/svg+xml';
 
 export type UploadState = 'ready' | 'waiting' | 'failed';
 
@@ -64,6 +65,19 @@ export async function pickPhotos(): Promise<LocalFile[]> {
   }));
 }
 
+/** Phase 139: a new photo from the phone's camera. It stays in the app: the phone's photos do not get a copy. */
+export async function takePhoto(): Promise<LocalFile[]> {
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+  if (result.canceled) return [];
+  return result.assets.map((asset) => ({
+    uri: asset.uri,
+    blob: new File(asset.uri),
+    name: stampedName('photo', 'jpg'),
+    type: 'image/jpeg',
+    ...(asset.fileSize !== undefined ? { size: asset.fileSize } : {}),
+  }));
+}
+
 /** Any file from the system's document picker. */
 export async function pickDocuments(): Promise<LocalFile[]> {
   const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
@@ -77,33 +91,55 @@ export async function pickDocuments(): Promise<LocalFile[]> {
   }));
 }
 
-/** Erases every file opened on this phone (after signing out, or when the session ended). */
+/** Erases every file opened, taken or recorded on this phone (after signing out, or when the session ended). */
 export function clearDownloads(): void {
-  try {
-    const folder = new Directory(Paths.cache, 'attachments');
-    if (folder.exists) folder.delete();
-  } catch {
-    // A file is still open in another app: the system clears the cache later.
+  // The last two are where the camera, the photo picker and the recorder keep their files.
+  for (const name of ['attachments', 'ImagePicker', 'Audio']) {
+    try {
+      const folder = new Directory(Paths.cache, name);
+      if (folder.exists) folder.delete();
+    } catch {
+      // A file is still open in another app: the system clears the cache later.
+    }
   }
+}
+
+export type OpenableFile = Pick<MessageAttachmentResponse, 'id' | 'fileName' | 'contentType' | 'size'> & { kind: string };
+
+const downloads = new Map<string, Promise<string>>();
+
+/** Phase 139: brings a file into the app's cache with the signed-in session, once, and gives its place there. */
+export function downloadFile(api: ApiClient, file: OpenableFile): Promise<string> {
+  const running = downloads.get(file.id);
+  if (running) return running;
+  const download = fetchFile(api, file).finally(() => downloads.delete(file.id));
+  downloads.set(file.id, download);
+  return download;
+}
+
+async function fetchFile(api: ApiClient, file: OpenableFile): Promise<string> {
+  const folder = new Directory(Paths.cache, 'attachments', file.id);
+  if (!folder.exists) folder.create({ intermediates: true });
+  const local = new File(folder, safeFileName(file.fileName));
+  if (local.exists) {
+    if (local.size === file.size) return local.uri;
+    local.delete(); // cut off when the app was closed
+  }
+  const bytes = await api.bytes(knockTwice.contentPath(file.id));
+  local.create();
+  try {
+    await local.write(new Uint8Array(bytes));
+  } catch (error) {
+    local.delete();
+    throw error;
+  }
+  return local.uri;
 }
 
 /**
  * Downloads a file into the app's cache with the signed-in session, then hands it to the system
  * so the person can open it in another app or save it.
  */
-export async function openAttachment(api: ApiClient, file: Pick<MessageAttachmentResponse, 'id' | 'fileName' | 'contentType'>, dialogTitle: string): Promise<void> {
-  const folder = new Directory(Paths.cache, 'attachments', file.id);
-  if (!folder.exists) folder.create({ intermediates: true });
-  const local = new File(folder, safeFileName(file.fileName));
-  if (!local.exists) {
-    const bytes = await api.bytes(knockTwice.contentPath(file.id));
-    local.create();
-    try {
-      await local.write(new Uint8Array(bytes));
-    } catch (error) {
-      local.delete();
-      throw error;
-    }
-  }
-  await Sharing.shareAsync(local.uri, { mimeType: file.contentType, dialogTitle });
+export async function openAttachment(api: ApiClient, file: OpenableFile, dialogTitle: string): Promise<void> {
+  await Sharing.shareAsync(await downloadFile(api, file), { mimeType: file.contentType, dialogTitle });
 }

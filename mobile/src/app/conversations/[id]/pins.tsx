@@ -8,7 +8,8 @@ import { knockTwice } from '@/api/knockTwice';
 import { isHidden } from '@/blocking';
 import { canPinIn } from '@/chat/rules';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
-import { formatSize, openAttachment } from '@/files';
+import { showFile } from '@/chat/showFile';
+import { formatSize } from '@/files';
 import { errorText, formatTime, hiddenText, t } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -83,7 +84,7 @@ export default function PinsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.openFile(file.fileName)}
-                onPress={() => api && openAttachment(api, file, t.openWith).catch((err: unknown) => setError(errorText(err)))}
+                onPress={() => api && showFile(api, file).catch((err: unknown) => setError(errorText(err)))}
               >
                 <Text style={{ color: palette.text, fontWeight: '600' }}>📄 {file.fileName}</Text>
                 <Text style={{ color: palette.muted, fontSize: 12 }}>

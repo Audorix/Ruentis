@@ -1,4 +1,5 @@
 import type { CsrfTokenResponse, ProblemDocument } from '@contracts';
+import { FileUpload } from './fileUpload';
 
 export type ApiFailureKind = 'network' | 'timeout' | 'http';
 
@@ -55,7 +56,7 @@ export class ApiClient {
   }
 
   /**
-   * POST/PUT/DELETE with the antiforgery header; a stale token is fetched again once. A `FormData`
+   * POST/PUT/DELETE with the antiforgery header; a stale token is fetched again once. A `FileUpload`
    * body is sent as a multipart upload (with a longer time limit).
    */
   async send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T | undefined> {
@@ -85,7 +86,7 @@ export class ApiClient {
   }
 
   private async request<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T | undefined> {
-    const upload = isFormData(body);
+    const upload = body instanceof FileUpload;
     const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', ...extraHeaders }, upload ? 120000 : this.timeoutMs);
     if (!response.ok) throw await this.failure(response);
     // The API never answers with a page: this is a Wi-Fi sign-in page or a proxy in its place.
@@ -98,15 +99,15 @@ export class ApiClient {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const language = this.language();
     if (language) headers['Accept-Language'] = language;
-    const upload = isFormData(body);
-    if (body !== undefined && !upload) headers['Content-Type'] = 'application/json';
+    if (body !== undefined) headers['Content-Type'] = body instanceof FileUpload ? body.contentType : 'application/json';
     try {
+      const content = body instanceof FileUpload ? await body.body() : body === undefined ? undefined : JSON.stringify(body);
       const response = await this.fetcher(this.url(path), {
         method,
         headers,
         credentials: 'include',
         signal: controller.signal,
-        ...(body !== undefined ? { body: upload ? (body as FormData) : JSON.stringify(body) } : {}),
+        ...(content !== undefined ? { body: content } : {}),
       });
       this.onAnswer?.(response.status);
       return response;
@@ -125,8 +126,6 @@ export class ApiClient {
 }
 
 const isPage = (response: Response): boolean => (response.headers.get('content-type') ?? '').includes('text/html');
-
-const isFormData = (body: unknown): boolean => typeof FormData !== 'undefined' && body instanceof FormData;
 
 async function readJson<T>(response: Response): Promise<T | undefined> {
   const type = response.headers.get('content-type') ?? '';

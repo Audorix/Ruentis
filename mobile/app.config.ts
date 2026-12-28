@@ -21,6 +21,7 @@ import type { ExpoConfig } from 'expo/config';
 const allowHttp = process.env.KNOCKTWICE_ALLOW_HTTP === '1';
 const googleServicesFile = process.env.KNOCKTWICE_GOOGLE_SERVICES_FILE || undefined;
 const apnsEnvironment = process.env.KNOCKTWICE_APNS_ENV === 'development' ? 'development' : 'production';
+const microphonePermission = 'Knock Twice uses the microphone when you record a voice note.';
 const buildNumber = Number(process.env.KNOCKTWICE_BUILD_NUMBER || '1');
 
 // 2100000000 is the highest version code Google Play accepts.
@@ -64,8 +65,12 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    // Photos come from the system picker; the app never uses the camera or microphone.
-    ['expo-image-picker', { photosPermission: 'Knock Twice opens your photos so you can send them in a chat.', cameraPermission: false, microphonePermission: false }],
+    // Phase 139: the camera and the microphone are used only while the person takes a photo or records.
+    ['expo-image-picker', { photosPermission: 'Knock Twice opens your photos so you can send them in a chat.', cameraPermission: 'Knock Twice uses the camera when you take a photo for a chat.', microphonePermission }],
+    // Nothing plays or records in the background: that needs permissions and declarations in both stores.
+    ['expo-audio', { microphonePermission, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    ['expo-video', { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
+    './plugins/withOptionalCamera',
     // White silhouette for the status bar; notifications open the conversation they are about.
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#0f766e', mode: apnsEnvironment }],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],

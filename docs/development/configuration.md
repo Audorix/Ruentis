@@ -280,9 +280,9 @@ and, since Phase 67, audio and video inline), `nosniff`, a sandboxing CSP and
 `Cache-Control: private, no-cache`. There are no public or signed URLs. Single byte ranges are
 served on every storage provider (local files seek; S3 and Azure Blob read only the requested part),
 so audio and video can seek. An installation that lists `AllowedExtensions` explicitly must add the
-audio and video types to accept them, and `weba` (WebM audio, Phase 69) for voice notes recorded in
-Chrome and Edge; Firefox records `ogg` and Safari `m4a`. Without any of them the microphone button
-is hidden.
+audio and video types to accept them. For voice notes, that is `m4a`, recorded by the mobile app and,
+where they can (Phase 139), by browsers, because every phone plays it; and `weba` and `ogg` for other
+browsers, such as Firefox. Without any of them the web app's microphone button is hidden.
 
 ## `Storage` (Phase 7, ADR-007)
 

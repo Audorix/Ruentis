@@ -117,9 +117,9 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | whatwg-url | 5.0.0 | MIT |
 | ws | 7.5.14 | MIT |
 
-## npm packages in the mobile app (524)
+## npm packages in the mobile app (531)
 
-Licenses: MIT (464), ISC (22), MPL-2.0 (12), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), BSD-2-Clause (3), (MIT OR CC0-1.0) (2), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), (BSD-3-Clause OR GPL-2.0) (1).
+Licenses: MIT (471), ISC (22), MPL-2.0 (12), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), BSD-2-Clause (3), (MIT OR CC0-1.0) (2), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), (BSD-3-Clause OR GPL-2.0) (1).
 
 This list is everything the app's dependencies reach, so it includes Expo's command-line and
 bundler tooling, which builds the app but is not part of it. The entries that are not permissive
@@ -383,8 +383,11 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | expo | 58.1.2 | MIT |
 | expo-application | 58.1.2 | MIT |
 | expo-asset | 58.0.21 | MIT |
+| expo-audio | 58.0.12 | MIT |
 | expo-build-properties | 58.0.12 | MIT |
+| expo-clipboard | 58.0.4 | MIT |
 | expo-constants | 58.0.16 | MIT |
+| expo-crypto | 58.0.9 | MIT |
 | expo-document-picker | 58.0.5 | MIT |
 | expo-file-system | 58.0.17 | MIT |
 | expo-font | 58.0.12 | MIT |
@@ -404,6 +407,9 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | expo-server | 58.1.1 | MIT |
 | expo-sharing | 58.0.24 | MIT |
 | expo-status-bar | 58.0.6 | MIT |
+| expo-task-manager | 58.0.17 | MIT |
+| expo-video | 58.0.14 | MIT |
+| expo-web-browser | 58.1.0 | MIT |
 | exponential-backoff | 3.1.3 | Apache-2.0 |
 | fb-dotslash | 0.5.8 | (MIT OR Apache-2.0) |
 | fb-watchman | 2.0.4 | MIT |
@@ -626,6 +632,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | unicode-match-property-ecmascript | 2.0.0 | MIT |
 | unicode-match-property-value-ecmascript | 2.2.1 | MIT |
 | unicode-property-aliases-ecmascript | 2.2.0 | MIT |
+| unimodules-app-loader | 58.0.2 | MIT |
 | universalify | 0.2.0 | MIT |
 | unpipe | 1.0.0 | MIT |
 | update-browserslist-db | 1.4.0 | MIT |

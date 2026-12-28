@@ -1,3 +1,4 @@
+import { requestCameraPermissionsAsync } from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,17 +7,19 @@ import { insertMention, matchingCandidates, mentionQuery, type MentionCandidate 
 import { toPlainText } from '@shared/messageFormat';
 import { ApiError } from '@/api/client';
 import { knockTwice, type LocalFile } from '@/api/knockTwice';
-import { formatSize, pickDocuments, pickPhotos, uploadState, waitUntilReady } from '@/files';
+import { formatSize, pickDocuments, pickPhotos, takePhoto, uploadState, waitUntilReady } from '@/files';
 import { isHidden } from '@/blocking';
 import { Initials } from '@/components';
-import { errorText, hiddenText, mentionText, messageText, t } from '@/i18n';
+import { errorText, hiddenText, mediaText, mentionText, messageText, t } from '@/i18n';
 import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
+import { allowed } from './permissions';
 import { RichText } from './RichText';
 import { afterSheetMs } from './useAfterSheet';
+import { VoiceNoteNotReady, VoiceNotePanel } from './VoiceNote';
 
 /** Phase 132: a message chosen to be answered with a quote, or to be changed. */
 export interface Composing {
@@ -80,6 +83,8 @@ export function Composer({
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [alsoInConversation, setAlsoInConversation] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** Phase 139: a voice note is being recorded in the place of the text. */
+  const [voice, setVoice] = useState(false);
   const limits = useRef<AttachmentLimitsResponse | null>(null);
   const [, setStoreVersion] = useState(0);
 
@@ -290,6 +295,36 @@ export function Composer({
     }
   };
 
+  /** Phase 139: with the phone's own question for the camera, once the sheet is gone. */
+  const photograph = async () => {
+    await new Promise((resolve) => setTimeout(resolve, afterSheetMs));
+    return (await allowed(requestCameraPermissionsAsync, t.cameraDenied)) ? takePhoto() : [];
+  };
+
+  /** Phase 139: a voice note goes out on its own, also as the answer to a quoted message; what is typed stays. */
+  const sendVoiceNote = async (file: LocalFile, discarded: () => boolean) => {
+    if (!api || !outbox) return;
+    const saved = await knockTwice.upload(api, conversationId, file);
+    let state = uploadState(saved.status);
+    if (state === 'waiting') state = await waitUntilReady(api, saved.id);
+    if (state !== 'ready' || discarded()) {
+      void knockTwice.discardUpload(api, saved.id).catch(() => undefined);
+      if (discarded()) return;
+      throw new VoiceNoteNotReady(saved.status);
+    }
+    typedHere.current = true;
+    setReplyToId(null);
+    onError(null);
+    void outbox.send(conversationId, {
+      clientMessageId: newClientMessageId(),
+      body: '',
+      replyToId,
+      attachmentIds: [saved.id],
+      threadRootId: threadRootId ?? null,
+      alsoInConversation: !!threadRootId && alsoInConversation,
+    });
+  };
+
   const remove = (item: Upload) => {
     setUploads((list) => list.filter((u) => u.key !== item.key));
     if (api && item.id && item.status !== 'failed') void knockTwice.discardUpload(api, item.id).catch(() => undefined);
@@ -310,6 +345,8 @@ export function Composer({
   const canSend = !busy && (draft.trim().length > 0 || ready.length > 0);
 
   const canSubmit = editing ? canSave : canSend;
+  /** With nothing to send, the microphone takes the place of the button. */
+  const offerVoice = !editing && draft.trim().length === 0 && uploads.length === 0;
 
   const send = () => {
     if (!canSend || !outbox) return;
@@ -404,43 +441,70 @@ export function Composer({
           </ScrollView>
         </View>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: palette.border, marginTop: 8 }}>
-        {!editing && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.attach}
-            onPress={() => setMenu(true)}
-            style={{ justifyContent: 'center', alignItems: 'center', width: 40, borderRadius: 20, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}
-          >
-            <Text style={{ color: palette.primary, fontSize: 22, fontWeight: '700' }}>+</Text>
-          </Pressable>
-        )}
-        <TextInput
-          ref={input}
-          accessibilityLabel={editing ? messageText('editing') : t.messagePlaceholder}
-          placeholder={t.messagePlaceholder}
-          placeholderTextColor={palette.muted}
-          value={editing ? editText : draft}
-          onChangeText={editing ? setEditText : changeDraft}
-          onSelectionChange={(event) => setCaret(event.nativeEvent.selection.end)}
-          multiline
-          style={{ flex: 1, maxHeight: 120, borderWidth: 1, borderColor: palette.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, color: palette.text, backgroundColor: palette.surface }}
+      {voice && !editing ? (
+        <VoiceNotePanel
+          limits={async () => (limits.current ??= await knockTwice.limits(api!))}
+          onSend={sendVoiceNote}
+          onClose={(problem) => {
+            setVoice(false);
+            onError(problem ?? null);
+          }}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={editing ? messageText('save') : t.send}
-          accessibilityState={{ disabled: !canSubmit, busy: saving }}
-          disabled={!canSubmit}
-          onPress={editing ? () => void saveEdit() : send}
-          style={{ justifyContent: 'center', paddingHorizontal: 16, borderRadius: 18, backgroundColor: palette.primary, opacity: canSubmit ? 1 : 0.5 }}
-        >
-          <Text style={{ color: palette.onPrimary, fontWeight: '700' }}>{editing ? messageText('save') : t.send}</Text>
-        </Pressable>
-      </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: palette.border, marginTop: 8 }}>
+          {!editing && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.attach}
+              onPress={() => setMenu(true)}
+              style={{ justifyContent: 'center', alignItems: 'center', width: 40, borderRadius: 20, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}
+            >
+              <Text style={{ color: palette.primary, fontSize: 22, fontWeight: '700' }}>+</Text>
+            </Pressable>
+          )}
+          <TextInput
+            ref={input}
+            accessibilityLabel={editing ? messageText('editing') : t.messagePlaceholder}
+            placeholder={t.messagePlaceholder}
+            placeholderTextColor={palette.muted}
+            value={editing ? editText : draft}
+            onChangeText={editing ? setEditText : changeDraft}
+            onSelectionChange={(event) => setCaret(event.nativeEvent.selection.end)}
+            multiline
+            style={{ flex: 1, maxHeight: 120, borderWidth: 1, borderColor: palette.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, color: palette.text, backgroundColor: palette.surface }}
+          />
+          {offerVoice ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={mediaText('record')}
+              disabled={!api}
+              onPress={() => {
+                onError(null);
+                setVoice(true);
+              }}
+              style={{ justifyContent: 'center', alignItems: 'center', width: 48, minHeight: 40, borderRadius: 20, backgroundColor: palette.primary }}
+            >
+              <MicGlyph color={palette.onPrimary} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={editing ? messageText('save') : t.send}
+              accessibilityState={{ disabled: !canSubmit, busy: saving }}
+              disabled={!canSubmit}
+              onPress={editing ? () => void saveEdit() : send}
+              style={{ justifyContent: 'center', paddingHorizontal: 16, borderRadius: 18, backgroundColor: palette.primary, opacity: canSubmit ? 1 : 0.5 }}
+            >
+              <Text style={{ color: palette.onPrimary, fontWeight: '700' }}>{editing ? messageText('save') : t.send}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
         <Pressable accessibilityLabel={t.close} onPress={() => setMenu(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
         <View style={{ backgroundColor: palette.bg, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
           {[
+            { label: t.camera, onPress: () => void attach(photograph) },
             { label: t.photos, onPress: () => void attach(pickPhotos) },
             { label: t.documents, onPress: () => void attach(pickDocuments) },
             { label: t.cancel, onPress: () => setMenu(false) },
@@ -451,6 +515,17 @@ export function Composer({
           ))}
         </View>
       </Modal>
+    </View>
+  );
+}
+
+/** Drawn, because phones show the character for it as a coloured picture. */
+function MicGlyph({ color }: { color: string }) {
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ width: 8, height: 13, borderRadius: 4, backgroundColor: color }} />
+      <View style={{ width: 14, height: 7, marginTop: -5, borderWidth: 2, borderTopWidth: 0, borderColor: color, borderBottomLeftRadius: 7, borderBottomRightRadius: 7 }} />
+      <View style={{ width: 2, height: 3, backgroundColor: color }} />
     </View>
   );
 }

@@ -10,8 +10,12 @@ export class VoiceNoteNotReady extends Error {}
 /** Phase 69: the longest voice note; recording stops on its own here. */
 export const maxVoiceNoteSeconds = 5 * 60;
 
-/** Recording formats in order of preference, with the extension the server validates them under. */
+/**
+ * Recording formats in order of preference, with the extension the server validates them under.
+ * AAC first (Phase 139): iPhones cannot play what Chrome and Edge record otherwise.
+ */
 const formats = [
+  { mimeType: 'audio/mp4;codecs=mp4a.40.2', type: 'audio/mp4', extension: 'm4a' },
   { mimeType: 'audio/webm;codecs=opus', type: 'audio/webm', extension: 'weba' },
   { mimeType: 'audio/webm', type: 'audio/webm', extension: 'weba' },
   { mimeType: 'audio/ogg;codecs=opus', type: 'audio/ogg', extension: 'ogg' },

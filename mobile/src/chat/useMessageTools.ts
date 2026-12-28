@@ -6,7 +6,7 @@ import type { ConversationDetailResponse, ConversationEntryResponse, Conversatio
 import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
 import { knockTwice } from '@/api/knockTwice';
 import { canReport, isHidden } from '@/blocking';
-import { openAttachment } from '@/files';
+import { downloadFile } from '@/files';
 import { deleteText, errorText, t, toolText } from '@/i18n';
 import { useSession } from '@/session';
 import { upsertEntry } from '@/timeline';
@@ -15,6 +15,7 @@ import type { BubbleActions } from './MessageBubble';
 import type { MessageActionHandlers } from './MessageActions';
 import type { SafetyTarget } from './SafetySheet';
 import { asDeleted, canDelete, canEdit, canPinIn, hasReacted, withReactions } from './rules';
+import { showFile } from './showFile';
 import { afterSheetMs } from './useAfterSheet';
 import { useTranscriber } from './useTranscriber';
 import { useTranslator } from './useTranslator';
@@ -155,9 +156,14 @@ export function useMessageTools(
   const bubble: BubbleActions = useMemo(
     () => ({
       contentUrl: (attachmentId) => api?.url(knockTwice.contentPath(attachmentId)) ?? '',
-      openFile: (file) => {
-        if (api) openAttachment(api, file, t.openWith).catch(fail);
+      openFile: (file, beside) => {
+        if (api) showFile(api, file, beside).catch(fail);
       },
+      loadFile: async (file) => {
+        if (!api) throw new Error('Signed out');
+        return downloadFile(api, file);
+      },
+      fail,
       toggleReaction,
       showActions: setSelected,
       translation: (entry) => translator.find(entry),

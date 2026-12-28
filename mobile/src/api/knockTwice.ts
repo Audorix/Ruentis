@@ -38,6 +38,7 @@ import type {
   WorkspaceResponse,
 } from '@contracts';
 import { ApiError, type ApiClient } from './client';
+import { FileUpload } from './fileUpload';
 
 const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/transcript`;
 
@@ -234,10 +235,7 @@ export const knockTwice = {
 
   /** Uploads a picked file as a multipart form, like the web app. */
   async upload(api: ApiClient, conversationId: string, file: LocalFile): Promise<AttachmentResponse> {
-    const form = new FormData();
-    // Expo's fetch sends Blob parts (an expo-file-system File is one), not `{ uri }` objects.
-    form.append('file', file.blob, file.name);
-    return (await api.send<AttachmentResponse>('POST', `${conversation(conversationId)}/attachments`, form))!;
+    return (await api.send<AttachmentResponse>('POST', `${conversation(conversationId)}/attachments`, new FileUpload(file.name, () => file.blob.bytes())))!;
   },
 
   attachment: async (api: ApiClient, attachmentId: string) => (await api.get<AttachmentResponse>(attachment(attachmentId)))!,
@@ -361,7 +359,7 @@ export interface LocalFile {
   type: string;
   size?: number;
   /** The file's content (an expo-file-system `File`, read when the request is sent). */
-  blob: Blob;
+  blob: { bytes: () => Promise<Uint8Array> };
 }
 
 const conversation = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;

@@ -6,6 +6,7 @@ import { type Author, withoutQuote } from '@/blocking';
 import { formatSize, isImage } from '@/files';
 import { describeEntry, errorText, formatTime, hiddenText, languageName, restoreText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
+import { AudioPlayer, PlayGlyph } from './AudioPlayer';
 import { RichText } from './RichText';
 import { hasReacted } from './rules';
 import type { Translated } from './translator';
@@ -14,7 +15,11 @@ import { VoiceText, type Transcription } from './useTranscriber';
 export interface BubbleActions {
   /** Full URL of a file's content (images load with the cookie session). */
   contentUrl: (attachmentId: string) => string;
-  openFile: (file: MessageAttachmentResponse) => void;
+  /** Shows pictures and videos in the app, with the other pictures of the message, and hands other files to the phone. */
+  openFile: (file: MessageAttachmentResponse, beside: readonly MessageAttachmentResponse[]) => void;
+  /** Phase 139: brings a file to the phone, to be played there. */
+  loadFile: (file: MessageAttachmentResponse) => Promise<string>;
+  fail: (error: unknown) => void;
   toggleReaction: (entry: ConversationEntryResponse, emoji: string) => void;
   showActions: (entry: ConversationEntryResponse) => void;
   /** Phase 89: the message in the reader's language, once there is one. */
@@ -113,7 +118,19 @@ export function MessageBubble({
         )}
         {files.map((file) => (
           <Fragment key={file.id}>
-            <FileItem file={file} url={actions.contentUrl(file.id)} onOpen={() => actions.openFile(file)} />
+            {file.kind === 'audio' ? (
+              <AudioPlayer
+                id={file.id}
+                name={file.fileName}
+                size={formatSize(file.size)}
+                load={() => actions.loadFile(file)}
+                onOpen={() => actions.openFile(file, files)}
+                onError={actions.fail}
+                onLongPress={() => actions.showActions(entry)}
+              />
+            ) : (
+              <FileItem file={file} url={actions.contentUrl(file.id)} onOpen={() => actions.openFile(file, files)} onLongPress={() => actions.showActions(entry)} />
+            )}
             {file.kind === 'audio' && <VoiceText file={file} transcription={actions.transcription} />}
           </Fragment>
         ))}
@@ -258,23 +275,32 @@ function DocumentItem({ document }: { document: LinkedDocumentResponse }) {
   );
 }
 
-function FileItem({ file, url, onOpen }: { file: MessageAttachmentResponse; url: string; onOpen: () => void }) {
+function FileItem({ file, url, onOpen, onLongPress }: { file: MessageAttachmentResponse; url: string; onOpen: () => void; onLongPress: () => void }) {
   const palette = usePalette();
   if (isImage(file)) {
     return (
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t.openFile(file.fileName)} onPress={onOpen}>
-        <Image source={{ uri: url }} resizeMode="cover" style={{ width: 220, height: 220, borderRadius: 8, backgroundColor: palette.border }} />
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t.openFile(file.fileName)} onPress={onOpen} onLongPress={onLongPress} delayLongPress={350}>
+        <Image source={{ uri: url }} resizeMode="cover" resizeMethod="resize" style={{ width: 220, height: 220, borderRadius: 8, backgroundColor: palette.border }} />
       </Pressable>
     );
   }
+  const video = file.kind === 'video';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t.openFile(file.fileName)}
+      accessibilityLabel={video ? t.playNamed(file.fileName) : t.openFile(file.fileName)}
       onPress={onOpen}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 8, backgroundColor: palette.bg, borderWidth: 1, borderColor: palette.border }}
     >
-      <Text style={{ fontSize: 20 }}>{file.kind === 'audio' ? '🎵' : file.kind === 'video' ? '🎬' : '📄'}</Text>
+      {video ? (
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.primary }}>
+          <PlayGlyph color={palette.onPrimary} />
+        </View>
+      ) : (
+        <Text style={{ fontSize: 20 }}>📄</Text>
+      )}
       <View style={{ flexShrink: 1 }}>
         <Text numberOfLines={1} style={{ color: palette.text, fontWeight: '600' }}>
           {file.fileName}

@@ -125,8 +125,10 @@ the forms' current questions; the answers are yours to give.
   too, to be read offline. They are erased on signing out, when the session has ended and after 14 days without the
   server.
 - Encryption: only HTTPS and the system's own, declared in the build as exempt.
-- Permissions: notifications, and on Android 12 and earlier access to photos when sending one. No
-  camera, microphone, location or contacts.
+- Permissions: notifications, the camera (for taking a photo) and the microphone (for voice notes), each asked for when it
+  is first used, and on Android 12 and earlier access to photos when sending one. No location or contacts.
+- Voice notes and photos are user content: declare them as collected for the app's function, sent only to the server the
+  person chose. Nothing is recorded in the background.
 - Accounts are created on the server's page, which the app opens, or by a first sign-in with Google, Microsoft or Apple.
   For the stores, this counts as creating accounts in the app. People delete their account in the app, in **Settings**, or
   on the web, in their account settings.
@@ -177,6 +179,9 @@ Testing tracks can start without these. The public stores cannot:
       the server.
 - [ ] Update over the previous build: still signed in, drafts still there.
 - [ ] Send and receive messages, a photo and a file; open a thread; react; pin.
+- [ ] Open a photo, enlarge it and swipe to the next one; play a video and a voice note from the web, also with an iPhone's
+      silent switch on.
+- [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
 - [ ] Create a group, join and leave a channel, accept an invitation.
 - [ ] Open a formatted message from the web; type @ and mention somebody.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.

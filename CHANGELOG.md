@@ -39,6 +39,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
+- **Voice notes recorded in Chrome and Edge are AAC now (Phase 139)**, `m4a` instead of `weba`, because iPhones cannot play
+  the other. Installations that list `Attachments:AllowedExtensions` without `m4a` keep the old format.
 - **The switch "Always translate support messages" is gone (Phase 90).** It was saved in the browser. Agents use
   **Translate this chat for me** in a case, or their organization has cases translated both ways.
 - **All members may translate in organizations with AI (Phase 89).** The permission `messages.translate` is only needed
@@ -58,6 +60,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Photos, sound and video in the mobile app (Phase 139).** See photos on the whole screen, play voice notes and videos,
+  take photos, and record voice notes ([release note](docs/releases/phase-139-photos-sound-and-video.md)).
 - **Better notifications in the mobile app (Phase 138).** Banners for other chats while the app is open, the unread
   count on the icon, and **Reply** and **Mark as read** on the notification
   ([release note](docs/releases/phase-138-better-notifications.md)).

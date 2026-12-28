@@ -9,6 +9,7 @@ import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
+import { playback } from '@/chat/player';
 import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
@@ -109,6 +110,8 @@ export default function ConversationScreen() {
     return () => clearTimeout(timer);
   }, [entries, loaded, save]);
   useEffect(() => save, [save]);
+  // Phase 139: leaving the chat ends what plays there; its threads and pictures lie above it.
+  useEffect(() => () => playback.stop(), []);
 
   useEffect(() => {
     void load();

@@ -23,8 +23,9 @@ What the first version does (Release 3, Phase 63):
 
 Files, threads, reactions and pins (Phase 72):
 
-- Photos show in the conversation. Tapping a photo or file downloads it with your session into the
-  app's cache and opens the system's **Open with** sheet, to view it in another app or save it.
+- Photos show in the conversation. Tapping a file downloads it with your session into the app's cache
+  and opens the system's **Open with** sheet, to view it in another app or save it. Photos, sound and
+  video open in the app since Phase 139.
 - The **+** button next to the composer sends photos and videos (the system photo picker, so no
   photo permission prompt on Android 13 and later) or any file. The installation's size and count
   limits are checked first. When the server scans uploads, the file shows "Checking the file…"
@@ -37,7 +38,17 @@ Files, threads, reactions and pins (Phase 72):
   and a composer with **Also send to the conversation**.
 - **Pins** in a conversation's header lists pinned messages and files, with unpin for those allowed.
 
-The app asks for no camera or microphone permission.
+Photos, sound and video (Phase 139):
+
+- Tapping a photo shows it on the whole screen, with the other photos of the message a swipe away. Two fingers or a
+  double tap enlarge it. **Share** hands it to another app, or saves it.
+- Voice notes and other sound play in the chat, at normal, 1.5 or double speed. Videos play on the whole screen.
+- **+ → Take a photo** opens the camera. The microphone, in the place of **Send** while the field is empty, records a voice
+  note of up to 5 minutes, to listen to before sending.
+- The phone asks for the camera and the microphone the first time each is used. Nothing plays or records in the
+  background.
+- Files are downloaded before they play, because the phone's players cannot use the app's session (an `HttpOnly` cookie).
+  They stay in the app's cache until you sign out.
 
 Groups, channels and invitations (Phase 136):
 

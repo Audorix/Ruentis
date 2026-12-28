@@ -64,6 +64,10 @@ describe('Voice notes (Phase 69)', () => {
     expect(pickVoiceFormat(['ogg'])?.extension).toBe('ogg');
     expect(pickVoiceFormat(['mp3'])).toBeNull();
     expect(formatDuration(65)).toBe('1:05');
+    // Phase 139: iPhones play AAC, but not WebM.
+    vi.spyOn(FakeRecorder, 'isTypeSupported').mockReturnValue(true);
+    expect(pickVoiceFormat(['weba', 'ogg', 'm4a'])).toMatchObject({ type: 'audio/mp4', extension: 'm4a' });
+    expect(pickVoiceFormat(['weba', 'ogg'])?.extension).toBe('weba');
   });
 
   it('records, previews, and sends only after Send', async () => {

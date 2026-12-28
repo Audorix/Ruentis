@@ -42,8 +42,12 @@ export function LiveNotifications() {
     return () => subscription.remove();
   }, [started]);
 
-  const now = useRef({ user, blocked, place: placeOf(pathname), allowed: false, list: [] as readonly ConversationSummaryResponse[] });
-  now.current = { ...now.current, user, blocked, place: placeOf(pathname), allowed: !!push && push !== 'off' };
+  // A picture lies above the chat it is from: messages there still arrive in sight (Phase 139).
+  const lastPlace = useRef(placeOf(pathname));
+  if (pathname !== '/media') lastPlace.current = placeOf(pathname);
+  const place = lastPlace.current;
+  const now = useRef({ user, blocked, place, allowed: false, list: [] as readonly ConversationSummaryResponse[] });
+  now.current = { ...now.current, user, blocked, place, allowed: !!push && push !== 'off' };
 
   useEffect(() => {
     if (!realtime) return;

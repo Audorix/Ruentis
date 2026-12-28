@@ -63,6 +63,22 @@ const texts = {
     deleted: 'This message was deleted.',
     attach: 'Attach',
     photos: 'Photos and videos',
+    camera: 'Take a photo',
+    share: 'Share',
+    playNamed: (name: string) => `Play ${name}`,
+    pauseNamed: (name: string) => `Pause ${name}`,
+    playPosition: 'Position',
+    playSpeed: (speed: number) => `Speed: ${speed}. Changes it`,
+    pictureOf: (n: number, count: number) => `Picture ${n} of ${count}`,
+    cannotShow: 'This picture cannot be shown here. Share opens it in another app.',
+    cannotPlayAudio: 'This phone cannot play this recording. Tap its name to open it in another app.',
+    cannotPlayVideo: 'This phone cannot play this video. Share opens it in another app.',
+    permissionTitle: 'Not allowed yet',
+    cameraDenied: "Allow the camera for Knock Twice in the phone's settings to take photos.",
+    microphoneDenied: "Allow the microphone for Knock Twice in the phone's settings to record voice notes.",
+    microphoneUnavailable: 'Recording did not work. Another app may be using the microphone.',
+    nothingRecorded: 'Nothing was recorded. Try again.',
+    voiceNotAllowed: 'This server does not accept voice notes from phones.',
     documents: 'Files',
     cancel: 'Cancel',
     close: 'Close',
@@ -247,6 +263,22 @@ const texts = {
     deleted: 'Este mensaje se eliminó.',
     attach: 'Adjuntar',
     photos: 'Fotos y vídeos',
+    camera: 'Hacer una foto',
+    share: 'Compartir',
+    playNamed: (name: string) => `Reproducir ${name}`,
+    pauseNamed: (name: string) => `Pausar ${name}`,
+    playPosition: 'Posición',
+    playSpeed: (speed: number) => `Velocidad: ${speed}. La cambia`,
+    pictureOf: (n: number, count: number) => `Imagen ${n} de ${count}`,
+    cannotShow: 'Esta imagen no se puede mostrar aquí. Con Compartir se abre en otra aplicación.',
+    cannotPlayAudio: 'Este teléfono no puede reproducir esta grabación. Toque su nombre para abrirla en otra aplicación.',
+    cannotPlayVideo: 'Este teléfono no puede reproducir este video. Con Compartir se abre en otra aplicación.',
+    permissionTitle: 'Falta el permiso',
+    cameraDenied: 'Permita la cámara para Knock Twice en los ajustes del teléfono para hacer fotos.',
+    microphoneDenied: 'Permita el micrófono para Knock Twice en los ajustes del teléfono para grabar notas de voz.',
+    microphoneUnavailable: 'No se pudo grabar. Puede que otra aplicación esté usando el micrófono.',
+    nothingRecorded: 'No se grabó nada. Vuelva a intentarlo.',
+    voiceNotAllowed: 'Este servidor no acepta notas de voz desde teléfonos.',
     documents: 'Archivos',
     cancel: 'Cancelar',
     close: 'Cerrar',
@@ -525,6 +557,11 @@ export function deleteText(windowDays: number, lang: Language = language) {
 }
 export const restoreText = (language === 'es' ? webEs : webEn).restore.action;
 export const hiddenText = (language === 'es' ? webEs : webEn).reporting;
+
+/** The web app's texts about recording voice notes (Phase 139). */
+export function mediaText(key: Exclude<keyof typeof webEn.voice, 'unavailable' | 'empty'>, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).voice[key], values);
+}
 
 /** The web app's texts about voice notes as text (Phase 92). */
 export function transcriptText(key: keyof typeof webEn.transcript, values: Record<string, string> = {}, lang: Language = language): string {
