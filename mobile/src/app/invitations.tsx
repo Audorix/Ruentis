@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MyGuestInvitationResponse, MyInvitationResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, NoticeText, SmallButton } from '@/components';
 import { channelText, contactText, errorText, invitedAs, organizationInvitationText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
@@ -25,7 +25,7 @@ export default function InvitationsScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const [organizations, rooms] = await Promise.all([knockTwice.invitations(api), knockTwice.guestInvitations(api)]);
+      const [organizations, rooms] = await Promise.all([ruentis.invitations(api), ruentis.guestInvitations(api)]);
       setToOrganizations(organizations);
       setToRooms(rooms);
       setError(null);
@@ -114,10 +114,10 @@ export default function InvitationsScreen() {
             organizationInvitationText(i.invitedBy?.displayName, i.organizationName),
             invitedAs(i.role),
             async () => {
-              await knockTwice.acceptInvitation(api!, i.id);
+              await ruentis.acceptInvitation(api!, i.id);
               return t.joinedOrganization(i.organizationName);
             },
-            () => knockTwice.declineInvitation(api!, i.id),
+            () => ruentis.declineInvitation(api!, i.id),
           ),
         )}
         {toRooms.map((i) =>
@@ -127,11 +127,11 @@ export default function InvitationsScreen() {
             channelText('guestInvitation', { name: i.invitedBy?.displayName ?? t.someone, channel: i.channelName, organization: i.organizationName }),
             channelText('guestHint'),
             async () => {
-              const id = await knockTwice.acceptGuestInvitation(api!, i.id);
+              const id = await ruentis.acceptGuestInvitation(api!, i.id);
               router.push({ pathname: '/conversations/[id]', params: { id, title: i.channelName } });
               return null;
             },
-            () => knockTwice.declineGuestInvitation(api!, i.id),
+            () => ruentis.declineGuestInvitation(api!, i.id),
           ),
         )}
       </ScrollView>

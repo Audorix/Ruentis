@@ -1,5 +1,5 @@
 import { ApiClient, ApiError } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { AppLock, type LockBacking } from '../appLock';
 import { externalOnlyText, fieldError, passwordHint } from '../i18n';
 import { squareActions } from '../profilePicture';
@@ -141,10 +141,10 @@ describe('profile and password (Phase 143)', () => {
       const body = url.endsWith('/csrf') ? { token: 't', headerName: 'X-CSRF-TOKEN' } : {};
       return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
     }) as unknown as typeof fetch);
-    await knockTwice.saveProfile(api, 'Ana');
-    await knockTwice.endSession(api, 'a/b');
+    await ruentis.saveProfile(api, 'Ana');
+    await ruentis.endSession(api, 'a/b');
     expect(JSON.parse(calls[1]!.init.body as string)).toEqual({ displayName: 'Ana' });
     expect(calls[2]).toMatchObject({ url: 'https://chat.test/api/v1/auth/sessions/a%2Fb', init: { method: 'DELETE' } });
-    expect((calls[0]!.init.headers as Record<string, string>)['User-Agent']).toMatch(/^KnockTwice \((iPhone|Android)\)$/);
+    expect((calls[0]!.init.headers as Record<string, string>)['User-Agent']).toMatch(/^Ruentis \((iPhone|Android)\)$/);
   });
 });

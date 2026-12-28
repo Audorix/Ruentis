@@ -158,7 +158,7 @@ Search, Activity, drafts and outbox (Phase 73):
 Signing in and accounts (Phase 134):
 
 - **Continue with Google, Microsoft or Apple** and **Sign in with your organization** open the phone's browser, which
-  comes back to the app (`knocktwice://signed-in`) with a code for the app's own session. See
+  comes back to the app (`ruentis://signed-in`) with a code for the app's own session. See
   [ADR-059](ADR.md#adr-059-signing-in-to-the-app-through-the-phones-browser).
 - The app shows the providers the server has. On iPhones and iPads, Google and Microsoft need a server that offers
   [Sign in with Apple](development/configuration.md#authentication-external-sign-in) too.
@@ -208,11 +208,11 @@ phones of that kind, and everything else works as before.
 **Android (Firebase Cloud Messaging)**
 
 1. In the [Firebase console](https://console.firebase.google.com/), create a project (Analytics
-   is not needed) and add an Android app with the package name `com.audorix.knocktwice`.
+   is not needed) and add an Android app with the package name `com.ruentis.app`.
 2. Download `google-services.json`. Keep it out of the repository. Build the app with it:
 
    ```powershell
-   $env:KNOCKTWICE_GOOGLE_SERVICES_FILE = 'C:\secrets\google-services.json'
+   $env:RUENTIS_GOOGLE_SERVICES_FILE = 'C:\secrets\google-services.json'
    npx expo prebuild --platform android --clean
    ```
 
@@ -228,10 +228,10 @@ phones of that kind, and everything else works as before.
 1. In the Apple Developer account, **Certificates, Identifiers & Profiles → Keys**, create a key
    with the Apple Push Notifications service enabled. Download the `.p8` file (only once) and note
    its Key ID and your Team ID.
-2. Turn on the Push Notifications capability for the identifier `com.audorix.knocktwice`.
+2. Turn on the Push Notifications capability for the identifier `com.ruentis.app`.
 3. Configure the server: `Notifications:Apns:KeyFile` (or the key's text in `Notifications:Apns:Key`),
    `Notifications:Apns:KeyId` and `Notifications:Apns:TeamId`. Apps installed from Xcode use the
-   sandbox: build them with `KNOCKTWICE_APNS_ENV=development` and set `Notifications:Apns:Sandbox`
+   sandbox: build them with `RUENTIS_APNS_ENV=development` and set `Notifications:Apns:Sandbox`
    to `true` on the server they use.
 
 `GET /api/v1/notifications/devices` lists the platforms a server can push to. See
@@ -245,7 +245,7 @@ uses the `/hubs/chat` SignalR hub; native apps send no `Origin` header, which th
 server needs no changes or extra configuration for the app.
 
 Android refuses plain `http://` servers. Use an HTTPS address, or build with
-`KNOCKTWICE_ALLOW_HTTP=1` for local development (see below).
+`RUENTIS_ALLOW_HTTP=1` for local development (see below).
 
 ## Develop
 
@@ -272,12 +272,12 @@ Install `cmake/3.31.6` with the SDK manager and add
 "Filename longer than 260 characters". macOS and Linux need neither.
 
 Phones in the emulator receive FCM notifications only with a Google Play system image and a
-build made with `KNOCKTWICE_GOOGLE_SERVICES_FILE` (see above).
+build made with `RUENTIS_GOOGLE_SERVICES_FILE` (see above).
 
 Run it against a server on your computer, in the Android emulator or on a phone on the same network:
 
 ```powershell
-$env:KNOCKTWICE_ALLOW_HTTP = '1'
+$env:RUENTIS_ALLOW_HTTP = '1'
 npx expo prebuild --platform android --clean
 npx expo run:android
 ```
@@ -302,7 +302,7 @@ The APK is `mobile/android/app/build/outputs/apk/release/app-release.apk`. Witho
 upload key it is signed with the debug key: fine for testing (install it with
 `adb install` or by opening it on the phone), not for the Play Store. For a signed store build, see
 [Release the mobile app](mobile-release.md). CI builds the same APK and
-keeps it as the `knocktwice-android-apk` artifact for 14 days.
+keeps it as the `ruentis-android-apk` artifact for 14 days.
 
 ## iOS
 
@@ -313,7 +313,7 @@ release** workflow signs it and uploads it to TestFlight: see
 
 ## Identifiers
 
-- Android package and iOS bundle identifier: `com.audorix.knocktwice`.
-- Deep link scheme: `knocktwice://`.
+- Android package and iOS bundle identifier: `com.ruentis.app`.
+- Deep link scheme: `ruentis://`.
 - App version: `1.3.0` (`version` in `app.config.ts` and `package.json`). The build number comes from
-  `KNOCKTWICE_BUILD_NUMBER`.
+  `RUENTIS_BUILD_NUMBER`.

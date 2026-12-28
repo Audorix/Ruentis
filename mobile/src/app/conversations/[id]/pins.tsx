@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse, PinnedFileResponse, PinnedMessageResponse } from '@contracts';
 import { toPlainText } from '@shared/messageFormat';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { isHidden } from '@/blocking';
 import { canPinIn } from '@/chat/rules';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
@@ -29,7 +29,7 @@ export default function PinsScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const [pins, filePins, detail] = await Promise.all([knockTwice.pins(api, id), knockTwice.filePins(api, id), knockTwice.detail(api, id)]);
+      const [pins, filePins, detail] = await Promise.all([ruentis.pins(api, id), ruentis.filePins(api, id), ruentis.detail(api, id)]);
       setMessages(pins);
       setFiles(filePins);
       setCanPin(canPinIn(detail.conversation));
@@ -73,7 +73,7 @@ export default function PinsScreen() {
               {formatTime(pin.entry.createdAtUtc)}
               {pin.pinnedBy ? ` · ${t.pinnedBy(pin.pinnedBy.displayName)}` : ''}
             </Text>
-            {canPin && <LinkButton title={t.unpin} onPress={() => api && void run(knockTwice.setPinned(api, id, pin.entry.id, false))} />}
+            {canPin && <LinkButton title={t.unpin} onPress={() => api && void run(ruentis.setPinned(api, id, pin.entry.id, false))} />}
           </View>
         ))}
         {files.length > 0 && <Text style={heading}>{t.pinnedFiles}</Text>}
@@ -92,7 +92,7 @@ export default function PinsScreen() {
                   {pin.pinnedBy ? ` · ${t.pinnedBy(pin.pinnedBy.displayName)}` : ''}
                 </Text>
               </Pressable>
-              {canPin && <LinkButton title={t.unpinFile(file.fileName)} onPress={() => api && void run(knockTwice.setFilePinned(api, id, file.id, false))} />}
+              {canPin && <LinkButton title={t.unpinFile(file.fileName)} onPress={() => api && void run(ruentis.setFilePinned(api, id, file.id, false))} />}
             </View>
           );
         })}

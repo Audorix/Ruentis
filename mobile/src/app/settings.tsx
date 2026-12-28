@@ -8,7 +8,7 @@ import { useCrashChoice } from '@/Crashes';
 import { crashLog } from '@/crashHandler';
 import { crashChoices, type CrashChoice } from '@/crashLog';
 import { Face } from '@/Face';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { useLock } from '@/LockGate';
 import { askForOwner, canAskForOwner } from '@/phoneOwner';
 import { accountTexts, deletionText, errorText, languageName, profileTexts, shortDate, t, translationLanguages, webText } from '@/i18n';
@@ -56,7 +56,7 @@ export default function SettingsScreen() {
     run('push', async () => setPush(await (on ? enablePush(api, server, user.id) : disablePush(api, server, user.id))));
 
   const togglePreviews = (on: boolean) =>
-    run('previews', async () => setUser(await knockTwice.savePreferences(api, { notificationPreviews: on })));
+    run('previews', async () => setUser(await ruentis.savePreferences(api, { notificationPreviews: on })));
 
   const saveQuiet = (enabled: boolean) => {
     const start = quietTime(from);
@@ -66,7 +66,7 @@ export default function SettingsScreen() {
       return;
     }
     void run('quiet', async () => {
-      const next = await knockTwice.savePreferences(api, {
+      const next = await ruentis.savePreferences(api, {
         quietHours: { enabled, start: start ?? quiet?.start ?? '22:00', end: end ?? quiet?.end ?? '07:00', timeZone: phoneTimeZone() },
       });
       setUser(next);
@@ -147,7 +147,7 @@ export default function SettingsScreen() {
                       accessibilityState={{ checked: selected }}
                       onPress={() => {
                         setChoosing(false);
-                        void run('language', async () => setUser(await knockTwice.savePreferences(api, { translationLanguage: code })));
+                        void run('language', async () => setUser(await ruentis.savePreferences(api, { translationLanguage: code })));
                       }}
                       style={{ paddingVertical: 14, paddingHorizontal: 20 }}
                     >

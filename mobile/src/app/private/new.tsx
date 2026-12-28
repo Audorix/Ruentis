@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { PrivatePage, privateHeader, PrivateRules, styles } from '@/chat/PrivateParts';
 import { ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { errorText, fill, privateTexts as texts, t } from '@/i18n';
@@ -19,7 +19,7 @@ export default function NewPrivateChatScreen() {
     setBusy(true);
     setError(null);
     try {
-      const chat = await knockTwice.startPrivateChat(api, userId, org || undefined);
+      const chat = await ruentis.startPrivateChat(api, userId, org || undefined);
       router.replace({ pathname: '/private/[id]', params: { id: chat.id } });
     } catch (err) {
       setError(errorText(err));

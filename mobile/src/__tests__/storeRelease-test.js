@@ -23,7 +23,7 @@ describe('Android signing', () => {
   const gradle = addGradleSigning(template('android/app/build.gradle'));
 
   it('signs release builds with the upload key, and others with the debug key', () => {
-    expect(gradle).toContain("storeFile file(System.getenv('KNOCKTWICE_KEYSTORE_FILE'))");
+    expect(gradle).toContain("storeFile file(System.getenv('RUENTIS_KEYSTORE_FILE'))");
     expect(gradle).toContain("signingConfig (signingConfigs.findByName('release') ?: signingConfigs.debug)");
     expect(gradle).toMatch(/debug \{\s+signingConfig signingConfigs\.debug\s+\}/);
     expect(gradle).toContain(':bundleRelease');
@@ -55,7 +55,7 @@ describe('sharing from other apps on Android', () => {
 
 describe('the generated iOS project', () => {
   // What `expo prebuild` does on a Mac, without CocoaPods: the order of the plugins matters here.
-  const env = { ...process.env, KNOCKTWICE_IOS_TEAM_ID: 'ABCDE12345', KNOCKTWICE_IOS_PROFILE: 'Knock Twice App Store', KNOCKTWICE_IOS_SHARE_PROFILE: 'Knock Twice Share App Store' };
+  const env = { ...process.env, RUENTIS_IOS_TEAM_ID: 'ABCDE12345', RUENTIS_IOS_PROFILE: 'Ruentis App Store', RUENTIS_IOS_SHARE_PROFILE: 'Ruentis Share App Store' };
   const generate = `
     const { exp } = require('expo/config').getConfig(process.cwd(), { isModdedConfig: true });
     require('expo/config-plugins').compileModsAsync(exp, { projectRoot: process.argv[1], platforms: ['ios'] }).catch((e) => { console.error(e); process.exit(1); });
@@ -63,7 +63,7 @@ describe('the generated iOS project', () => {
   let folder;
 
   beforeAll(() => {
-    folder = mkdtempSync(join(tmpdir(), 'knocktwice-'));
+    folder = mkdtempSync(join(tmpdir(), 'ruentis-'));
     execFileSync('tar', ['-xzf', 'template.tgz', '-C', folder.replace(/\\/g, '/'), 'package/ios'], { cwd: dirname(require.resolve('expo/package.json')) });
     cpSync(join(root, 'assets'), join(folder, 'package', 'assets'), { recursive: true });
     execFileSync(process.execPath, ['-e', generate, join(folder, 'package')], { cwd: root, env, stdio: 'pipe' });
@@ -76,8 +76,8 @@ describe('the generated iOS project', () => {
   it('signs the app and its share extension for Release, each with its own profile', () => {
     const file = join(folder, 'package', 'ios', 'HelloWorld.xcodeproj', 'project.pbxproj');
     const output = readFileSync(file, 'utf8');
-    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Knock Twice App Store"/g)).toHaveLength(1);
-    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Knock Twice Share App Store"/g)).toHaveLength(1);
+    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Ruentis App Store"/g)).toHaveLength(1);
+    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Ruentis Share App Store"/g)).toHaveLength(1);
     expect(output.match(/CODE_SIGN_STYLE = Manual/g)).toHaveLength(2);
     expect(output.match(/CODE_SIGN_IDENTITY = "Apple Distribution"/g)).toHaveLength(2);
     expect(output.match(/DEVELOPMENT_TEAM = "ABCDE12345"/g)).toHaveLength(2);
@@ -86,18 +86,18 @@ describe('the generated iOS project', () => {
   });
 
   it('gives the app and the extension one group, and the extension the name of the app', () => {
-    const group = 'group.com.audorix.knocktwice';
+    const group = 'group.com.ruentis.app';
     expect(read('HelloWorld/HelloWorld.entitlements')).toContain(group);
     expect(read('expo-sharing-extension/expo-sharing-extension.entitlements')).toContain(group);
     const info = read('expo-sharing-extension/Info.plist');
-    expect(info).toMatch(/CFBundleDisplayName<\/key>\s*<string>Knock Twice</);
-    expect(info).toMatch(/MainTargetUrlScheme<\/key>\s*<string>knocktwice</);
+    expect(info).toMatch(/CFBundleDisplayName<\/key>\s*<string>Ruentis</);
+    expect(info).toMatch(/MainTargetUrlScheme<\/key>\s*<string>ruentis</);
   });
 });
 
 describe('app.config', () => {
   const saved = { ...process.env };
-  const names = ['KNOCKTWICE_ALLOW_HTTP', 'KNOCKTWICE_APNS_ENV', 'KNOCKTWICE_BUILD_NUMBER', 'KNOCKTWICE_STORE_BUILD'];
+  const names = ['RUENTIS_ALLOW_HTTP', 'RUENTIS_APNS_ENV', 'RUENTIS_BUILD_NUMBER', 'RUENTIS_STORE_BUILD'];
 
   function load(env) {
     for (const name of names) delete process.env[name];
@@ -114,7 +114,7 @@ describe('app.config', () => {
   });
 
   it('uses one build number for both stores', () => {
-    const config = load({ KNOCKTWICE_BUILD_NUMBER: '42', KNOCKTWICE_STORE_BUILD: '1' });
+    const config = load({ RUENTIS_BUILD_NUMBER: '42', RUENTIS_STORE_BUILD: '1' });
     expect(config.android?.versionCode).toBe(42);
     expect(config.ios?.buildNumber).toBe('42');
   });
@@ -124,14 +124,14 @@ describe('app.config', () => {
   });
 
   it.each(['0', '-1', '1.5', 'abc', '2100000001'])('refuses build number %s', (value) => {
-    expect(() => load({ KNOCKTWICE_BUILD_NUMBER: value })).toThrow('whole number');
+    expect(() => load({ RUENTIS_BUILD_NUMBER: value })).toThrow('whole number');
   });
 
   it('refuses development settings in a store build', () => {
-    const store = { KNOCKTWICE_STORE_BUILD: '1', KNOCKTWICE_BUILD_NUMBER: '2' };
-    expect(() => load({ ...store, KNOCKTWICE_ALLOW_HTTP: '1' })).toThrow('http://');
-    expect(() => load({ ...store, KNOCKTWICE_APNS_ENV: 'development' })).toThrow('APNs');
-    expect(() => load({ KNOCKTWICE_STORE_BUILD: '1' })).toThrow('KNOCKTWICE_BUILD_NUMBER');
+    const store = { RUENTIS_STORE_BUILD: '1', RUENTIS_BUILD_NUMBER: '2' };
+    expect(() => load({ ...store, RUENTIS_ALLOW_HTTP: '1' })).toThrow('http://');
+    expect(() => load({ ...store, RUENTIS_APNS_ENV: 'development' })).toThrow('APNs');
+    expect(() => load({ RUENTIS_STORE_BUILD: '1' })).toThrow('RUENTIS_BUILD_NUMBER');
   });
 });
 
@@ -161,7 +161,7 @@ describe('Google Play upload', () => {
     const { requests, fetchImpl } = google();
     await expect(publish({ ...options, fetchImpl })).resolves.toBe(7);
 
-    const app = '/androidpublisher/v3/applications/com.audorix.knocktwice/edits';
+    const app = '/androidpublisher/v3/applications/com.ruentis.app/edits';
     expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
       'POST https://oauth.test/token',
       `POST https://play.test${app}`,

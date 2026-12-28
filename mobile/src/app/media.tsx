@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApiClient } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { playback } from '@/chat/player';
 import { ZoomablePicture } from '@/chat/ZoomablePicture';
 import { downloadFile, formatSize, openAttachment, type OpenableFile } from '@/files';
@@ -117,7 +117,7 @@ export default function MediaScreen() {
 
 /** Pictures of a private chat come from the app's own copy, so that the phone keeps none. */
 function Picture({ api, file, ...shown }: { api: ApiClient; file: OpenableFile } & Omit<ComponentProps<typeof ZoomablePicture>, 'uri'>) {
-  const [uri, setUri] = useState(() => (file.privateChat ? null : api.url(knockTwice.contentPath(file.id))));
+  const [uri, setUri] = useState(() => (file.privateChat ? null : api.url(ruentis.contentPath(file.id))));
   const { onFailed } = shown;
   useEffect(() => {
     if (uri) return;

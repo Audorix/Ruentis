@@ -2,10 +2,11 @@ import { Stack, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { browserProviders, emailDomain, openServerPage } from '@/browserSignIn';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
 import { errorText, providerText, signInText, t } from '@/i18n';
+import { Logo } from '@/Logo';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
 
@@ -50,7 +51,7 @@ export default function SignInScreen() {
       return;
     }
     void run('browser', async () => {
-      const { organizationId } = await knockTwice.organizationSso(api, domain);
+      const { organizationId } = await ruentis.organizationSso(api, domain);
       await signInWithBrowser(`/api/v1/auth/organization-sso/${encodeURIComponent(organizationId)}`);
     });
   };
@@ -59,6 +60,7 @@ export default function SignInScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>
       <Stack.Screen options={{ title: t.signInTitle }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={layout.form}>
+        <Logo />
         <Text style={{ color: palette.muted }}>{server}</Text>
         {ended && (
           <View accessibilityRole="alert" style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>

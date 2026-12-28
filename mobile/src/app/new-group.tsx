@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OrganizationResponse, UserSummary } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { PeoplePicker, toggled } from '@/chat/PeoplePicker';
 import { Choices, CopyrightNotice, ErrorText, Field, PrimaryButton } from '@/components';
 import { errorText, groupText, t } from '@/i18n';
@@ -30,7 +30,7 @@ export default function NewGroupScreen() {
   const inside = useMemo(() => new Set(meId ? [meId] : []), [meId]);
 
   useEffect(() => {
-    if (api) knockTwice.organizations(api).then(setOrganizations, () => undefined);
+    if (api) ruentis.organizations(api).then(setOrganizations, () => undefined);
   }, [api]);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function NewGroupScreen() {
     setPeople(null);
     setSelected(none);
     setError(null);
-    (place ? knockTwice.organizationMembers(api, place) : knockTwice.contacts(api)).then(
+    (place ? ruentis.organizationMembers(api, place) : ruentis.contacts(api)).then(
       (list) => {
         if (current) setPeople(list.map((x) => x.user));
       },
@@ -62,7 +62,7 @@ export default function NewGroupScreen() {
     setBusy(true);
     setError(null);
     try {
-      const group = await knockTwice.createGroup(api, title.trim(), [...selected], place || null);
+      const group = await ruentis.createGroup(api, title.trim(), [...selected], place || null);
       router.replace({ pathname: '/conversations/[id]', params: { id: group.id, title: group.title } });
     } catch (err) {
       setError(errorText(err));

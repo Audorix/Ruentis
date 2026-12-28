@@ -6,7 +6,7 @@ import type { ConversationSummaryResponse, PrivateChatResponse } from '@contract
 import { chatList, conversationDrafts, dueReminders } from '@/activity';
 import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
-import { knockTwice, type DraftResponse } from '@/api/knockTwice';
+import { ruentis, type DraftResponse } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { channelText, contactText, countText, errorText, fill, formatTime, hiddenText, onlineText, privateTexts, support, t } from '@/i18n';
 import { ConversationFace, useOnline } from '@/Face';
@@ -80,7 +80,7 @@ export function ConversationList({ archive = false, visits, open = router.push, 
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const list = await knockTwice.conversations(api);
+      const list = await ruentis.conversations(api);
       copy.saveList(list);
       setItems(chatList(list, archive));
       setArchivedCount(chatList(list, true).length);
@@ -90,22 +90,22 @@ export function ConversationList({ archive = false, visits, open = router.push, 
       setError(isUnreachable(err) && copy.list() ? null : errorText(err));
     }
     // Optional extras: a failure leaves the list as it is.
-    knockTwice.drafts(api).then(setServerDrafts, () => undefined);
-    knockTwice.unreadMentions(api).then(setMentions, () => undefined);
-    knockTwice.reminders(api).then((all) => setDue(dueReminders(all).length), () => undefined);
-    knockTwice.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
-    Promise.all([knockTwice.invitations(api), knockTwice.guestInvitations(api)]).then(([a, b]) => setInvitations(a.length + b.length), () => undefined);
+    ruentis.drafts(api).then(setServerDrafts, () => undefined);
+    ruentis.unreadMentions(api).then(setMentions, () => undefined);
+    ruentis.reminders(api).then((all) => setDue(dueReminders(all).length), () => undefined);
+    ruentis.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
+    Promise.all([ruentis.invitations(api), ruentis.guestInvitations(api)]).then(([a, b]) => setInvitations(a.length + b.length), () => undefined);
   }, [api, archive, copy]);
 
   const loadSupport = useCallback(async () => {
     if (!api || archive) return;
-    const desks = supportOrganizations(await knockTwice.organizations(api));
+    const desks = supportOrganizations(await ruentis.organizations(api));
     if (desks.length === 0) {
       setWaiting(null);
       return;
     }
     setWaiting((current) => current ?? 0);
-    const inboxes = await Promise.all(desks.map((o) => knockTwice.supportInbox(api, o.id, { status: 'open', assignment: 'unassigned', take: 1 }).catch(() => null)));
+    const inboxes = await Promise.all(desks.map((o) => ruentis.supportInbox(api, o.id, { status: 'open', assignment: 'unassigned', take: 1 }).catch(() => null)));
     setWaiting(inboxes.reduce((sum, inbox) => sum + (inbox?.counts.unassignedOpen ?? 0), 0));
   }, [api, archive]);
   useEffect(() => {
@@ -128,7 +128,7 @@ export function ConversationList({ archive = false, visits, open = router.push, 
   }, [realtime, loadSupport]);
 
   const loadPrivate = useCallback(() => {
-    if (api && !archive) knockTwice.privateChats(api).then(setPrivateChats, () => undefined);
+    if (api && !archive) ruentis.privateChats(api).then(setPrivateChats, () => undefined);
   }, [api, archive]);
   useEffect(loadPrivate, [loadPrivate, visits]);
   useEffect(() => {

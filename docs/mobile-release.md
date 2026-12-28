@@ -22,7 +22,7 @@ below to this environment.
 1. Create the upload key and keep a copy, with its passwords, somewhere safe outside the repository:
 
    ```powershell
-   keytool -genkeypair -keystore C:\secrets\knocktwice-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   keytool -genkeypair -keystore C:\secrets\ruentis-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
    ```
 
 2. In the [Play Console](https://play.google.com/console), create the app **Ruentis** and keep
@@ -34,7 +34,7 @@ below to this environment.
    **Users and permissions**, invite its email address with the permission to release to testing
    tracks for this app only.
 4. Google Play learns the package name from the first bundle, which has to be uploaded by hand:
-   run the workflow with **Upload** off, download the `knocktwice-android-aab` artifact and add it
+   run the workflow with **Upload** off, download the `ruentis-android-aab` artifact and add it
    to a release under **Testing → Internal testing**.
 
 | Secret | Contents |
@@ -47,17 +47,17 @@ below to this environment.
 This copies a file as Base64, ready to paste as a secret:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\secrets\knocktwice-upload.jks')) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\secrets\ruentis-upload.jks')) | Set-Clipboard
 ```
 
 ### iOS
 
 Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership.
 
-1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.audorix.knocktwice` and two identifiers,
+1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.ruentis.app` and two identifiers,
    both with **App Groups** turned on and set to that group:
-   - `com.audorix.knocktwice`, the app, also with **Push Notifications**.
-   - `com.audorix.knocktwice.share`, the extension that receives what other apps share (Phase 142).
+   - `com.ruentis.app`, the app, also with **Push Notifications**.
+   - `com.ruentis.app.share`, the extension that receives what other apps share (Phase 142).
 2. Create an **Apple Distribution** certificate and export it with its private key as a `.p12` file
    with a password.
 3. Create an **App Store Connect** distribution profile for each of the two identifiers, with that certificate. Use
@@ -96,19 +96,19 @@ of making a bundle the store would refuse:
 
 ```powershell
 cd mobile
-$env:KNOCKTWICE_STORE_BUILD = '1'
-$env:KNOCKTWICE_BUILD_NUMBER = '2'
-$env:KNOCKTWICE_GOOGLE_SERVICES_FILE = 'C:\secrets\google-services.json'
-$env:KNOCKTWICE_KEYSTORE_FILE = 'C:\secrets\knocktwice-upload.jks'
-$env:KNOCKTWICE_KEY_ALIAS = 'upload'
-$env:KNOCKTWICE_KEYSTORE_PASSWORD = '<password>'
-$env:KNOCKTWICE_KEY_PASSWORD = '<password>'
+$env:RUENTIS_STORE_BUILD = '1'
+$env:RUENTIS_BUILD_NUMBER = '2'
+$env:RUENTIS_GOOGLE_SERVICES_FILE = 'C:\secrets\google-services.json'
+$env:RUENTIS_KEYSTORE_FILE = 'C:\secrets\ruentis-upload.jks'
+$env:RUENTIS_KEY_ALIAS = 'upload'
+$env:RUENTIS_KEYSTORE_PASSWORD = '<password>'
+$env:RUENTIS_KEY_PASSWORD = '<password>'
 npx expo prebuild --platform android --clean
 cd android
 .\gradlew bundleRelease
 ```
 
-`KNOCKTWICE_STORE_BUILD=1` refuses the settings meant for development: plain `http://` servers and
+`RUENTIS_STORE_BUILD=1` refuses the settings meant for development: plain `http://` servers and
 the APNs sandbox.
 
 ## What to tell the stores

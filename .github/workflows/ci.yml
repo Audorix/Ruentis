@@ -131,7 +131,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v5
         with:
-          name: knocktwice-android-apk
+          name: ruentis-android-apk
           path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 14
 
@@ -156,5 +156,5 @@ jobs:
         working-directory: mobile/ios
         run: |
           set -o pipefail
-          xcodebuild -workspace KnockTwice.xcworkspace -scheme KnockTwice -configuration Release \
+          xcodebuild -workspace Ruentis.xcworkspace -scheme Ruentis -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -n 40

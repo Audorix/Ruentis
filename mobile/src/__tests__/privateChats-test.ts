@@ -1,7 +1,7 @@
 import type { CurrentUserResponse, PrivateChatResponse, PrivateMessageResponse } from '@contracts';
 import { HubConnectionState } from '@microsoft/signalr';
 import { ApiClient } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { privateInviteBanner, privateMessageBanner } from '../banners';
 import { invitationsIn, PendingMessage, privateChatAt, withMessages } from '../privateChats';
 import { pushTarget } from '../push';
@@ -85,10 +85,10 @@ describe('temporary private chats (Phase 144)', () => {
       caching.add(new Headers(init.headers).get('Cache-Control'));
       return new Response(JSON.stringify({ id: 'p1' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as unknown as typeof fetch);
-    await knockTwice.startPrivateChat(api, 'ana', 'o1');
-    await knockTwice.acceptPrivateChat(api, 'p1');
-    await knockTwice.sendPrivateMessage(api, 'p1', { clientMessageId: 'c', body: 'Hi', attachmentIds: [] });
-    await knockTwice.endPrivateChat(api, 'p1');
+    await ruentis.startPrivateChat(api, 'ana', 'o1');
+    await ruentis.acceptPrivateChat(api, 'p1');
+    await ruentis.sendPrivateMessage(api, 'p1', { clientMessageId: 'c', body: 'Hi', attachmentIds: [] });
+    await ruentis.endPrivateChat(api, 'p1');
     expect(calls.filter((c) => c.includes('private-chats'))).toEqual([
       'POST /api/v1/private-chats {"userId":"ana","organizationId":"o1"}',
       'POST /api/v1/private-chats/p1/accept',
@@ -96,6 +96,6 @@ describe('temporary private chats (Phase 144)', () => {
       'DELETE /api/v1/private-chats/p1',
     ]);
     expect([...caching]).toEqual(['no-store']); // the phone's cache keeps none of it
-    expect(knockTwice.privateContentPath('p1', 'f 1')).toBe('/api/v1/private-chats/p1/attachments/f%201/content');
+    expect(ruentis.privateContentPath('p1', 'f 1')).toBe('/api/v1/private-chats/p1/attachments/f%201/content');
   });
 });

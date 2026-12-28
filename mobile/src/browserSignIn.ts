@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import type { AuthConfigurationResponse, CurrentUserResponse } from '@contracts';
 import { ApiError, type ApiClient } from './api/client';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 
 /**
  * Signing in through the phone's browser (Phase 134): Google, Microsoft, Apple or an organization's
@@ -12,11 +12,11 @@ import { knockTwice } from './api/knockTwice';
  */
 
 /** Where the browser comes back to after a sign-in; the server knows the same address. */
-export const returnAddress = 'knocktwice://signed-in';
+export const returnAddress = 'ruentis://signed-in';
 /** Where the server's pages for a new account and a forgotten password lead back to. */
-export const appAddress = 'knocktwice://sign-in';
+export const appAddress = 'ruentis://sign-in';
 
-const pendingKey = 'knocktwice.browserSignIn';
+const pendingKey = 'ruentis.browserSignIn';
 /** Longer than anyone needs to sign in; an older start is forgotten. */
 const pendingMs = 30 * 60 * 1000;
 
@@ -101,7 +101,7 @@ async function exchange(api: ApiClient, address: string): Promise<CurrentUserRes
   const pending = await takePending();
   if (!pending || pending.server !== api.baseUrl) return null;
   if (!code) throw new ApiError('http', { code: error! });
-  return knockTwice.completeAppSignIn(api, code, pending.secret);
+  return ruentis.completeAppSignIn(api, code, pending.secret);
 }
 
 async function takePending(): Promise<Pending | null> {

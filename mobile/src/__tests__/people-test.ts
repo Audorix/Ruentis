@@ -1,6 +1,6 @@
 import type { ContactRequestResponse, UserSummary } from '@contracts';
 import { ApiClient } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { colleaguesOf, incomingRequests, peopleLists } from '../people';
 
 const user = (id: string, displayName: string, deleted = false) => ({ id, displayName, avatar: { initials: displayName[0]! }, deleted }) as UserSummary;
@@ -69,9 +69,9 @@ describe('calls', () => {
     const get = jest.fn(async () => undefined);
     const send = jest.fn(async () => ({ id: 'c1', title: 'Carl' }));
     const api = { get, send } as unknown as ApiClient;
-    expect(await knockTwice.findPeople(api, 'a+b@example.org')).toEqual([]);
+    expect(await ruentis.findPeople(api, 'a+b@example.org')).toEqual([]);
     expect(get).toHaveBeenCalledWith('/api/v1/users/search?q=a%2Bb%40example.org');
-    await knockTwice.openDirect(api, 'u3', 'o1');
+    await ruentis.openDirect(api, 'u3', 'o1');
     expect(send).toHaveBeenCalledWith('POST', '/api/v1/conversations/direct', { userId: 'u3', organizationId: 'o1' });
   });
 });

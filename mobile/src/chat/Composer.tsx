@@ -5,7 +5,7 @@ import type { AttachmentLimitsResponse, ConversationEntryResponse } from '@contr
 import { insertMention, matchingCandidates, mentionQuery, type MentionCandidate } from '@shared/mentionRules';
 import { toPlainText } from '@shared/messageFormat';
 import { ApiError } from '@/api/client';
-import { knockTwice, type LocalFile } from '@/api/knockTwice';
+import { ruentis, type LocalFile } from '@/api/ruentis';
 import { formatSize, pickDocuments, pickPhotos, takePhoto, uploadState, waitUntilReady } from '@/files';
 import { isHidden } from '@/blocking';
 import { Face } from '@/Face';
@@ -117,7 +117,7 @@ export function Composer({
   useEffect(() => {
     if (!api || !store) return;
     let current = true;
-    knockTwice.drafts(api).then(
+    ruentis.drafts(api).then(
       (all) => {
         if (!current) return;
         const saved = all.find((d) => d.conversationId === conversationId && (d.threadRootId ?? null) === (threadRootId ?? null));
@@ -156,7 +156,7 @@ export function Composer({
     }
     store.setDraft(scope, { body, replyToId: reply });
     const timer = setTimeout(() => {
-      knockTwice.saveDraft(api, conversationId, { body, replyToId: reply, threadRootId: threadRootId ?? null }).then(
+      ruentis.saveDraft(api, conversationId, { body, replyToId: reply, threadRootId: threadRootId ?? null }).then(
         () => {
           serverDraft.current = key;
           store.setDraft(scope, { body, replyToId: reply, synced: true });
@@ -229,7 +229,7 @@ export function Composer({
   useEffect(() => {
     if (!api || !replyToId || !quotedMissing) return;
     let current = true;
-    knockTwice.message(api, conversationId, replyToId).then(
+    ruentis.message(api, conversationId, replyToId).then(
       (entry) => {
         if (current && entry) setFetched(entry);
       },
@@ -265,7 +265,7 @@ export function Composer({
     setSaving(true);
     onError(null);
     try {
-      onSaved(await knockTwice.edit(api, conversationId, editing.id, editText.trim()));
+      onSaved(await ruentis.edit(api, conversationId, editing.id, editText.trim()));
       onComposingEnd();
     } catch (err) {
       onError(errorText(err));
@@ -298,7 +298,7 @@ export function Composer({
     if (!api) return;
     let refused: LocalFile[] = [];
     try {
-      limits.current ??= await knockTwice.limits(api);
+      limits.current ??= await ruentis.limits(api);
       const picked = await pick();
       if (picked.length === 0) return;
       refused = picked;
@@ -330,7 +330,7 @@ export function Composer({
     setUploads((list) => [...list, { key, name: file.name, status: 'uploading' }]);
     try {
       await prepare?.();
-      const saved = await knockTwice.upload(api, conversationId, file);
+      const saved = await ruentis.upload(api, conversationId, file);
       const state = uploadState(saved.status);
       update(key, { id: saved.id, status: state });
       if (state === 'waiting') update(key, { status: await waitUntilReady(api, saved.id) });
@@ -352,11 +352,11 @@ export function Composer({
   const sendVoiceNote = async (file: LocalFile, discarded: () => boolean) => {
     if (!api || !outbox) return;
     await prepare?.();
-    const saved = await knockTwice.upload(api, conversationId, file);
+    const saved = await ruentis.upload(api, conversationId, file);
     let state = uploadState(saved.status);
     if (state === 'waiting') state = await waitUntilReady(api, saved.id);
     if (state !== 'ready' || discarded()) {
-      void knockTwice.discardUpload(api, saved.id).catch(() => undefined);
+      void ruentis.discardUpload(api, saved.id).catch(() => undefined);
       if (discarded()) return;
       throw new VoiceNoteNotReady(saved.status);
     }
@@ -375,7 +375,7 @@ export function Composer({
 
   const remove = (item: Upload) => {
     setUploads((list) => list.filter((u) => u.key !== item.key));
-    if (api && item.id && item.status !== 'failed') void knockTwice.discardUpload(api, item.id).catch(() => undefined);
+    if (api && item.id && item.status !== 'failed') void ruentis.discardUpload(api, item.id).catch(() => undefined);
   };
 
   /** A message that did not go out: try again or remove it. */
@@ -445,7 +445,7 @@ export function Composer({
     onError(null);
     try {
       await prepare?.();
-      await knockTwice.schedule(api, conversationId, { ...written(), sendAtUtc: at.toISOString() });
+      await ruentis.schedule(api, conversationId, { ...written(), sendAtUtc: at.toISOString() });
       handedOver();
       onNotice(fill(planningTexts.scheduledFor, { time: sessionTime(at.toISOString()) }));
     } catch (err) {
@@ -528,7 +528,7 @@ export function Composer({
       )}
       {voice && !editing ? (
         <VoiceNotePanel
-          limits={async () => (limits.current ??= await knockTwice.limits(api!))}
+          limits={async () => (limits.current ??= await ruentis.limits(api!))}
           onSend={sendVoiceNote}
           onClose={(problem) => {
             setVoice(false);

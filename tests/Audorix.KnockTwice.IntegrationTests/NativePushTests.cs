@@ -90,7 +90,7 @@ public sealed class NativePushTests
         // iOS: APNs with a provider token signed with the team's key.
         var apns = await services.WaitAsync(r => r.Url.StartsWith("https://apns.test/", StringComparison.Ordinal));
         Assert.Equal($"https://apns.test/3/device/{ApnsToken}", apns.Url);
-        Assert.Equal("com.audorix.knocktwice", apns.Headers["apns-topic"]);
+        Assert.Equal("com.ruentis.app", apns.Headers["apns-topic"]);
         Assert.Equal("alert", apns.Headers["apns-push-type"]);
         var jwt = apns.Authorization["bearer ".Length..].Split('.');
         Assert.True(apple.VerifyData(Encoding.ASCII.GetBytes($"{jwt[0]}.{jwt[1]}"), WebPushCrypto.FromBase64Url(jwt[2]), HashAlgorithmName.SHA256));

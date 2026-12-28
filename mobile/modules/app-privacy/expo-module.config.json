@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["com.audorix.knocktwice.privacy.AppPrivacyModule"]
+    "modules": ["com.ruentis.app.privacy.AppPrivacyModule"]
   }
 }

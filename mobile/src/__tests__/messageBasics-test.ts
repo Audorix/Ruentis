@@ -1,5 +1,5 @@
 import { ApiClient } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { asDeleted, canDelete, canEdit, forwardTargets } from '@/chat/rules';
 import { deleteText } from '@/i18n';
 import { LocalStore } from '@/localStore';
@@ -88,11 +88,11 @@ describe('Message basics (Phase 132)', () => {
       calls.push(`${init?.method ?? 'GET'} ${String(url).replace('https://x/api/v1/conversations/', '')} ${init?.body ? String(init.body) : ''}`.trim());
       return init?.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, { id: 'm1', items: [{ id: 'm1' }] });
     }) as unknown as typeof fetch);
-    await knockTwice.edit(api, 'c1', 'm1', 'Better');
-    await knockTwice.deleteMessage(api, 'c1', 'm1');
-    await knockTwice.restore(api, 'c1', 'm1');
-    await knockTwice.forward(api, 'c1', 'm1', { targetConversationId: 'c2', clientMessageId: 'k' });
-    expect(await knockTwice.message(api, 'c1', 'm1')).toEqual({ id: 'm1' });
+    await ruentis.edit(api, 'c1', 'm1', 'Better');
+    await ruentis.deleteMessage(api, 'c1', 'm1');
+    await ruentis.restore(api, 'c1', 'm1');
+    await ruentis.forward(api, 'c1', 'm1', { targetConversationId: 'c2', clientMessageId: 'k' });
+    expect(await ruentis.message(api, 'c1', 'm1')).toEqual({ id: 'm1' });
     expect(calls).toEqual([
       'PUT c1/messages/m1 {"body":"Better"}',
       'DELETE c1/messages/m1',

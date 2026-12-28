@@ -4,7 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import type { ApiClient } from '@/api/client';
-import { knockTwice, type LocalFile } from '@/api/knockTwice';
+import { ruentis, type LocalFile } from '@/api/ruentis';
 import { stampedName } from '@/mediaRules';
 
 /** "2.4 MB" style sizes, in the device language's number format. */
@@ -46,7 +46,7 @@ export async function waitUntilReady(
 ): Promise<UploadState> {
   for (let i = 0; i < attempts; i++) {
     await sleep(2000);
-    const state = uploadState((await knockTwice.attachment(api, attachmentId)).status);
+    const state = uploadState((await ruentis.attachment(api, attachmentId)).status);
     if (state !== 'waiting') return state;
   }
   return 'failed';
@@ -122,7 +122,7 @@ export type OpenableFile = Pick<MessageAttachmentResponse, 'id' | 'fileName' | '
   privateChat?: string;
 };
 
-const contentPath = (file: OpenableFile) => (file.privateChat ? knockTwice.privateContentPath(file.privateChat, file.id) : knockTwice.contentPath(file.id));
+const contentPath = (file: OpenableFile) => (file.privateChat ? ruentis.privateContentPath(file.privateChat, file.id) : ruentis.contentPath(file.id));
 
 const downloads = new Map<string, Promise<string>>();
 

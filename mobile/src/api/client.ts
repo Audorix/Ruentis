@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { FileUpload } from './fileUpload';
 
 /** The list of signed-in devices names the app by it (Phase 143); the server keeps no more than that. */
-export const userAgent = `KnockTwice (${Platform.OS === 'ios' ? 'iPhone' : 'Android'})`;
+export const userAgent = `Ruentis (${Platform.OS === 'ios' ? 'iPhone' : 'Android'})`;
 
 export type ApiFailureKind = 'network' | 'timeout' | 'http';
 
@@ -31,7 +31,7 @@ export const isUnreachable = (error: unknown) => error instanceof ApiError && er
 export type Fetch = typeof fetch;
 
 /**
- * The Knock Twice API as the web app uses it: the cookie session (kept by the platform's cookie
+ * The Ruentis API as the web app uses it: the cookie session (kept by the platform's cookie
  * store) and the antiforgery header on every state-changing request.
  */
 export class ApiClient {

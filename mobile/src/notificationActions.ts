@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 import { t } from './i18n';
 import { acting, type Acting } from './savedSession';
 
@@ -90,7 +90,7 @@ export async function answerNotification(response: Response, who: () => Promise<
   }
   await Notifications.dismissNotificationAsync(request.identifier).catch(() => undefined);
   const { api } = session;
-  await (threadRootId ? knockTwice.markThreadRead(api, conversationId, threadRootId, sequence) : knockTwice.markRead(api, conversationId, sequence)).catch(() => undefined);
+  await (threadRootId ? ruentis.markThreadRead(api, conversationId, threadRootId, sequence) : ruentis.markRead(api, conversationId, sequence)).catch(() => undefined);
 }
 
 /** Takes the notification's place, so the person learns that their answer did not go out. It goes away like the message's own. */

@@ -117,7 +117,7 @@ describe('auth pages', () => {
     mockFetch(base);
     window.history.replaceState(null, '', '/forgot-password?app=1');
     const { unmount } = render(<AuthProvider><ForgotPasswordPage /></AuthProvider>);
-    expect(screen.getByRole('link', { name: 'Back to the app' })).toHaveAttribute('href', 'knocktwice://sign-in');
+    expect(screen.getByRole('link', { name: 'Back to the app' })).toHaveAttribute('href', 'ruentis://sign-in');
     unmount();
 
     window.history.replaceState(null, '', '/forgot-password');

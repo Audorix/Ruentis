@@ -39,12 +39,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
+- **The mobile app is now Ruentis too (Phase 151)**, with the new icon and colours and its permanent identifier `com.ruentis.app`.
+  Test versions named Knock Twice are a different app for the phone: remove them and install the new one. Servers that set
+  `Notifications:Apns:BundleId` themselves, and own builds that use `KNOCKTWICE_…` settings, need the new names. See the
+  [Phase 151 record](docs/releases/phase-151-mobile-app-identity.md).
 - **Knock Twice is now Ruentis (Phase 149).** The web app, setup, emails, notifications, API reference and guides have the new
   name, with a new logo, colours and fonts. Nothing has to be changed on upgrade: addresses, sign-ins, website chats and settings
   stay. The notice on every page says "Copyright 2026 Ruentis by audorix.com" (Phase 150), and branding removal keys already issued
   go on working. Emails come from "Ruentis" if you never chose another sender name. The app on phones and computers that installed the web
-  app gets the new name and icon from the browser, which can take some days. Docker images, the mobile app and
-  technical names follow in Phases 151 to 153. See the [Phase 149 record](docs/releases/phase-149-new-name-and-look.md).
+  app gets the new name and icon from the browser, which can take some days. Docker images
+  and technical names follow in Phases 152 and 153. See the [Phase 149 record](docs/releases/phase-149-new-name-and-look.md).
 - **Voice notes recorded in Chrome and Edge are AAC now (Phase 139)**, `m4a` instead of `weba`, because iPhones cannot play
   the other. Installations that list `Attachments:AllowedExtensions` without `m4a` keep the old format.
 - **The switch "Always translate support messages" is gone (Phase 90).** It was saved in the browser. Agents use

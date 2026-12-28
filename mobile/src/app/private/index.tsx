@@ -2,7 +2,7 @@ import { Redirect, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import type { PrivateChatResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { PrivatePage, privateHeader, PrivatePerson, styles } from '@/chat/PrivateParts';
 import { ErrorText } from '@/components';
 import { errorText, fill, privateTexts as texts, sessionTime, t } from '@/i18n';
@@ -17,7 +17,7 @@ export default function PrivateChatsScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      setChats(await knockTwice.privateChats(api));
+      setChats(await ruentis.privateChats(api));
       setError(null);
     } catch (err) {
       setError(errorText(err));

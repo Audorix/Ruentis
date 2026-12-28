@@ -1,5 +1,5 @@
 /**
- * What expo-sharing leaves open when other apps share something to Knock Twice (Phase 142).
+ * What expo-sharing leaves open when other apps share something to Ruentis (Phase 142).
  *
  * Android: MainActivity looks at a share before expo-sharing does. Reopening the app from the recent
  * apps does not bring an old share back, a text file arrives as a file, and another app cannot name
@@ -12,7 +12,7 @@ const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { withDangerousMod, withMainActivity } = require('expo/config-plugins');
 
-const MARKER = '// knocktwice-incoming-shares';
+const MARKER = '// ruentis-incoming-shares';
 const EXTENSION = 'expo-sharing-extension';
 
 const KOTLIN = `

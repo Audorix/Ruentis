@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
 import { ApiError } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { errorText, formatTime, receiverText, t, transcriptText } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -18,10 +18,10 @@ export function useTranscriber(conversationId: string, entries: readonly Convers
     () =>
       new Transcriber(
         {
-          check: async () => (api ? await knockTwice.transcription(api, conversationId) : null),
-          find: (id) => knockTwice.transcript(api!, id),
-          ask: (id) => knockTwice.askForTranscript(api!, id),
-          cancel: (id) => knockTwice.cancelTranscript(api!, id),
+          check: async () => (api ? await ruentis.transcription(api, conversationId) : null),
+          find: (id) => ruentis.transcript(api!, id),
+          ask: (id) => ruentis.askForTranscript(api!, id),
+          cancel: (id) => ruentis.cancelTranscript(api!, id),
         },
         changed,
       ),
@@ -37,7 +37,7 @@ export function useTranscriber(conversationId: string, entries: readonly Convers
     async (attachmentId: string) => {
       const receiver = receiverText(transcriber.state?.receiver ?? null);
       // SecureStore keys allow only letters, digits, ".", "-" and "_".
-      const key = `knocktwice.transcription.${userId}`;
+      const key = `ruentis.transcription.${userId}`;
       if ((await SecureStore.getItemAsync(key).catch(() => null)) !== receiver) {
         const yes = await new Promise<boolean>((resolve) =>
           Alert.alert(transcriptText('consentTitle'), transcriptText('consentText', { receiver }), [

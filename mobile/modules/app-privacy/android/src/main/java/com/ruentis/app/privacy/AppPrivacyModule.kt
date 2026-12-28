@@ -1,4 +1,4 @@
-package com.audorix.knocktwice.privacy
+package com.ruentis.app.privacy
 
 import android.app.Activity
 import android.os.Build

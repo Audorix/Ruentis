@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ContactRequestResponse, ContactResponse, UserSummary } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
 import { CopyrightNotice, ErrorText, LinkButton, OutlineButton, SheetBack, SheetMenu } from '@/components';
 import { Face, useOnline } from '@/Face';
@@ -57,7 +57,7 @@ export default function ContactsScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const [list, pending, away] = await Promise.all([knockTwice.contacts(api), knockTwice.contactRequests(api), knockTwice.blockedPeople(api)]);
+      const [list, pending, away] = await Promise.all([ruentis.contacts(api), ruentis.contactRequests(api), ruentis.blockedPeople(api)]);
       setContacts(list);
       setRequests(pending);
       setBlocked(away);
@@ -69,10 +69,10 @@ export default function ContactsScreen() {
 
   const loadColleagues = useCallback(async () => {
     if (!api || !meId) return;
-    const organizations = await knockTwice.organizations(api);
+    const organizations = await ruentis.organizations(api);
     // An organization whose members the person may not see is left out.
     const groups = await Promise.all(
-      organizations.map(async (organization) => ({ organization, members: await knockTwice.organizationMembers(api, organization.id).catch(() => []) })),
+      organizations.map(async (organization) => ({ organization, members: await ruentis.organizationMembers(api, organization.id).catch(() => []) })),
     );
     setColleagues(colleaguesOf(groups, meId));
   }, [api, meId]);
@@ -99,7 +99,7 @@ export default function ContactsScreen() {
       return;
     }
     const timer = setTimeout(() => {
-      knockTwice.findPeople(api, text).then(
+      ruentis.findPeople(api, text).then(
         (users) => {
           if (mine === search.current) setFound({ query: text, users });
         },
@@ -140,34 +140,34 @@ export default function ContactsScreen() {
 
   const write = (person: Person) =>
     act(async () => {
-      const conversation = await knockTwice.openDirect(api!, person.user.id, person.organization?.id ?? null);
+      const conversation = await ruentis.openDirect(api!, person.user.id, person.organization?.id ?? null);
       router.push({ pathname: '/conversations/[id]', params: { id: conversation.id, title: conversation.title } });
       return null;
     });
   const ask = (target: UserSummary) =>
     act(async () => {
-      const status = await knockTwice.requestContact(api!, target.id);
+      const status = await ruentis.requestContact(api!, target.id);
       return contactText(status === 'accepted' ? 'nowContacts' : 'requestSent', { name: target.displayName });
     });
   const accept = (requestId: string, name: string) =>
     act(async () => {
-      await knockTwice.acceptContact(api!, requestId);
+      await ruentis.acceptContact(api!, requestId);
       return contactText('nowContacts', { name });
     });
   const decline = (requestId: string) =>
     act(async () => {
-      await knockTwice.declineContact(api!, requestId);
+      await ruentis.declineContact(api!, requestId);
       return null;
     });
   const cancel = (requestId: string) =>
     act(async () => {
-      await knockTwice.cancelContactRequest(api!, requestId);
+      await ruentis.cancelContactRequest(api!, requestId);
       return null;
     });
 
   const unblock = (target: UserSummary) =>
     act(async () => {
-      await knockTwice.unblock(api!, target.id);
+      await ruentis.unblock(api!, target.id);
       return null;
     });
 

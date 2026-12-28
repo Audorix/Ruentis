@@ -19,7 +19,7 @@ internal sealed record AppSignInTicket(Guid UserId, string Provider);
 internal sealed class AppSignIn(IDataProtectionProvider protection, IRateCounter counter, TimeProvider time)
 {
     /// <summary>The app's own address scheme (mobile/app.config.ts).</summary>
-    public const string ReturnAddress = "knocktwice://signed-in";
+    public const string ReturnAddress = "ruentis://signed-in";
 
     /// <summary>Marks a sign-in that was started by the app, for failures reported by a provider.</summary>
     public const string PropertyName = "knocktwice.app";

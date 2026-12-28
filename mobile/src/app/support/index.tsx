@@ -4,7 +4,7 @@ import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { OrganizationResponse, SupportInboxItemResponse, SupportInboxPageResponse } from '@contracts';
 import { toPlainText } from '@shared/messageFormat';
-import { knockTwice, type SupportAgentResponse, type SupportAvailability } from '@/api/knockTwice';
+import { ruentis, type SupportAgentResponse, type SupportAvailability } from '@/api/ruentis';
 import { Choices, CopyrightNotice, ErrorText, LinkButton, SmallButton } from '@/components';
 import { Face } from '@/Face';
 import { agoText, channelText, errorText, fill, support, t } from '@/i18n';
@@ -48,12 +48,12 @@ export default function SupportScreen() {
     let current = true;
     void (async () => {
       try {
-        const list = supportOrganizations(await knockTwice.organizations(api));
+        const list = supportOrganizations(await ruentis.organizations(api));
         let chosen = list.find((o) => o.id === org) ?? list[0];
         // Without a choice, the first one whose inbox has anything.
         if (!org && list.length > 1) {
           for (const organization of list) {
-            const inbox = await knockTwice.supportInbox(api, organization.id, { status: 'all', take: 1 }).catch(() => null);
+            const inbox = await ruentis.supportInbox(api, organization.id, { status: 'all', take: 1 }).catch(() => null);
             if (!inbox?.counts.all) continue;
             chosen = organization;
             break;
@@ -82,10 +82,10 @@ export default function SupportScreen() {
     const mine = ++request.current;
     try {
       const [inbox, own, all, agents] = await Promise.all([
-        knockTwice.supportInbox(api, organizationId, queueFilter(queue, applied, take)),
-        knockTwice.supportInbox(api, organizationId, queueFilter('mine', '', 1)),
-        knockTwice.supportInbox(api, organizationId, { status: 'all', take: 1 }),
-        knockTwice.supportAgents(api, organizationId).catch(() => null),
+        ruentis.supportInbox(api, organizationId, queueFilter(queue, applied, take)),
+        ruentis.supportInbox(api, organizationId, queueFilter('mine', '', 1)),
+        ruentis.supportInbox(api, organizationId, { status: 'all', take: 1 }),
+        ruentis.supportAgents(api, organizationId).catch(() => null),
       ]);
       if (mine !== request.current) return;
       setPage(inbox);
@@ -138,7 +138,7 @@ export default function SupportScreen() {
     setClaiming(true);
     setError(null);
     try {
-      await knockTwice.claimCase(api, id);
+      await ruentis.claimCase(api, id);
       open(id);
     } catch (err) {
       await load();
@@ -153,7 +153,7 @@ export default function SupportScreen() {
     setMe({ ...me, availability });
     setError(null);
     try {
-      await knockTwice.setAvailability(api, organizationId, availability);
+      await ruentis.setAvailability(api, organizationId, availability);
       void load();
     } catch (err) {
       setMe(before);

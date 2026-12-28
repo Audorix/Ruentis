@@ -6,7 +6,7 @@ import type { ConversationEntryResponse, ConversationSummaryResponse } from '@co
 import { ApiError, isUnreachable } from '@/api/client';
 import { appLock } from '@/appLock';
 import { useOnVisible } from '@/LockGate';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
@@ -72,7 +72,7 @@ export default function ConversationScreen() {
       const last = list.at(-1)?.sequence ?? 0;
       if (!api || !appLock.visible() || last <= lastRead.current) return;
       lastRead.current = last;
-      void knockTwice.markRead(api, id, last).catch(() => undefined);
+      void ruentis.markRead(api, id, last).catch(() => undefined);
     },
     [api, id],
   );
@@ -81,7 +81,7 @@ export default function ConversationScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const page = await knockTwice.history(api, id);
+      const page = await ruentis.history(api, id);
       const before = kept.current;
       kept.current = null;
       if (mergeHistory(shown.current, page, before).restart) setCursor(page.hasMore ? page.nextCursor : null);
@@ -161,7 +161,7 @@ export default function ConversationScreen() {
   const older = async () => {
     if (!api || !cursor) return;
     try {
-      const page = await knockTwice.history(api, id, cursor);
+      const page = await ruentis.history(api, id, cursor);
       setEntries((current) => page.items.reduce(upsertEntry, current));
       setCursor(page.hasMore ? page.nextCursor : null);
     } catch (err) {

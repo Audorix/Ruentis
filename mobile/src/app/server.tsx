@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiClient } from '@/api/client';
-import { isConfiguration, knockTwice } from '@/api/knockTwice';
+import { isConfiguration, ruentis } from '@/api/ruentis';
 import { normalizeServerAddress } from '@/api/serverAddress';
 import { CopyrightNotice, ErrorText, Field, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
+import { Logo } from '@/Logo';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
 
-/** First start: which Knock Twice server to use (self-hosted, so there is no default). */
+/** First start: which Ruentis server to use (self-hosted, so there is no default). */
 export default function ServerScreen() {
   const { server, chooseServer } = useSession();
   const palette = usePalette();
@@ -27,8 +28,8 @@ export default function ServerScreen() {
     setBusy(true);
     setError(null);
     try {
-      const config = await knockTwice.config(new ApiClient(normalized));
-      if (!isConfiguration(config)) throw new Error('not knock twice');
+      const config = await ruentis.config(new ApiClient(normalized));
+      if (!isConfiguration(config)) throw new Error('not Ruentis');
       await chooseServer(normalized);
       router.replace('/sign-in');
     } catch {
@@ -42,6 +43,7 @@ export default function ServerScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>
       <Stack.Screen options={{ title: t.appName }} />
       <View style={layout.form}>
+        <Logo />
         <Text accessibilityRole="header" style={[layout.title, { color: palette.text }]}>
           {t.serverTitle}
         </Text>

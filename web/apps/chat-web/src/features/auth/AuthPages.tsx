@@ -101,7 +101,7 @@ function PasswordField({ label, value, onChange, autoComplete, placeholder, erro
 function BackToSignIn({ label }: { label: string }) {
   const { t } = useTranslation();
   const { query } = useLocation();
-  return query.get('app') === '1' ? <a href="knocktwice://sign-in">{t('auth.backToApp')}</a> : <Link to="/sign-in">{label}</Link>;
+  return query.get('app') === '1' ? <a href="ruentis://sign-in">{t('auth.backToApp')}</a> : <Link to="/sign-in">{label}</Link>;
 }
 
 function ApiUnavailable() {

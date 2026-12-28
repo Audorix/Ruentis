@@ -1,5 +1,5 @@
 import { ApiClient, ApiError } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
@@ -36,7 +36,7 @@ describe('ApiClient', () => {
 
   it('reports a signed-out session as no user', async () => {
     const api = new ApiClient('https://x', (async () => json(401, { code: 'unauthorized' })) as unknown as typeof fetch);
-    expect(await knockTwice.me(api)).toBeNull();
+    expect(await ruentis.me(api)).toBeNull();
   });
 
   it('sends a message with its client message id', async () => {
@@ -46,7 +46,7 @@ describe('ApiClient', () => {
       body = JSON.parse(String(init!.body));
       return json(201, { id: 'm1', sequence: 3 });
     }) as unknown as typeof fetch);
-    await knockTwice.send(api, 'c 1', { clientMessageId: 'client-1', body: 'Hello' });
+    await ruentis.send(api, 'c 1', { clientMessageId: 'client-1', body: 'Hello' });
     expect(body).toMatchObject({ clientMessageId: 'client-1', body: 'Hello', attachmentIds: [], threadRootId: null, alsoInConversation: false });
   });
 
@@ -57,7 +57,7 @@ describe('ApiClient', () => {
       body = JSON.parse(String(init!.body));
       return json(201, { id: 'm2', sequence: 4 });
     }) as unknown as typeof fetch);
-    await knockTwice.send(api, 'c1', { clientMessageId: 'client-2', body: '', attachmentIds: ['a1'], threadRootId: 'm1', alsoInConversation: true });
+    await ruentis.send(api, 'c1', { clientMessageId: 'client-2', body: '', attachmentIds: ['a1'], threadRootId: 'm1', alsoInConversation: true });
     expect(body).toMatchObject({ attachmentIds: ['a1'], threadRootId: 'm1', alsoInConversation: true });
   });
 
@@ -68,13 +68,13 @@ describe('ApiClient', () => {
       if (String(url).endsWith('/csrf')) return json(200, { token: 't', headerName: 'X-CSRF-TOKEN' });
       return json(201, { id: 'a1', status: 'ready' });
     }) as unknown as typeof fetch);
-    const saved = await knockTwice.upload(api, 'c1', { uri: 'file:///cache/1234.m4a', name: "Año (1) it's.m4a", type: 'audio/mp4', blob: { bytes: async () => new TextEncoder().encode('sound') } });
+    const saved = await ruentis.upload(api, 'c1', { uri: 'file:///cache/1234.m4a', name: "Año (1) it's.m4a", type: 'audio/mp4', blob: { bytes: async () => new TextEncoder().encode('sound') } });
     expect(saved).toMatchObject({ id: 'a1', status: 'ready' });
     const upload = calls.at(-1)!;
     expect(upload.url).toBe('https://x/api/v1/conversations/c1/attachments');
     const headers = upload.init.headers as Record<string, string>;
     expect(headers['X-CSRF-TOKEN']).toBe('t');
-    const boundary = /^multipart\/form-data; boundary=(----KnockTwice[0-9a-f]{24})$/.exec(headers['Content-Type']!)![1];
+    const boundary = /^multipart\/form-data; boundary=(----Ruentis[0-9a-f]{24})$/.exec(headers['Content-Type']!)![1];
     // The file's own name in any language, and no claim about its type: Android calls .m4a files audio/mpeg (Phase 139).
     expect(new TextDecoder().decode(upload.init.body as Uint8Array)).toBe(
       `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename*=UTF-8''A%C3%B1o%20%281%29%20it%27s.m4a\r\nContent-Type: application/octet-stream\r\n\r\nsound\r\n--${boundary}--\r\n`,

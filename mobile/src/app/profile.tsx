@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requestCameraPermissionsAsync } from 'expo-image-picker';
 import type { CurrentUserResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { allowed } from '@/chat/permissions';
 import { CopyrightNotice, ErrorText, Field, NoticeText, OutlineButton, PrimaryButton } from '@/components';
 import { Face } from '@/Face';
@@ -47,7 +47,7 @@ export default function ProfileScreen() {
 
   const save = () => {
     const changed = handle.trim().replace(/^@/, '').toLowerCase() !== (user.handle ?? '');
-    void run('details', () => knockTwice.saveProfile(api, name.trim(), changed ? handle.trim() : undefined));
+    void run('details', () => ruentis.saveProfile(api, name.trim(), changed ? handle.trim() : undefined));
   };
   const photo = (from: 'library' | 'camera') =>
     run('photo', async () => {
@@ -55,7 +55,7 @@ export default function ProfileScreen() {
       const picture = await profilePicture(from);
       if (!picture) return null;
       try {
-        return await knockTwice.savePhoto(api, picture);
+        return await ruentis.savePhoto(api, picture);
       } finally {
         discardPicture(picture);
       }
@@ -76,7 +76,7 @@ export default function ProfileScreen() {
         <OutlineButton title={t.profile.choosePhoto} disabled={!!busy} onPress={() => void photo('library')} />
         <OutlineButton title={t.camera} disabled={!!busy} onPress={() => void photo('camera')} />
         {(user.avatar.photoUrl || user.avatar.generatedStyle) && (
-          <OutlineButton title={profileTexts.photo.useInitials} disabled={!!busy} onPress={() => void run('photo', () => knockTwice.useInitials(api))} />
+          <OutlineButton title={profileTexts.photo.useInitials} disabled={!!busy} onPress={() => void run('photo', () => ruentis.useInitials(api))} />
         )}
         <Text style={help}>{profileTexts.visible}</Text>
 

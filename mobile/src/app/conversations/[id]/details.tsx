@@ -4,7 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Te
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ChannelDetailResponse, ConversationDetailResponse, NotificationLevel, ParticipantRole } from '@contracts';
 import { ApiError } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { afterSheetMs } from '@/chat/useAfterSheet';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SheetBack, SheetMenu } from '@/components';
 import { ConversationFace, Face, useOnline } from '@/Face';
@@ -46,8 +46,8 @@ export default function DetailsScreen() {
   const load = useCallback(async () => {
     if (!api || gone.current) return;
     try {
-      const next = await knockTwice.detail(api, id);
-      setChannel(next.conversation.type === 'channel' ? await knockTwice.channel(api, id).catch(() => null) : null);
+      const next = await ruentis.detail(api, id);
+      setChannel(next.conversation.type === 'channel' ? await ruentis.channel(api, id).catch(() => null) : null);
       setDetail(next);
       setError(null);
     } catch (err) {
@@ -136,7 +136,7 @@ export default function DetailsScreen() {
         style: 'destructive',
         onPress: () =>
           void act(
-            () => (place.kind === 'channel' ? knockTwice.leaveChannel(api!, id) : knockTwice.leaveGroup(api!, id)),
+            () => (place.kind === 'channel' ? ruentis.leaveChannel(api!, id) : ruentis.leaveGroup(api!, id)),
             () => {
               copy.removeChat(id);
               close();
@@ -149,11 +149,11 @@ export default function DetailsScreen() {
   const setRole = (member: Member, role: Member['role']) =>
     act(() =>
       place.kind === 'channel'
-        ? knockTwice.setChannelManager(api!, id, member.user.id, role === 'manager')
-        : knockTwice.setParticipantRole(api!, id, member.user.id, role as ParticipantRole),
+        ? ruentis.setChannelManager(api!, id, member.user.id, role === 'manager')
+        : ruentis.setParticipantRole(api!, id, member.user.id, role as ParticipantRole),
     );
   const remove = (member: Member) => {
-    const run = () => void act(() => (place.kind === 'channel' ? knockTwice.removeChannelMember(api!, id, member.user.id) : knockTwice.removeParticipant(api!, id, member.user.id)));
+    const run = () => void act(() => (place.kind === 'channel' ? ruentis.removeChannelMember(api!, id, member.user.id) : ruentis.removeParticipant(api!, id, member.user.id)));
     if (member.role !== 'guest') return run();
     const text = confirmText('removeRoomGuest', member.user.displayName);
     Alert.alert(text.title, text.text, [
@@ -181,7 +181,7 @@ export default function DetailsScreen() {
               disabled={!editing.title.trim()}
               onPress={() =>
                 void act(async () => {
-                  await knockTwice.updateGroup(api!, id, { title: editing.title.trim(), description: editing.description.trim() });
+                  await ruentis.updateGroup(api!, id, { title: editing.title.trim(), description: editing.description.trim() });
                   setEditing(null);
                 })
               }
@@ -223,7 +223,7 @@ export default function DetailsScreen() {
               accessibilityState={{ checked: level === option, disabled: busy }}
               disabled={busy}
               onPress={() => {
-                if (level !== option) void act(() => knockTwice.setNotificationLevel(api!, id, option));
+                if (level !== option) void act(() => ruentis.setNotificationLevel(api!, id, option));
               }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
             >
@@ -288,7 +288,7 @@ export default function DetailsScreen() {
             <OutlineButton
               title={c.personallyArchived ? t.archiveRestore : place.kind === 'channel' ? archiveChannelText : t.archiveAdd}
               disabled={busy}
-              onPress={() => void act(() => knockTwice.setArchived(api!, id, !c.personallyArchived), close)}
+              onPress={() => void act(() => ruentis.setArchived(api!, id, !c.personallyArchived), close)}
             />
           )}
           {shared && (

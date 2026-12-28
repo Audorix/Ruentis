@@ -1,6 +1,6 @@
 import type { ConversationEntryResponse, ConversationSummaryResponse, CurrentUserResponse } from '@contracts';
 import { ApiClient, ApiError } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { isRetryable } from '../localStore';
 import { keepChats, keepMessages, OfflineCopy, type Folder } from '../offline';
 import { answerWithin, checkSession } from '../sessionCheck';
@@ -115,7 +115,7 @@ describe('checkSession', () => {
   it('never takes a Wi-Fi sign-in page for an answer', async () => {
     const api = answering(() => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
     // Otherwise the chat list would be empty, and a waiting message would count as sent.
-    await expect(knockTwice.conversations(api)).rejects.toMatchObject({ kind: 'network' });
+    await expect(ruentis.conversations(api)).rejects.toMatchObject({ kind: 'network' });
   });
 
   it('does not wait long for a slow connection', async () => {

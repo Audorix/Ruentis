@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { manipulateAsync, SaveFormat, type Action } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import type { LocalFile } from './api/knockTwice';
+import type { LocalFile } from './api/ruentis';
 import { eraseLocal } from './localFile';
 
 /** As large as the web app makes them; the server takes up to 1 MB. */

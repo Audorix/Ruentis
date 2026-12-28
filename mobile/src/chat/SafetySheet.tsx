@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportReasons, type ReportReason, type UserSummary } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { ErrorText, LinkButton, PrimaryButton, SwitchRow } from '@/components';
 import { blockText, contactText, errorText, reportReason, reportText, t } from '@/i18n';
 import { useSession } from '@/session';
@@ -58,13 +58,13 @@ function Sheet({ target, onClose }: { target: SafetyTarget; onClose: () => void 
   };
   const block = () =>
     run(async () => {
-      await knockTwice.block(api!, target.person.id);
+      await ruentis.block(api!, target.person.id);
       onClose();
     });
   const send = () =>
     run(async () => {
       if (!reason) return;
-      await knockTwice.report(api!, {
+      await ruentis.report(api!, {
         conversationId: target.conversationId ?? null,
         messageId: target.messageId ?? null,
         userId: target.person.id,
@@ -72,7 +72,7 @@ function Sheet({ target, onClose }: { target: SafetyTarget; onClose: () => void 
         comment: comment.trim() || null,
       });
       if (!canBlock || !alsoBlock) setDone(reportText('sent'));
-      else await knockTwice.block(api!, target.person.id).then(() => setDone(reportText('sentBlocked', { name })), () => setDone(reportText('blockFailed', { name })));
+      else await ruentis.block(api!, target.person.id).then(() => setDone(reportText('sentBlocked', { name })), () => setDone(reportText('blockFailed', { name })));
     });
 
   const title =

@@ -2,7 +2,7 @@ import { reloadAppAsync } from 'expo';
 import { Component, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 import { ErrorText, LinkButton, OutlineButton, PrimaryButton, SwitchRow } from './components';
 import { crashLog } from './crashHandler';
 import type { CrashReport } from './crashLog';
@@ -59,12 +59,12 @@ export function CrashQuestion() {
 
   useEffect(() => {
     // Without a connection it waits for the next start.
-    if (report && api && choice === 'always' && crashLog.waiting(server)) knockTwice.reportCrash(api, report).then(() => crashLog.forget(), () => undefined);
+    if (report && api && choice === 'always' && crashLog.waiting(server)) ruentis.reportCrash(api, report).then(() => crashLog.forget(), () => undefined);
   }, [report, api, choice, server]);
 
   const close = useCallback(() => setReport(null), []);
   if (!report || !api || choice !== 'ask' || locked || covered) return null;
-  return <Question report={report} send={() => knockTwice.reportCrash(api, report)} onClose={close} />;
+  return <Question report={report} send={() => ruentis.reportCrash(api, report)} onClose={close} />;
 }
 
 function Question({ report, send, onClose }: { report: CrashReport; send: () => Promise<unknown>; onClose: () => void }) {
@@ -123,4 +123,4 @@ function Question({ report, send, onClose }: { report: CrashReport; send: () => 
 
 /** Everything the report holds, as it is sent. */
 const reportLines = (r: CrashReport) =>
-  [`${r.platform} ${r.osVersion}`, r.device, `Knock Twice ${r.appVersion} (${r.build})`, r.screen, `${r.name}: ${r.message}`, r.stack].filter(Boolean).join('\n');
+  [`${r.platform} ${r.osVersion}`, r.device, `Ruentis ${r.appVersion} (${r.build})`, r.screen, `${r.name}: ${r.message}`, r.stack].filter(Boolean).join('\n');

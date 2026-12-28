@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SearchResultResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { isHidden } from '@/blocking';
 import { errorText, formatTime, hiddenText, t } from '@/i18n';
@@ -43,7 +43,7 @@ export default function SearchScreen() {
       return;
     }
     const timer = setTimeout(() => {
-      knockTwice.search(api, text, hasFiles === undefined ? {} : { hasFiles }).then(
+      ruentis.search(api, text, hasFiles === undefined ? {} : { hasFiles }).then(
         (page) => {
           if (mine !== request.current) return;
           setResults(page.items);
@@ -64,7 +64,7 @@ export default function SearchScreen() {
     loadingMore.current = true;
     const mine = request.current;
     try {
-      const page = await knockTwice.search(api, searched, { ...(hasFiles === undefined ? {} : { hasFiles }), cursor });
+      const page = await ruentis.search(api, searched, { ...(hasFiles === undefined ? {} : { hasFiles }), cursor });
       if (mine !== request.current) return;
       setResults((current) => [...(current ?? []), ...page.items.filter((i) => !current?.some((c) => c.message.id === i.message.id))]);
       setCursor(page.nextCursor);

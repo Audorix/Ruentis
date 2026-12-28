@@ -65,7 +65,7 @@ it('hides what the server lacks', () => {
 });
 
 it('knows the store pages', () => {
-  expect(storePage('android', null)).toContain('id=com.audorix.knocktwice');
+  expect(storePage('android', null)).toContain('id=com.ruentis.app');
   expect(storePage('ios', '123')).toBe('https://apps.apple.com/app/id123');
   expect(storePage('ios', null)).toBeNull();
 });

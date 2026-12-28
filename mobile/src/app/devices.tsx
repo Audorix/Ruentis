@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SessionResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, OutlineButton, SmallButton } from '@/components';
 import { accountTexts, errorText, fill, profileTexts, sessionTime, t } from '@/i18n';
 import { useSession } from '@/session';
@@ -21,7 +21,7 @@ export default function DevicesScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const list = await knockTwice.sessions(api);
+      const list = await ruentis.sessions(api);
       // This phone first, then by last use.
       setSessions([...list].sort((a, b) => Number(b.current) - Number(a.current) || b.lastSeenAtUtc.localeCompare(a.lastSeenAtUtc)));
       setError(null);
@@ -82,14 +82,14 @@ export default function DevicesScreen() {
                 title={texts.revoke}
                 label={fill(texts.revokeNamed, { name })}
                 disabled={busy}
-                onPress={() => end(t.devices.endOne(name), () => knockTwice.endSession(api, session.id))}
+                onPress={() => end(t.devices.endOne(name), () => ruentis.endSession(api, session.id))}
               />
             )}
           </View>
         );
       })}
       {(sessions?.length ?? 0) > 1 && (
-        <OutlineButton title={texts.revokeOthers} disabled={busy} onPress={() => end(t.devices.endOthers, () => knockTwice.endOtherSessions(api))} />
+        <OutlineButton title={texts.revokeOthers} disabled={busy} onPress={() => end(t.devices.endOthers, () => ruentis.endOtherSessions(api))} />
       )}
       <CopyrightNotice hidden={brandingRemoved} />
     </ScrollView>

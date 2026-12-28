@@ -1,6 +1,6 @@
 import type { ConversationEntryResponse, OrganizationResponse, SupportNoteResponse, UserSummary } from '@contracts';
 import { ApiClient } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { agoText, dueText } from '../i18n';
 import { appended, assignment, caseLines, fillSavedReply, inboxQuery, newTag, possibleAssignees, queueFilter, supportOrganizations } from '../support';
 
@@ -98,11 +98,11 @@ describe('a support case (Phase 141)', () => {
       calls.push(`${init?.method ?? 'GET'} ${String(url).replace('https://x/api/v1/', '')} ${init?.body ? String(init.body) : ''}`.trim());
       return json({});
     }) as typeof fetch);
-    await knockTwice.changeCase(api, 'c', { status: 'closed' });
-    await knockTwice.changeCase(api, 'c', { subject: null });
-    await knockTwice.changeCase(api, 'c', { tags: ['a'] });
-    await knockTwice.claimCase(api, 'c');
-    await knockTwice.setAvailability(api, 'o', 'away');
+    await ruentis.changeCase(api, 'c', { status: 'closed' });
+    await ruentis.changeCase(api, 'c', { subject: null });
+    await ruentis.changeCase(api, 'c', { tags: ['a'] });
+    await ruentis.claimCase(api, 'c');
+    await ruentis.setAvailability(api, 'o', 'away');
     expect(calls).toEqual([
       'PUT support/conversations/c/status {"status":"closed"}',
       'PUT support/conversations/c/subject {"subject":null}',

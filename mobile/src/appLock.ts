@@ -10,7 +10,7 @@ export interface LockSettings {
 
 export const lockDelays = [0, 60, 300, 900] as const;
 const off: LockSettings = { lock: false, after: 60, hide: false };
-const settingsKey = 'knocktwice.lock';
+const settingsKey = 'ruentis.lock';
 
 export interface LockState {
   settings: LockSettings;

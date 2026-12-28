@@ -3,7 +3,7 @@ import { HubConnectionState } from '@microsoft/signalr';
 import { presetTimes } from '@shared/planningTimes';
 import { dueReminders } from '../activity';
 import { ApiClient } from '../api/client';
-import { knockTwice, type ReminderResponse } from '../api/knockTwice';
+import { ruentis, type ReminderResponse } from '../api/ruentis';
 import { at } from '../chat/TimeSheet';
 import { failureText, fileCount } from '../i18n';
 import { Realtime, type HubLike } from '../realtime/realtime';
@@ -49,14 +49,14 @@ describe('saved, scheduled and reminders (Phase 145)', () => {
       send: async (method: string, path: string, body?: unknown) => void calls.push([method, path, body]),
     } as unknown as ApiClient;
     const message = { body: 'Later', replyToId: null, attachmentIds: ['f1'], mentionUserIds: [], threadRootId: 'r1', alsoInConversation: true, sendAtUtc: '2026-12-29T09:00:00Z' };
-    await knockTwice.setSaved(api, 'c1', 'm1', true);
-    await knockTwice.schedule(api, 'c1', message);
-    await knockTwice.changeScheduled(api, 's1', 'New', '2026-12-30T09:00:00Z');
-    await knockTwice.removeScheduled(api, 's1');
-    await knockTwice.remind(api, 'c1', 'm1', '2026-12-29T09:00:00Z');
-    await knockTwice.removeReminder(api, 'r1');
-    expect(await knockTwice.scheduled(api)).toEqual([]);
-    expect((await knockTwice.saved(api, 'a b')).items).toEqual([]);
+    await ruentis.setSaved(api, 'c1', 'm1', true);
+    await ruentis.schedule(api, 'c1', message);
+    await ruentis.changeScheduled(api, 's1', 'New', '2026-12-30T09:00:00Z');
+    await ruentis.removeScheduled(api, 's1');
+    await ruentis.remind(api, 'c1', 'm1', '2026-12-29T09:00:00Z');
+    await ruentis.removeReminder(api, 'r1');
+    expect(await ruentis.scheduled(api)).toEqual([]);
+    expect((await ruentis.saved(api, 'a b')).items).toEqual([]);
     expect(calls).toEqual([
       ['PUT', '/api/v1/conversations/c1/messages/m1/saved', { saved: true }],
       ['POST', '/api/v1/conversations/c1/scheduled', message],

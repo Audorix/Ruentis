@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AccountDeletionCheckResponse } from '@contracts';
 import { ApiError } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { DangerButton, ErrorText, Field, LinkButton } from '@/components';
 import { deletionError, deletionText, errorText, t } from '@/i18n';
 import { useSession } from '@/session';
@@ -29,7 +29,7 @@ export default function DeleteAccountScreen() {
     if (!api) return;
     let current = true;
     setError(null);
-    knockTwice.deletionCheck(api).then(
+    ruentis.deletionCheck(api).then(
       (next) => current && setCheck(next),
       (err) => current && setError(errorText(err)),
     );

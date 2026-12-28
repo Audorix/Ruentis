@@ -4,7 +4,7 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, Te
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ConversationEntryResponse, ConversationSummaryResponse, SavedItemResponse } from '@contracts';
 import type { ApiClient } from './api/client';
-import { knockTwice, type ScheduledMessageResponse } from './api/knockTwice';
+import { ruentis, type ScheduledMessageResponse } from './api/ruentis';
 import { isHidden } from './blocking';
 import { TimeSheet } from './chat/TimeSheet';
 import { ErrorText, LinkButton, OutlineButton } from './components';
@@ -141,7 +141,7 @@ function MessageRow({ conversationId, type, title, entry, when, due, children }:
 }
 
 export function ReminderList() {
-  const { data, error, reload, act } = useLive(knockTwice.reminders, 'reminders');
+  const { data, error, reload, act } = useLive(ruentis.reminders, 'reminders');
   return (
     <List
       items={data}
@@ -159,7 +159,7 @@ export function ReminderList() {
           due={r.status === 'due'}
           when={r.status === 'due' ? `${texts.due} · ${sessionTime(r.remindAtUtc)}` : fill(texts.remindsAt, { time: sessionTime(r.remindAtUtc) })}
         >
-          <LinkButton title={r.status === 'due' ? texts.markDone : texts.cancelReminder} onPress={() => void act((api) => knockTwice.removeReminder(api, r.id))} />
+          <LinkButton title={r.status === 'due' ? texts.markDone : texts.cancelReminder} onPress={() => void act((api) => ruentis.removeReminder(api, r.id))} />
         </MessageRow>
       )}
     />
@@ -168,11 +168,11 @@ export function ReminderList() {
 
 export function SavedList() {
   const { api } = useSession();
-  const { data, setData, error, setError, reload, act } = useLive(knockTwice.saved, null);
+  const { data, setData, error, setError, reload, act } = useLive(ruentis.saved, null);
   const older = async () => {
     if (!api || !data?.nextCursor) return;
     try {
-      const page = await knockTwice.saved(api, data.nextCursor);
+      const page = await ruentis.saved(api, data.nextCursor);
       setData((current) => current && { ...page, items: [...current.items, ...page.items.filter((i) => !current.items.some((x) => x.entry.id === i.entry.id))] });
     } catch (err) {
       setError(errorText(err));
@@ -189,7 +189,7 @@ export function SavedList() {
       footer={data?.hasMore ? <LinkButton title={savedTexts.older} onPress={() => void older()} /> : undefined}
       render={(s) => (
         <MessageRow conversationId={s.conversationId} type={s.conversationType} title={s.conversationTitle} entry={s.entry} when={formatTime(s.entry.createdAtUtc)}>
-          <LinkButton title={savedTexts.unsave} onPress={() => void act((client) => knockTwice.setSaved(client, s.conversationId, s.entry.id, false))} />
+          <LinkButton title={savedTexts.unsave} onPress={() => void act((client) => ruentis.setSaved(client, s.conversationId, s.entry.id, false))} />
         </MessageRow>
       )}
     />
@@ -197,7 +197,7 @@ export function SavedList() {
 }
 
 export function ScheduledList() {
-  const { data, error, reload, act } = useLive(knockTwice.scheduled, 'scheduled');
+  const { data, error, reload, act } = useLive(ruentis.scheduled, 'scheduled');
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <List
@@ -213,11 +213,11 @@ export function ScheduledList() {
             item={s}
             onCancel={() => setEditing(null)}
             onSave={async (body, at) => {
-              if (await act((api) => knockTwice.changeScheduled(api, s.id, body, at.toISOString()))) setEditing(null);
+              if (await act((api) => ruentis.changeScheduled(api, s.id, body, at.toISOString()))) setEditing(null);
             }}
           />
         ) : (
-          <ScheduledRow item={s} onEdit={() => setEditing(s.id)} onRemove={() => void act((api) => knockTwice.removeScheduled(api, s.id))} />
+          <ScheduledRow item={s} onEdit={() => setEditing(s.id)} onRemove={() => void act((api) => ruentis.removeScheduled(api, s.id))} />
         )
       }
     />

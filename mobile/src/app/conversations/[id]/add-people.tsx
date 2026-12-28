@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { UserSummary } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { PeoplePicker, toggled } from '@/chat/PeoplePicker';
 import { CopyrightNotice, ErrorText, PrimaryButton } from '@/components';
 import { errorText, groupText } from '@/i18n';
@@ -28,14 +28,14 @@ export default function AddPeopleScreen() {
     if (!api) return;
     let current = true;
     const load = async () => {
-      const { conversation, participants } = await knockTwice.detail(api, id);
+      const { conversation, participants } = await ruentis.detail(api, id);
       const isChannel = conversation.type === 'channel';
       const list =
         isChannel && conversation.organizationId && conversation.workspaceId
-          ? await knockTwice.workspaceMembers(api, conversation.organizationId, conversation.workspaceId)
+          ? await ruentis.workspaceMembers(api, conversation.organizationId, conversation.workspaceId)
           : conversation.organizationId
-            ? await knockTwice.organizationMembers(api, conversation.organizationId)
-            : await knockTwice.contacts(api);
+            ? await ruentis.organizationMembers(api, conversation.organizationId)
+            : await ruentis.contacts(api);
       if (!current) return;
       setChannel(isChannel);
       setInside(new Set(participants.map((p) => p.user.id)));
@@ -59,7 +59,7 @@ export default function AddPeopleScreen() {
     setBusy(true);
     setError(null);
     try {
-      await (channel ? knockTwice.addChannelMembers(api, id, [...selected]) : knockTwice.addParticipants(api, id, [...selected]));
+      await (channel ? ruentis.addChannelMembers(api, id, [...selected]) : ruentis.addParticipants(api, id, [...selected]));
       router.back();
     } catch (err) {
       setError(errorText(err));

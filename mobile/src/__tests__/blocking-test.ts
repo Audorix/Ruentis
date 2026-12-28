@@ -1,6 +1,6 @@
 import type { ConversationEntryResponse } from '@contracts';
 import type { ApiClient } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { canReport, isHidden, withoutQuote } from '../blocking';
 import { blockText, describeEntry, reportReason, reportText } from '../i18n';
 
@@ -49,10 +49,10 @@ describe('blocking and reporting (Phase 131)', () => {
       send: async (method: string, path: string, body?: unknown) => void calls.push(body === undefined ? [method, path] : [method, path, body]),
     } as unknown as ApiClient;
     const report = { conversationId: 'c1', messageId: 'm1', userId: 'ben', reason: 'spam' as const, comment: null };
-    expect((await knockTwice.blockedPeople(api)).map((b) => b.user.id)).toEqual(['ben']);
-    await knockTwice.block(api, 'ben');
-    await knockTwice.unblock(api, 'ben');
-    await knockTwice.report(api, report);
+    expect((await ruentis.blockedPeople(api)).map((b) => b.user.id)).toEqual(['ben']);
+    await ruentis.block(api, 'ben');
+    await ruentis.unblock(api, 'ben');
+    await ruentis.report(api, report);
     expect(calls).toEqual([
       ['GET', '/api/v1/contacts/blocked'],
       ['POST', '/api/v1/contacts/ben/block'],

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse } from '@contracts';
 import { appLock } from '@/appLock';
 import { useOnVisible } from '@/LockGate';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { Composer } from '@/chat/Composer';
 import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
@@ -41,7 +41,7 @@ export default function ThreadScreen() {
       const last = list.filter((e) => e.id !== messageId).at(-1)?.sequence ?? 0;
       if (!api || !appLock.visible() || last <= lastRead.current) return;
       lastRead.current = last;
-      void knockTwice.markThreadRead(api, id, messageId, last).catch(() => undefined);
+      void ruentis.markThreadRead(api, id, messageId, last).catch(() => undefined);
     },
     [api, id, messageId],
   );
@@ -50,7 +50,7 @@ export default function ThreadScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const thread = await knockTwice.thread(api, id, messageId);
+      const thread = await ruentis.thread(api, id, messageId);
       setEntries((current) => {
         const merged = [thread.root, ...thread.items].reduce(upsertEntry, current);
         markRead(merged);
@@ -91,7 +91,7 @@ export default function ThreadScreen() {
   const older = async () => {
     if (!api || !cursor) return;
     try {
-      const page = await knockTwice.thread(api, id, messageId, cursor);
+      const page = await ruentis.thread(api, id, messageId, cursor);
       setEntries((current) => page.items.reduce(upsertEntry, current));
       setCursor(page.hasMore ? page.nextCursor : null);
     } catch (err) {
@@ -102,7 +102,7 @@ export default function ThreadScreen() {
   const toggleFollow = () => {
     if (!api || following === null) return;
     const next = !following;
-    knockTwice.followThread(api, id, messageId, next).then(() => setFollowing(next), (err: unknown) => setError(errorText(err)));
+    ruentis.followThread(api, id, messageId, next).then(() => setFollowing(next), (err: unknown) => setError(errorText(err)));
   };
 
   const root = entries.find((e) => e.id === messageId);

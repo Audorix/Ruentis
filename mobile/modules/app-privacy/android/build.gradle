@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.audorix.knocktwice'
+group = 'com.ruentis.app'
 version = '1.0.0'
 
 android {
-  namespace "com.audorix.knocktwice.privacy"
+  namespace "com.ruentis.app.privacy"
   defaultConfig {
     versionCode 1
     versionName '1.0.0'

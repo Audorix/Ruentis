@@ -464,7 +464,7 @@ phone needs its service's credentials; without them nothing is sent to those pho
 | `Notifications:Apns:KeyFile` | — | iOS. Path to the APNs authentication key (`AuthKey_<KeyId>.p8`). Secret. |
 | `Notifications:Apns:Key` | — | iOS. The key's text (PEM), used when no file is set. Secret. |
 | `Notifications:Apns:KeyId` / `TeamId` | — | iOS. The key's ID and the Apple developer team ID. Set together with the key. |
-| `Notifications:Apns:BundleId` | `com.audorix.knocktwice` | The app's bundle identifier (APNs topic). |
+| `Notifications:Apns:BundleId` | `com.ruentis.app` | The app's bundle identifier (APNs topic). |
 | `Notifications:Apns:Sandbox` | `false` | `true` for apps installed from Xcode (development APNs). |
 | `Notifications:Apns:Endpoint` | — | Overrides the APNs address. Change only for testing. |
 

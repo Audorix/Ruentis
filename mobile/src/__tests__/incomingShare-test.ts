@@ -167,13 +167,13 @@ describe('sharing into the app (Phase 142)', () => {
   });
 
   it('opens no screen of its own, and remembers a share that started the app', () => {
-    expect(redirectSystemPath({ path: 'knocktwice://expo-sharing', initial: true })).toBe('/');
+    expect(redirectSystemPath({ path: 'ruentis://expo-sharing', initial: true })).toBe('/');
     const heard = jest.fn();
     const off = onShareArrived(heard);
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(redirectSystemPath({ path: 'knocktwice://expo-sharing', initial: false })).toBeNull();
+    expect(redirectSystemPath({ path: 'ruentis://expo-sharing', initial: false })).toBeNull();
     expect(heard).toHaveBeenCalledTimes(2);
     off();
-    expect(redirectSystemPath({ path: 'knocktwice://support', initial: false })).toBe('knocktwice://support');
+    expect(redirectSystemPath({ path: 'ruentis://support', initial: false })).toBe('ruentis://support');
   });
 });

@@ -1,5 +1,5 @@
 import type { ConversationSummaryResponse } from '@contracts';
-import type { DraftResponse, ReminderResponse } from './api/knockTwice';
+import type { DraftResponse, ReminderResponse } from './api/ruentis';
 import type { LocalStore } from './localStore';
 
 /**

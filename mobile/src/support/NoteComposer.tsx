@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import type { SupportNoteResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { errorText, support } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -25,7 +25,7 @@ export function NoteComposer({ caseId, onSaved, onError }: { caseId: string; onS
     setBusy(true);
     onError(null);
     try {
-      const note = await knockTwice.addSupportNote(api, caseId, text.trim());
+      const note = await ruentis.addSupportNote(api, caseId, text.trim());
       change('');
       onSaved(note);
     } catch (err) {

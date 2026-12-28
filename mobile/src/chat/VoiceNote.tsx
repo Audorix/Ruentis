@@ -4,7 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import type { AttachmentLimitsResponse } from '@contracts';
-import type { LocalFile } from '@/api/knockTwice';
+import type { LocalFile } from '@/api/ruentis';
 import { ErrorText, SmallButton } from '@/components';
 import { formatSize } from '@/files';
 import { errorText, mediaText, t } from '@/i18n';

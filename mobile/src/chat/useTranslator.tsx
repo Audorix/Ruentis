@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse } from '@contracts';
 import { ApiError } from '@/api/client';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { LinkButton } from '@/components';
 import { errorText, languageName, receiverText, t, webText } from '@/i18n';
 import { useSession } from '@/session';
@@ -26,9 +26,9 @@ export function useTranslator(
     () =>
       new Translator(
         {
-          check: async () => (api ? await knockTwice.translation(api, conversationId) : null),
-          translate: (messageId, target) => knockTwice.translate(api!, conversationId, messageId, target),
-          setAutomatic: (automatic) => knockTwice.setAutomaticTranslation(api!, conversationId, automatic),
+          check: async () => (api ? await ruentis.translation(api, conversationId) : null),
+          translate: (messageId, target) => ruentis.translate(api!, conversationId, messageId, target),
+          setAutomatic: (automatic) => ruentis.setAutomaticTranslation(api!, conversationId, automatic),
         },
         language,
         userId,
@@ -51,7 +51,7 @@ export function useTranslator(
   const receiver = receiverText(translator.state?.receiver ?? null);
   const accept = useCallback(async () => {
     // SecureStore keys allow only letters, digits, ".", "-" and "_".
-    const key = `knocktwice.translation.${userId}`;
+    const key = `ruentis.translation.${userId}`;
     if ((await SecureStore.getItemAsync(key).catch(() => null)) === receiver) return true;
     const yes = await new Promise<boolean>((resolve) =>
       Alert.alert(webText('consentTitle'), webText('consentText', { receiver }), [

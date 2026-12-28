@@ -57,13 +57,13 @@ import { FileUpload } from './fileUpload';
 
 const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/transcript`;
 
-/** Whether the answer is a Knock Twice server's configuration, of any version. */
+/** Whether the answer is a Ruentis server's configuration, of any version. */
 export const isConfiguration = (config: AuthConfigurationResponse | undefined): config is AuthConfigurationResponse =>
   typeof config?.passwordMinimumLength === 'number';
 
 /** The calls the app makes, typed with the web app's contracts. */
-export const knockTwice = {
-  /** Answers only on a Knock Twice server: used to check the address before signing in. */
+export const ruentis = {
+  /** Answers only on a Ruentis server: used to check the address before signing in. */
   config: (api: ApiClient) => api.get<AuthConfigurationResponse>('/api/v1/auth/config'),
 
   async me(api: ApiClient): Promise<CurrentUserResponse | null> {

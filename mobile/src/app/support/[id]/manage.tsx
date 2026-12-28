@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OrganizationMembersResponse, SupportConversationResponse, SupportPriority, SupportStatus, UserSummary } from '@contracts';
-import { knockTwice, type SupportAgentResponse } from '@/api/knockTwice';
+import { ruentis, type SupportAgentResponse } from '@/api/ruentis';
 import { Choices, CopyrightNotice, ErrorText, LinkButton, OutlineButton, PrimaryButton, SmallButton } from '@/components';
 import { Face } from '@/Face';
 import { errorText, fill, formatTime, support, t } from '@/i18n';
@@ -37,12 +37,12 @@ export default function ManageCaseScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      setItem(await knockTwice.supportCase(api, id));
+      setItem(await ruentis.supportCase(api, id));
       setLoadError(null);
     } catch (err) {
       setLoadError(errorText(err));
     }
-    if (org) knockTwice.supportAgents(api, org).then(setAgents, () => undefined);
+    if (org) ruentis.supportAgents(api, org).then(setAgents, () => undefined);
   }, [api, id, org]);
   useFocusEffect(
     useCallback(() => {
@@ -52,8 +52,8 @@ export default function ManageCaseScreen() {
   useCaseEvents(id, load);
   useEffect(() => {
     if (!api || !org) return;
-    knockTwice.organizationMembers(api, org).then(setMembers, () => undefined);
-    knockTwice.supportTags(api, org).then((list) => setKnown(list.map((entry) => entry.tag)), () => undefined);
+    ruentis.organizationMembers(api, org).then(setMembers, () => undefined);
+    ruentis.supportTags(api, org).then((list) => setKnown(list.map((entry) => entry.tag)), () => undefined);
   }, [api, org]);
 
   const { busy, change } = useCaseChange(setItem, load, setError);
@@ -65,7 +65,7 @@ export default function ManageCaseScreen() {
   const heading = { color: palette.text, fontWeight: '700', fontSize: 16 } as const;
   const muted = { color: palette.muted } as const;
   const field = { borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: palette.text, backgroundColor: palette.surface } as const;
-  const set = (values: Parameters<typeof knockTwice.changeCase>[2]) => change((client) => knockTwice.changeCase(client, id, values));
+  const set = (values: Parameters<typeof ruentis.changeCase>[2]) => change((client) => ruentis.changeCase(client, id, values));
 
   const current = item?.assignedTo?.id ?? null;
   /** Yourself or nobody applies at once; a colleague may need to know something first. */
@@ -76,11 +76,11 @@ export default function ManageCaseScreen() {
       return;
     }
     setHandoff(null);
-    void change((client) => knockTwice.assignCase(client, id, assignment(person?.id ?? null, current)));
+    void change((client) => ruentis.assignCase(client, id, assignment(person?.id ?? null, current)));
   };
   const transfer = async () => {
     if (!handoff) return;
-    const done = await change((client) => knockTwice.assignCase(client, id, assignment(handoff.to.id, handoff.from === undefined ? current : handoff.from, handoff.note)));
+    const done = await change((client) => ruentis.assignCase(client, id, assignment(handoff.to.id, handoff.from === undefined ? current : handoff.from, handoff.note)));
     // Refused because somebody else has it now, whom the list shows: the next try is about that person.
     if (done) setHandoff(null);
     else setHandoff((now) => now && { ...now, from: undefined });

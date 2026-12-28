@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 import { isAt, messageBanner, placeOf, privateInviteBanner, privateMessageBanner, reminderBanner, supportBanner, type Banner } from './banners';
 import { answerNotification, channelId, isAction, pushedMessage, type PushedMessage } from './notificationActions';
 import { privateChatAt } from './privateChats';
@@ -71,7 +71,7 @@ export function LiveNotifications() {
       realtime.onPrivateChat((event) => {
         if (event.status !== 'invited') void dismissPrivate(event.chatId);
         else if (api) {
-          void knockTwice.privateChats(api).then(
+          void ruentis.privateChats(api).then(
             (chats) => show((c) => privateInviteBanner(chats.find((x) => x.id === event.chatId), c.user.preferences, c.openPrivate)),
             () => undefined,
           );

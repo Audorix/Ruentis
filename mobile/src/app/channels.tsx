@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ChannelResponse, OrganizationResponse, WorkspaceResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { Choices, CopyrightNotice, ErrorText, SmallButton } from '@/components';
 import { channelLists, startPlace } from '@/groups';
 import { channelLists as listTitles, channelText, channelVisibility, countText, emptyChannels, errorText, t } from '@/i18n';
@@ -32,7 +32,7 @@ export default function ChannelsScreen() {
   const loadOrganizations = useCallback(async () => {
     if (!api) return;
     try {
-      const list = await knockTwice.organizations(api);
+      const list = await ruentis.organizations(api);
       setOrganizations(list);
       setError(null);
       setOrganizationId((current) => {
@@ -53,7 +53,7 @@ export default function ChannelsScreen() {
     setWorkspaces([]);
     setWorkspaceId('');
     setChannels(null);
-    knockTwice.workspaces(api, organizationId).then(
+    ruentis.workspaces(api, organizationId).then(
       (list) => {
         if (!current) return;
         const wanted = list.find((w) => w.id === start.current) ?? list.find((w) => w.myRole) ?? list[0];
@@ -75,7 +75,7 @@ export default function ChannelsScreen() {
     if (!api || !organizationId || !workspaceId) return;
     const mine = ++request.current;
     try {
-      const list = await knockTwice.channels(api, organizationId, workspaceId);
+      const list = await ruentis.channels(api, organizationId, workspaceId);
       if (mine !== request.current) return;
       setChannels(list);
       setError(null);
@@ -103,7 +103,7 @@ export default function ChannelsScreen() {
     setBusy(true);
     setError(null);
     try {
-      await knockTwice.joinChannel(api, channel.id);
+      await ruentis.joinChannel(api, channel.id);
       open(channel);
     } catch (err) {
       await load();

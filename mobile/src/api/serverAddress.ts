@@ -1,5 +1,5 @@
 /**
- * The address of the Knock Twice server the app talks to. Knock Twice is self-hosted, so the app
+ * The address of the Ruentis server the app talks to. Ruentis is self-hosted, so the app
  * asks for it on first start: "chat.example.com" becomes "https://chat.example.com".
  */
 export function normalizeServerAddress(input: string): string | null {

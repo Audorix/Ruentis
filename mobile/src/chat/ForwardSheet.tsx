@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { ConversationFace } from '@/Face';
 import { errorText, t, toolText } from '@/i18n';
@@ -46,7 +46,7 @@ function Sheet({ conversationId, entry, onDone, onClose }: { conversationId: str
   const [clientMessageId] = useState(() => newClientMessageId());
 
   useEffect(() => {
-    if (api) knockTwice.conversations(api).then(setConversations, (err: unknown) => setError(errorText(err)));
+    if (api) ruentis.conversations(api).then(setConversations, (err: unknown) => setError(errorText(err)));
   }, [api]);
 
   const shown = useMemo(() => forwardTargets(conversations ?? [], filter), [conversations, filter]);
@@ -58,7 +58,7 @@ function Sheet({ conversationId, entry, onDone, onClose }: { conversationId: str
     setBusy(true);
     setError(null);
     try {
-      await knockTwice.forward(api, conversationId, entry.id, { targetConversationId: chosen, clientMessageId, ...(comment.trim() ? { comment: comment.trim() } : {}) });
+      await ruentis.forward(api, conversationId, entry.id, { targetConversationId: chosen, clientMessageId, ...(comment.trim() ? { comment: comment.trim() } : {}) });
       onDone();
     } catch (err) {
       setError(errorText(err));

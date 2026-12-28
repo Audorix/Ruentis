@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AwaitingReplyItemResponse, ConversationSummaryResponse, MentionItemResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { dueReminders, unreadConversations } from '@/activity';
 import { ReminderList, SavedList, ScheduledList } from '@/PlanningLists';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
@@ -41,12 +41,12 @@ export default function ActivityScreen() {
     if (!api) return;
     try {
       const [mentions, unreadMentions, conversations, replies, scheduled, reminders] = await Promise.all([
-        knockTwice.mentions(api),
-        knockTwice.unreadMentions(api),
-        knockTwice.conversations(api),
-        knockTwice.needsReply(api),
-        knockTwice.scheduled(api),
-        knockTwice.reminders(api),
+        ruentis.mentions(api),
+        ruentis.unreadMentions(api),
+        ruentis.conversations(api),
+        ruentis.needsReply(api),
+        ruentis.scheduled(api),
+        ruentis.reminders(api),
       ]);
       setLists({ mentions: mentions.items, mentionsCursor: mentions.hasMore ? mentions.nextCursor : null, unreadMentions, unread: unreadConversations(conversations), replies, failed: scheduled.filter((s) => s.status === 'failed').length, due: dueReminders(reminders).length });
       setError(null);
@@ -80,7 +80,7 @@ export default function ActivityScreen() {
   const olderMentions = async () => {
     if (!api || !lists?.mentionsCursor) return;
     try {
-      const page = await knockTwice.mentions(api, lists.mentionsCursor);
+      const page = await ruentis.mentions(api, lists.mentionsCursor);
       setLists((current) =>
         current && {
           ...current,
@@ -103,7 +103,7 @@ export default function ActivityScreen() {
   };
 
   const markRead = (items: readonly ConversationSummaryResponse[]) =>
-    act(() => Promise.all(items.map((c) => knockTwice.markRead(api!, c.id, c.lastSequence))));
+    act(() => Promise.all(items.map((c) => ruentis.markRead(api!, c.id, c.lastSequence))));
 
   if (!user) return <Redirect href="/" />;
 
@@ -268,7 +268,7 @@ export default function ActivityScreen() {
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 4 }}>
                   <LinkButton title={t.reply} onPress={() => router.push(messageTarget(item.conversationId, item.entry))} />
-                  <LinkButton title={t.replyDone} onPress={() => void act(() => knockTwice.markReplyDone(api!, item.conversationId, item.entry.sequence))} />
+                  <LinkButton title={t.replyDone} onPress={() => void act(() => ruentis.markReplyDone(api!, item.conversationId, item.entry.sequence))} />
                 </View>
               </View>
             </View>

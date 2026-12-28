@@ -73,7 +73,7 @@ test('what somebody wrote does not get into a report', () => {
   expect(withoutPrivate('No chat 0198f3a2-1111-7222-8333-444455556666 (4915112345678)')).toBe('No chat … (…)');
   expect(withoutPrivate("Cannot read property 'title' of undefined", true)).toBe("Cannot read property 'title' of undefined");
   expect(withoutPrivate("Cannot read property 'hello Ana' of undefined", true)).toBe("Cannot read property '…' of undefined");
-  const said = inWords(failure('Bad text "secret"', 'SyntaxError', '    at parse (/data/app/com.audorix/base.apk/index.android.bundle:1:5)\nsecret line\n    at f (file:///var/x/main.jsbundle:1:6)'));
+  const said = inWords(failure('Bad text "secret"', 'SyntaxError', '    at parse (/data/app/com.ruentis.app/base.apk/index.android.bundle:1:5)\nsecret line\n    at f (file:///var/x/main.jsbundle:1:6)'));
   expect(said.stack).toBe('at parse (index.android.bundle:1:5)\nat f (main.jsbundle:1:6)');
   expect(JSON.stringify(said)).not.toContain('secret');
   // Things that are not errors can be thrown too.

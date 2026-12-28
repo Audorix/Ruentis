@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedReplyResponse } from '@contracts';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { ErrorText, LinkButton } from '@/components';
 import { errorText, fill, support, t } from '@/i18n';
 import { useSession } from '@/session';
@@ -22,7 +22,7 @@ export function SavedReplies({ organizationId, visible, onPick, onClose }: { org
     let current = true;
     setSearch('');
     setError(null);
-    knockTwice.savedReplies(api, organizationId).then(
+    ruentis.savedReplies(api, organizationId).then(
       (list) => current && setReplies(list),
       (err) => current && setError(errorText(err)),
     );

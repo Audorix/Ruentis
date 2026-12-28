@@ -64,21 +64,21 @@ describe('emailDomain', () => {
 
 describe('returnValue', () => {
   it('reads the values of our own return address only', () => {
-    expect(returnValue('knocktwice://signed-in?code=a%2Bb', 'code')).toBe('a+b');
-    expect(returnValue('knocktwice://signed-in?error=x&code=c#top', 'code')).toBe('c');
-    expect(returnValue('knocktwice://signed-in?code=%', 'code')).toBeNull();
-    expect(returnValue('knocktwice://signed-in-elsewhere?code=c', 'code')).toBeNull();
+    expect(returnValue('ruentis://signed-in?code=a%2Bb', 'code')).toBe('a+b');
+    expect(returnValue('ruentis://signed-in?error=x&code=c#top', 'code')).toBe('c');
+    expect(returnValue('ruentis://signed-in?code=%', 'code')).toBeNull();
+    expect(returnValue('ruentis://signed-in-elsewhere?code=c', 'code')).toBeNull();
     expect(returnValue('https://evil.example/?code=c', 'code')).toBeNull();
   });
 });
 
 describe('signing in through the browser', () => {
   it('sends only the hash of its secret along and exchanges the code with the secret', async () => {
-    mockOpen.mockResolvedValue({ type: 'success', url: 'knocktwice://signed-in?code=c1' });
+    mockOpen.mockResolvedValue({ type: 'success', url: 'ruentis://signed-in?code=c1' });
     const { api, calls } = server();
     const address = await openSignIn(api, '/api/v1/auth/external/google');
     const [url, back] = mockOpen.mock.calls[0] as [string, string];
-    expect(back).toBe('knocktwice://signed-in');
+    expect(back).toBe('ruentis://signed-in');
     expect(url).toMatch(/^https:\/\/chat\.test\/api\/v1\/auth\/external\/google\?app=[A-Za-z0-9_-]{43}$/);
 
     expect(await finishSignIn(api, address!)).toEqual(user);
@@ -90,7 +90,7 @@ describe('signing in through the browser', () => {
   });
 
   it('exchanges once when the address arrives twice', async () => {
-    mockOpen.mockResolvedValue({ type: 'success', url: 'knocktwice://signed-in?code=c2' });
+    mockOpen.mockResolvedValue({ type: 'success', url: 'ruentis://signed-in?code=c2' });
     const { api, calls } = server();
     const address = (await openSignIn(api, '/x'))!;
     expect(await Promise.all([finishSignIn(api, address), finishSignIn(api, address)])).toEqual([user, user]);
@@ -99,10 +99,10 @@ describe('signing in through the browser', () => {
 
   it('ignores a code when no sign-in was started here, or it was for another server', async () => {
     const { api, calls } = server();
-    expect(await finishSignIn(api, 'knocktwice://signed-in?code=planted')).toBeNull();
+    expect(await finishSignIn(api, 'ruentis://signed-in?code=planted')).toBeNull();
     mockOpen.mockResolvedValue({ type: 'dismiss' });
     expect(await openSignIn(new ApiClient('https://other.test'), '/x')).toBeNull();
-    expect(await finishSignIn(api, 'knocktwice://signed-in?code=c3')).toBeNull();
+    expect(await finishSignIn(api, 'ruentis://signed-in?code=c3')).toBeNull();
     expect(calls).toHaveLength(0);
   });
 
@@ -110,11 +110,11 @@ describe('signing in through the browser', () => {
     mockOpen.mockResolvedValue({ type: 'dismiss' });
     const { api } = server();
     expect(await openSignIn(api, '/x')).toBeNull();
-    expect(await finishSignIn(api, 'knocktwice://signed-in?code=c4')).toEqual(user);
+    expect(await finishSignIn(api, 'ruentis://signed-in?code=c4')).toEqual(user);
   });
 
   it('says why it failed, each time', async () => {
-    mockOpen.mockResolvedValue({ type: 'success', url: 'knocktwice://signed-in?error=external_sign_in_cancelled' });
+    mockOpen.mockResolvedValue({ type: 'success', url: 'ruentis://signed-in?error=external_sign_in_cancelled' });
     const { api, calls } = server();
     for (let i = 0; i < 2; i++) {
       const address = (await openSignIn(api, '/x'))!;
@@ -126,7 +126,7 @@ describe('signing in through the browser', () => {
   it('opens the pages of the server without sharing the browser session', async () => {
     mockOpen.mockResolvedValue({ type: 'cancel' });
     await openServerPage(server().api, '/register');
-    expect(mockOpen).toHaveBeenCalledWith('https://chat.test/register?app=1', 'knocktwice://sign-in', { preferEphemeralSession: true });
+    expect(mockOpen).toHaveBeenCalledWith('https://chat.test/register?app=1', 'ruentis://sign-in', { preferEphemeralSession: true });
   });
 });
 
@@ -134,21 +134,21 @@ describe('links that open the app', () => {
   it('hands a finished sign-in to the session and opens no screen', () => {
     const seen: string[] = [];
     const off = onArrived((address) => seen.push(address));
-    expect(redirectSystemPath({ path: 'knocktwice://signed-in?code=c', initial: false })).toBeNull();
+    expect(redirectSystemPath({ path: 'ruentis://signed-in?code=c', initial: false })).toBeNull();
     off();
-    expect(seen).toEqual(['knocktwice://signed-in?code=c']);
+    expect(seen).toEqual(['ruentis://signed-in?code=c']);
     expect(takeArrived()).toBeNull();
   });
 
   it('keeps it for the start when the app was closed', () => {
-    expect(redirectSystemPath({ path: 'knocktwice://signed-in?code=d', initial: true })).toBe('/');
-    expect(takeArrived()).toBe('knocktwice://signed-in?code=d');
+    expect(redirectSystemPath({ path: 'ruentis://signed-in?code=d', initial: true })).toBe('/');
+    expect(takeArrived()).toBe('ruentis://signed-in?code=d');
     expect(takeArrived()).toBeNull();
   });
 
   it('leaves other links alone', () => {
-    expect(redirectSystemPath({ path: 'knocktwice://sign-in', initial: false })).toBeNull();
-    expect(redirectSystemPath({ path: 'knocktwice://settings', initial: false })).toBe('knocktwice://settings');
+    expect(redirectSystemPath({ path: 'ruentis://sign-in', initial: false })).toBeNull();
+    expect(redirectSystemPath({ path: 'ruentis://settings', initial: false })).toBe('ruentis://settings');
     expect(takeArrived()).toBeNull();
   });
 });

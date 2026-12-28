@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { AttachmentLimitsResponse, PrivateAttachmentResponse, PrivateChatResponse, PrivateMessageResponse } from '@contracts';
 import { ApiError, type ApiClient } from '@/api/client';
-import { knockTwice, type LocalFile } from '@/api/knockTwice';
+import { ruentis, type LocalFile } from '@/api/ruentis';
 import { appLock } from '@/appLock';
 import { AudioPlayer } from '@/chat/AudioPlayer';
 import { FileItem } from '@/chat/MessageBubble';
@@ -101,7 +101,7 @@ function PrivateChat({ id }: { id: string }) {
   const load = useCallback(async () => {
     if (!api || over.current) return;
     try {
-      const detail = await knockTwice.privateChat(api, id);
+      const detail = await ruentis.privateChat(api, id);
       if (over.current) return;
       setChat(detail.chat);
       received(detail.messages);
@@ -156,7 +156,7 @@ function PrivateChat({ id }: { id: string }) {
   };
   const end = (reason: EndReason) =>
     act(async () => {
-      await knockTwice.endPrivateChat(api, id);
+      await ruentis.endPrivateChat(api, id);
       finish(reason);
     });
 
@@ -214,7 +214,7 @@ function PrivateChat({ id }: { id: string }) {
           />
         ) : (
           <>
-            <PrimaryButton title={texts.accept} busy={busy} onPress={() => void act(async () => setChat(await knockTwice.acceptPrivateChat(api, id)))} />
+            <PrimaryButton title={texts.accept} busy={busy} onPress={() => void act(async () => setChat(await ruentis.acceptPrivateChat(api, id)))} />
             <OutlineButton title={texts.decline} disabled={busy} onPress={() => void end('declined')} />
           </>
         )}
@@ -231,7 +231,7 @@ function PrivateChat({ id }: { id: string }) {
     act(async () => {
       const body = draft.trim();
       const attachmentIds = uploads.flatMap((u) => u.id ?? []);
-      received([await knockTwice.sendPrivateMessage(api, id, { clientMessageId: pending.idFor(body, attachmentIds), body, attachmentIds })]);
+      received([await ruentis.sendPrivateMessage(api, id, { clientMessageId: pending.idFor(body, attachmentIds), body, attachmentIds })]);
     });
 
   return (
@@ -282,7 +282,7 @@ function Room({ api, chat, me, messages, draft, setDraft, uploads, setUploads, b
     const change = (next: Partial<Upload>) => setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...next } : u)));
     setUploads((list) => [...list, { key, name: file.name }]);
     try {
-      change({ id: (await knockTwice.uploadPrivateFile(api, chat.id, file)).id });
+      change({ id: (await ruentis.uploadPrivateFile(api, chat.id, file)).id });
     } catch (err) {
       change({ failed: true });
       fail(err);
@@ -295,7 +295,7 @@ function Room({ api, chat, me, messages, draft, setDraft, uploads, setUploads, b
     await new Promise((resolve) => setTimeout(resolve, afterSheetMs));
     let picked: LocalFile[] = [];
     try {
-      limits.current ??= await knockTwice.limits(api);
+      limits.current ??= await ruentis.limits(api);
       picked = await pick();
       const max = limits.current.maxPerMessage;
       const problem =

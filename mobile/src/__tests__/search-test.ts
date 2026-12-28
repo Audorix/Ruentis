@@ -1,7 +1,7 @@
 import type { ConversationSummaryResponse } from '@contracts';
 import { chatList, conversationDrafts, unreadConversations } from '../activity';
 import { ApiClient } from '../api/client';
-import { knockTwice } from '../api/knockTwice';
+import { ruentis } from '../api/ruentis';
 import { conversationName, excerpt, highlight, messageTarget, queryTerms, searchable } from '../search';
 
 describe('search helpers', () => {
@@ -47,7 +47,7 @@ describe('search helpers', () => {
       urls.push(String(url));
       return new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200, headers: { 'content-type': 'application/json' } });
     }) as unknown as typeof fetch);
-    await knockTwice.search(api, 'café & co', { hasFiles: true, cursor: 'next 1' });
+    await ruentis.search(api, 'café & co', { hasFiles: true, cursor: 'next 1' });
     expect(urls[0]).toBe('https://x/api/v1/search?q=caf%C3%A9%20%26%20co&hasFiles=true&cursor=next%201');
   });
 });

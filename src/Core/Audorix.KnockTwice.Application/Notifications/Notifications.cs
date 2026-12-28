@@ -127,7 +127,7 @@ public sealed class ApnsSettings
     public string? TeamId { get; set; }
 
     /// <summary>The app's bundle identifier (the APNs topic).</summary>
-    public string BundleId { get; set; } = "com.audorix.knocktwice";
+    public string BundleId { get; set; } = "com.ruentis.app";
 
     /// <summary>Use the development service (apps installed from Xcode) instead of production.</summary>
     public bool Sandbox { get; set; }

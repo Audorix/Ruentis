@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse } from '@contracts';
-import { knockTwice, type LocalFile } from '@/api/knockTwice';
+import { ruentis, type LocalFile } from '@/api/ruentis';
 import { forwardTargets } from '@/chat/rules';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { ConversationFace } from '@/Face';
@@ -26,7 +26,7 @@ export default function ShareScreen() {
 
   useEffect(() => {
     if (!api) return;
-    knockTwice.conversations(api).then(setConversations, (err: unknown) => {
+    ruentis.conversations(api).then(setConversations, (err: unknown) => {
       // The chats kept on the phone do as well: text waits there until the connection is back.
       if (!copy.list()) setError(errorText(err));
     });

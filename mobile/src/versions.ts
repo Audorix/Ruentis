@@ -1,13 +1,13 @@
 import type { AppCompatibilityResponse, AuthConfigurationResponse } from '@contracts';
 
 /**
- * App and server versions (Phase 135, ADR-060). Knock Twice is self-hosted, so one app meets servers of
+ * App and server versions (Phase 135, ADR-060). Ruentis is self-hosted, so one app meets servers of
  * many versions. The rules for changing this file are in docs/development/app-versions.md.
  */
 export interface ServerLevel {
   /** `apiLevel` in the server's configuration. */
   level: number;
-  /** The first Knock Twice version with it, for people. */
+  /** The first Ruentis version with it, for people. */
   version: string;
   /** The day that version was released (YYYY-MM-DD); null until then. */
   released: string | null;
@@ -80,6 +80,6 @@ function numbers(version: string | null): [number, number, number] | null {
 
 /** The app's page in the store; null on an iPhone until the app has an App Store number. */
 export function storePage(platform: string, applePageId: string | null): string | null {
-  if (platform === 'android') return 'https://play.google.com/store/apps/details?id=com.audorix.knocktwice';
+  if (platform === 'android') return 'https://play.google.com/store/apps/details?id=com.ruentis.app';
   return platform === 'ios' && applePageId ? `https://apps.apple.com/app/id${applePageId}` : null;
 }

@@ -2,29 +2,29 @@
  * Release signing for the stores (Phase 75). `expo prebuild` generates android/ and ios/, so the
  * signing setup is added here instead of being edited in the generated folders.
  *
- * Android: the generated build.gradle reads the upload key from KNOCKTWICE_KEYSTORE_* when Gradle
+ * Android: the generated build.gradle reads the upload key from RUENTIS_KEYSTORE_* when Gradle
  * runs, so no path or password is ever written to a file. Without them an APK is signed with the
  * debug key (for testing) and an app bundle, which is only useful for the Play Store, is refused.
  *
- * iOS: when KNOCKTWICE_IOS_TEAM_ID, KNOCKTWICE_IOS_PROFILE and KNOCKTWICE_IOS_SHARE_PROFILE are set,
+ * iOS: when RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE and RUENTIS_IOS_SHARE_PROFILE are set,
  * the app and its share extension (and only they: CocoaPods targets accept no provisioning profile)
  * are signed by hand, each with its own profile.
  */
 const { withAppBuildGradle, withXcodeProject, IOSConfig } = require('expo/config-plugins');
 const { EXTENSION } = require('./withIncomingShares');
 
-const MARKER = '// knocktwice-store-signing';
+const MARKER = '// ruentis-store-signing';
 
 const GRADLE_SIGNING = `        ${MARKER}
-        if (System.getenv('KNOCKTWICE_KEYSTORE_FILE')) {
-            ['KNOCKTWICE_KEYSTORE_PASSWORD', 'KNOCKTWICE_KEY_ALIAS', 'KNOCKTWICE_KEY_PASSWORD'].each { name ->
-                if (!System.getenv(name)) throw new GradleException("KNOCKTWICE_KEYSTORE_FILE is set, but \${name} is not.")
+        if (System.getenv('RUENTIS_KEYSTORE_FILE')) {
+            ['RUENTIS_KEYSTORE_PASSWORD', 'RUENTIS_KEY_ALIAS', 'RUENTIS_KEY_PASSWORD'].each { name ->
+                if (!System.getenv(name)) throw new GradleException("RUENTIS_KEYSTORE_FILE is set, but \${name} is not.")
             }
             release {
-                storeFile file(System.getenv('KNOCKTWICE_KEYSTORE_FILE'))
-                storePassword System.getenv('KNOCKTWICE_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('KNOCKTWICE_KEY_ALIAS')
-                keyPassword System.getenv('KNOCKTWICE_KEY_PASSWORD')
+                storeFile file(System.getenv('RUENTIS_KEYSTORE_FILE'))
+                storePassword System.getenv('RUENTIS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('RUENTIS_KEY_ALIAS')
+                keyPassword System.getenv('RUENTIS_KEY_PASSWORD')
             }
         }
 `;
@@ -32,8 +32,8 @@ const GRADLE_SIGNING = `        ${MARKER}
 const GRADLE_GUARD = `
 ${MARKER}: an app bundle signed with the debug key can never be published.
 gradle.taskGraph.whenReady { graph ->
-    if (graph.hasTask("\${project.path}:bundleRelease") && !System.getenv('KNOCKTWICE_KEYSTORE_FILE')) {
-        throw new GradleException('Set KNOCKTWICE_KEYSTORE_FILE to the upload key before building an app bundle. See docs/mobile-release.md.')
+    if (graph.hasTask("\${project.path}:bundleRelease") && !System.getenv('RUENTIS_KEYSTORE_FILE')) {
+        throw new GradleException('Set RUENTIS_KEYSTORE_FILE to the upload key before building an app bundle. See docs/mobile-release.md.')
     }
 }
 `;
@@ -86,7 +86,7 @@ function withStoreSigning(config, { teamId, profile, shareProfile } = {}) {
     return mod;
   });
   if (!teamId && !profile && !shareProfile) return config;
-  if (!teamId || !profile || !shareProfile) throw new Error('Set KNOCKTWICE_IOS_TEAM_ID, KNOCKTWICE_IOS_PROFILE and KNOCKTWICE_IOS_SHARE_PROFILE, or none of them.');
+  if (!teamId || !profile || !shareProfile) throw new Error('Set RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE and RUENTIS_IOS_SHARE_PROFILE, or none of them.');
   if (/["\\\r\n]/.test(teamId + profile + shareProfile)) throw new Error('The Apple team id and profile names cannot contain quotes, backslashes or line breaks.');
   return withXcodeProject(config, (mod) => {
     mod.modResults = addXcodeSigning(mod.modResults, { teamId, profile, shareProfile });

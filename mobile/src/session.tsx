@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import type { AuthConfigurationResponse, CurrentUserResponse } from '@contracts';
 import { ApiClient, ApiError } from './api/client';
-import { isConfiguration, knockTwice } from './api/knockTwice';
+import { isConfiguration, ruentis } from './api/ruentis';
 import type { BlockedIds } from './blocking';
 import { finishSignIn, onArrived, openSignIn, takeArrived } from './browserSignIn';
 import { appLock } from './appLock';
@@ -223,7 +223,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!api) return;
     asked.current = api;
     try {
-      const next = await knockTwice.config(api);
+      const next = await ruentis.config(api);
       // Something else that answered in its place says nothing about the server.
       if (asked.current === api && isConfiguration(next)) setConfig(next);
     } catch {
@@ -250,7 +250,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!api || !realtime) return;
     let current = true;
     const load = () =>
-      void knockTwice.blockedPeople(api).then(
+      void ruentis.blockedPeople(api).then(
         (people) => {
           if (!current) return;
           const ids = people.map((p) => p.user.id);
@@ -270,7 +270,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Phase 140: the authors see that their messages reached this phone.
   useEffect(() => {
     if (!api || !realtime || !userId) return;
-    const deliveries = new Deliveries((id, sequence) => knockTwice.markDelivered(api, id, sequence), userId);
+    const deliveries = new Deliveries((id, sequence) => ruentis.markDelivered(api, id, sequence), userId);
     const offs = [realtime.onMessage((type, event) => type === 'MessageCreated' && deliveries.arrived(event)), copy.onList((list) => deliveries.listed(list))];
     return () => {
       offs.forEach((off) => off());
@@ -350,7 +350,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     if (!api || !server) return;
     setBrowserError(null);
-    const next = await knockTwice.signIn(api, email, password);
+    const next = await ruentis.signIn(api, email, password);
     await SecureStore.deleteItemAsync(signOutKey);
     confirmed(server, next);
   }, [api, server, confirmed]);
@@ -364,7 +364,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async (confirmation: { password?: string; confirmEmail?: string }) => {
     if (!api) return;
-    await knockTwice.deleteAccount(api, confirmation);
+    await ruentis.deleteAccount(api, confirmation);
     current.current = null;
     store?.clear();
     forgetChats();
@@ -400,7 +400,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 /** Ends the session on the server; without an answer it stays noted for the next start. */
 async function finishSignOut(api: ApiClient): Promise<void> {
   try {
-    await knockTwice.signOut(api);
+    await ruentis.signOut(api);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) return;
   }

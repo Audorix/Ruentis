@@ -6,7 +6,7 @@ import type { ConversationEntryResponse, SupportConversationResponse, SupportNot
 import { ApiError } from '@/api/client';
 import { appLock } from '@/appLock';
 import { useOnVisible } from '@/LockGate';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { Composer } from '@/chat/Composer';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
@@ -66,7 +66,7 @@ export default function CaseScreen() {
     const last = shown.current.at(-1)?.sequence ?? 0;
     if (!api || !appLock.visible() || !focused.current || !participating.current || last <= lastRead.current) return;
     lastRead.current = last;
-    void knockTwice.markRead(api, id, last).catch(() => undefined);
+    void ruentis.markRead(api, id, last).catch(() => undefined);
   }, [api, id]);
   useEffect(markRead, [entries, item?.participating, markRead]);
   useOnVisible(markRead);
@@ -76,7 +76,7 @@ export default function CaseScreen() {
     if (!api) return;
     const mine = ++request.current;
     try {
-      const [next, page, team] = await Promise.all([knockTwice.supportCase(api, id), knockTwice.supportHistory(api, id), knockTwice.supportNotes(api, id)]);
+      const [next, page, team] = await Promise.all([ruentis.supportCase(api, id), ruentis.supportHistory(api, id), ruentis.supportNotes(api, id)]);
       if (mine !== request.current) return;
       setItem(next);
       setNotes(team);
@@ -116,7 +116,7 @@ export default function CaseScreen() {
 
   useEffect(() => {
     if (!api || !org) return;
-    knockTwice.organizationMembers(api, org).then((members) => setTeam(new Set(members.map((m) => m.user.id))), () => undefined);
+    ruentis.organizationMembers(api, org).then((members) => setTeam(new Set(members.map((m) => m.user.id))), () => undefined);
   }, [api, org]);
 
   useEffect(() => {
@@ -135,7 +135,7 @@ export default function CaseScreen() {
   /** Nothing to wait for when you take part already. */
   const takePart = useCallback(() => {
     if (participating.current || !api) return undefined;
-    return knockTwice.joinCase(api, id).then((next) => {
+    return ruentis.joinCase(api, id).then((next) => {
       participating.current = true;
       setItem(next);
       void realtime?.join(id);
@@ -145,7 +145,7 @@ export default function CaseScreen() {
   const older = async () => {
     if (!api || !cursor) return;
     try {
-      const page = await knockTwice.supportHistory(api, id, cursor);
+      const page = await ruentis.supportHistory(api, id, cursor);
       setEntries((current) => page.items.reduce(upsertEntry, current));
       setCursor(page.hasMore ? page.nextCursor : null);
     } catch (err) {
@@ -196,11 +196,11 @@ export default function CaseScreen() {
               </Text>
             </View>
             {item.status === 'closed' ? (
-              <SmallButton title={support.reopen} label={support.reopen} disabled={busy} onPress={() => void change((client) => knockTwice.changeCase(client, id, { status: 'open' }))} />
+              <SmallButton title={support.reopen} label={support.reopen} disabled={busy} onPress={() => void change((client) => ruentis.changeCase(client, id, { status: 'open' }))} />
             ) : !item.assignedTo ? (
-              <SmallButton primary title={t.supportTake} label={fill(support.claimNamed, { name: customer })} disabled={busy} onPress={() => void change((client) => knockTwice.claimCase(client, id))} />
+              <SmallButton primary title={t.supportTake} label={fill(support.claimNamed, { name: customer })} disabled={busy} onPress={() => void change((client) => ruentis.claimCase(client, id))} />
             ) : (
-              <SmallButton title={support.markResolved} label={support.markResolved} disabled={busy} onPress={() => void change((client) => knockTwice.changeCase(client, id, { status: 'closed' }))} />
+              <SmallButton title={support.markResolved} label={support.markResolved} disabled={busy} onPress={() => void change((client) => ruentis.changeCase(client, id, { status: 'closed' }))} />
             )}
           </View>
           <CaseChips case={item} />

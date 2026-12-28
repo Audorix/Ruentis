@@ -5,9 +5,9 @@ import { fileBacking, LocalStore, storeFileName } from './localStore';
 import { deviceFolder, OfflineCopy } from './offline';
 import { Outbox } from './outbox';
 
-export const serverKey = 'knocktwice.server';
+export const serverKey = 'ruentis.server';
 /** The server a person signed out of without a connection: it is told at the next start. */
-export const signOutKey = 'knocktwice.signout';
+export const signOutKey = 'ruentis.signout';
 
 /** What is needed to act for the signed-in person. */
 export interface Acting {

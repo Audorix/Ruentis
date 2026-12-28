@@ -41,7 +41,7 @@ confirmation, password reset and external sign-in (Google, Microsoft, Apple) are
    in base64url without padding. Anything else answers 400 `app_sign_in_invalid`.
    `GET /api/v1/auth/organization-sso?domain=example.org` finds the organization (`{ organizationId, name }`, or 404
    `organization_sso_not_found`).
-2. The browser returns to `knocktwice://signed-in?code=…`, or `?error=<code>`. It gets no session of its own.
+2. The browser returns to `ruentis://signed-in?code=…`, or `?error=<code>`. It gets no session of its own.
 3. `POST /api/v1/auth/app/session` with `{ "code", "verifier": "<secret>" }` sets the app's session cookie and returns the
    user. A code works once, for two minutes; otherwise 400 `app_sign_in_invalid`.
 

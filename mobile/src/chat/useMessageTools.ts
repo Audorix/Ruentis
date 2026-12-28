@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetState
 import { Alert } from 'react-native';
 import type { ConversationDetailResponse, ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
 import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { canReport, isHidden } from '@/blocking';
 import { downloadFile } from '@/files';
 import { deleteText, errorText, fill, planningTexts, receiptText, savedTexts, sessionTime, t, toolText } from '@/i18n';
@@ -57,20 +57,20 @@ export function useMessageTools(
   const refreshDeleted = useCallback(async () => {
     if (!api) return;
     // Older servers do not keep deleted messages.
-    const kept = await knockTwice.deletedMessages(api, conversationId).catch(() => null);
+    const kept = await ruentis.deletedMessages(api, conversationId).catch(() => null);
     if (kept) setDeletedByMe({ windowDays: kept.windowDays, ids: new Set(kept.items.map((m) => m.id)) });
   }, [api, conversationId]);
 
   const refreshFilePins = useCallback(async () => {
     if (!api) return;
-    const pins = await knockTwice.filePins(api, conversationId).catch(() => null);
+    const pins = await ruentis.filePins(api, conversationId).catch(() => null);
     if (pins) setPinnedFileIds(new Set(pins.map((p) => p.file.file.id)));
   }, [api, conversationId]);
 
   useEffect(() => {
     if (!api) return;
     const loadDetail = () =>
-      void knockTwice.detail(api, conversationId).then(
+      void ruentis.detail(api, conversationId).then(
         (d) => {
           setConversation(d.conversation);
           setDetail(d);
@@ -133,7 +133,7 @@ export function useMessageTools(
     (entry: ConversationEntryResponse, emoji: string) => {
       if (!api) return;
       const reacted = !hasReacted(entry.reactions, emoji, user?.id);
-      knockTwice.setReaction(api, conversationId, entry.id, emoji, reacted).then((reactions) => setEntries((list) => withReactions(list, entry.id, reactions)), fail);
+      ruentis.setReaction(api, conversationId, entry.id, emoji, reacted).then((reactions) => setEntries((list) => withReactions(list, entry.id, reactions)), fail);
     },
     [api, conversationId, user?.id, setEntries, fail],
   );
@@ -142,7 +142,7 @@ export function useMessageTools(
     (entry: ConversationEntryResponse) => {
       if (!api) return;
       const pinned = !entry.pinned;
-      knockTwice.setPinned(api, conversationId, entry.id, pinned).then(() => setEntries((list) => list.map((e) => (e.id === entry.id ? { ...e, pinned } : e))), fail);
+      ruentis.setPinned(api, conversationId, entry.id, pinned).then(() => setEntries((list) => list.map((e) => (e.id === entry.id ? { ...e, pinned } : e))), fail);
     },
     [api, conversationId, setEntries, fail],
   );
@@ -151,7 +151,7 @@ export function useMessageTools(
     (entry: ConversationEntryResponse) => {
       if (!api) return;
       const saved = !entry.saved;
-      knockTwice.setSaved(api, conversationId, entry.id, saved).then(() => {
+      ruentis.setSaved(api, conversationId, entry.id, saved).then(() => {
         setEntries((list) => list.map((e) => (e.id === entry.id ? { ...e, saved } : e)));
         setNotice(saved ? savedTexts.saved : savedTexts.unsaved);
       }, fail);
@@ -161,13 +161,13 @@ export function useMessageTools(
 
   const remindAt = (at: Date) => {
     if (!api || !reminding) return;
-    knockTwice.remind(api, conversationId, reminding.id, at.toISOString()).then(() => setNotice(fill(planningTexts.reminderSet, { time: sessionTime(at.toISOString()) })), fail);
+    ruentis.remind(api, conversationId, reminding.id, at.toISOString()).then(() => setNotice(fill(planningTexts.reminderSet, { time: sessionTime(at.toISOString()) })), fail);
   };
 
   const toggleFilePin = useCallback(
     (file: MessageAttachmentResponse) => {
       if (!api) return;
-      knockTwice.setFilePinned(api, conversationId, file.id, !pinnedFileIds.has(file.id)).then(() => void refreshFilePins(), fail);
+      ruentis.setFilePinned(api, conversationId, file.id, !pinnedFileIds.has(file.id)).then(() => void refreshFilePins(), fail);
     },
     [api, conversationId, pinnedFileIds, refreshFilePins, fail],
   );
@@ -175,7 +175,7 @@ export function useMessageTools(
   const restore = useCallback(
     (entry: ConversationEntryResponse) => {
       if (!api) return;
-      knockTwice.restore(api, conversationId, entry.id).then((restored) => {
+      ruentis.restore(api, conversationId, entry.id).then((restored) => {
         setEntries((list) => upsertEntry(list, restored));
         void refreshDeleted();
       }, fail);
@@ -190,7 +190,7 @@ export function useMessageTools(
 
   const bubble: BubbleActions = useMemo(
     () => ({
-      contentUrl: (attachmentId) => api?.url(knockTwice.contentPath(attachmentId)) ?? '',
+      contentUrl: (attachmentId) => api?.url(ruentis.contentPath(attachmentId)) ?? '',
       openFile: (file, beside) => {
         if (api) showFile(api, file, beside).catch(fail);
       },
@@ -220,7 +220,7 @@ export function useMessageTools(
   const aboutAuthor = (kind: SafetyTarget['kind']) => (entry: ConversationEntryResponse) =>
     setSafety({ kind, person: entry.actor!, conversationId, messageId: entry.id, organizationName: conversation?.organizationName ?? null });
   const unblock = (entry: ConversationEntryResponse) => {
-    if (api) knockTwice.unblock(api, entry.actor!.id).catch(fail);
+    if (api) ruentis.unblock(api, entry.actor!.id).catch(fail);
   };
   const reportable = !!selected && canReport(selected, conversation?.type, user?.id);
 
@@ -231,7 +231,7 @@ export function useMessageTools(
     const { title, text, action } = deleteText(deletedByMe.windowDays);
     const confirmed = () => {
       if (!api) return;
-      knockTwice.deleteMessage(api, conversationId, entry.id).then(() => {
+      ruentis.deleteMessage(api, conversationId, entry.id).then(() => {
         setEntries((list) => list.map((e) => (e.id === entry.id && !e.deletedAtUtc ? asDeleted(e, new Date().toISOString()) : e)));
         void refreshDeleted();
       }, fail);

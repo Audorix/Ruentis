@@ -26,7 +26,7 @@ namespace Audorix.KnockTwice.IntegrationTests;
 public sealed class AppSignInTests
 {
     private const string Verifier = "a-secret-only-the-app-knows-0123456789-abcdefgh";
-    private const string AppReturn = "knocktwice://signed-in";
+    private const string AppReturn = "ruentis://signed-in";
 
     public static TheoryData<string> Providers => ["Sqlite", "PostgreSql"];
 

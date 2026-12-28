@@ -12,7 +12,7 @@
 const { createSign } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 
-const PACKAGE = 'com.audorix.knocktwice';
+const PACKAGE = 'com.ruentis.app';
 const API = 'https://androidpublisher.googleapis.com';
 const TRACKS = ['internal', 'alpha', 'beta'];
 const STATUSES = ['completed', 'draft'];

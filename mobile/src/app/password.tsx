@@ -2,7 +2,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { knockTwice } from '@/api/knockTwice';
+import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, Field, NoticeText, PrimaryButton } from '@/components';
 import { accountTexts, currentPasswordLabel, errorText, externalOnlyText, fieldError, newPasswordLabel, passwordHint, profileTexts } from '@/i18n';
 import { useSession } from '@/session';
@@ -25,7 +25,7 @@ export default function PasswordScreen() {
     setFailure(null);
     setSaved(false);
     try {
-      await knockTwice.changePassword(api, current, next);
+      await ruentis.changePassword(api, current, next);
       setSaved(true);
       setCurrent('');
       setNext('');

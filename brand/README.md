@@ -1,7 +1,7 @@
 # Ruentis name and brand
 
-Knock Twice becomes **Ruentis** ([plan](../ROADMAP.md#renaming-to-ruentis)). The web app uses these files since Phase 149; the
-mobile app follows in Phase 151. Change something here first, then in the web app, the mobile app and the website.
+Knock Twice becomes **Ruentis** ([plan](../ROADMAP.md#renaming-to-ruentis)). The web app uses these files since Phase 149, the
+mobile app since Phase 151. Change something here first, then in the web app, the mobile app and the website.
 
 ## Spelling
 
@@ -27,6 +27,7 @@ mobile app follows in Phase 151. Change something here first, then in the web ap
 | `web-maskable-512.png`, `apple-touch-icon-180.png` | Installed web app where the phone cuts the shape |
 | `ios-1024.png` | App Store and iPhone, without transparency |
 | `android-foreground-1024.png` | Android icon, in front of white `#FFFFFF` |
+| `android-monochrome-1024.png` | Android icon where the person chose icons in one colour |
 | `notification-96.png` | Android notifications, white only |
 
 ## Colours and fonts

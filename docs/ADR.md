@@ -954,7 +954,7 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 **Status:** Accepted (Phase 134, 2026-12-27)
 
-**Context:** Google, Microsoft, Apple and organizations sign people in on web pages, and the providers want a real browser for that, not a page inside the app. The browser's cookies are not the app's: a session made there does not sign the app in. Knock Twice servers run under any address, so links that belong to the app by its domain (universal links, app links) are not possible. The app's own scheme `knocktwice://` is not protected: another app on the phone can claim it.
+**Context:** Google, Microsoft, Apple and organizations sign people in on web pages, and the providers want a real browser for that, not a page inside the app. The browser's cookies are not the app's: a session made there does not sign the app in. Knock Twice servers run under any address, so links that belong to the app by its domain (universal links, app links) are not possible. The app's own scheme `ruentis://` (`knocktwice://` until Phase 151) is not protected: another app on the phone can claim it.
 
 **Decision:**
 
@@ -978,7 +978,7 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 
 - *12 months in both directions* (owner's choice). An app works with the servers released in the 12 months before it, and a server with the apps of the 12 months before it.
 - *Too old means stop, with an explanation* (owner's choice), announced before by a notice. The app says which side to update, and unsent messages stay on the phone.
-- *The first public app needs Knock Twice 2.0* (owner's choice), so the next release of the server is 2.0. Older servers cannot send notifications to phones or take reports, which the stores expect.
+- *The first public app needs Ruentis 2.0* (owner's choice), so the next release of the server is 2.0. Older servers cannot send notifications to phones or take reports, which the stores expect.
 - *An API level, not the version.* The server announces a number that rises when the app gets something new to use, and the oldest app it accepts. Its exact version stays hidden from people who are not signed in.
 - *The app decides, the server refuses nothing.* An app that cannot read a version does not lock anybody out.
 

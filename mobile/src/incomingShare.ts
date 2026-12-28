@@ -2,11 +2,11 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
-import type { LocalFile } from './api/knockTwice';
+import type { LocalFile } from './api/ruentis';
 import { safeFileName } from './files';
 
 /**
- * What other apps share to Knock Twice (Phase 142): text, links, photos and files. It waits here
+ * What other apps share to Ruentis (Phase 142): text, links, photos and files. It waits here
  * until the person has signed in and picked a chat, whose message field then takes it over. Nothing
  * is sent before they press Send there.
  */
@@ -20,7 +20,7 @@ export interface IncomingShare {
 }
 
 /** The address expo-sharing opens the app with. */
-export const shareAddress = 'knocktwice://expo-sharing';
+export const shareAddress = 'ruentis://expo-sharing';
 
 type Raw = Pick<Sharing.SharePayload, 'value' | 'shareType' | 'mimeType'>;
 const isText = (payload: Raw) => payload.shareType === 'text' || payload.shareType === 'url';

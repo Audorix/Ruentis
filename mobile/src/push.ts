@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import type { ApiClient } from './api/client';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 import { storeFileName } from './localStore';
 import { channelId, setUpActions } from './notificationActions';
 
@@ -22,7 +22,7 @@ export type PushState = 'on' | 'off' | 'denied' | 'server' | 'unavailable';
 
 export const devicePlatform: 'android' | 'ios' = Platform.OS === 'ios' ? 'ios' : 'android';
 
-const choiceKey = (server: string, userId: string) => `knocktwice.push.${storeFileName(server, userId).replace(/\.json$/, '')}`;
+const choiceKey = (server: string, userId: string) => `ruentis.push.${storeFileName(server, userId).replace(/\.json$/, '')}`;
 
 /**
  * While the app is open it shows its own notifications (LiveNotifications.tsx) with a banner and
@@ -40,7 +40,7 @@ export function setUpNotifications(channelName: string): void {
     void Notifications.setNotificationChannelAsync(channelId, {
       name: channelName,
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#0f766e',
+      lightColor: '#087e76',
     }).catch(() => undefined);
   }
 }
@@ -70,7 +70,7 @@ export function enablePush(api: ApiClient, server: string, userId: string): Prom
 }
 
 async function enable(api: ApiClient, server: string, userId: string, ask: boolean): Promise<PushState> {
-  const platforms = await knockTwice.pushPlatforms(api);
+  const platforms = await ruentis.pushPlatforms(api);
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
   await SecureStore.setItemAsync(choiceKey(server, userId), 'on');
@@ -78,7 +78,7 @@ async function enable(api: ApiClient, server: string, userId: string, ask: boole
   if (!platforms.includes(devicePlatform)) return 'server';
   const value = await token();
   if (!value) return 'unavailable';
-  await knockTwice.registerDevice(api, devicePlatform, value);
+  await ruentis.registerDevice(api, devicePlatform, value);
   return 'on';
 }
 
@@ -92,7 +92,7 @@ export async function disablePush(api: ApiClient, server: string, userId: string
 /** Signing out: the server stops pushing to this phone (it would also stop once the session ends). */
 export async function forgetDevice(api: ApiClient): Promise<void> {
   const value = await token();
-  if (value) await knockTwice.unregisterDevice(api, devicePlatform, value).catch(() => undefined);
+  if (value) await ruentis.unregisterDevice(api, devicePlatform, value).catch(() => undefined);
 }
 
 /** A new token (the services rotate them): registered again when notifications are on. */
@@ -100,7 +100,7 @@ export function onTokenChange(api: ApiClient, server: string, userId: string): (
   const subscription = Notifications.addPushTokenListener((next) => {
     if (typeof next.data !== 'string') return;
     void SecureStore.getItemAsync(choiceKey(server, userId)).then((choice) => {
-      if (choice !== 'off') void knockTwice.registerDevice(api, devicePlatform, next.data as string).catch(() => undefined);
+      if (choice !== 'off') void ruentis.registerDevice(api, devicePlatform, next.data as string).catch(() => undefined);
     });
   });
   return () => subscription.remove();

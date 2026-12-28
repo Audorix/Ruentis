@@ -41,8 +41,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  KNOCKTWICE_STORE_BUILD: "1"
-  KNOCKTWICE_BUILD_NUMBER: ${{ github.run_number }}
+  RUENTIS_STORE_BUILD: "1"
+  RUENTIS_BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
   checks:
@@ -51,8 +51,8 @@ jobs:
     timeout-minutes: 20
     env:
       # The tests set these themselves.
-      KNOCKTWICE_STORE_BUILD: ""
-      KNOCKTWICE_BUILD_NUMBER: ""
+      RUENTIS_STORE_BUILD: ""
+      RUENTIS_BUILD_NUMBER: ""
     defaults:
       run:
         working-directory: mobile
@@ -98,10 +98,10 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
-          echo "KNOCKTWICE_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "RUENTIS_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
-            echo "KNOCKTWICE_GOOGLE_SERVICES_FILE=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+            echo "RUENTIS_GOOGLE_SERVICES_FILE=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
           else
             echo "::warning::ANDROID_GOOGLE_SERVICES_JSON is not set: this build cannot receive push notifications."
           fi
@@ -109,13 +109,13 @@ jobs:
       - name: Build and sign the app bundle
         working-directory: mobile/android
         env:
-          KNOCKTWICE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KNOCKTWICE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KNOCKTWICE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RUENTIS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RUENTIS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RUENTIS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew bundleRelease --no-daemon
       - uses: actions/upload-artifact@v5
         with:
-          name: knocktwice-android-aab-${{ github.run_number }}
+          name: ruentis-android-aab-${{ github.run_number }}
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
@@ -177,8 +177,8 @@ jobs:
               echo "::error::A provisioning profile is not for $2. See docs/mobile-release.md."
               exit 1
             fi
-            if ! read_profile "$1" :Entitlements:com.apple.security.application-groups | grep -qF group.com.audorix.knocktwice; then
-              echo "::error::The provisioning profile of $2 lacks the app group group.com.audorix.knocktwice. Turn on App Groups for it and create the profile again."
+            if ! read_profile "$1" :Entitlements:com.apple.security.application-groups | grep -qF group.com.ruentis.app; then
+              echo "::error::The provisioning profile of $2 lacks the app group group.com.ruentis.app. Turn on App Groups for it and create the profile again."
               exit 1
             fi
             # Xcode 16 and later look in the first folder, earlier versions in the second.
@@ -189,26 +189,26 @@ jobs:
           }
           printf '%s' "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.app.mobileprovision"
           printf '%s' "$SHARE_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.share.mobileprovision"
-          install_profile app com.audorix.knocktwice
-          install_profile share com.audorix.knocktwice.share
+          install_profile app com.ruentis.app
+          install_profile share com.ruentis.app.share
           if [ "$(read_profile app :Entitlements:aps-environment)" != "production" ]; then
-            echo "::error::The provisioning profile has no production push notifications. Turn on Push Notifications for com.audorix.knocktwice and create the profile again."
+            echo "::error::The provisioning profile has no production push notifications. Turn on Push Notifications for com.ruentis.app and create the profile again."
             exit 1
           fi
           {
-            echo "KNOCKTWICE_IOS_TEAM_ID=$(read_profile app :TeamIdentifier:0)"
-            echo "KNOCKTWICE_IOS_PROFILE=$(read_profile app :Name)"
-            echo "KNOCKTWICE_IOS_SHARE_PROFILE=$(read_profile share :Name)"
+            echo "RUENTIS_IOS_TEAM_ID=$(read_profile app :TeamIdentifier:0)"
+            echo "RUENTIS_IOS_PROFILE=$(read_profile app :Name)"
+            echo "RUENTIS_IOS_SHARE_PROFILE=$(read_profile share :Name)"
           } >> "$GITHUB_ENV"
       - run: npx expo prebuild --platform ios
         env:
-          KNOCKTWICE_APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
+          RUENTIS_APPLE_APP_ID: ${{ vars.APPLE_APP_ID }}
       - name: Archive
         working-directory: mobile/ios
         run: |
           set -o pipefail
-          xcodebuild -workspace KnockTwice.xcworkspace -scheme KnockTwice -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/KnockTwice.xcarchive" archive | tail -n 60
+          xcodebuild -workspace Ruentis.xcworkspace -scheme Ruentis -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Ruentis.xcarchive" archive | tail -n 60
       - name: Export the signed app
         run: |
           write_options() {
@@ -220,10 +220,10 @@ jobs:
             <key>destination</key><string>$1</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>teamID</key><string>$KNOCKTWICE_IOS_TEAM_ID</string>
+            <key>teamID</key><string>$RUENTIS_IOS_TEAM_ID</string>
             <key>provisioningProfiles</key><dict>
-              <key>com.audorix.knocktwice</key><string>$KNOCKTWICE_IOS_PROFILE</string>
-              <key>com.audorix.knocktwice.share</key><string>$KNOCKTWICE_IOS_SHARE_PROFILE</string>
+              <key>com.ruentis.app</key><string>$RUENTIS_IOS_PROFILE</string>
+              <key>com.ruentis.app.share</key><string>$RUENTIS_IOS_SHARE_PROFILE</string>
             </dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
@@ -232,11 +232,11 @@ jobs:
           }
           write_options export "$RUNNER_TEMP/export.plist"
           write_options upload "$RUNNER_TEMP/upload.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/KnockTwice.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Ruentis.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export"
       - uses: actions/upload-artifact@v5
         with:
-          name: knocktwice-ios-ipa-${{ github.run_number }}
+          name: ruentis-ios-ipa-${{ github.run_number }}
           path: ${{ runner.temp }}/export/*.ipa
           if-no-files-found: error
           retention-days: 30
@@ -248,7 +248,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           printf '%s\n' "$ASC_KEY" > "$RUNNER_TEMP/AuthKey.p8"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/KnockTwice.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Ruentis.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/upload.plist" -exportPath "$RUNNER_TEMP/upload" \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"

@@ -20,8 +20,8 @@ These need an account, a payment or a legal decision:
       sold.
 - [ ] The accounts on GitHub, Docker Hub and npm are reserved by the company.
 - [ ] The name is reserved in the App Store and Google Play. Both need a developer account.
-- [ ] The app's permanent identifier is confirmed. Proposed: `com.ruentis.app`. It cannot change after the first public release
-      (Phase 151).
+- [x] The app's permanent identifier is confirmed (2026-12-28): `com.ruentis.app`. It cannot change after the first public
+      release (Phase 151).
 - [ ] The repository's new place is confirmed. Proposed: `Audorix/Ruentis`, because GitHub then forwards the old address
       (Phase 152).
 

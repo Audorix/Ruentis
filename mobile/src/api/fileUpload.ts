@@ -10,7 +10,7 @@ export class FileUpload {
     private readonly name: string,
     private readonly read: () => Promise<Uint8Array>,
   ) {
-    this.boundary = `----KnockTwice${Array.from({ length: 24 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+    this.boundary = `----Ruentis${Array.from({ length: 24 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
   }
 
   get contentType(): string {

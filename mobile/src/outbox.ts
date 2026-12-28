@@ -1,6 +1,6 @@
 import type { ConversationEntryResponse } from '@contracts';
 import { ApiError, type ApiClient } from './api/client';
-import { knockTwice } from './api/knockTwice';
+import { ruentis } from './api/ruentis';
 import { isRetryable, type LocalStore, type OutboxMessage } from './localStore';
 
 /**
@@ -35,7 +35,7 @@ export class Outbox {
     this.sending.add(clientMessageId);
     this.store.update(conversationId, clientMessageId, { failed: false, permanent: false });
     try {
-      const saved = await knockTwice.send(this.api, conversationId, message).catch((error: unknown) => {
+      const saved = await ruentis.send(this.api, conversationId, message).catch((error: unknown) => {
         // The quoted message was deleted, or somebody mentioned left, while this one waited: what was written still goes out.
         if (!(error instanceof ApiError)) throw error;
         const quoteGone = !!message.replyToId && error.code === 'message_not_found';
@@ -43,7 +43,7 @@ export class Outbox {
         const without = quoteGone ? { replyToId: null } : personGone ? { mentionUserIds: [] } : null;
         if (!without) throw error;
         this.store.update(conversationId, clientMessageId, without);
-        return knockTwice.send(this.api, conversationId, { ...message, ...without });
+        return ruentis.send(this.api, conversationId, { ...message, ...without });
       });
       this.store.remove(conversationId, [clientMessageId]);
       for (const listener of this.deliveredListeners) listener(conversationId, saved);
@@ -80,7 +80,7 @@ export class Outbox {
     if (!draft) return;
     const [conversationId, threadRootId] = scope.split('/') as [string, string | undefined];
     try {
-      await knockTwice.saveDraft(this.api, conversationId, { body: draft.body, replyToId: draft.replyToId, threadRootId: threadRootId ?? null });
+      await ruentis.saveDraft(this.api, conversationId, { body: draft.body, replyToId: draft.replyToId, threadRootId: threadRootId ?? null });
     } catch {
       return; // tried again at the next flush
     }
