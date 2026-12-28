@@ -27,6 +27,11 @@ export interface ReminderDueEvent {
   excerpt: string | null;
 }
 
+/** Your drafts, scheduled messages or reminders changed, here or on another device (web Phase 20). */
+export interface PlanningEvent {
+  kind: 'drafts' | 'scheduled' | 'reminders';
+}
+
 /** A support case was assigned to you, by routing or by somebody (web Phase 66). */
 export interface SupportAssignedEvent {
   conversationId: string;
@@ -81,6 +86,7 @@ export class Realtime {
   private readonly contactsListeners = new Set<() => void>();
   private readonly invitationsListeners = new Set<() => void>();
   private readonly reminderListeners = new Set<(event: ReminderDueEvent) => void>();
+  private readonly planningListeners = new Set<(event: PlanningEvent) => void>();
   private readonly supportListeners = new Set<(event: SupportAssignedEvent) => void>();
   private readonly privateChatListeners = new Set<(event: PrivateChatEvent) => void>();
   private readonly privateMessageListeners = new Set<(event: PrivateMessageEvent) => void>();
@@ -138,6 +144,11 @@ export class Realtime {
   onReminderDue(listener: (event: ReminderDueEvent) => void): () => void {
     this.reminderListeners.add(listener);
     return () => this.reminderListeners.delete(listener);
+  }
+
+  onPlanning(listener: (event: PlanningEvent) => void): () => void {
+    this.planningListeners.add(listener);
+    return () => this.planningListeners.delete(listener);
   }
 
   onSupportAssigned(listener: (event: SupportAssignedEvent) => void): () => void {
@@ -205,6 +216,7 @@ export class Realtime {
     hub.on('ContactsChanged', () => this.contactsListeners.forEach((l) => l()));
     hub.on('InvitationsChanged', () => this.invitationsListeners.forEach((l) => l()));
     hub.on('ReminderDue', (event: ReminderDueEvent) => this.reminderListeners.forEach((l) => l(event)));
+    hub.on('PlanningChanged', (event: PlanningEvent) => this.planningListeners.forEach((l) => l(event)));
     hub.on('SupportCaseAssigned', (event: SupportAssignedEvent) => this.supportListeners.forEach((l) => l(event)));
     hub.on('PrivateChatChanged', (event: PrivateChatEvent) => this.privateChatListeners.forEach((l) => l(event)));
     hub.on('PrivateMessageCreated', (event: PrivateMessageEvent) => this.privateMessageListeners.forEach((l) => l(event)));

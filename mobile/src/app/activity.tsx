@@ -1,18 +1,19 @@
 import { Redirect, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AwaitingReplyItemResponse, ConversationSummaryResponse, MentionItemResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
-import { unreadConversations } from '@/activity';
+import { dueReminders, unreadConversations } from '@/activity';
+import { ReminderList, SavedList, ScheduledList } from '@/PlanningLists';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { isHidden } from '@/blocking';
-import { errorText, formatTime, hiddenText, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, planningTexts, t } from '@/i18n';
 import { conversationName, excerpt, messageTarget } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 
-type Tab = 'mentions' | 'unread' | 'replies';
+type Tab = 'mentions' | 'unread' | 'replies' | 'saved' | 'scheduled' | 'reminders';
 
 interface Lists {
   mentions: MentionItemResponse[];
@@ -20,11 +21,13 @@ interface Lists {
   unreadMentions: number;
   unread: ConversationSummaryResponse[];
   replies: AwaitingReplyItemResponse[];
+  failed: number;
+  due: number;
 }
 
 /**
  * Activity (the web app's Phases 17 and 65): mentions of you, conversations with unread messages,
- * and what is waiting for your reply. Kept current by realtime updates.
+ * and what is waiting for your reply; since Phase 145 also saved messages, scheduled messages and reminders. Kept current by realtime updates.
  */
 export default function ActivityScreen() {
   const { api, realtime, user, blocked, brandingRemoved } = useSession();
@@ -37,13 +40,15 @@ export default function ActivityScreen() {
   const load = useCallback(async () => {
     if (!api) return;
     try {
-      const [mentions, unreadMentions, conversations, replies] = await Promise.all([
+      const [mentions, unreadMentions, conversations, replies, scheduled, reminders] = await Promise.all([
         knockTwice.mentions(api),
         knockTwice.unreadMentions(api),
         knockTwice.conversations(api),
         knockTwice.needsReply(api),
+        knockTwice.scheduled(api),
+        knockTwice.reminders(api),
       ]);
-      setLists({ mentions: mentions.items, mentionsCursor: mentions.hasMore ? mentions.nextCursor : null, unreadMentions, unread: unreadConversations(conversations), replies });
+      setLists({ mentions: mentions.items, mentionsCursor: mentions.hasMore ? mentions.nextCursor : null, unreadMentions, unread: unreadConversations(conversations), replies, failed: scheduled.filter((s) => s.status === 'failed').length, due: dueReminders(reminders).length });
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -65,7 +70,7 @@ export default function ActivityScreen() {
       clearTimeout(timer);
       timer = setTimeout(() => void load(), 500);
     };
-    const offs = [realtime.onMessage(soon), realtime.onConversationUpdated(soon), realtime.onReconnected(soon)];
+    const offs = [realtime.onMessage(soon), realtime.onConversationUpdated(soon), realtime.onReconnected(soon), realtime.onPlanning(soon), realtime.onReminderDue(soon)];
     return () => {
       clearTimeout(timer);
       offs.forEach((off) => off());
@@ -106,6 +111,9 @@ export default function ActivityScreen() {
     { key: 'mentions', label: t.mentions, count: lists?.unreadMentions ?? 0 },
     { key: 'unread', label: t.unread, count: lists?.unread.length ?? 0 },
     { key: 'replies', label: t.needsReply, count: lists?.replies.length ?? 0 },
+    { key: 'reminders', label: planningTexts.remindersTitle, count: lists?.due ?? 0 },
+    { key: 'scheduled', label: planningTexts.scheduledTitle, count: lists?.failed ?? 0 },
+    { key: 'saved', label: t.savedTab, count: 0 },
   ];
 
   const row = { paddingHorizontal: 16, paddingVertical: 12, gap: 4, borderBottomWidth: 1, borderBottomColor: palette.border };
@@ -130,7 +138,13 @@ export default function ActivityScreen() {
             tab === 'unread' && (lists?.unread.length ?? 0) > 0 ? <LinkButton title={t.markAllRead} onPress={() => void markRead(lists!.unread)} /> : null,
         }}
       />
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: palette.border }}>
+      <ScrollView
+        horizontal
+        accessibilityRole="tablist"
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: palette.border }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 4 }}
+      >
         {tabs.map((x) => (
           <Pressable
             key={x.key}
@@ -138,7 +152,7 @@ export default function ActivityScreen() {
             accessibilityState={{ selected: tab === x.key }}
             accessibilityLabel={x.count > 0 ? `${x.label}, ${x.count}` : x.label}
             onPress={() => setTab(x.key)}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: tab === x.key ? palette.primary : 'transparent' }}
+            style={{ alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 2, borderBottomColor: tab === x.key ? palette.primary : 'transparent' }}
           >
             <Text numberOfLines={1} style={{ color: tab === x.key ? palette.primary : palette.text, fontWeight: '600' }}>
               {x.label}
@@ -146,7 +160,7 @@ export default function ActivityScreen() {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       {error && (
         <View style={{ padding: 12 }}>
           <ErrorText>{error}</ErrorText>
@@ -261,6 +275,10 @@ export default function ActivityScreen() {
           )}
         />
       )}
+
+      {tab === 'reminders' && <ReminderList />}
+      {tab === 'scheduled' && <ScheduledList />}
+      {tab === 'saved' && <SavedList />}
 
       <SafeAreaView edges={['bottom']}>
         <CopyrightNotice hidden={brandingRemoved} />

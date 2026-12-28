@@ -10,7 +10,7 @@ import { knockTwice, type LocalFile } from '@/api/knockTwice';
 import { formatSize, pickDocuments, pickPhotos, takePhoto, uploadState, waitUntilReady } from '@/files';
 import { isHidden } from '@/blocking';
 import { Face } from '@/Face';
-import { errorText, hiddenText, mediaText, mentionText, messageText, t } from '@/i18n';
+import { errorText, fill, hiddenText, mediaText, mentionText, messageText, planningTexts, sessionTime, t } from '@/i18n';
 import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
@@ -20,6 +20,7 @@ import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
 import { allowed } from './permissions';
 import { RichText } from './RichText';
+import { TimeSheet } from './TimeSheet';
 import { afterSheetMs } from './useAfterSheet';
 import { useTypingSignal } from './useTyping';
 import { VoiceNoteNotReady, VoiceNotePanel } from './VoiceNote';
@@ -64,6 +65,7 @@ export function Composer({
   insert,
   onSaved,
   onError,
+  onNotice,
 }: {
   conversationId: string;
   /** Set inside a thread: replies go there, with the option to show them in the conversation too. */
@@ -85,6 +87,8 @@ export function Composer({
   insert?: { text: string } | null;
   onSaved: (entry: ConversationEntryResponse) => void;
   onError: (message: string | null) => void;
+  /** Says for a moment that something went well. */
+  onNotice: (message: string) => void;
 }) {
   const { api, realtime, store, outbox, blocked } = useSession();
   const palette = usePalette();
@@ -94,6 +98,8 @@ export function Composer({
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [alsoInConversation, setAlsoInConversation] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** Phase 145: choosing when the message goes out. */
+  const [later, setLater] = useState(false);
   /** Phase 139: a voice note is being recorded in the place of the text. */
   const [voice, setVoice] = useState(false);
   const limits = useRef<AttachmentLimitsResponse | null>(null);
@@ -405,10 +411,18 @@ export function Composer({
     first.then(sendNow, (err: unknown) => onError(errorText(err))).finally(() => setPreparing(false));
   };
 
-  const sendNow = () => {
-    if (!outbox) return;
+  const written = () => {
     const body = draft.trim();
-    const mentionUserIds = mentionedIds(body, candidates, picked.current);
+    return {
+      body,
+      replyToId,
+      attachmentIds: ready,
+      mentionUserIds: mentionedIds(body, candidates, picked.current),
+      threadRootId: threadRootId ?? null,
+      alsoInConversation: !!threadRootId && alsoInConversation,
+    };
+  };
+  const handedOver = () => {
     picked.current.clear();
     signal?.stop();
     typedHere.current = true;
@@ -416,15 +430,30 @@ export function Composer({
     setDraft('');
     setUploads((list) => list.filter((u) => u.status !== 'ready'));
     onError(null);
-    void outbox.send(conversationId, {
-      clientMessageId: newClientMessageId(),
-      body,
-      replyToId,
-      attachmentIds: ready,
-      mentionUserIds,
-      threadRootId: threadRootId ?? null,
-      alsoInConversation: !!threadRootId && alsoInConversation,
-    });
+  };
+
+  const sendNow = () => {
+    if (!outbox) return;
+    const message = written();
+    handedOver();
+    void outbox.send(conversationId, { clientMessageId: newClientMessageId(), ...message });
+  };
+
+  /** Phase 145: the server keeps the message until then, so this needs a connection; until it has it, what is written stays. */
+  const sendLater = async (at: Date) => {
+    if (!api || !canSend) return;
+    setPreparing(true);
+    onError(null);
+    try {
+      await prepare?.();
+      await knockTwice.schedule(api, conversationId, { ...written(), sendAtUtc: at.toISOString() });
+      handedOver();
+      onNotice(fill(planningTexts.scheduledFor, { time: sessionTime(at.toISOString()) }));
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setPreparing(false);
+    }
   };
 
   return (
@@ -552,6 +581,13 @@ export function Composer({
               accessibilityState={{ disabled: !canSubmit, busy: saving }}
               disabled={!canSubmit}
               onPress={editing ? () => void saveEdit() : send}
+              {...(editing
+                ? {}
+                : {
+                    onLongPress: () => setLater(true),
+                    accessibilityActions: [{ name: 'longpress', label: planningTexts.sendLater }],
+                    onAccessibilityAction: () => setLater(true),
+                  })}
               style={{ justifyContent: 'center', paddingHorizontal: 16, borderRadius: 18, backgroundColor: palette.primary, opacity: canSubmit ? 1 : 0.5 }}
             >
               <Text style={{ color: palette.onPrimary, fontWeight: '700' }}>{editing ? messageText('save') : t.send}</Text>
@@ -559,6 +595,7 @@ export function Composer({
           )}
         </View>
       )}
+      <TimeSheet title={planningTexts.sendLater} visible={later} days={30} onPick={(at) => void sendLater(at)} onClose={() => setLater(false)} />
       <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
         <Pressable accessibilityLabel={t.close} onPress={() => setMenu(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
         <View style={{ backgroundColor: palette.bg, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
@@ -566,6 +603,14 @@ export function Composer({
             { label: t.camera, onPress: () => void attach(photograph) },
             { label: t.photos, onPress: () => void attach(pickPhotos) },
             { label: t.documents, onPress: () => void attach(pickDocuments) },
+            {
+              label: planningTexts.sendLater,
+              onPress: () => {
+                setMenu(false);
+                if (canSend) setLater(true);
+                else if (!busy) onNotice(t.writeFirst);
+              },
+            },
             { label: t.cancel, onPress: () => setMenu(false) },
           ].map((row) => (
             <Pressable key={row.label} accessibilityRole="button" onPress={row.onPress} style={{ paddingVertical: 14, paddingHorizontal: 20 }}>

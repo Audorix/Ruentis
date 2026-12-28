@@ -1,5 +1,5 @@
 import type { ConversationSummaryResponse } from '@contracts';
-import type { DraftResponse } from './api/knockTwice';
+import type { DraftResponse, ReminderResponse } from './api/knockTwice';
 import type { LocalStore } from './localStore';
 
 /**
@@ -38,3 +38,6 @@ export function conversationDrafts(server: readonly DraftResponse[], store: Pick
   }
   return drafts;
 }
+
+/** Reminders whose time came, until the person marks them done (Phase 145). */
+export const dueReminders = (all: readonly ReminderResponse[]) => all.filter((r) => r.status === 'due');

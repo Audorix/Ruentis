@@ -7,7 +7,7 @@ import { authConfig, json, mockFetch } from '../../test/fetchRoutes';
 import { AuthProvider } from '../auth/AuthContext';
 import { ConversationView } from '../conversations/ConversationView';
 import { MentionsPage } from '../mentions/MentionsPage';
-import { presetTimes } from './TimeMenu';
+import { presetTimes } from '../../shared/planningTimes';
 
 const ana = { id: 'u-ana', displayName: 'Ana', avatar: { initials: 'A' } };
 const ben = { id: 'u-ben', displayName: 'Ben', avatar: { initials: 'B' } };

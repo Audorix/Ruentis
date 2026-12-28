@@ -89,6 +89,13 @@ Temporary private chats (Phase 144):
 - Messages and drafts exist only on the open screen. Copies of files are erased when the chat ends or its screen is left.
 - Notifications never show what was written. A closed app is only told of an invitation, without a name.
 
+Saved, scheduled and reminders (Phase 145):
+
+- Touch and hold a message for **Save** and **Remind me…**. Hold **Send**, or use **+ → Send later…**, to send a message later;
+  the server sends it, so the phone can be off.
+- **Activity** has the lists **Reminders**, **Scheduled** and **Saved**, the same as on the web. Scheduled messages can be
+  changed or cancelled there.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

@@ -150,6 +150,11 @@ const texts = {
       thisPhone: 'On this phone only',
       howToStart: 'Open “Details” in a chat with one person, or the menu beside a name in Contacts, and choose “Private chat”.',
     },
+    savedTab: 'Saved',
+    savedEmpty: 'You have not saved any messages yet. Hold a message and choose “Save”.',
+    scheduledEmpty: 'Nothing scheduled. Write a message, then hold “Send” or tap “+” and choose “Send later…”.',
+    remindersEmpty: 'No reminders. Hold a message and choose “Remind me…”.',
+    writeFirst: 'Write something first.',
     fileOnly: 'Sent a file',
     shareTitle: 'Share to a chat',
     shareHint: 'Pick a chat. You can still change the message there before you send it.',
@@ -395,6 +400,11 @@ const texts = {
       thisPhone: 'Solo en este teléfono',
       howToStart: 'Abra «Detalles» en un chat con una persona, o el menú junto a un nombre en Contactos, y elija «Chat privado».',
     },
+    savedTab: 'Guardados',
+    savedEmpty: 'Todavía no ha guardado mensajes. Mantenga pulsado un mensaje y elija «Guardar».',
+    scheduledEmpty: 'No hay nada programado. Escriba un mensaje y mantenga pulsado «Enviar», o toque «+» y elija «Enviar más tarde…».',
+    remindersEmpty: 'No hay recordatorios. Mantenga pulsado un mensaje y elija «Recordármelo…».',
+    writeFirst: 'Escriba algo primero.',
     fileOnly: 'Envió un archivo',
     shareTitle: 'Compartir en un chat',
     shareHint: 'Elija un chat. Allí todavía puede cambiar el mensaje antes de enviarlo.',
@@ -561,6 +571,12 @@ export function deletionError(password: boolean, lang: Language = language): str
 const web = language === 'es' ? webEs : webEn;
 export const accountTexts = web.account;
 export const profileTexts = web.profile;
+/** The web app's texts about scheduled messages, reminders and saved messages (Phase 145). */
+export const planningTexts = web.planning;
+export const savedTexts = { save: web.tools.save, unsave: web.tools.unsave, saved: web.tools.saved, unsaved: web.tools.unsaved, intro: web.tools.savedIntro, older: web.tools.savedOlder };
+export const fileCount = (count: number) => fillIn(count === 1 ? web.attachments.count_one : web.attachments.count_other, { count: String(count) });
+/** Why a scheduled message did not go out. */
+export const failureText = (code: string | null) => fillIn(planningTexts.failedReason, { reason: (code && (web.errors as Record<string, string>)[code]) || planningTexts.failedUnknown });
 /** The web app's texts about private chats (Phase 144). */
 export const privateTexts = web.private;
 export const currentPasswordLabel = web.auth.fields.currentPassword;

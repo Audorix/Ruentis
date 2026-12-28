@@ -11,10 +11,11 @@ import { ForwardSheet } from '@/chat/ForwardSheet';
 import { MessageActions } from '@/chat/MessageActions';
 import { MessageBubble } from '@/chat/MessageBubble';
 import { SafetySheet } from '@/chat/SafetySheet';
+import { TimeSheet } from '@/chat/TimeSheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslationNote } from '@/chat/useTranslator';
 import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
-import { errorText, t } from '@/i18n';
+import { errorText, planningTexts, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -156,11 +157,13 @@ export default function ThreadScreen() {
           if (!entry.editedAtUtc) setFollowing(true);
         }}
         onError={setError}
+        onNotice={tools.notify}
       />
       <View style={{ paddingBottom: insets.bottom }}>
         <CopyrightNotice hidden={brandingRemoved} />
       </View>
       <MessageActions entry={tools.selected} userId={tools.userId} pinnedFileIds={tools.pinnedFileIds} handlers={tools.handlers} onClose={tools.closeActions} />
+      <TimeSheet title={planningTexts.remindMe} visible={!!tools.reminding} onPick={tools.remindAt} onClose={tools.closeReminding} />
       <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
       <ForwardSheet conversationId={id} entry={tools.forwarding} onDone={tools.forwarded} onClose={tools.closeForward} />
     </KeyboardAvoidingView>

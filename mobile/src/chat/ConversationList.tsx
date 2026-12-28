@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationSummaryResponse, PrivateChatResponse } from '@contracts';
-import { chatList, conversationDrafts } from '@/activity';
+import { chatList, conversationDrafts, dueReminders } from '@/activity';
 import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
@@ -31,6 +31,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const [items, setItems] = useState<ConversationSummaryResponse[] | null>(() => kept && chatList(kept, archive));
   const [serverDrafts, setServerDrafts] = useState<DraftResponse[]>([]);
   const [mentions, setMentions] = useState(0);
+  /** Phase 145: reminders whose time came and that are not done. */
+  const [due, setDue] = useState(0);
   const [requests, setRequests] = useState(0);
   const [invitations, setInvitations] = useState(0);
   const [archivedCount, setArchivedCount] = useState(() => (kept ? chatList(kept, true).length : 0));
@@ -61,6 +63,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     // Optional extras: a failure leaves the list as it is.
     knockTwice.drafts(api).then(setServerDrafts, () => undefined);
     knockTwice.unreadMentions(api).then(setMentions, () => undefined);
+    knockTwice.reminders(api).then((all) => setDue(dueReminders(all).length), () => undefined);
     knockTwice.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
     Promise.all([knockTwice.invitations(api), knockTwice.guestInvitations(api)]).then(([a, b]) => setInvitations(a.length + b.length), () => undefined);
   }, [api, archive, copy]);
@@ -124,7 +127,11 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     const offContacts = realtime.onContactsChanged(() => void load());
     const offInvitations = realtime.onInvitationsChanged(() => void load());
     const offReconnect = realtime.onReconnected(() => void load());
+    const offPlanning = realtime.onPlanning((event) => event.kind === 'reminders' && void load());
+    const offDue = realtime.onReminderDue(() => void load());
     return () => {
+      offPlanning();
+      offDue();
       offMessage();
       offUpdated();
       offContacts();
@@ -168,7 +175,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
           onPress={() => router.push(requests > 0 ? { pathname: '/contacts', params: { tab: 'requests' } } : '/contacts')}
         />
         <CountButton title={channelText('title')} count={0} onPress={() => router.push('/channels')} />
-        <CountButton title={t.activity} count={mentions} onPress={() => router.push('/activity')} />
+        <CountButton title={t.activity} count={mentions + due} onPress={() => router.push('/activity')} />
         </View>
         {waiting !== null && (
           <Pressable

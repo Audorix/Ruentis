@@ -10,7 +10,8 @@ import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
 import * as api from './conversationsApi';
 import { toPlainText } from '../../shared/richText';
-import { localInputValue, presetTimes } from '../planning/TimeMenu';
+import { presetTimes } from '../../shared/planningTimes';
+import { localInputValue } from '../planning/TimeMenu';
 import { ToolButton } from '../../shared/components/ToolButton';
 
 /** Phase 18 (ADR-032): pins, saved messages and forwarding. */

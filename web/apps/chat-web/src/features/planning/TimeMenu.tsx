@@ -1,30 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { presetTimes } from '../../shared/planningTimes';
 
 /** Phase 20: quick times for "send later" and "remind me", plus a custom date and time. */
-
-export interface TimeChoice {
-  key: string;
-  at: Date;
-}
-
-/** In 20 min, 1 h, 3 h; tomorrow 9:00; next Monday 9:00 (local time). */
-export function presetTimes(now = new Date()): TimeChoice[] {
-  const minutes = (n: number) => new Date(now.getTime() + n * 60_000);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
-  tomorrow.setHours(9, 0, 0, 0);
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + (((8 - now.getDay()) % 7) || 7));
-  monday.setHours(9, 0, 0, 0);
-  return [
-    { key: 'in20', at: minutes(20) },
-    { key: 'in60', at: minutes(60) },
-    { key: 'in180', at: minutes(180) },
-    { key: 'tomorrow', at: tomorrow },
-    { key: 'monday', at: monday },
-  ];
-}
 
 /** A value for an <input type="datetime-local"> in local time. */
 export function localInputValue(date: Date): string {

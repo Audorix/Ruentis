@@ -533,7 +533,7 @@ parts are missing.
 | 142 | Sharing into the app: send a photo, file or link from another app to a chat | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-142-sharing-into-the-app.md)) |
 | 143 | Profile and security: name and photo, password, signed-in devices, a lock with fingerprint or face, and chats hidden in the app switcher | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-143-profile-and-security.md)) |
 | 144 | Temporary private chats in the app, and notifications of invitations to them | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-144-private-chats-in-the-app.md)) |
-| 145 | Saved messages, scheduled messages and reminders | Planned |
+| 145 | Saved messages, scheduled messages and reminders in the app | **Done**; not yet tried on a real phone, iPhone part not run ([release note](docs/releases/phase-145-saved-scheduled-and-reminders.md)) |
 | 146 | Release quality: tablet layout, checks with screen readers and large text, and crash reports only when the person agrees | Planned |
 
 Some later phases build on these: voice note transcripts in the app (92) and audio calls (120) need the

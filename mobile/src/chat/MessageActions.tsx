@@ -2,7 +2,7 @@ import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
 import { linksIn } from '@shared/messageFormat';
-import { contactText, hiddenText, languageName, messageText, t, toolText, webText } from '@/i18n';
+import { contactText, hiddenText, languageName, messageText, planningTexts, savedTexts, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { openLink } from './RichText';
 import { hasReacted, quickEmoji } from './rules';
@@ -20,6 +20,9 @@ export interface MessageActionHandlers {
   openThread?: (entry: ConversationEntryResponse) => void;
   /** Phase 89: into the reader's language; absent when this message cannot be translated. */
   translate?: { language: string; run: (entry: ConversationEntryResponse) => void };
+  /** Phase 145: only for yourself. */
+  toggleSaved: (entry: ConversationEntryResponse) => void;
+  remind: (entry: ConversationEntryResponse) => void;
   togglePin?: (entry: ConversationEntryResponse) => void;
   toggleFilePin?: (file: MessageAttachmentResponse) => void;
   /** Phase 131: absent for your own messages. */
@@ -80,6 +83,12 @@ export function MessageActions({
             {handlers.edit && <Row label={messageText('edit')} onPress={() => run(() => handlers.edit!(entry))} />}
             {handlers.translate && (
               <Row label={webText('action', { language: languageName(handlers.translate.language) })} onPress={() => run(() => handlers.translate!.run(entry))} />
+            )}
+            {!entry.deletedAtUtc && (
+              <>
+                <Row label={entry.saved ? savedTexts.unsave : savedTexts.save} onPress={() => run(() => handlers.toggleSaved(entry))} />
+                <Row label={planningTexts.remindMe} onPress={() => run(() => handlers.remind(entry))} />
+              </>
             )}
             {handlers.togglePin && <Row label={entry.pinned ? t.unpin : t.pin} onPress={() => run(() => handlers.togglePin!(entry))} />}
             {handlers.toggleFilePin &&

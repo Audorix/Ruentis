@@ -9,7 +9,9 @@ export function upsertEntry(entries: readonly ConversationEntryResponse[], entry
   if (index >= 0) {
     if ((entries[index]!.version ?? 0) > (entry.version ?? 0)) return [...entries];
     const next = [...entries];
-    next[index] = entry;
+    // Whether you saved it is only yours, so live events leave it out: keep what is known.
+    const saved = entries[index]!.saved;
+    next[index] = saved && entry.saved == null ? { ...entry, saved } : entry;
     return next;
   }
   return [...entries, entry].sort((a, b) => a.sequence - b.sequence);

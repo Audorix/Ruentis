@@ -32,6 +32,7 @@ import type {
   PinnedMessageResponse,
   ReactionResponse,
   ReportReason,
+  SavedPageResponse,
   SavedReplyResponse,
   SearchResponse,
   SessionResponse,
@@ -314,6 +315,25 @@ export const knockTwice = {
   saveDraft: (api: ApiClient, conversationId: string, draft: { body: string; replyToId?: string | null; threadRootId?: string | null }) =>
     api.send('PUT', `${conversation(conversationId)}/draft`, { body: draft.body, replyToId: draft.replyToId ?? null, threadRootId: draft.threadRootId ?? null }),
 
+  // Saved messages (Phase 18), scheduled messages and reminders (Phase 20); Phase 145 in the app.
+  setSaved: (api: ApiClient, conversationId: string, messageId: string, saved: boolean) => api.send('PUT', `${message(conversationId, messageId)}/saved`, { saved }),
+  saved: async (api: ApiClient, before?: string | null): Promise<SavedPageResponse> =>
+    (await api.get<SavedPageResponse>(`/api/v1/saved${before ? `?before=${encodeURIComponent(before)}` : ''}`)) ?? { items: [], nextCursor: null, hasMore: false },
+
+  schedule: async (api: ApiClient, conversationId: string, message: Omit<OutgoingMessage, 'clientMessageId'> & { sendAtUtc: string }) =>
+    (await api.send<ScheduledMessageResponse>('POST', `${conversation(conversationId)}/scheduled`, message))!,
+  scheduled: async (api: ApiClient) => (await api.get<ScheduledMessageResponse[]>('/api/v1/scheduled')) ?? [],
+  changeScheduled: async (api: ApiClient, id: string, body: string, sendAtUtc: string) =>
+    (await api.send<ScheduledMessageResponse>('PUT', `/api/v1/scheduled/${encodeURIComponent(id)}`, { body, sendAtUtc }))!,
+  /** Cancels a waiting message, or removes one that could not be sent. */
+  removeScheduled: (api: ApiClient, id: string) => api.send('DELETE', `/api/v1/scheduled/${encodeURIComponent(id)}`),
+
+  remind: (api: ApiClient, conversationId: string, messageId: string, remindAtUtc: string) =>
+    api.send('POST', `${message(conversationId, messageId)}/reminder`, { remindAtUtc }),
+  reminders: async (api: ApiClient) => (await api.get<ReminderResponse[]>('/api/v1/reminders')) ?? [],
+  /** Done, or cancelled before its time. */
+  removeReminder: (api: ApiClient, id: string) => api.send('DELETE', `/api/v1/reminders/${encodeURIComponent(id)}`),
+
   // Search (Phase 14): every word may be the start of a word; newest first.
   async search(api: ApiClient, query: string, options: { hasFiles?: boolean; cursor?: string | null } = {}): Promise<SearchResponse> {
     const params = [`q=${encodeURIComponent(query)}`];
@@ -430,6 +450,31 @@ export interface DraftResponse {
   body: string;
   replyToId: string | null;
   updatedAtUtc: string;
+}
+
+/** A message that goes out later, or one that could not be sent at its time (web Phase 20). */
+export interface ScheduledMessageResponse {
+  id: string;
+  conversationId: string;
+  conversationType: string | null;
+  conversationTitle: string | null;
+  body: string;
+  sendAtUtc: string;
+  status: 'pending' | 'failed';
+  failureCode: string | null;
+  fileCount: number;
+  threadRootId: string | null;
+  replyToId: string | null;
+}
+
+export interface ReminderResponse {
+  id: string;
+  conversationId: string;
+  conversationType: string;
+  conversationTitle: string | null;
+  entry: ConversationEntryResponse;
+  remindAtUtc: string;
+  status: 'pending' | 'due';
 }
 
 export interface OutgoingMessage {

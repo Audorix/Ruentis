@@ -7,7 +7,7 @@ import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
 import { knockTwice } from '@/api/knockTwice';
 import { canReport, isHidden } from '@/blocking';
 import { downloadFile } from '@/files';
-import { deleteText, errorText, receiptText, t, toolText } from '@/i18n';
+import { deleteText, errorText, fill, planningTexts, receiptText, savedTexts, sessionTime, t, toolText } from '@/i18n';
 import type { ReceiptEvent, ReceiptType } from '@/realtime/realtime';
 import { receiptOf, withReceipt } from '@/receipts';
 import { useSession } from '@/session';
@@ -43,6 +43,7 @@ export function useMessageTools(
   const endComposing = useCallback(() => setComposing(null), []);
   const [forwarding, setForwarding] = useState<ConversationEntryResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reminding, setReminding] = useState<ConversationEntryResponse | null>(null);
   /** What you deleted here and can still restore. */
   const [deletedByMe, setDeletedByMe] = useState<{ windowDays: number; ids: ReadonlySet<string> }>({ windowDays: 0, ids: new Set() });
   const canPin = canPinIn(conversation);
@@ -146,6 +147,23 @@ export function useMessageTools(
     [api, conversationId, setEntries, fail],
   );
 
+  const toggleSaved = useCallback(
+    (entry: ConversationEntryResponse) => {
+      if (!api) return;
+      const saved = !entry.saved;
+      knockTwice.setSaved(api, conversationId, entry.id, saved).then(() => {
+        setEntries((list) => list.map((e) => (e.id === entry.id ? { ...e, saved } : e)));
+        setNotice(saved ? savedTexts.saved : savedTexts.unsaved);
+      }, fail);
+    },
+    [api, conversationId, setEntries, fail],
+  );
+
+  const remindAt = (at: Date) => {
+    if (!api || !reminding) return;
+    knockTwice.remind(api, conversationId, reminding.id, at.toISOString()).then(() => setNotice(fill(planningTexts.reminderSet, { time: sessionTime(at.toISOString()) })), fail);
+  };
+
   const toggleFilePin = useCallback(
     (file: MessageAttachmentResponse) => {
       if (!api) return;
@@ -231,6 +249,8 @@ export function useMessageTools(
 
   const handlers: MessageActionHandlers = {
     toggleReaction,
+    toggleSaved,
+    remind: setReminding,
     ...(open && !options.inThread ? { reply: (entry) => setComposing({ kind: 'reply', entry }) } : {}),
     ...(conversation && conversation.type !== 'website' ? { forward: setForwarding } : {}),
     ...(selected?.body ? { copy } : {}),
@@ -252,6 +272,10 @@ export function useMessageTools(
       setNotice(toolText('forwarded'));
     },
     notice,
+    notify: setNotice,
+    reminding,
+    remindAt,
+    closeReminding: () => setReminding(null),
     translation,
     conversation,
     detail,

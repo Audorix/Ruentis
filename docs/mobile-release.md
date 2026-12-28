@@ -191,6 +191,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
 - [ ] Invite a phone whose app is closed to a private chat: the notification has no name and opens the invitation. End the chat: its messages
       and files are gone on both sides.
+- [ ] Save a message, schedule one with a photo and set a reminder with a day and time of your own; close the app: the message goes
+      out and the reminder's notification opens its message.
 - [ ] Turn on the app lock: it asks at the start and after the chosen time, also with a photo open, and takes the PIN instead.
       The app switcher shows no chat. Change the photo and the password, and sign out another device.
 - [ ] From other apps, share a photo, several photos, a PDF, a link and a text to a chat, with the app closed and open. Share

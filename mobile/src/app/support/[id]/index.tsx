@@ -13,11 +13,12 @@ import { MessageBubble } from '@/chat/MessageBubble';
 import { playback } from '@/chat/player';
 import { RichText } from '@/chat/RichText';
 import { SafetySheet } from '@/chat/SafetySheet';
+import { TimeSheet } from '@/chat/TimeSheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
 import { useTyping } from '@/chat/useTyping';
 import { Choices, CopyrightNotice, ErrorText, LinkButton, NoticeText, SmallButton } from '@/components';
-import { errorText, fill, formatTime, support, t } from '@/i18n';
+import { errorText, fill, formatTime, planningTexts, support, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { caseLines, fillSavedReply, type CaseLine } from '@/support';
@@ -278,6 +279,7 @@ export default function CaseScreen() {
               insert={insert}
               onSaved={onSaved}
               onError={setError}
+              onNotice={tools.notify}
             />
           </View>
           {mode === 'note' && <NoteComposer caseId={id} onSaved={(note) => setNotes((current) => [...current.filter((n) => n.id !== note.id), note])} onError={setError} />}
@@ -287,6 +289,7 @@ export default function CaseScreen() {
         <CopyrightNotice hidden={brandingRemoved} />
       </View>
       <MessageActions entry={tools.selected} userId={tools.userId} pinnedFileIds={tools.pinnedFileIds} handlers={tools.handlers} onClose={tools.closeActions} />
+      <TimeSheet title={planningTexts.remindMe} visible={!!tools.reminding} onPick={tools.remindAt} onClose={tools.closeReminding} />
       <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
       {!!org && (
         <SavedReplies

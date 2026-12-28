@@ -60,6 +60,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Saved messages, scheduled messages and reminders in the mobile app (Phase 145).** Touch and hold a message to save it or be
+  reminded of it, and hold **Send** to send later. Activity has the three lists. See the
+  [Phase 145 record](docs/releases/phase-145-saved-scheduled-and-reminders.md).
 - **Temporary private chats in the mobile app (Phase 144).** Start or accept a chat that is never saved, with text, photos and
   files. Phones and browsers are told of an invitation while Knock Twice is closed, without a name. See the
   [Phase 144 record](docs/releases/phase-144-private-chats-in-the-app.md).

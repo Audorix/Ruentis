@@ -117,9 +117,9 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | whatwg-url | 5.0.0 | MIT |
 | ws | 7.5.14 | MIT |
 
-## npm packages in the mobile app (548)
+## npm packages in the mobile app (549)
 
-Licenses: MIT (478), ISC (23), MPL-2.0 (12), BSD-2-Clause (10), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), (MIT OR CC0-1.0) (2), SEE LICENSE IN LICENSE.md (1), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), CC0-1.0 (1), (BSD-3-Clause OR GPL-2.0) (1).
+Licenses: MIT (479), ISC (23), MPL-2.0 (12), BSD-2-Clause (10), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), (MIT OR CC0-1.0) (2), SEE LICENSE IN LICENSE.md (1), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), CC0-1.0 (1), (BSD-3-Clause OR GPL-2.0) (1).
 
 This list is everything the app's dependencies reach, so it includes Expo's command-line and
 bundler tooling, which builds the app but is not part of it. The entries that are not permissive
@@ -270,6 +270,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | @radix-ui/react-use-is-hydrated | 0.1.5 | MIT |
 | @radix-ui/react-use-layout-effect | 1.1.6 | MIT |
 | @radix-ui/utils | 0.0.5 | MIT |
+| @react-native-community/datetimepicker | 9.2.1 | MIT |
 | @react-native/asset-utils | 0.88.2 | MIT |
 | @react-native/babel-plugin-codegen | 0.88.2 | MIT |
 | @react-native/codegen | 0.88.2 | MIT |
