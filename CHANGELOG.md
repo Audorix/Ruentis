@@ -41,9 +41,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 - **Knock Twice is now Ruentis (Phase 149).** The web app, setup, emails, notifications, API reference and guides have the new
   name, with a new logo, colours and fonts. Nothing has to be changed on upgrade: addresses, sign-ins, website chats and settings
-  stay. Emails come from "Ruentis" if you never chose another sender name. The app on phones and computers that installed the web
-  app gets the new name and icon from the browser, which can take some days. The copyright notice, Docker images, the mobile
-  app and technical names follow in Phases 150 to 153. See the [Phase 149 record](docs/releases/phase-149-new-name-and-look.md).
+  stay. The notice on every page says "Copyright 2026 Ruentis by audorix.com" (Phase 150), and branding removal keys already issued
+  go on working. Emails come from "Ruentis" if you never chose another sender name. The app on phones and computers that installed the web
+  app gets the new name and icon from the browser, which can take some days. Docker images, the mobile app and
+  technical names follow in Phases 151 to 153. See the [Phase 149 record](docs/releases/phase-149-new-name-and-look.md).
 - **Voice notes recorded in Chrome and Edge are AAC now (Phase 139)**, `m4a` instead of `weba`, because iPhones cannot play
   the other. Installations that list `Attachments:AllowedExtensions` without `m4a` keep the old format.
 - **The switch "Always translate support messages" is gone (Phase 90).** It was saved in the browser. Agents use
@@ -307,8 +308,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
-- **License: MIT with an attribution condition.** Anyone running Knock Twice must keep the notice
-  "Copyright 2026 KnockTwice by audorix.com", linked to audorix.com, visible on every page. The web
+- **License: MIT with an attribution condition.** Anyone running Ruentis must keep the notice
+  "Copyright 2026 Ruentis by audorix.com", linked to audorix.com, visible on every page. The web
   app shows it on every page: the signed-out footer, a strip under signed-in pages (above the tab
   bar on phones), the setup wizard and the open website chat. Releases up to 1.2.1 stay plain MIT.
 - **Failed files are named.** A copy job's report and the administration page list the files

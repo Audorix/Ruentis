@@ -549,7 +549,7 @@ Knock Twice becomes **Ruentis**, with the domains `ruentis.com` and `ruentis.app
 | 147 | Name and domains secured: trademark and app store name search, both domains registered and renewed by the company, account names on GitHub, Docker Hub, npm and the stores, one agreed spelling, and a new logo and icon | **Partly done**: first name search, spelling, logo and icons. Open for the owner: legal search, accounts and store names ([release note](docs/releases/phase-147-ruentis-name-and-brand.md)) |
 | 148 | Websites and addresses: `ruentis.com` for the website, documentation, support and privacy policy; `ruentis.app` for app links and the push gateway (Phases 125 and 127). `.app` works only over HTTPS | **Partly done**: the website is built, with the new design and the pages the app stores ask for. Open for the owner: hosting, DNS, mailbox and approval of the privacy texts ([release note](docs/releases/phase-148-ruentis-website.md)) |
 | 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | **Done** ([release note](docs/releases/phase-149-new-name-and-look.md)) |
-| 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | Planned |
+| 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | **Built, legal review open** ([release note](docs/releases/phase-150-notice-and-branding-keys.md)). 2.0 is not released without the review |
 | 151 | Mobile app: new name, icon, link scheme and store identifiers, with new Firebase, Apple and signing setup. The identifier is permanent after the first public release; test installations are installed again | Planned |
 | 152 | GitHub and Docker: rename the repository, publish images under the new name, and keep publishing the old image names for an announced period, with an upgrade guide | Planned |
 | 153 | Code and technical names: solution, projects and namespaces; new public names for the `ChatXWidget` script, `X-ChatX-*` headers, `CHATX_*` settings and `Audorix.ChatX.Api.dll` work next to the old ones, which keep working in every 2.x version and are removed in 3.0 | Planned |
@@ -683,7 +683,7 @@ storage, do not open without internet.
 
 ## Branding removal
 
-Since 2026-12-01 the license requires every deployment to show "Copyright 2026 KnockTwice by
+Since 2026-12-01 the license requires every deployment to show "Copyright 2026 Ruentis by
 audorix.com" on every page. Customers who need their own branding buy a branding removal key,
 modelled on nopCommerce's copyright removal key.
 

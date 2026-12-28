@@ -81,7 +81,7 @@ describe('EmbedApp', () => {
     expect(screen.getByText(/Messages are kept/)).toBeInTheDocument();
     // The copyright notice the license requires stays visible in the open chat.
     expect(screen.getByRole('link', { name: 'audorix.com' })).toHaveAttribute('href', 'https://audorix.com');
-    expect(screen.getByRole('link', { name: 'audorix.com' }).parentElement).toHaveTextContent('Copyright 2026 KnockTwice by audorix.com');
+    expect(screen.getByRole('link', { name: 'audorix.com' }).parentElement).toHaveTextContent('Copyright 2026 Ruentis by audorix.com');
 
     await user.type(screen.getByLabelText('Write a message'), 'Is this in stock?{Enter}');
     expect(await screen.findByText('Is this in stock?')).toBeInTheDocument();

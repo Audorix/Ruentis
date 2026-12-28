@@ -766,7 +766,7 @@
     "branding": {
       "title": "Branding",
       "subtitle": "The copyright notice on every page, and the key that removes it.",
-      "noticeShown": "The notice \"Copyright 2026 KnockTwice by audorix.com\" shows on every page, as the license requires.",
+      "noticeShown": "The notice \"Copyright 2026 Ruentis by audorix.com\" shows on every page, as the license requires.",
       "noticeHidden": "The copyright notice is hidden on this installation.",
       "status": {
         "none": "No key",

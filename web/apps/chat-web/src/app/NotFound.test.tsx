@@ -27,7 +27,7 @@ describe('Unknown addresses (1.0)', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
     // The copyright notice the license requires, in the signed-out footer.
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Copyright 2026 KnockTwice by audorix.com');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Copyright 2026 Ruentis by audorix.com');
     expect(screen.getByRole('link', { name: 'audorix.com' })).toHaveAttribute('href', 'https://audorix.com');
   });
 
@@ -49,7 +49,7 @@ describe('Unknown addresses (1.0)', () => {
     window.history.replaceState(null, '', '/no-such-page');
     render(<AuthProvider><AppShell /></AuthProvider>);
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Copyright 2026 KnockTwice');
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Copyright 2026 Ruentis');
   });
 
   it('ignores a trailing slash on a known address', async () => {

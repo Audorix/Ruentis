@@ -181,9 +181,9 @@ issues.
 
 ## License
 
-[MIT with an attribution condition](LICENSE). Copyright 2026 KnockTwice by audorix.com.
+[MIT with an attribution condition](LICENSE). Copyright 2026 Ruentis by audorix.com.
 
-Anyone running Ruentis must keep the notice "Copyright 2026 KnockTwice by audorix.com", with its
+Anyone running Ruentis must keep the notice "Copyright 2026 Ruentis by audorix.com", with its
 link to audorix.com, visible on every page of the user interface. The web app shows it in the
 footer of the signed-out pages, in a strip under the page when signed in, in the setup wizard
 and in the open website chat. A branding removal key from Audorix lifts this condition for the

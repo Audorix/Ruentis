@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Audorix.KnockTwice.Application.Branding;
 
 /// <summary>
-/// What a branding removal key grants: removing the "Copyright 2026 KnockTwice by audorix.com" notice
+/// What a branding removal key grants: removing the "Copyright 2026 Ruentis by audorix.com" notice
 /// (LICENSE, "Attribution") on the listed domains. <paramref name="Domains"/> are host names; <c>*.example.com</c>
 /// covers every subdomain of example.com (list example.com itself separately). <paramref name="ExpiresOn"/> null:
 /// the key does not expire.

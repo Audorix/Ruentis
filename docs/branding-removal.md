@@ -1,7 +1,7 @@
 # Branding removal
 
 The [license](../LICENSE) requires every deployment to keep the notice
-"Copyright 2026 KnockTwice by audorix.com", linked to audorix.com, visible on every page. A
+"Copyright 2026 Ruentis by audorix.com", linked to audorix.com, visible on every page. A
 **branding removal key** from Audorix lifts that condition for the domains it names. The web app
 then hides the notice everywhere it appears: the signed-out footer, the strip under signed-in
 pages, and the open website chat. The setup wizard always shows it, because no key is checked before setup.
@@ -42,7 +42,8 @@ A key is `KT1.<payload>.<signature>`, both parts base64url. The payload is JSON:
   "issuedOn": "2026-12-07", "expiresOn": null }
 ```
 
-The signature is ECDSA P-256 with SHA-256 (IEEE P1363 format) over `KT1.<payload>`. The API
+The signature is ECDSA P-256 with SHA-256 (IEEE P1363 format) over `KT1.<payload>`. `KT1` is only the name of the
+format and stays as it is, so that keys customers have keep working after the renaming to Ruentis. The API
 accepts keys signed by the public keys in `BrandingSigningKeys.AudorixPublicKeys`
 (`src/Api/Audorix.KnockTwice.Api/Administration/Branding.cs`). The key check proves permission. It
 does not stop anyone who changes the source code; the license is what protects the notice.

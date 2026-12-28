@@ -766,7 +766,7 @@
     "branding": {
       "title": "Marca",
       "subtitle": "El aviso de copyright en cada página y la clave que lo quita.",
-      "noticeShown": "El aviso \"Copyright 2026 KnockTwice by audorix.com\" aparece en cada página, como exige la licencia.",
+      "noticeShown": "El aviso \"Copyright 2026 Ruentis by audorix.com\" aparece en cada página, como exige la licencia.",
       "noticeHidden": "El aviso de copyright está oculto en esta instalación.",
       "status": {
         "none": "Sin clave",

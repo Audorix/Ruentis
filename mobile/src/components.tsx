@@ -204,7 +204,7 @@ export function CopyrightNotice({ hidden }: { hidden?: boolean }) {
   if (hidden) return null;
   return (
     <Text style={{ color: palette.muted, fontSize: 11, textAlign: 'center', paddingVertical: 4 }}>
-      Copyright 2026 KnockTwice by{' '}
+      Copyright 2026 Ruentis by{' '}
       <Text accessibilityRole="link" style={{ color: palette.primary }} onPress={() => void Linking.openURL('https://audorix.com')}>
         audorix.com
       </Text>

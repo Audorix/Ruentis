@@ -80,7 +80,7 @@ describe('AppShell (signed in)', () => {
     await waitFor(() => expect(document.title).toBe('(2) Ruentis'));
 
     // The copyright notice the license requires, on every signed-in page: under the page, not in the navigation.
-    const notice = screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Copyright 2026 KnockTwice by audorix.com');
+    const notice = screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Copyright 2026 Ruentis by audorix.com');
     expect(notice).toHaveClass('cx-app-copyright');
     expect(nav).not.toContainElement(notice);
     expect(within(notice).getByRole('link', { name: 'audorix.com' })).toHaveAttribute('href', 'https://audorix.com');
