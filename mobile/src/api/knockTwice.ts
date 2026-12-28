@@ -421,6 +421,8 @@ export interface LocalFile {
   size?: number;
   /** The file's content (an expo-file-system `File`, read when the request is sent). */
   blob: { bytes: () => Promise<Uint8Array> };
+  /** Phase 142: removes the app's own copy of a shared file once it is no longer needed. */
+  discard?: () => void;
 }
 
 const conversation = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;

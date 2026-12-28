@@ -14,6 +14,7 @@ import { errorText, hiddenText, mediaText, mentionText, messageText, t } from '@
 import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
+import { shareInbox } from '@/incomingShare';
 import { appended } from '@/support';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
@@ -172,11 +173,24 @@ export function Composer({
     setDraft(text);
   };
 
-  const latest = useRef({ draft, changeDraft });
-  latest.current = { draft, changeDraft };
+  const latest = useRef({ draft, changeDraft, attach: async (_pick: () => Promise<LocalFile[]>) => {} });
+  latest.current = { ...latest.current, draft, changeDraft };
   useEffect(() => {
     if (insert) latest.current.changeDraft(appended(latest.current.draft, insert.text));
   }, [insert]);
+
+  // Phase 142: what another app shared, once the draft from the server is in the field.
+  useEffect(() => {
+    if (!draftReady || !api || threadRootId) return;
+    const takeShare = () => {
+      const share = shareInbox.take(conversationId);
+      if (!share) return;
+      if (share.text) latest.current.changeDraft(appended(latest.current.draft, share.text));
+      if (share.files.length > 0) void latest.current.attach(async () => share.files);
+    };
+    takeShare();
+    return shareInbox.subscribe(takeShare);
+  }, [draftReady, api, conversationId, threadRootId]);
 
   // ---- Answering and changing a message (Phase 132) --------------------------------------------
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -277,10 +291,12 @@ export function Composer({
   const attach = async (pick: () => Promise<LocalFile[]>) => {
     setMenu(false);
     if (!api) return;
+    let refused: LocalFile[] = [];
     try {
       limits.current ??= await knockTwice.limits(api);
       const picked = await pick();
       if (picked.length === 0) return;
+      refused = picked;
       const max = limits.current.maxPerMessage;
       if (uploads.length + picked.length > max) {
         onError(t.tooMany(max));
@@ -292,11 +308,16 @@ export function Composer({
         return;
       }
       onError(null);
+      refused = [];
       for (const file of picked) void upload(file);
     } catch (err) {
       onError(errorText(err));
+    } finally {
+      refused.forEach((file) => file.discard?.());
     }
   };
+
+  latest.current.attach = attach;
 
   const upload = async (file: LocalFile) => {
     if (!api) return;
@@ -311,6 +332,8 @@ export function Composer({
     } catch (err) {
       update(key, { status: 'failed' });
       onError(errorText(err));
+    } finally {
+      file.discard?.();
     }
   };
 

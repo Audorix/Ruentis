@@ -54,26 +54,29 @@ This copies a file as Base64, ready to paste as a secret:
 
 Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership.
 
-1. Under **Certificates, Identifiers & Profiles**, register the identifier `com.audorix.knocktwice`
-   with **Push Notifications** turned on.
+1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.audorix.knocktwice` and two identifiers,
+   both with **App Groups** turned on and set to that group:
+   - `com.audorix.knocktwice`, the app, also with **Push Notifications**.
+   - `com.audorix.knocktwice.share`, the extension that receives what other apps share (Phase 142).
 2. Create an **Apple Distribution** certificate and export it with its private key as a `.p12` file
    with a password.
-3. Create an **App Store Connect** distribution profile for that identifier and certificate. Use a
-   plain name (letters, digits, spaces). The workflow reads the name and team from the profile.
+3. Create an **App Store Connect** distribution profile for each of the two identifiers, with that certificate. Use
+   plain names (letters, digits, spaces). The workflow reads the names and the team from the profiles.
 4. In [App Store Connect](https://appstoreconnect.apple.com/), create the app. Under **Users and
    Access → Integrations**, create an API key with the **App Manager** role.
 
 | Secret | Contents |
 | --- | --- |
 | `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD` | The `.p12` file in Base64, and its password |
-| `IOS_PROFILE_BASE64` | The `.mobileprovision` file in Base64 |
+| `IOS_PROFILE_BASE64` | The app's `.mobileprovision` file in Base64 |
+| `IOS_SHARE_PROFILE_BASE64` | The share extension's `.mobileprovision` file in Base64 |
 | `APP_STORE_CONNECT_KEY` | The text of the `.p8` API key (only for uploads) |
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | Shown next to the key |
 
 Also add the repository **variable** `APPLE_APP_ID`: the number under **App Information → Apple ID** in App Store
 Connect. An app that is too old for a server then opens its store page.
 
-The certificate and the profile expire after a year. Renew both and replace the secrets.
+The certificate and the profiles expire after a year. Renew them all and replace the secrets.
 
 ## Make a build
 
@@ -116,7 +119,7 @@ the forms' current questions; the answers are yours to give.
 - The app talks to the server the person enters, and to no server of Audorix unless Audorix runs
   that one. It has no advertising, analytics or crash reporting.
 - To that server it sends: the email address and password at sign-in, messages, drafts, searches,
-  the photos and files the person picks, the time zone (with quiet hours) and the push token.
+  the photos and files the person picks or shares from other apps, the time zone (with quiet hours) and the push token.
 - While the app is open, the server shows contacts and people who share a chat that the person is online, typing, and which
   messages arrived and were read (Phase 140).
 - Push notifications pass through Google (FCM) or Apple (APNs), with the message text unless
@@ -170,7 +173,7 @@ Testing tracks can start without these. The public stores cannot:
       already public.
 - [ ] The app works with the servers of the last 12 months, and `released` in `mobile/src/versions.ts` is filled in for every
       released server version ([rules](development/app-versions.md)). For the first public app: Knock Twice 2.0 is released.
-- [ ] The certificate and profile for iOS have not expired.
+- [ ] The certificate and both profiles for iOS have not expired.
 
 **On the test build, on a real Android phone and a real iPhone**
 
@@ -184,6 +187,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Open a photo, enlarge it and swipe to the next one; play a video and a voice note from the web, also with an iPhone's
       silent switch on.
 - [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
+- [ ] From other apps, share a photo, several photos, a PDF, a link and a text to a chat, with the app closed and open. Share
+      once while signed out, and cancel once: the share does not come back.
 - [ ] With somebody on the web: see each other online and typing, and **Delivered** and **Read** on both sides; look at a photo
       and a drawn picture beside the chats.
 - [ ] As an available support agent with the app closed: a visitor's message arrives as **A customer is waiting**. Take the case,

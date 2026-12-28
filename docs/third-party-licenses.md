@@ -117,9 +117,9 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | whatwg-url | 5.0.0 | MIT |
 | ws | 7.5.14 | MIT |
 
-## npm packages in the mobile app (545)
+## npm packages in the mobile app (546)
 
-Licenses: MIT (475), ISC (23), MPL-2.0 (12), BSD-2-Clause (10), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), (MIT OR CC0-1.0) (2), SEE LICENSE IN LICENSE.md (1), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), CC0-1.0 (1), (BSD-3-Clause OR GPL-2.0) (1).
+Licenses: MIT (476), ISC (23), MPL-2.0 (12), BSD-2-Clause (10), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), (MIT OR CC0-1.0) (2), SEE LICENSE IN LICENSE.md (1), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), CC0-1.0 (1), (BSD-3-Clause OR GPL-2.0) (1).
 
 This list is everything the app's dependencies reach, so it includes Expo's command-line and
 bundler tooling, which builds the app but is not part of it. The entries that are not permissive
@@ -404,6 +404,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | expo-font | 58.0.12 | MIT |
 | expo-glass-effect | 58.0.6 | MIT |
 | expo-image-loader | 58.0.3 | MIT |
+| expo-image-manipulator | 58.0.16 | MIT |
 | expo-image-picker | 58.0.10 | MIT |
 | expo-keep-awake | 58.0.4 | MIT |
 | expo-linking | 58.0.17 | MIT |

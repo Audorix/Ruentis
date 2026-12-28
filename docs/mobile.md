@@ -68,6 +68,12 @@ Support desk (Phase 141), for support agents, owners and administrators:
 
 Capacity, reply targets, statistics, saved replies and support tickets are managed on the web.
 
+Sharing into the app (Phase 142):
+
+- Other apps offer **Knock Twice** when sharing photos, files, links or text. Pick a chat: it opens with everything in the
+  message field, to be sent with **Send**.
+- The app copies shared files into its cache and erases them after the upload. It does not open shared links.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

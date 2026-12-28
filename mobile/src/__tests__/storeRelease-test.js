@@ -2,11 +2,12 @@
 // JavaScript, because it tests build tooling with Node APIs the app's TypeScript setup leaves out.
 const { execFileSync } = require('node:child_process');
 const { createVerify, generateKeyPairSync } = require('node:crypto');
-const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { dirname, join } = require('node:path');
 
-const { addGradleSigning, addXcodeSigning } = require('../../plugins/withStoreSigning');
+const { addShareChecks } = require('../../plugins/withIncomingShares');
+const { addGradleSigning } = require('../../plugins/withStoreSigning');
 const { parseArguments, publish, readServiceAccount } = require('../../scripts/publish-play');
 const xcode = require('xcode');
 
@@ -37,25 +38,60 @@ describe('Android signing', () => {
   });
 });
 
-describe('iOS signing', () => {
-  it('signs only the app target, for Release', () => {
-    const folder = mkdtempSync(join(tmpdir(), 'knocktwice-'));
-    try {
-      const file = join(folder, 'project.pbxproj');
-      writeFileSync(file, template('ios/HelloWorld.xcodeproj/project.pbxproj'));
-      const project = xcode.project(file).parseSync();
-      const output = addXcodeSigning(project, { teamId: 'ABCDE12345', profile: 'Knock Twice App Store' }).writeSync();
+describe('sharing from other apps on Android', () => {
+  const activity = addShareChecks(template('android/app/src/main/java/com/helloworld/MainActivity.kt'));
 
-      expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Knock Twice App Store"/g)).toHaveLength(1);
-      expect(output.match(/CODE_SIGN_STYLE = Manual/g)).toHaveLength(1);
-      expect(output).toContain('CODE_SIGN_IDENTITY = "Apple Distribution"');
-      expect(output).toContain('DEVELOPMENT_TEAM = "ABCDE12345"');
-      // The result is still a project Xcode's format parser accepts.
-      writeFileSync(file, output);
-      expect(() => xcode.project(file).parseSync()).not.toThrow();
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
+  it('looks at a share before expo-sharing reads it', () => {
+    expect(activity.indexOf('checkShare(intent, savedInstanceState')).toBeGreaterThan(0);
+    expect(activity.indexOf('checkShare(intent, savedInstanceState')).toBeLessThan(activity.indexOf('super.onCreate('));
+    expect(activity).toMatch(/checkShare\(intent, false\)\s+super\.onNewIntent\(intent\)/);
+    expect(addShareChecks(activity)).toBe(activity);
+  });
+
+  it('stops when the template changed, instead of leaving the checks out', () => {
+    expect(() => addShareChecks('class MainActivity')).toThrow('no longer looks as expected');
+  });
+});
+
+describe('the generated iOS project', () => {
+  // What `expo prebuild` does on a Mac, without CocoaPods: the order of the plugins matters here.
+  const env = { ...process.env, KNOCKTWICE_IOS_TEAM_ID: 'ABCDE12345', KNOCKTWICE_IOS_PROFILE: 'Knock Twice App Store', KNOCKTWICE_IOS_SHARE_PROFILE: 'Knock Twice Share App Store' };
+  const generate = `
+    const { exp } = require('expo/config').getConfig(process.cwd(), { isModdedConfig: true });
+    require('expo/config-plugins').compileModsAsync(exp, { projectRoot: process.argv[1], platforms: ['ios'] }).catch((e) => { console.error(e); process.exit(1); });
+  `;
+  let folder;
+
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'knocktwice-'));
+    execFileSync('tar', ['-xzf', 'template.tgz', '-C', folder.replace(/\\/g, '/'), 'package/ios'], { cwd: dirname(require.resolve('expo/package.json')) });
+    cpSync(join(root, 'assets'), join(folder, 'package', 'assets'), { recursive: true });
+    execFileSync(process.execPath, ['-e', generate, join(folder, 'package')], { cwd: root, env, stdio: 'pipe' });
+  }, 60_000);
+
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  const read = (path) => readFileSync(join(folder, 'package', 'ios', path), 'utf8');
+
+  it('signs the app and its share extension for Release, each with its own profile', () => {
+    const file = join(folder, 'package', 'ios', 'HelloWorld.xcodeproj', 'project.pbxproj');
+    const output = readFileSync(file, 'utf8');
+    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Knock Twice App Store"/g)).toHaveLength(1);
+    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Knock Twice Share App Store"/g)).toHaveLength(1);
+    expect(output.match(/CODE_SIGN_STYLE = Manual/g)).toHaveLength(2);
+    expect(output.match(/CODE_SIGN_IDENTITY = "Apple Distribution"/g)).toHaveLength(2);
+    expect(output.match(/DEVELOPMENT_TEAM = "ABCDE12345"/g)).toHaveLength(2);
+    // The result is still a project Xcode's format parser accepts.
+    expect(() => xcode.project(file).parseSync()).not.toThrow();
+  });
+
+  it('gives the app and the extension one group, and the extension the name of the app', () => {
+    const group = 'group.com.audorix.knocktwice';
+    expect(read('HelloWorld/HelloWorld.entitlements')).toContain(group);
+    expect(read('expo-sharing-extension/expo-sharing-extension.entitlements')).toContain(group);
+    const info = read('expo-sharing-extension/Info.plist');
+    expect(info).toMatch(/CFBundleDisplayName<\/key>\s*<string>Knock Twice</);
+    expect(info).toMatch(/MainTargetUrlScheme<\/key>\s*<string>knocktwice</);
   });
 });
 

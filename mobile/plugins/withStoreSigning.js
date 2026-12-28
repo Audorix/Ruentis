@@ -6,10 +6,12 @@
  * runs, so no path or password is ever written to a file. Without them an APK is signed with the
  * debug key (for testing) and an app bundle, which is only useful for the Play Store, is refused.
  *
- * iOS: when KNOCKTWICE_IOS_TEAM_ID and KNOCKTWICE_IOS_PROFILE are set, the app target (and only
- * it: CocoaPods targets accept no provisioning profile) is signed by hand with that profile.
+ * iOS: when KNOCKTWICE_IOS_TEAM_ID, KNOCKTWICE_IOS_PROFILE and KNOCKTWICE_IOS_SHARE_PROFILE are set,
+ * the app and its share extension (and only they: CocoaPods targets accept no provisioning profile)
+ * are signed by hand, each with its own profile.
  */
 const { withAppBuildGradle, withXcodeProject, IOSConfig } = require('expo/config-plugins');
+const { EXTENSION } = require('./withIncomingShares');
 
 const MARKER = '// knocktwice-store-signing';
 
@@ -52,13 +54,20 @@ function addGradleSigning(contents) {
   );
 }
 
-/** Signs the app target's Release configuration with a distribution certificate and profile. */
-function addXcodeSigning(project, { teamId, profile }) {
-  const [targetId, target] = IOSConfig.Target.findFirstNativeTarget(project);
+/** Signs the Release configurations of the app and its share extension with a distribution certificate and their profiles. */
+function addXcodeSigning(project, { teamId, profile, shareProfile }) {
+  sign(project, IOSConfig.Target.findFirstNativeTarget(project), teamId, profile);
+  const share = IOSConfig.Target.getNativeTargets(project).find(([, target]) => target.name.replace(/"/g, '') === EXTENSION);
+  if (!share) throw new Error('withStoreSigning: the share extension is missing. List this plugin before expo-sharing in app.config.ts.');
+  sign(project, share, teamId, shareProfile);
+  return project;
+}
+
+function sign(project, [targetId, target], teamId, profile) {
   const release = IOSConfig.XcodeUtils.getBuildConfigurationsForListId(project, target.buildConfigurationList).filter(
     ([, item]) => item.name.replace(/"/g, '') === 'Release',
   );
-  if (release.length === 0) throw new Error('withStoreSigning: the app target has no Release configuration.');
+  if (release.length === 0) throw new Error('withStoreSigning: a target has no Release configuration.');
   for (const [, { buildSettings }] of release) {
     buildSettings.CODE_SIGN_STYLE = 'Manual';
     buildSettings.CODE_SIGN_IDENTITY = '"Apple Distribution"';
@@ -69,19 +78,18 @@ function addXcodeSigning(project, { teamId, profile }) {
   }
   project.addTargetAttribute('DevelopmentTeam', `"${teamId}"`, { uuid: targetId });
   project.addTargetAttribute('ProvisioningStyle', 'Manual', { uuid: targetId });
-  return project;
 }
 
-function withStoreSigning(config, { teamId, profile } = {}) {
+function withStoreSigning(config, { teamId, profile, shareProfile } = {}) {
   config = withAppBuildGradle(config, (mod) => {
     mod.modResults.contents = addGradleSigning(mod.modResults.contents);
     return mod;
   });
-  if (!teamId && !profile) return config;
-  if (!teamId || !profile) throw new Error('Set both KNOCKTWICE_IOS_TEAM_ID and KNOCKTWICE_IOS_PROFILE, or neither.');
-  if (/["\\\r\n]/.test(teamId + profile)) throw new Error('The Apple team id and profile name cannot contain quotes, backslashes or line breaks.');
+  if (!teamId && !profile && !shareProfile) return config;
+  if (!teamId || !profile || !shareProfile) throw new Error('Set KNOCKTWICE_IOS_TEAM_ID, KNOCKTWICE_IOS_PROFILE and KNOCKTWICE_IOS_SHARE_PROFILE, or none of them.');
+  if (/["\\\r\n]/.test(teamId + profile + shareProfile)) throw new Error('The Apple team id and profile names cannot contain quotes, backslashes or line breaks.');
   return withXcodeProject(config, (mod) => {
-    mod.modResults = addXcodeSigning(mod.modResults, { teamId, profile });
+    mod.modResults = addXcodeSigning(mod.modResults, { teamId, profile, shareProfile });
     return mod;
   });
 }

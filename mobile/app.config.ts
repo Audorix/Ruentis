@@ -75,7 +75,23 @@ const config: ExpoConfig = {
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#0f766e', mode: apnsEnvironment }],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
     './plugins/withoutBackgroundFetch',
-    ['./plugins/withStoreSigning', { teamId: process.env.KNOCKTWICE_IOS_TEAM_ID, profile: process.env.KNOCKTWICE_IOS_PROFILE }],
+    // These two change what expo-sharing adds, so they stand before it: plugins listed first run last.
+    ['./plugins/withStoreSigning', { teamId: process.env.KNOCKTWICE_IOS_TEAM_ID, profile: process.env.KNOCKTWICE_IOS_PROFILE, shareProfile: process.env.KNOCKTWICE_IOS_SHARE_PROFILE }],
+    './plugins/withIncomingShares',
+    // Phase 142: other apps offer Knock Twice for sharing. On iPhones a small extension receives it and passes it on
+    // through the app group; both identifiers must be registered with Apple (docs/mobile-release.md).
+    [
+      'expo-sharing',
+      {
+        android: { enabled: true, singleShareMimeTypes: ['*/*'], multipleShareMimeTypes: ['*/*'] },
+        ios: {
+          enabled: true,
+          extensionBundleIdentifier: 'com.audorix.knocktwice.share',
+          appGroupId: 'group.com.audorix.knocktwice',
+          activationRule: { supportsText: true, supportsWebUrlWithMaxCount: 1, supportsImageWithMaxCount: 10, supportsMovieWithMaxCount: 10, supportsFileWithMaxCount: 10 },
+        },
+      },
+    ],
   ],
   // An app that is too old for a server links to its store page (Phase 135).
   extra: { appleId: process.env.KNOCKTWICE_APPLE_APP_ID || null },

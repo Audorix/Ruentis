@@ -60,6 +60,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Share into the mobile app (Phase 142).** Send photos, files, links and text from other apps to a chat. You pick the chat and
+  can still change the message before it goes out. iPhone builds need a second provisioning profile. See the
+  [Phase 142 record](docs/releases/phase-142-sharing-into-the-app.md).
 - **Support desk in the mobile app (Phase 141).** Support agents set whether they are available, take waiting website
   conversations, reply, write internal notes, hand cases over and close them. Available agents who are not connected get a
   notification when a customer waits. See the [Phase 141 record](docs/releases/phase-141-support-desk.md).

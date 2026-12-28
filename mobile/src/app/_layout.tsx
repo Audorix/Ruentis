@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { t } from '@/i18n';
+import { IncomingShares } from '@/IncomingShares';
 import { LiveNotifications } from '@/LiveNotifications';
 import { setUpNotifications } from '@/push';
 import { SessionProvider, useSession } from '@/session';
@@ -27,6 +28,7 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="auto" />
         <LiveNotifications />
+        <IncomingShares />
         <LeaveWhenEnded />
         <VersionGate>
           <Stack
