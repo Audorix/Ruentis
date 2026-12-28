@@ -117,9 +117,9 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | whatwg-url | 5.0.0 | MIT |
 | ws | 7.5.14 | MIT |
 
-## npm packages in the mobile app (531)
+## npm packages in the mobile app (545)
 
-Licenses: MIT (471), ISC (22), MPL-2.0 (12), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), BSD-2-Clause (3), (MIT OR CC0-1.0) (2), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), (BSD-3-Clause OR GPL-2.0) (1).
+Licenses: MIT (475), ISC (23), MPL-2.0 (12), BSD-2-Clause (10), BSD-3-Clause (5), BlueOak-1.0.0 (4), Apache-2.0 (4), Unlicense (3), (MIT OR CC0-1.0) (2), SEE LICENSE IN LICENSE.md (1), Python-2.0 (1), CC-BY-4.0 (1), (MIT OR Apache-2.0) (1), 0BSD (1), CC0-1.0 (1), (BSD-3-Clause OR GPL-2.0) (1).
 
 This list is everything the app's dependencies reach, so it includes Expo's command-line and
 bundler tooling, which builds the app but is not part of it. The entries that are not permissive
@@ -195,6 +195,8 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | @babel/template | 7.29.17 | MIT |
 | @babel/traverse | 7.29.18 | MIT |
 | @babel/types | 7.29.18 | MIT |
+| @dicebear/core | 11.0.0 | MIT |
+| @dicebear/styles | 11.0.0 | SEE LICENSE IN LICENSE.md |
 | @expo/cli | 58.1.24 | MIT |
 | @expo/code-signing-certificates | 0.0.7 | MIT |
 | @expo/config | 58.0.13 | MIT |
@@ -327,6 +329,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | base64-js | 1.5.1 | MIT |
 | baseline-browser-mapping | 2.11.43 | Apache-2.0 |
 | big-integer | 1.6.52 | Unlicense |
+| boolbase | 1.0.0 | ISC |
 | bplist-creator | 0.1.0 | MIT |
 | bplist-parser | 0.3.1 | MIT |
 | brace-expansion | 5.1.6 | MIT |
@@ -358,6 +361,9 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | convert-source-map | 2.0.0 | MIT |
 | core-js-compat | 3.51.0 | MIT |
 | cross-spawn | 7.1.2 | MIT |
+| css-select | 5.2.2 | BSD-2-Clause |
+| css-tree | 1.1.3 | MIT |
+| css-what | 6.2.2 | BSD-2-Clause |
 | debug | 4.4.3 | MIT |
 | debug | 3.2.7 | MIT |
 | debug | 2.6.9 | MIT |
@@ -367,11 +373,16 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | destroy | 1.2.0 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
 | dnssd-advertise | 1.1.6 | MIT |
+| dom-serializer | 2.0.0 | MIT |
+| domelementtype | 2.3.0 | BSD-2-Clause |
+| domhandler | 5.0.3 | BSD-2-Clause |
+| domutils | 3.2.2 | BSD-2-Clause |
 | ee-first | 1.1.1 | MIT |
 | electron-to-chromium | 1.5.504 | ISC |
 | emoji-regex | 8.0.0 | MIT |
 | encodeurl | 1.0.4 | MIT |
 | encodeurl | 2.0.3 | MIT |
+| entities | 4.5.0 | BSD-2-Clause |
 | error-stack-parser | 2.1.4 | MIT |
 | es-errors | 1.3.0 | MIT |
 | escalade | 3.2.0 | MIT |
@@ -477,6 +488,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | loose-envify | 1.4.0 | MIT |
 | lru-cache | 5.1.1 | ISC |
 | lru-cache | 10.4.3 | ISC |
+| mdn-data | 2.0.14 | CC0-1.0 |
 | memoize-one | 5.2.1 | MIT |
 | merge-stream | 2.0.0 | MIT |
 | metro | 0.88.1 | MIT |
@@ -526,6 +538,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | node-releases | 2.0.67 | MIT |
 | noxcturnal | 0.2.2 | MIT |
 | npm-package-arg | 11.0.3 | ISC |
+| nth-check | 2.1.1 | BSD-2-Clause |
 | nullthrows | 1.1.1 | MIT |
 | ob1 | 0.88.1 | MIT |
 | ob1 | 0.87.3 | MIT |
@@ -565,6 +578,7 @@ and `caniuse-lite` (CC-BY-4.0, browser data). None of them is in the app's JavaS
 | react-native-drawer-layout | 4.2.14 | MIT |
 | react-native-safe-area-context | 5.11.1 | MIT |
 | react-native-screens | 4.31.0 | MIT |
+| react-native-svg | 15.16.0 | MIT |
 | react-refresh | 0.14.2 | MIT |
 | regenerate | 1.5.0 | MIT |
 | regenerate-unicode-properties | 10.3.0 | MIT |

@@ -6,9 +6,10 @@ import type { ChannelDetailResponse, ConversationDetailResponse, NotificationLev
 import { ApiError } from '@/api/client';
 import { knockTwice } from '@/api/knockTwice';
 import { afterSheetMs } from '@/chat/useAfterSheet';
-import { CopyrightNotice, ErrorText, Field, Initials, LinkButton, OutlineButton, PrimaryButton } from '@/components';
+import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
+import { ConversationFace, Face, useOnline } from '@/Face';
 import { memberActions, placeOf, type Member } from '@/groups';
-import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, roleText, t } from '@/i18n';
+import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, onlineText, roleText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -24,6 +25,7 @@ export default function DetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api, realtime, user, copy, brandingRemoved } = useSession();
   const palette = usePalette();
+  const online = useOnline();
   const insets = useSafeAreaInsets();
   const [detail, setDetail] = useState<ConversationDetailResponse | null>(null);
   const [channel, setChannel] = useState<ChannelDetailResponse | null>(null);
@@ -112,6 +114,7 @@ export default function DetailsScreen() {
   }
 
   const c = detail.conversation;
+  const here = !!c.counterpart && online.has(c.counterpart.id);
   const place = placeOf(detail, channel);
   const shared = place.kind !== 'other';
   const level = c.notificationLevel ?? (c.muted ? 'mentions' : 'all');
@@ -187,9 +190,15 @@ export default function DetailsScreen() {
           </View>
         ) : (
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: '700' }}>
-              {c.title}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <ConversationFace conversation={c} size={64} online={here} />
+              <View style={{ flex: 1 }}>
+                <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: '700' }}>
+                  {c.title}
+                </Text>
+                {here && <Text style={muted}>{onlineText}</Text>}
+              </View>
+            </View>
             {about.some(Boolean) && <Text style={muted}>{about.filter(Boolean).join(' · ')}</Text>}
             {host && <Text style={muted}>{channelText('hostedBy', { name: host.user.displayName })}</Text>}
             {c.archivedAtUtc && <Text style={muted}>{channelText('archivedNotice')}</Text>}
@@ -241,12 +250,12 @@ export default function DetailsScreen() {
               const actions = memberActions(place, member, user.id);
               return (
                 <View key={member.user.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: palette.border }}>
-                  <Initials user={member.user} />
+                  <Face user={member.user} online={online.has(member.user.id)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: palette.text, fontSize: 16 }}>
                       {member.user.displayName}
                     </Text>
-                    <Text style={{ color: palette.muted, fontSize: 13 }}>{[roleText(member.role), member.host && channelText('host')].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: palette.muted, fontSize: 13 }}>{[roleText(member.role), online.has(member.user.id) && onlineText, member.host && channelText('host')].filter(Boolean).join(' · ')}</Text>
                   </View>
                   {(actions.remove || actions.roles.length > 0) && (
                     <Pressable

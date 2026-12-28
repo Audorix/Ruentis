@@ -226,6 +226,8 @@ export const knockTwice = {
   message: async (api: ApiClient, conversationId: string, messageId: string) =>
     (await api.get<{ items: ConversationEntryResponse[] }>(`${message(conversationId, messageId)}/context?size=0`))?.items.find((e) => e.id === messageId) ?? null,
 
+  /** This phone has the messages up to there (ADR-023). */
+  markDelivered: (api: ApiClient, conversationId: string, sequence: number) => api.send('POST', `${conversation(conversationId)}/delivered`, { sequence }),
   markRead: (api: ApiClient, conversationId: string, sequence: number) => api.send('POST', `${conversation(conversationId)}/read`, { sequence }),
 
   detail: async (api: ApiClient, conversationId: string) => (await api.get<ConversationDetailResponse>(conversation(conversationId)))!,

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import type { UserSummary } from '@contracts';
-import { Initials } from '@/components';
+import { Face } from '@/Face';
 import { candidates } from '@/groups';
 import { contactText, groupText, t } from '@/i18n';
 import { usePalette } from '@/theme';
@@ -60,7 +60,7 @@ export function PeoplePicker({ people, inside, selected, onToggle, header }: {
             onPress={() => onToggle(item.id)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: palette.border, backgroundColor: pressed ? palette.surface : palette.bg })}
           >
-            <Initials user={item} />
+            <Face user={item} />
             <Text numberOfLines={1} style={{ flex: 1, color: palette.text, fontSize: 16 }}>
               {item.displayName}
             </Text>

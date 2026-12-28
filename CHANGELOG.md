@@ -60,6 +60,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Faces and activity in the mobile app (Phase 140).** See profile photos, who is online and who is typing, and whether
+  your messages were delivered and read ([release note](docs/releases/phase-140-faces-and-activity.md)).
 - **Photos, sound and video in the mobile app (Phase 139).** See photos on the whole screen, play voice notes and videos,
   take photos, and record voice notes ([release note](docs/releases/phase-139-photos-sound-and-video.md)).
 - **Better notifications in the mobile app (Phase 138).** Banners for other chats while the app is open, the unread

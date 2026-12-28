@@ -7,7 +7,9 @@ import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
 import { knockTwice } from '@/api/knockTwice';
 import { canReport, isHidden } from '@/blocking';
 import { downloadFile } from '@/files';
-import { deleteText, errorText, t, toolText } from '@/i18n';
+import { deleteText, errorText, receiptText, t, toolText } from '@/i18n';
+import type { ReceiptEvent, ReceiptType } from '@/realtime/realtime';
+import { receiptOf, withReceipt } from '@/receipts';
 import { useSession } from '@/session';
 import { upsertEntry } from '@/timeline';
 import type { Composing } from './Composer';
@@ -87,9 +89,24 @@ export function useMessageTools(
         loadDetail();
       }
     });
+    // Phase 140: together, because a large channel sends hundreds of them for one message.
+    let receipts: [ReceiptType, ReceiptEvent][] = [];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const offReceipt = realtime.onReceipt((type, event) => {
+      if (event.conversationId !== conversationId) return;
+      receipts.push([type, event]);
+      timer ??= setTimeout(() => {
+        const arrived = receipts;
+        receipts = [];
+        timer = null;
+        setDetail((current) => current && arrived.reduce((next, [kind, receipt]) => withReceipt(next, kind, receipt), current));
+      }, 300);
+    });
     const offReconnect = realtime.onReconnected(load);
     return () => {
       offUpdated();
+      offReceipt();
+      if (timer) clearTimeout(timer);
       offReconnect();
     };
   }, [api, realtime, conversationId, refreshFilePins, refreshDeleted]);
@@ -171,11 +188,14 @@ export function useMessageTools(
       mentions: (entry) => mentionsOf(entry, names, user?.id ?? ''),
       isHidden: (author) => isHidden(blocked, conversation?.type, author),
       restore: (entry) => (deletedByMe.ids.has(entry.id) ? () => restore(entry) : undefined),
+      ...(detail && user && !options.inThread ? { receipt: (entry) => receiptText(receiptOf(entry, detail.participants, user.id, detail.conversation.type)) } : {}),
+      // In a chat of two, its title shows who it is.
+      ...(conversation && conversation.type !== 'direct' ? { faces: true } : {}),
       ...(options.openQuoted ? { openQuoted: options.openQuoted } : {}),
       ...(options.inThread ? {} : { openThread }),
       ...(conversation ? { conversationType: conversation.type } : {}),
     }),
-    [api, fail, toggleReaction, openThread, options.inThread, options.openQuoted, conversation, translator, transcription, blocked, deletedByMe, restore, names, user?.id],
+    [api, fail, toggleReaction, openThread, options.inThread, options.openQuoted, conversation, translator, transcription, blocked, deletedByMe, restore, names, detail, user],
   );
 
   // Phase 131: about the message the actions are open for.
@@ -234,6 +254,7 @@ export function useMessageTools(
     notice,
     translation,
     conversation,
+    detail,
     canPin,
     candidates,
     bubble,

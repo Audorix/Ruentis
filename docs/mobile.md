@@ -50,6 +50,14 @@ Photos, sound and video (Phase 139):
 - Files are downloaded before they play, because the phone's players cannot use the app's session (an `HttpOnly` cookie).
   They stay in the app's cache until you sign out.
 
+Faces and activity (Phase 140):
+
+- Profile photos, and the pictures people made on the web, stand beside chats, people and messages in groups.
+- A green dot and **Online** show who is there, for the same people as on the web. You are online while the app is open.
+- "Ana is typing…" shows above the message field.
+- Your messages say **Sent**, **Delivered** or **Read**, in groups with the number of people. A message counts as delivered once
+  the app has it, not with the push notification.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.

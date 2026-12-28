@@ -9,7 +9,7 @@ import { ApiError } from '@/api/client';
 import { knockTwice, type LocalFile } from '@/api/knockTwice';
 import { formatSize, pickDocuments, pickPhotos, takePhoto, uploadState, waitUntilReady } from '@/files';
 import { isHidden } from '@/blocking';
-import { Initials } from '@/components';
+import { Face } from '@/Face';
 import { errorText, hiddenText, mediaText, mentionText, messageText, t } from '@/i18n';
 import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
@@ -19,6 +19,7 @@ import { newClientMessageId } from '@/timeline';
 import { allowed } from './permissions';
 import { RichText } from './RichText';
 import { afterSheetMs } from './useAfterSheet';
+import { useTypingSignal } from './useTyping';
 import { VoiceNoteNotReady, VoiceNotePanel } from './VoiceNote';
 
 /** Phase 132: a message chosen to be answered with a quote, or to be changed. */
@@ -153,9 +154,11 @@ export function Composer({
 
   useEffect(() => realtime?.onReconnected(() => setDraftRetry((n) => n + 1)), [realtime]);
 
+  const signal = useTypingSignal(conversationId, !!threadRootId);
   const [caret, setCaret] = useState(0);
   const changeDraft = (text: string) => {
     typedHere.current = true;
+    signal?.changed(text);
     setCaret(caretAfter(draft, text));
     setDraft(text);
   };
@@ -353,6 +356,7 @@ export function Composer({
     const body = draft.trim();
     const mentionUserIds = mentionedIds(body, candidates, picked.current);
     picked.current.clear();
+    signal?.stop();
     typedHere.current = true;
     setReplyToId(null);
     setDraft('');
@@ -431,7 +435,7 @@ export function Composer({
                 onPress={() => pick(c)}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, backgroundColor: pressed ? palette.surface : palette.bg })}
               >
-                {c.user && <Initials user={c.user} />}
+                {c.user && <Face user={c.user} />}
                 <Text numberOfLines={1} style={{ flex: 1, color: palette.text, fontSize: 16 }}>
                   {c.kind === 'user' ? c.label : `@${c.label}`}
                   {c.kind !== 'user' && <Text style={{ color: palette.muted, fontSize: 13 }}>{` · ${mentionText(c.kind === 'here' ? 'hereHint' : 'everyoneHint')}`}</Text>}

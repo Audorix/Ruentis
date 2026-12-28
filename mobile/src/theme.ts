@@ -4,8 +4,8 @@ import { StyleSheet, useColorScheme } from 'react-native';
 export function usePalette() {
   const dark = useColorScheme() === 'dark';
   return dark
-    ? { bg: '#0f1720', surface: '#17212b', text: '#e6edf3', muted: '#9aa4b4', border: '#2a3642', primary: '#3cc4b4', onPrimary: '#06211e', mine: '#134e48', danger: '#f87171', onDanger: '#2a0a0a' }
-    : { bg: '#ffffff', surface: '#f4f6f8', text: '#1f2933', muted: '#5f6b7a', border: '#d9dee4', primary: '#0f766e', onPrimary: '#ffffff', mine: '#d7f2ee', danger: '#b91c1c', onDanger: '#ffffff' };
+    ? { bg: '#0f1720', surface: '#17212b', text: '#e6edf3', muted: '#9aa4b4', border: '#2a3642', primary: '#3cc4b4', onPrimary: '#06211e', mine: '#134e48', danger: '#f87171', onDanger: '#2a0a0a', online: '#4ade80' }
+    : { bg: '#ffffff', surface: '#f4f6f8', text: '#1f2933', muted: '#5f6b7a', border: '#d9dee4', primary: '#0f766e', onPrimary: '#ffffff', mine: '#d7f2ee', danger: '#b91c1c', onDanger: '#ffffff', online: '#16a34a' };
 }
 
 export type Palette = ReturnType<typeof usePalette>;

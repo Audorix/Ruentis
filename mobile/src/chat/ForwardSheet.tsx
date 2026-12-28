@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
 import { knockTwice } from '@/api/knockTwice';
 import { ErrorText, LinkButton, PrimaryButton } from '@/components';
+import { ConversationFace } from '@/Face';
 import { errorText, t, toolText } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -103,6 +104,7 @@ function Sheet({ conversationId, entry, onDone, onClose }: { conversationId: str
                 <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: checked ? palette.primary : palette.muted, alignItems: 'center', justifyContent: 'center' }}>
                   {checked && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: palette.primary }} />}
                 </View>
+                <ConversationFace conversation={item} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ color: palette.text, fontSize: 16 }}>
                     {item.title}

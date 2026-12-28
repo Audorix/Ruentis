@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ConversationEntryResponse } from '@contracts';
+import type { ConversationEntryResponse, ConversationSummaryResponse } from '@contracts';
 import { ApiError, isUnreachable } from '@/api/client';
 import { knockTwice } from '@/api/knockTwice';
 import { Composer } from '@/chat/Composer';
@@ -13,8 +13,10 @@ import { playback } from '@/chat/player';
 import { SafetySheet } from '@/chat/SafetySheet';
 import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
+import { useTyping } from '@/chat/useTyping';
 import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
-import { errorText, groupText, removedNotice, t } from '@/i18n';
+import { ConversationFace, useOnline } from '@/Face';
+import { errorText, groupText, onlineText, removedNotice, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -52,6 +54,7 @@ export default function ConversationScreen() {
     setJumps((n) => n + 1);
   }, []);
   const tools = useMessageTools(id, entries, setEntries, setError, { openQuoted });
+  const typing = useTyping(id, tools.detail);
   const [highlight, setHighlight] = useState<string | null>(null);
 
   const markRead = useCallback(
@@ -197,6 +200,7 @@ export default function ConversationScreen() {
       <Stack.Screen
         options={{
           title: tools.conversation?.title ?? title ?? t.chats,
+          ...(tools.conversation ? { headerTitle: () => <ChatTitle conversation={tools.conversation!} /> } : {}),
           headerRight: () => !removed && (
             <View style={{ flexDirection: 'row', gap: 12 }}>
               {tools.conversation && <TranslateButton {...tools.translation} />}
@@ -234,6 +238,11 @@ export default function ConversationScreen() {
           <MessageBubble entry={item} mine={item.actor?.id === tools.userId} userId={tools.userId} actions={tools.bubble} highlighted={item.id === highlight} />
         )}
       />
+      {typing && (
+        <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: palette.muted, fontSize: 13, fontStyle: 'italic', paddingHorizontal: 14, paddingBottom: 4 }}>
+          {typing}
+        </Text>
+      )}
       <NoticeText>{tools.notice}</NoticeText>
       {!removed && (
         <Composer
@@ -255,5 +264,23 @@ export default function ConversationScreen() {
       <SafetySheet target={tools.safety} onClose={tools.closeSafety} />
       <ForwardSheet conversationId={id} entry={tools.forwarding} onDone={tools.forwarded} onClose={tools.closeForward} />
     </KeyboardAvoidingView>
+  );
+}
+
+/** Phase 140: whose chat this is, and whether they are online. */
+function ChatTitle({ conversation }: { conversation: ConversationSummaryResponse }) {
+  const palette = usePalette();
+  const online = useOnline();
+  const here = !!conversation.counterpart && online.has(conversation.counterpart.id);
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={here ? `${conversation.title}, ${onlineText}` : conversation.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+      <ConversationFace conversation={conversation} size={34} online={here} />
+      <View style={{ flexShrink: 1 }}>
+        <Text numberOfLines={1} style={{ color: palette.text, fontSize: 17, fontWeight: '600' }}>
+          {conversation.title}
+        </Text>
+        {here && <Text style={{ color: palette.muted, fontSize: 12 }}>{onlineText}</Text>}
+      </View>
+    </View>
   );
 }

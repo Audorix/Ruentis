@@ -15,6 +15,7 @@ import { deviceFolder, OfflineCopy } from './offline';
 import { Outbox } from './outbox';
 import { forgetDevice, onTokenChange, syncPush, type PushState } from './push';
 import { Realtime } from './realtime/realtime';
+import { Deliveries } from './receipts';
 import { serverKey, setActing, signOutKey } from './savedSession';
 import { answerWithin, checkSession, type SessionState } from './sessionCheck';
 import { checkVersions, type VersionState } from './versions';
@@ -264,6 +265,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       offs.forEach((off) => off());
     };
   }, [api, realtime, copy]);
+
+  // Phase 140: the authors see that their messages reached this phone.
+  useEffect(() => {
+    if (!api || !realtime || !userId) return;
+    const deliveries = new Deliveries((id, sequence) => knockTwice.markDelivered(api, id, sequence), userId);
+    const offs = [realtime.onMessage((type, event) => type === 'MessageCreated' && deliveries.arrived(event)), copy.onList((list) => deliveries.listed(list))];
+    return () => {
+      offs.forEach((off) => off());
+      deliveries.stop();
+    };
+  }, [api, realtime, userId, copy]);
 
   // Unsent messages go out again when the app starts, returns to the foreground or reconnects.
   // In the background the live connection closes, so the server sends push notifications instead.

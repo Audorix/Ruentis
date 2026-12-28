@@ -3,6 +3,7 @@ import { Image, Linking, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, LinkedDocumentResponse, MessageAttachmentResponse, ReplyPreview } from '@contracts';
 import type { RichTextMentions } from '@shared/messageFormat';
 import { type Author, withoutQuote } from '@/blocking';
+import { Face } from '@/Face';
 import { formatSize, isImage } from '@/files';
 import { describeEntry, errorText, formatTime, hiddenText, languageName, restoreText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
@@ -34,6 +35,10 @@ export interface BubbleActions {
   openQuoted?: (messageId: string) => void;
   /** Phase 132: set for messages you deleted and can still bring back. */
   restore?: (entry: ConversationEntryResponse) => (() => void) | undefined;
+  /** Phase 140: how far a message of yours got. */
+  receipt?: (entry: ConversationEntryResponse) => string;
+  /** Phase 140: shows the author's face beside each message. */
+  faces?: boolean;
   /** Absent inside a thread. */
   openThread?: (entry: ConversationEntryResponse) => void;
   /** For event lines ("started the conversation" reads differently in a direct chat). */
@@ -77,8 +82,10 @@ export function MessageBubble({
   const reactions = deleted ? [] : (entry.reactions ?? []);
   const thread = entry.thread;
   const restore = deleted ? actions.restore?.(entry) : undefined;
-  return (
-    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 4 }}>
+  const receipt = mine && !deleted ? actions.receipt?.(entry) : undefined;
+  const face = !mine && actions.faces ? entry.actor : null;
+  const message = (
+    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: face ? undefined : '85%', flexShrink: 1, gap: 4 }}>
       <Pressable
         accessibilityHint={deleted ? undefined : t.messageActions}
         disabled={deleted}
@@ -141,6 +148,7 @@ export function MessageBubble({
           {formatTime(entry.createdAtUtc)}
           {entry.editedAtUtc && !deleted ? ` · ${t.edited}` : ''}
           {entry.importedFrom && !deleted ? ` · ${t.imported}` : ''}
+          {receipt ? ` · ${receipt}` : ''}
         </Text>
       </Pressable>
       {reactions.length > 0 && (
@@ -171,6 +179,13 @@ export function MessageBubble({
           </Text>
         </Pressable>
       )}
+    </View>
+  );
+  if (!face) return message;
+  return (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '92%', flexDirection: 'row', gap: 8 }}>
+      <Face user={face} size={30} />
+      {message}
     </View>
   );
 }

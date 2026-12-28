@@ -5,6 +5,7 @@ import reportsEs from '../../web/apps/chat-web/src/i18n/locales/moderation/es.js
 import languageNames from '../../web/apps/chat-web/src/shared/translationLanguages.json';
 import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse, ReportReason } from '@contracts';
 import { ApiError } from './api/client';
+import type { Receipt } from './receipts';
 
 /** The app's own texts; error messages come from the web app's translations. */
 const texts = {
@@ -530,6 +531,18 @@ export function formatText(key: 'plainText' | 'copyCode' | 'copiedCode' | 'copyF
 }
 export function mentionText(key: 'suggestions' | 'everyoneHint' | 'hereHint', lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).mentions[key];
+}
+
+/** The web app's texts about who is there and how far a message got (Phase 140). */
+export const onlineText = (language === 'es' ? webEs : webEn).realtime.presence.online;
+export function receiptText(receipt: Receipt, lang: Language = language): string {
+  const web = (lang === 'es' ? webEs : webEn).messages;
+  if (receipt.of === null || receipt.state === 'sent') return web[receipt.state];
+  return fillIn(receipt.state === 'read' ? web.readBy : web.deliveredTo, { count: String(receipt.count), total: String(receipt.of) });
+}
+export function typingText(names: readonly string[], lang: Language = language): string {
+  const web = (lang === 'es' ? webEs : webEn).messages;
+  return names.length === 1 ? fillIn(web.typingOne, { name: names[0]! }) : fillIn(web.typingMany_other, { count: String(names.length) });
 }
 
 /** The web app's texts about blocking and reporting (Phase 131). */

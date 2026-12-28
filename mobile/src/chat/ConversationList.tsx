@@ -8,7 +8,8 @@ import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { channelText, contactText, countText, errorText, formatTime, hiddenText, t } from '@/i18n';
+import { channelText, contactText, countText, errorText, formatTime, hiddenText, onlineText, t } from '@/i18n';
+import { ConversationFace, useOnline } from '@/Face';
 import { incomingRequests } from '@/people';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -22,6 +23,7 @@ import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 export function ConversationList({ archive = false }: { archive?: boolean }) {
   const { api, realtime, user, store, outbox, copy, blocked, brandingRemoved } = useSession();
   const palette = usePalette();
+  const online = useOnline();
   // The list kept on the phone, until the server's arrives (Phase 133).
   const [kept] = useState(() => copy.list());
   const [items, setItems] = useState<ConversationSummaryResponse[] | null>(() => kept && chatList(kept, archive));
@@ -84,6 +86,7 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   }, [realtime, load]);
 
   if (!user) return <Redirect href="/" />;
+  const isOnline = (c: ConversationSummaryResponse) => !!c.counterpart && online.has(c.counterpart.id);
   const unsent = (conversationId: string) => store?.outbox(conversationId).length ?? 0;
 
   return (
@@ -162,21 +165,24 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
             </View>
           ) : undefined
         }
+        extraData={online}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={[item.title, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && item.unreadCount].filter(Boolean).join(', ')}
+            accessibilityLabel={[item.title, isOnline(item) && onlineText, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && item.unreadCount].filter(Boolean).join(', ')}
             onPress={() => router.push({ pathname: '/conversations/[id]', params: { id: item.id, title: item.title } })}
             style={({ pressed }) => ({
               flexDirection: 'row',
+              alignItems: 'center',
               gap: 12,
               paddingHorizontal: 16,
-              paddingVertical: 12,
+              paddingVertical: 10,
               borderBottomWidth: 1,
               borderBottomColor: palette.border,
               backgroundColor: pressed ? palette.surface : palette.bg,
             })}
           >
+            <ConversationFace conversation={item} size={44} online={isOnline(item)} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.text, fontSize: 16, fontWeight: item.unreadCount > 0 ? '700' : '500' }}>

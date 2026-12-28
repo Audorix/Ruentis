@@ -1,6 +1,8 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr';
 import type { ConversationEntryResponse, ReactionChangedEvent } from '@contracts';
 
+const nobody: ReadonlySet<string> = new Set();
+
 export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type MessageEventType = 'MessageCreated' | 'MessageUpdated' | 'MessageDeleted';
 
@@ -33,6 +35,21 @@ export interface SupportAssignedEvent {
   routed: boolean;
 }
 
+/** Phase 140: how far somebody received or read a conversation. */
+export type ReceiptType = 'MessageDelivered' | 'MessageRead';
+export interface ReceiptEvent {
+  conversationId: string;
+  userId: string;
+  sequence: number;
+}
+
+export interface TypingEvent {
+  conversationId: string;
+  userId: string;
+  isTyping: boolean;
+  expiresAtUtc: string | null;
+}
+
 /** The subset of HubConnection used here, so tests can supply a fake. */
 export type HubLike = Pick<HubConnection, 'start' | 'stop' | 'on' | 'invoke' | 'onreconnecting' | 'onreconnected' | 'onclose' | 'state'>;
 
@@ -52,6 +69,11 @@ export class Realtime {
   private readonly invitationsListeners = new Set<() => void>();
   private readonly reminderListeners = new Set<(event: ReminderDueEvent) => void>();
   private readonly supportListeners = new Set<(event: SupportAssignedEvent) => void>();
+  private readonly receiptListeners = new Set<(type: ReceiptType, event: ReceiptEvent) => void>();
+  private readonly typingListeners = new Set<(event: TypingEvent) => void>();
+  private readonly presenceListeners = new Set<() => void>();
+  /** Who is online; a new set with every change. */
+  online: ReadonlySet<string> = nobody;
   private readonly statusListeners = new Set<(status: RealtimeStatus) => void>();
   private readonly reconnectListeners = new Set<() => void>();
   private readonly lostListeners = new Set<() => void>();
@@ -108,6 +130,23 @@ export class Realtime {
     return () => this.supportListeners.delete(listener);
   }
 
+  onReceipt(listener: (type: ReceiptType, event: ReceiptEvent) => void): () => void {
+    this.receiptListeners.add(listener);
+    return () => this.receiptListeners.delete(listener);
+  }
+
+  /** Only for conversations joined with {@link join}. */
+  onTyping(listener: (event: TypingEvent) => void): () => void {
+    this.typingListeners.add(listener);
+    return () => this.typingListeners.delete(listener);
+  }
+
+  /** {@link online} changed. */
+  onPresence(listener: () => void): () => void {
+    this.presenceListeners.add(listener);
+    return () => this.presenceListeners.delete(listener);
+  }
+
   onStatus(listener: (status: RealtimeStatus) => void): () => void {
     this.statusListeners.add(listener);
     return () => this.statusListeners.delete(listener);
@@ -142,6 +181,16 @@ export class Realtime {
     hub.on('InvitationsChanged', () => this.invitationsListeners.forEach((l) => l()));
     hub.on('ReminderDue', (event: ReminderDueEvent) => this.reminderListeners.forEach((l) => l(event)));
     hub.on('SupportCaseAssigned', (event: SupportAssignedEvent) => this.supportListeners.forEach((l) => l(event)));
+    for (const type of ['MessageDelivered', 'MessageRead'] as const) {
+      hub.on(type, (event: ReceiptEvent) => this.receiptListeners.forEach((l) => l(type, event)));
+    }
+    hub.on('TypingStatusChanged', (event: TypingEvent) => this.typingListeners.forEach((l) => l(event)));
+    hub.on('UserPresenceChanged', ({ userId, status }: { userId: string; status: string }) => {
+      if (this.online.has(userId) === (status === 'online')) return;
+      const next = new Set(this.online);
+      if (!next.delete(userId)) next.add(userId);
+      this.setOnline(next);
+    });
     hub.onreconnecting(() => {
       this.setStatus('reconnecting');
       this.lostListeners.forEach((l) => l());
@@ -149,6 +198,7 @@ export class Realtime {
     hub.onreconnected(async () => {
       this.setStatus('connected');
       await this.rejoin();
+      void this.loadPresence(hub);
       this.reconnectListeners.forEach((l) => l());
     });
     hub.onclose(() => {
@@ -179,6 +229,7 @@ export class Realtime {
     if (this.hub !== hub) return; // stopped meanwhile
     this.setStatus('connected');
     await this.rejoin();
+    void this.loadPresence(hub);
     if (attempt > 0) this.reconnectListeners.forEach((l) => l());
   }
 
@@ -236,12 +287,28 @@ export class Realtime {
     if (this.hub?.state === HubConnectionState.Connected) await this.hub.invoke('LeaveConversation', conversationId).catch(() => undefined);
   }
 
+  async sendTyping(conversationId: string, typing: boolean): Promise<void> {
+    if (this.hub?.state === HubConnectionState.Connected) await this.hub.invoke('SendTypingStatus', conversationId, typing).catch(() => undefined);
+  }
+
+  private async loadPresence(hub: HubLike): Promise<void> {
+    const people = await hub.invoke<{ userId: string; status: string }[]>('GetPresence').catch(() => null);
+    if (people && this.hub === hub && this.status === 'connected') this.setOnline(new Set(people.filter((p) => p.status === 'online').map((p) => p.userId)));
+  }
+
+  private setOnline(online: ReadonlySet<string>): void {
+    this.online = online;
+    this.presenceListeners.forEach((l) => l());
+  }
+
   private async rejoin(): Promise<void> {
     for (const id of this.joined) await this.hub?.invoke('JoinConversation', id).catch(() => undefined);
   }
 
   private setStatus(status: RealtimeStatus): void {
     this.status = status;
+    // Without a connection nobody knows.
+    if (status !== 'connected' && this.online.size > 0) this.setOnline(nobody);
     this.statusListeners.forEach((l) => l(status));
   }
 }

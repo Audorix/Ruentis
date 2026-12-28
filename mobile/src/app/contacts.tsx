@@ -6,7 +6,8 @@ import type { ContactRequestResponse, ContactResponse, UserSummary } from '@cont
 import { knockTwice } from '@/api/knockTwice';
 import { SafetySheet, type SafetyTarget } from '@/chat/SafetySheet';
 import { CopyrightNotice, ErrorText, LinkButton, OutlineButton } from '@/components';
-import { contactText, errorText, formatTime, hiddenText, requestsTab, t } from '@/i18n';
+import { Face, useOnline } from '@/Face';
+import { contactText, errorText, formatTime, hiddenText, onlineText, requestsTab, t } from '@/i18n';
 import { colleaguesOf, incomingRequests, peopleLists, type Colleague, type Person } from '@/people';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
@@ -31,6 +32,7 @@ interface Row {
 export default function ContactsScreen() {
   const { api, realtime, user, brandingRemoved } = useSession();
   const palette = usePalette();
+  const online = useOnline();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === 'requests' ? 'requests' : 'people');
   const [contacts, setContacts] = useState<ContactResponse[] | null>(null);
@@ -316,22 +318,18 @@ export default function ContactsScreen() {
         )}
         renderItem={({ item }) => {
           const { person } = item;
+          const here = online.has(item.user.id);
+          const detail = [here && onlineText, item.detail].filter(Boolean).join(' · ');
           const about = (
             <>
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.mine }}
-              >
-                <Text style={{ color: palette.text, fontWeight: '700' }}>{item.user.avatar.initials}</Text>
-              </View>
+              <Face user={item.user} size={40} online={here} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ color: palette.text, fontSize: 16, fontWeight: '500' }}>
                   {item.user.displayName}
                 </Text>
-                {!!item.detail && (
+                {!!detail && (
                   <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 13 }}>
-                    {item.detail}
+                    {detail}
                   </Text>
                 )}
               </View>
@@ -346,7 +344,7 @@ export default function ContactsScreen() {
               {person && (person.relation === 'contact' || person.organization) ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t.writeTo(item.user.displayName)}
+                  accessibilityLabel={here ? `${t.writeTo(item.user.displayName)}, ${onlineText}` : t.writeTo(item.user.displayName)}
                   disabled={busy}
                   onPress={() => void write(person)}
                   style={({ pressed }) => [body, { opacity: pressed ? 0.6 : 1 }]}

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
-import type { UserSummary } from '@contracts';
 import { layout, usePalette } from './theme';
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
@@ -115,20 +114,6 @@ export function Choices({ label, items, value, onChange }: { label: string; item
         );
       })}
     </ScrollView>
-  );
-}
-
-/** A person's initials; decoration beside their name. */
-export function Initials({ user }: { user: UserSummary }) {
-  const palette = usePalette();
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.mine }}
-    >
-      <Text style={{ color: palette.text, fontWeight: '700' }}>{user.avatar.initials}</Text>
-    </View>
   );
 }
 

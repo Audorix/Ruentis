@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CopyrightNotice, ErrorText, Field, LinkButton, PrimaryButton } from '@/components';
+import { Face } from '@/Face';
 import { knockTwice } from '@/api/knockTwice';
 import { deletionText, errorText, languageName, shortDate, t, translationLanguages, webText } from '@/i18n';
 import { disablePush, enablePush, phoneTimeZone, quietTime } from '@/push';
@@ -157,7 +158,10 @@ export default function SettingsScreen() {
       )}
 
       <Text style={section}>{t.account}</Text>
-      <Text style={{ color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Face user={user} size={44} />
+        <Text style={{ flex: 1, color: palette.text }}>{t.signedInAs(user.displayName, host)}</Text>
+      </View>
       <LinkButton title={t.signOut} onPress={() => void signOut().then(() => router.replace('/sign-in'))} />
       <LinkButton title={deletionText('start')} onPress={() => router.push('/delete-account')} />
       {appVersion && <Text style={help}>{t.appVersion(appVersion)}</Text>}

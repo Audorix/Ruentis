@@ -117,6 +117,8 @@ the forms' current questions; the answers are yours to give.
   that one. It has no advertising, analytics or crash reporting.
 - To that server it sends: the email address and password at sign-in, messages, drafts, searches,
   the photos and files the person picks, the time zone (with quiet hours) and the push token.
+- While the app is open, the server shows contacts and people who share a chat that the person is online, typing, and which
+  messages arrived and were read (Phase 140).
 - Push notifications pass through Google (FCM) or Apple (APNs), with the message text unless
   **Show message text** is off.
 - Connections are encrypted (HTTPS). Drafts and unsent messages stay in the app's own storage, are
@@ -182,6 +184,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Open a photo, enlarge it and swipe to the next one; play a video and a voice note from the web, also with an iPhone's
       silent switch on.
 - [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
+- [ ] With somebody on the web: see each other online and typing, and **Delivered** and **Read** on both sides; look at a photo
+      and a drawn picture beside the chats.
 - [ ] Create a group, join and leave a channel, accept an invitation.
 - [ ] Open a formatted message from the web; type @ and mention somebody.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.
