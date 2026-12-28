@@ -282,6 +282,9 @@ internal static class BusinessEndpoints
         }).WithSummary("Removes a saved reply (people who manage support cases).");
 
         var conversation = v1.MapGroup("/support/conversations/{conversationId:guid}").RequireAuthorization().WithTags("Support");
+        conversation.MapGet("", async (Guid conversationId, HttpContext http, ConversationService service, IWidgetStore widgets, CancellationToken ct) =>
+            TypedResults.Ok(await RespondAsync(await service.GetSupportCaseAsync(http.User.RequireUserId(), conversationId, ct), widgets, ct)))
+            .WithSummary("One support case as in the inbox (for support staff and people taking part): used when it is opened from a notification.");
         conversation.MapPost("/claim", async (Guid conversationId, HttpContext http, ConversationService service, IWidgetStore widgets, CancellationToken ct) =>
             TypedResults.Ok(await RespondAsync(await service.ClaimAsync(http.User.RequireUserId(), conversationId, ct), widgets, ct)))
             .WithSummary("Takes an unassigned conversation: assigns it to the caller, who joins it with the whole history. 409 support_case_already_claimed when someone else has it.");

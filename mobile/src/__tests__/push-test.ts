@@ -16,8 +16,9 @@ describe('pushTarget', () => {
     });
   });
 
-  it('opens a support case as its conversation', () => {
-    expect(pushTarget('/support?org=o1&id=c9')).toEqual({ pathname: '/conversations/[id]', params: { id: 'c9' } });
+  it('opens a support case in the support inbox', () => {
+    expect(pushTarget('/support?org=o1&id=c9')).toEqual({ pathname: '/support/[id]', params: { id: 'c9', org: 'o1' } });
+    expect(pushTarget('/support?id=c9')).toEqual({ pathname: '/support/[id]', params: { id: 'c9' } });
   });
 
   it('opens the contact requests', () => {

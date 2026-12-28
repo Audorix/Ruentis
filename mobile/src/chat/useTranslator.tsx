@@ -43,7 +43,7 @@ export function useTranslator(
   look.current = () => translator.seen(entries.filter((e) => e.id === alwaysVisible || visible.current.has(e.id)));
   useEffect(() => look.current(), [entries, translator, version]);
   /** Stable, as FlatList requires. */
-  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ConversationEntryResponse }[] }) => {
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: { id: string } }[] }) => {
     visible.current = new Set(viewableItems.map((v) => v.item.id));
     look.current();
   }, []);

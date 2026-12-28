@@ -14,6 +14,7 @@ import { errorText, hiddenText, mediaText, mentionText, messageText, t } from '@
 import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
+import { appended } from '@/support';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
 import { allowed } from './permissions';
@@ -57,6 +58,9 @@ export function Composer({
   composing = null,
   onComposingEnd,
   knownClientIds,
+  placeholder = t.messagePlaceholder,
+  prepare,
+  insert,
   onSaved,
   onError,
 }: {
@@ -73,6 +77,11 @@ export function Composer({
   onComposingEnd: () => void;
   /** Client ids already in the timeline (a realtime event can arrive before the send call returns). */
   knownClientIds: ReadonlySet<string>;
+  placeholder?: string;
+  /** Phase 141: what must happen before a message or file can go out (taking part in a support case); nothing when it has. */
+  prepare?: () => Promise<void> | undefined;
+  /** Phase 141: text to put behind what is written; a new object each time. */
+  insert?: { text: string } | null;
   onSaved: (entry: ConversationEntryResponse) => void;
   onError: (message: string | null) => void;
 }) {
@@ -162,6 +171,12 @@ export function Composer({
     setCaret(caretAfter(draft, text));
     setDraft(text);
   };
+
+  const latest = useRef({ draft, changeDraft });
+  latest.current = { draft, changeDraft };
+  useEffect(() => {
+    if (insert) latest.current.changeDraft(appended(latest.current.draft, insert.text));
+  }, [insert]);
 
   // ---- Answering and changing a message (Phase 132) --------------------------------------------
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -288,6 +303,7 @@ export function Composer({
     const key = newClientMessageId();
     setUploads((list) => [...list, { key, name: file.name, status: 'uploading' }]);
     try {
+      await prepare?.();
       const saved = await knockTwice.upload(api, conversationId, file);
       const state = uploadState(saved.status);
       update(key, { id: saved.id, status: state });
@@ -307,6 +323,7 @@ export function Composer({
   /** Phase 139: a voice note goes out on its own, also as the answer to a quoted message; what is typed stays. */
   const sendVoiceNote = async (file: LocalFile, discarded: () => boolean) => {
     if (!api || !outbox) return;
+    await prepare?.();
     const saved = await knockTwice.upload(api, conversationId, file);
     let state = uploadState(saved.status);
     if (state === 'waiting') state = await waitUntilReady(api, saved.id);
@@ -345,7 +362,8 @@ export function Composer({
 
   const busy = uploads.some((u) => u.status === 'uploading' || u.status === 'waiting');
   const ready = uploads.filter((u) => u.status === 'ready' && u.id).map((u) => u.id!);
-  const canSend = !busy && (draft.trim().length > 0 || ready.length > 0);
+  const [preparing, setPreparing] = useState(false);
+  const canSend = !busy && !preparing && (draft.trim().length > 0 || ready.length > 0);
 
   const canSubmit = editing ? canSave : canSend;
   /** With nothing to send, the microphone takes the place of the button. */
@@ -353,6 +371,19 @@ export function Composer({
 
   const send = () => {
     if (!canSend || !outbox) return;
+    const first = prepare?.();
+    if (!first) {
+      sendNow();
+      return;
+    }
+    // What is written stays as it is until then, and also when it fails.
+    setPreparing(true);
+    onError(null);
+    first.then(sendNow, (err: unknown) => onError(errorText(err))).finally(() => setPreparing(false));
+  };
+
+  const sendNow = () => {
+    if (!outbox) return;
     const body = draft.trim();
     const mentionUserIds = mentionedIds(body, candidates, picked.current);
     picked.current.clear();
@@ -468,8 +499,9 @@ export function Composer({
           )}
           <TextInput
             ref={input}
-            accessibilityLabel={editing ? messageText('editing') : t.messagePlaceholder}
-            placeholder={t.messagePlaceholder}
+            accessibilityLabel={editing ? messageText('editing') : placeholder}
+            placeholder={placeholder}
+            editable={!preparing}
             placeholderTextColor={palette.muted}
             value={editing ? editText : draft}
             onChangeText={editing ? setEditText : changeDraft}

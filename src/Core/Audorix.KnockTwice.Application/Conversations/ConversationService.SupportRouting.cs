@@ -177,6 +177,41 @@ public sealed partial class ConversationService
         return staff;
     }
 
+    /// <summary>
+    /// Phase 141: a phone is disconnected while its app is in the background, so routing passes over
+    /// agents who only have theirs with them. They are told that a customer waits and take the case
+    /// themselves; nothing is assigned to somebody who may not be looking.
+    /// </summary>
+    public async Task<WaitingSupportCase?> FindWaitingSupportCaseAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        if (await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) is not
+            { Type: ConversationType.Website, SupportStatus: SupportStatus.Open, AssignedToUserId: null, OrganizationId: { } organizationId } conversation)
+        {
+            return null;
+        }
+
+        var staff = await ListAvailableSupportStaffIdsAsync(organizationId, cancellationToken).ConfigureAwait(false);
+        if (staff.Count == 0)
+        {
+            return new WaitingSupportCase(conversation, []);
+        }
+
+        var load = await store.CountSupportLoadAsync(organizationId, cancellationToken).ConfigureAwait(false);
+        // People taking part in an unassigned case get its messages (NotificationService).
+        var informed = (await store.ListActiveParticipantsAsync(conversationId, cancellationToken).ConfigureAwait(false))
+            .Where(p => p.WantsNotification(mentioned: false)).Select(p => p.UserId).ToHashSet();
+        var agents = (await organizations.ListActiveMembersAsync(organizationId, cancellationToken).ConfigureAwait(false))
+            .Where(m => staff.Contains(m.UserId) && !informed.Contains(m.UserId) && m.CanTakeRoutedConversation(load.GetValueOrDefault(m.UserId)?.Open ?? 0))
+            .Select(m => m.UserId).ToList();
+        if (agents.Count > 0 && presence is not null)
+        {
+            var online = await presence.OnlineAmongAsync(agents, cancellationToken).ConfigureAwait(false);
+            agents.RemoveAll(online.Contains);
+        }
+
+        return new WaitingSupportCase(conversation, agents);
+    }
+
     /// <summary>Runs routing after a change that may let an agent take more (best effort: the sweep catches up).</summary>
     private async Task RouteAfterAgentChangeAsync(Guid organizationId, CancellationToken cancellationToken)
     {

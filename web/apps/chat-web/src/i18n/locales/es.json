@@ -1490,7 +1490,7 @@
     },
     "pushUnavailable": "Las notificaciones con Knock Twice cerrado no están disponibles en este navegador o en esta instalación.",
     "supportAlerts": "Avisarme cuando se me asigne un caso de soporte",
-    "supportAlertsHint": "Para quienes atienden chats del sitio web: una notificación aparte cuando el reparto o un compañero le asigna un caso.",
+    "supportAlertsHint": "Para quienes atienden chats del sitio web: una notificación aparte cuando el reparto o un compañero le asigna un caso, o cuando un cliente espera mientras usted está disponible pero no conectado.",
     "quiet": {
       "title": "Horas de silencio",
       "hint": "Sin notificaciones de escritorio ni push durante estas horas, y los correos esperan hasta que terminen. Los contadores de no leídos se siguen actualizando.",

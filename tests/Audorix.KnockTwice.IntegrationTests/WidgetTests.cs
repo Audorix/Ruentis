@@ -670,7 +670,9 @@ public sealed class WidgetTests
 
         public int CallCount => Volatile.Read(ref _callCount);
 
-        public Task NotifySupportRoutingAsync(Guid conversationId, CancellationToken cancellationToken)
+        public Task<WaitingSupportCase?> FindWaitingSupportCaseAsync(Guid conversationId, CancellationToken cancellationToken) => Task.FromResult<WaitingSupportCase?>(null);
+
+        public Task NotifySupportRoutingAsync(Guid conversationId, bool startedWaiting, CancellationToken cancellationToken)
         {
             var attempt = Interlocked.Increment(ref _callCount);
             if (attempt <= failures)

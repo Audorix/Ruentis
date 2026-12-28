@@ -282,6 +282,7 @@ public sealed class NotificationService(
     INativePushSender native,
     PresenceDirectory presence,
     Sessions.ISessionStore sessions,
+    ISupportRoutingNotifier support,
     TimeProvider time,
     IOptionsSnapshot<NotificationSettings> settings,
     IOptions<PublicUrlSettings> urls)
@@ -400,6 +401,7 @@ public sealed class NotificationService(
             var others = taken.Select(t => t.EntryId).Except(entries.Select(e => e.Id)).ToList();
             sent += await PushContactRequestsAsync(others, cancellationToken).ConfigureAwait(false);
             sent += await PushInvitationsAsync(others, cancellationToken).ConfigureAwait(false);
+            sent += await PushWaitingCasesAsync(others, cancellationToken).ConfigureAwait(false);
         }
 
         await store.CompletePushAsync(taken.Select(t => t.Id).ToList(), cancellationToken).ConfigureAwait(false);
@@ -636,6 +638,47 @@ public sealed class NotificationService(
                 $"support-{conversation.Id}");
             sent += await DeliverAsync((await TargetsAsync([assignee], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(assignee), payload, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        if (sent > 0)
+        {
+            await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return sent;
+    }
+
+    /// <summary>
+    /// Phase 141: pushes "a customer is waiting" to the available agents who are not connected, with
+    /// the same setting as assignments. Taken in the meantime, by routing or somebody, it is not sent.
+    /// </summary>
+    private async Task<int> PushWaitingCasesAsync(List<Guid> ids, CancellationToken cancellationToken)
+    {
+        var sent = 0;
+        foreach (var id in ids)
+        {
+            if (await support.FindWaitingSupportCaseAsync(id, cancellationToken).ConfigureAwait(false) is not { AgentIds.Count: > 0 } waiting)
+            {
+                continue;
+            }
+
+            var conversation = waiting.Conversation;
+            var targets = await TargetsAsync([.. waiting.AgentIds], cancellationToken).ConfigureAwait(false);
+            foreach (var (agent, places) in targets)
+            {
+                var profile = await profiles.FindAsync(agent, cancellationToken).ConfigureAwait(false);
+                if (profile is null || profile.IsDeleted || !profile.SupportAssignmentAlerts || IsQuiet(profile, time.GetUtcNow()))
+                {
+                    continue;
+                }
+
+                var spanish = profile.UiLanguage == "es";
+                sent += await DeliverAsync(places, new PushPayload(
+                    spanish ? "Un cliente está esperando" : "A customer is waiting",
+                    conversation.Title ?? (spanish ? "Chat del sitio web" : "Website chat"),
+                    $"/support?org={conversation.OrganizationId}&id={conversation.Id}",
+                    $"support-{conversation.Id}"), cancellationToken).ConfigureAwait(false);
+            }
         }
 
         if (sent > 0)

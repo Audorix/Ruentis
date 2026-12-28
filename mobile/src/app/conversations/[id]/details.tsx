@@ -275,6 +275,9 @@ export default function DetailsScreen() {
         )}
 
         <View style={{ gap: 10 }}>
+          {c.type === 'website' && c.organizationId && (
+            <OutlineButton title={t.supportOpenCase} onPress={() => router.push({ pathname: '/support/[id]', params: { id, org: c.organizationId! } })} />
+          )}
           {c.type !== 'website' && (
             <OutlineButton
               title={c.personallyArchived ? t.archiveRestore : place.kind === 'channel' ? archiveChannelText : t.archiveAdd}

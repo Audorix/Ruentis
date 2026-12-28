@@ -87,10 +87,10 @@ export function LiveNotifications() {
     return copy.onList(update);
   }, [ready, userId, copy]);
 
-  // Opening a chat or a thread takes away its notification.
+  // Opening a chat, a thread or a support case takes away its notifications.
   useEffect(() => {
     const place = placeOf(pathname);
-    if (place) void dismiss((m) => isAt(place, m));
+    if (place) void dismiss((m) => isAt(place, m), pathname.startsWith('/support/') ? place.conversationId : undefined);
   }, [pathname]);
 
   return null;
@@ -101,11 +101,13 @@ function setIconCount(count: number): void {
   if (Platform.OS === 'ios') void Notifications.setBadgeCountAsync(count).catch(() => undefined);
 }
 
-async function dismiss(done: (message: PushedMessage) => boolean): Promise<void> {
+async function dismiss(done: (message: PushedMessage) => boolean, openCase?: string): Promise<void> {
   try {
     for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
       const message = pushedMessage(request.content.data);
-      if (message && done(message)) await Notifications.dismissNotificationAsync(request.identifier);
+      const target = openCase ? pushTarget(request.content.data?.url) : null;
+      const about = target?.pathname === '/support/[id]' && target.params.id === openCase;
+      if (about || (message && done(message))) await Notifications.dismissNotificationAsync(request.identifier);
     }
   } catch {
     // They stay until the person takes them away.

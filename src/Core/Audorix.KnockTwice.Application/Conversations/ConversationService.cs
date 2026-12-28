@@ -105,6 +105,9 @@ public interface IConversationStore
     /// <summary>The organization's open, unassigned website conversations, longest waiting first (Phase 55).</summary>
     Task<IReadOnlyList<Guid>> ListQueuedSupportConversationsAsync(Guid organizationId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Phase 141: has the available agents who are not connected told that the case waits.</summary>
+    Task QueueWaitingCaseAlertAsync(Guid conversationId, CancellationToken cancellationToken);
+
     /// <summary>Organizations with at least one open, unassigned website conversation (Phase 55).</summary>
     Task<IReadOnlyList<Guid>> ListOrganizationsWithQueuedSupportAsync(CancellationToken cancellationToken);
 

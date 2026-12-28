@@ -58,6 +58,16 @@ Faces and activity (Phase 140):
 - Your messages say **Sent**, **Delivered** or **Read**, in groups with the number of people. A message counts as delivered once
   the app has it, not with the push notification.
 
+Support desk (Phase 141), for support agents, owners and administrators:
+
+- **Support inbox**, above the chats, has your status (available, away or offline) and the cases: yours, waiting, pending and
+  resolved. **Take** makes a waiting case yours.
+- In a case, **Reply** and **Internal note** are two fields with their own drafts. Your first reply takes part in the case.
+- **Manage** has the status, who handles it (with a note for a handoff), priority, subject and tags.
+- Available agents who are not connected get a notification when a customer waits and nobody was assigned.
+
+Capacity, reply targets, statistics, saved replies and support tickets are managed on the web.
+
 Groups, channels and invitations (Phase 136):
 
 - **New group**, under **Contacts**, creates a personal group with your contacts, or one in an organization with its members.
@@ -137,7 +147,7 @@ Notifications and settings (Phase 74):
 
 - **Notifications.** After signing in, the app asks for permission to show notifications and
   registers the phone with the server. While the app is closed or in the background, new
-  messages, mentions, support cases assigned to you and reminders arrive as notifications, with the
+  messages, mentions, support cases assigned to you or waiting, and reminders arrive as notifications, with the
   same rules as in the browser: only while you are not connected, without the message text when
   **Show message text** is off, and not during quiet hours. Tapping one opens the conversation, the
   message or the thread. A conversation's notifications replace each other instead of piling up.

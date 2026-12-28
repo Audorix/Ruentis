@@ -1237,6 +1237,7 @@ public sealed class BusinessTests
         AssertStatus(HttpStatusCode.OK, await ana.PostAsync($"{access}/groups/{denyGroupId}/members/{carlId}"));
         Assert.Equal(HttpStatusCode.Forbidden, (await carl.GetAsync(inbox)).StatusCode);
         Assert.Equal("conversation_not_found", await ErrorCodeAsync(await carl.GetAsync($"/api/v1/support/conversations/{conversationId}/history")));
+        Assert.Equal("conversation_not_found", await ErrorCodeAsync(await carl.GetAsync($"/api/v1/support/conversations/{conversationId}")));
         Assert.Equal("conversation_not_found", await ErrorCodeAsync(await carl.GetAsync($"/api/v1/conversations/{conversationId}/history")));
     }
 

@@ -110,6 +110,7 @@ export function onTokenChange(api: ApiClient, server: string, userId: string): (
 export type PushTarget =
   | { pathname: '/contacts'; params: { tab: 'requests' } }
   | { pathname: '/invitations' }
+  | { pathname: '/support/[id]'; params: { id: string; org?: string } }
   | { pathname: '/conversations/[id]'; params: { id: string; messageId?: string } }
   | { pathname: '/conversations/[id]/thread/[messageId]'; params: { id: string; messageId: string } };
 
@@ -130,6 +131,10 @@ export function pushTarget(url: unknown): PushTarget | null {
   if ((path === '/organizations' || path === '/channels') && params.get('show') === 'invitations') return { pathname: '/invitations' };
   const id = params.get('id');
   if (!id || (path !== '/conversations' && path !== '/support')) return null;
+  if (path === '/support') {
+    const org = params.get('org');
+    return { pathname: '/support/[id]', params: org ? { id, org } : { id } };
+  }
   const thread = params.get('thread');
   if (thread) return { pathname: '/conversations/[id]/thread/[messageId]', params: { id, messageId: thread } };
   const message = params.get('message');

@@ -29,6 +29,17 @@ const texts = {
     providersOnWeb: 'This server offers other ways to sign in on the web only. To use the app, set a password with “Forgot your password?”.',
     chats: 'Chats',
     blocked: 'Blocked',
+    supportWaiting: (count: number) => (count === 1 ? '1 waiting' : `${count} waiting`),
+    supportTake: 'Take',
+    supportSaved: 'Saved replies',
+    supportNoSavedReplies: 'No saved replies yet. They are written on the web, in the support inbox.',
+    supportNobodyWaits: 'Nobody is waiting.',
+    supportAwayHint: 'New conversations are assigned to you while the app is open. When it is closed, you get a notification that a customer is waiting.',
+    supportManage: 'Manage',
+    supportManageTitle: 'Manage case',
+    supportOpenCase: 'Open in the support inbox',
+    supportStatus: 'Status',
+    supportFrom: (name: string) => `Started in ${name}`,
     moreNamed: (name: string) => `More for ${name}`,
     unblockNamed: (name: string) => `Unblock ${name}`,
     noChats: 'No conversations yet. Write to a contact or a colleague, or find someone new.',
@@ -228,6 +239,17 @@ const texts = {
     organizationSignInEmail: 'Escriba primero arriba su correo del trabajo.',
     providersOnWeb: 'Este servidor ofrece otras formas de iniciar sesión solo en la web. Para usar la aplicación, cree una contraseña con «¿Olvidó su contraseña?».',
     chats: 'Chats',
+    supportWaiting: (count: number) => (count === 1 ? '1 en espera' : `${count} en espera`),
+    supportTake: 'Tomar',
+    supportSaved: 'Respuestas guardadas',
+    supportNoSavedReplies: 'Aún no hay respuestas guardadas. Se escriben en la web, en la bandeja de soporte.',
+    supportNobodyWaits: 'Nadie está esperando.',
+    supportAwayHint: 'Las conversaciones nuevas se le asignan mientras la aplicación está abierta. Cuando está cerrada, recibe una notificación de que un cliente está esperando.',
+    supportManage: 'Gestionar',
+    supportManageTitle: 'Gestionar caso',
+    supportOpenCase: 'Abrir en la bandeja de soporte',
+    supportStatus: 'Estado',
+    supportFrom: (name: string) => `Iniciada en ${name}`,
     blocked: 'Bloqueados',
     moreNamed: (name: string) => `Más sobre ${name}`,
     unblockNamed: (name: string) => `Desbloquear a ${name}`,
@@ -474,6 +496,44 @@ export function bannerText(key: BannerText, values: Record<string, string> = {},
   const { someone } = web.conversations;
   const { reminderTitle, reminderFrom } = web.planning;
   return fillIn({ ...web.notifications, someone, reminderTitle, reminderFrom }[key], values);
+}
+
+/** The web app's texts about the support desk (Phase 141); `fill` puts the names in. */
+export const supportTexts = (lang: Language = language) => (lang === 'es' ? webEs : webEn).support;
+export const support = supportTexts();
+export const fill = fillIn;
+
+const counted = (one: string, other: string, count: number) => fillIn(count === 1 ? one : other, { count: String(count) });
+
+/** "now", "12 min", "3 hours", "2 days", then the date. */
+export function agoText(iso: string, now: number = Date.now(), lang: Language = language): string {
+  const { ago } = supportTexts(lang);
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (minutes < 1) return ago.now;
+  if (minutes < 60) return counted(ago.minutes_one, ago.minutes_other, minutes);
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return counted(ago.hours_one, ago.hours_other, hours);
+  const days = Math.round(hours / 24);
+  if (days < 7) return counted(ago.days_one, ago.days_other, days);
+  return new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+}
+
+/** "Reply due in 12 min" or "Reply overdue by 5 min", while nobody has answered. */
+export function dueText(due: string, now: number = Date.now(), lang: Language = language): { text: string; overdue: boolean } {
+  const texts = supportTexts(lang);
+  const seconds = Math.round((Date.parse(due) - now) / 1000);
+  const overdue = seconds < 0;
+  return { overdue, text: fillIn(overdue ? texts.due.overdue : texts.due.in, { time: durationText(Math.abs(seconds), texts.duration) }) };
+}
+
+function durationText(seconds: number, texts: typeof webEn.support.duration): string {
+  if (seconds < 60) return counted(texts.seconds_one, texts.seconds_other, seconds);
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return counted(texts.minutes_one, texts.minutes_other, minutes);
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? fillIn(texts.hoursMinutes, { hours: String(hours), minutes: String(minutes % 60) }) : counted(texts.hours_one, texts.hours_other, hours);
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? fillIn(texts.daysHours, { days: String(days), hours: String(hours % 24) }) : counted(texts.days_one, texts.days_other, days);
 }
 
 type Counted = 'participants' | 'members' | 'invitations';

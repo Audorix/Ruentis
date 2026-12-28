@@ -377,6 +377,13 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
             ? publisher.PublishToUsersAsync([assignee], new SupportCaseAssigned(conversation.Id, organizationId, conversation.Title, routed), cancellationToken)
             : Task.CompletedTask;
 
+    /// <summary>One case as the inbox shows it (Phase 141), for whoever may read it there.</summary>
+    public async Task<SupportItemView> GetSupportCaseAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
+    {
+        var (conversation, _) = await RequireSupportConversationAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
+        return await SupportItemAsync(userId, conversation, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Closes or reopens a website conversation (support staff, or a responder who takes part).</summary>
     public async Task<SupportItemView> SetSupportStatusAsync(Guid userId, Guid conversationId, SupportStatus status, CancellationToken cancellationToken)
     {
@@ -525,13 +532,17 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
     /// unassigned one may free capacity for a waiting one. Duplicate delivery is safe: clients reload
     /// the current case, and routing only assigns conversations that are still unassigned.
     /// </summary>
-    public async Task NotifySupportRoutingAsync(Guid conversationId, CancellationToken cancellationToken)
+    public async Task NotifySupportRoutingAsync(Guid conversationId, bool startedWaiting, CancellationToken cancellationToken)
     {
         var conversation = await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false);
         if (conversation is { Type: ConversationType.Website, OrganizationId: { } organizationId })
         {
             await NotifySupportAsync(conversation, cancellationToken).ConfigureAwait(false);
             await RouteSupportQueueAsync(organizationId, cancellationToken).ConfigureAwait(false);
+            if (startedWaiting && await FindWaitingSupportCaseAsync(conversationId, cancellationToken).ConfigureAwait(false) is { AgentIds.Count: > 0 })
+            {
+                await store.QueueWaitingCaseAlertAsync(conversationId, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 }

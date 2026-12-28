@@ -529,7 +529,7 @@ parts are missing.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 141 | Support desk on the phone: availability, queue, claiming, customer replies, internal notes, handoffs and closing | Planned |
+| 141 | Support desk on the phone: availability, queue, claiming, customer replies, internal notes, handoffs and closing | **Done**; not yet tried on a real phone ([release note](docs/releases/phase-141-support-desk.md)) |
 | 142 | Sharing into the app: send a photo, file or link from another app to a chat | Planned |
 | 143 | Profile and security: name and photo, password, signed-in devices, a lock with fingerprint or face, and chats hidden in the app switcher | Planned |
 | 144 | Temporary private chats in the app | Planned |

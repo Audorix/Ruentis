@@ -12,7 +12,17 @@ public sealed class SupportRoutingOutboxItem
 
     public Guid ConversationId { get; set; }
 
-    public string EventType { get; set; } = "case.changed";
+    /// <summary>A new case (which waits for an agent).</summary>
+    public const string Created = "case.created";
+
+    /// <summary>Phase 141: a change left the case open without an agent: reopened, or handed back.</summary>
+    public const string Waiting = "case.waiting";
+
+    public const string Changed = "case.changed";
+
+    public string EventType { get; set; } = Changed;
+
+    public bool StartedWaiting => EventType is Created or Waiting;
 
     public DateTimeOffset EnqueuedAtUtc { get; set; }
 

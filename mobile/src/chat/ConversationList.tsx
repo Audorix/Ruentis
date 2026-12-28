@@ -8,10 +8,11 @@ import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { knockTwice, type DraftResponse } from '@/api/knockTwice';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { channelText, contactText, countText, errorText, formatTime, hiddenText, onlineText, t } from '@/i18n';
+import { channelText, contactText, countText, errorText, formatTime, hiddenText, onlineText, support, t } from '@/i18n';
 import { ConversationFace, useOnline } from '@/Face';
 import { incomingRequests } from '@/people';
 import { useSession } from '@/session';
+import { supportOrganizations } from '@/support';
 import { usePalette } from '@/theme';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 
@@ -34,6 +35,8 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
   const [archivedCount, setArchivedCount] = useState(() => (kept ? chatList(kept, true).length : 0));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  /** Phase 141: customers nobody has taken yet; null for people without a support inbox. */
+  const [waiting, setWaiting] = useState<number | null>(null);
   const [storeVersion, setStoreVersion] = useState(0);
 
   useEffect(() => store?.subscribe(() => setStoreVersion((n) => n + 1)), [store]);
@@ -58,6 +61,38 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
     knockTwice.contactRequests(api).then((all) => setRequests(incomingRequests(all).length), () => undefined);
     Promise.all([knockTwice.invitations(api), knockTwice.guestInvitations(api)]).then(([a, b]) => setInvitations(a.length + b.length), () => undefined);
   }, [api, archive, copy]);
+
+  const loadSupport = useCallback(async () => {
+    if (!api || archive) return;
+    const desks = supportOrganizations(await knockTwice.organizations(api));
+    if (desks.length === 0) {
+      setWaiting(null);
+      return;
+    }
+    setWaiting((current) => current ?? 0);
+    const inboxes = await Promise.all(desks.map((o) => knockTwice.supportInbox(api, o.id, { status: 'open', assignment: 'unassigned', take: 1 }).catch(() => null)));
+    setWaiting(inboxes.reduce((sum, inbox) => sum + (inbox?.counts.unassignedOpen ?? 0), 0));
+  }, [api, archive]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadSupport().catch(() => undefined);
+    }, [loadSupport]),
+  );
+  useEffect(() => {
+    if (!realtime) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const soon = () => {
+      timer ??= setTimeout(() => {
+        timer = null;
+        void loadSupport().catch(() => undefined);
+      }, 500);
+    };
+    const offs = [realtime.onConversationUpdated((event) => event.change === 'inbox' && soon()), realtime.onReconnected(soon)];
+    return () => {
+      offs.forEach((off) => off());
+      if (timer) clearTimeout(timer);
+    };
+  }, [realtime, loadSupport]);
 
   // A message from the outbox went out (for example, when the app started again).
   useEffect(() => outbox?.onDelivered(() => void load()), [outbox, load]);
@@ -120,6 +155,17 @@ export function ConversationList({ archive = false }: { archive?: boolean }) {
         <CountButton title={channelText('title')} count={0} onPress={() => router.push('/channels')} />
         <CountButton title={t.activity} count={mentions} onPress={() => router.push('/activity')} />
         </View>
+        {waiting !== null && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={waiting > 0 ? `${support.title}, ${t.supportWaiting(waiting)}` : support.title}
+            onPress={() => router.push('/support')}
+            style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', borderRadius: 10, borderWidth: 1, borderColor: palette.border, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: waiting > 0 ? palette.mine : palette.bg, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Text style={{ color: waiting > 0 ? palette.text : palette.primary, fontWeight: '600' }}>{support.title}</Text>
+            <Text style={{ color: palette.text }}>{waiting > 0 ? `${t.supportWaiting(waiting)} ›` : '›'}</Text>
+          </Pressable>
+        )}
         {invitations > 0 && (
           <Pressable
             accessibilityRole="button"

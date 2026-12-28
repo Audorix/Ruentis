@@ -1490,7 +1490,7 @@
     },
     "pushUnavailable": "Notifications while Knock Twice is closed are not available in this browser or on this installation.",
     "supportAlerts": "Alert me when a support case is assigned to me",
-    "supportAlertsHint": "For people who answer website chats: a separate notification when routing or a colleague gives you a case.",
+    "supportAlertsHint": "For people who answer website chats: a separate notification when routing or a colleague gives you a case, or when a customer waits while you are available but not connected.",
     "quiet": {
       "title": "Quiet hours",
       "hint": "No desktop or push notifications during these hours, and emails wait until they end. Unread counts still update.",

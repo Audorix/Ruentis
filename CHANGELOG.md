@@ -60,6 +60,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Support desk in the mobile app (Phase 141).** Support agents set whether they are available, take waiting website
+  conversations, reply, write internal notes, hand cases over and close them. Available agents who are not connected get a
+  notification when a customer waits. See the [Phase 141 record](docs/releases/phase-141-support-desk.md).
 - **Faces and activity in the mobile app (Phase 140).** See profile photos, who is online and who is typing, and whether
   your messages were delivered and read ([release note](docs/releases/phase-140-faces-and-activity.md)).
 - **Photos, sound and video in the mobile app (Phase 139).** See photos on the whole screen, play voice notes and videos,

@@ -186,6 +186,8 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] Take a photo and record a voice note, and play both on the web; refuse the permissions once.
 - [ ] With somebody on the web: see each other online and typing, and **Delivered** and **Read** on both sides; look at a photo
       and a drawn picture beside the chats.
+- [ ] As an available support agent with the app closed: a visitor's message arrives as **A customer is waiting**. Take the case,
+      reply, add a note, hand it over and close it; the website shows only the reply.
 - [ ] Create a group, join and leave a channel, accept an invitation.
 - [ ] Open a formatted message from the web; type @ and mention somebody.
 - [ ] Turn on airplane mode, send a message, turn it off: the message arrives once.

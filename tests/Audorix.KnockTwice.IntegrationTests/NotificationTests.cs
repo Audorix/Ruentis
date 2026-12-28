@@ -289,6 +289,88 @@ public sealed class NotificationTests
         Assert.False(CarlWasAlerted());
     }
 
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task Available_agents_who_are_not_connected_are_told_once_that_a_customer_waits(string provider)
+    {
+        var pushService = new FakePushService();
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, new(Fast)
+        {
+            ["SupportQueue:PollInterval"] = "00:00:00.100",
+            ["SupportQueue:RoutingSweepInterval"] = "00:00:01",
+        }, services => services.AddHttpClient(WebPushSender.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => pushService));
+        var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
+        var (carl, carlId) = await SignedInAsync(api, "carl@example.org", "Carl");
+        using var _1 = ana;
+        using var _2 = ben;
+        using var _3 = carl;
+        var org = await CreateOrganizationAsync(ana, (ben, "ben@example.org"), (carl, "carl@example.org"));
+        foreach (var agent in new[] { benId, carlId })
+        {
+            AssertStatus(HttpStatusCode.OK, await ana.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/members/{agent}/support-agent", new { supportAgent = true }));
+        }
+
+        // Ben is available with only the phone in the pocket; Carl is away.
+        AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/support/me/availability", new { availability = "available" }));
+        AssertStatus(HttpStatusCode.OK, await carl.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/support/me/availability", new { availability = "away" }));
+        var (benBrowser, benPublic, benAuth) = await SubscribeAsync(ben, "https://push.test/send/ben-1");
+        var (carlBrowser, _, _) = await SubscribeAsync(carl, "https://push.test/send/carl-1");
+        using var _4 = benBrowser;
+        using var _5 = carlBrowser;
+
+        var widget = (await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{org}/widgets", new { name = "Shop" }))).GetProperty("widget").GetProperty("id").GetGuid();
+        AssertStatus(HttpStatusCode.OK, await ana.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/widgets/{widget}",
+            new { allowedOrigins = new[] { "https://shop.example.org" }, enabled = true }));
+        using var visitor = api.CreateHttpsClient();
+        var session = await JsonAsync(await visitor.PostAsJsonAsync($"/api/v1/widget/{widget}/sessions", new { parentOrigin = "https://shop.example.org" }, Ct));
+        visitor.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.GetProperty("token").GetString());
+        async Task WritesAsync(string id) =>
+            AssertStatus(HttpStatusCode.Created, await visitor.PostAsJsonAsync("/api/v1/widget/visitor/messages", new { clientMessageId = id, body = "Where is my order?" }, Ct));
+
+        List<JsonElement> Alerts() => pushService.Requests.Where(r => r.Url == "https://push.test/send/ben-1")
+            .Select(r => JsonDocument.Parse(Decrypt(r.Body, benBrowser, benPublic, benAuth)).RootElement)
+            .Where(p => p.GetProperty("title").GetString() == "A customer is waiting").ToList();
+        async Task AlertedAsync(int times)
+        {
+            for (var i = 0; i < 100 && Alerts().Count < times; i++)
+            {
+                await Task.Delay(100, Ct);
+            }
+
+            // Later sweeps add nothing.
+            await Task.Delay(1500, Ct);
+            Assert.Equal(times, Alerts().Count);
+        }
+
+        await WritesAsync("v1");
+        await AlertedAsync(1);
+        var conversationId = (await JsonAsync(await ana.GetAsync($"/api/v1/organizations/{org}/support"))).EnumerateArray().Single().GetProperty("conversationId").GetGuid();
+        Assert.Equal($"/support?org={org}&id={conversationId}", Alerts()[0].GetProperty("url").GetString());
+
+        // What the notification opens.
+        var opened = await JsonAsync(await ben.GetAsync($"/api/v1/support/conversations/{conversationId}"));
+        Assert.Equal(("open", false), (opened.GetProperty("status").GetString(), opened.GetProperty("participating").GetBoolean()));
+
+        // More messages in the same wait are no news; the case is still nobody's.
+        await WritesAsync("v2");
+        await AlertedAsync(1);
+        Assert.Equal(JsonValueKind.Null, (await JsonAsync(await ana.GetAsync($"/api/v1/organizations/{org}/support"))).EnumerateArray().Single().GetProperty("assignedTo").ValueKind);
+
+        // Taken and handed back by somebody else: it waits again.
+        AssertStatus(HttpStatusCode.OK, await carl.PostAsync($"/api/v1/support/conversations/{conversationId}/claim"));
+        AssertStatus(HttpStatusCode.OK, await carl.SendAsync(HttpMethod.Put, $"/api/v1/support/conversations/{conversationId}/assignee", new { assigneeId = (Guid?)null }));
+        await AlertedAsync(2);
+        Assert.DoesNotContain(pushService.Requests, r => r.Url == "https://push.test/send/carl-1");
+
+        // Without the setting there is no alert.
+        AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { supportAssignmentAlerts = false }));
+        AssertStatus(HttpStatusCode.OK, await carl.PostAsync($"/api/v1/support/conversations/{conversationId}/claim"));
+        AssertStatus(HttpStatusCode.OK, await carl.SendAsync(HttpMethod.Put, $"/api/v1/support/conversations/{conversationId}/assignee", new { assigneeId = (Guid?)null }));
+        await AlertedAsync(2);
+    }
+
     private static async Task<(ECDiffieHellman Browser, byte[] PublicKey, byte[] Auth)> SubscribeAsync(ApiSession session, string endpoint)
     {
         var browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);

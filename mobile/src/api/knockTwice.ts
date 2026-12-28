@@ -28,7 +28,14 @@ import type {
   PinnedMessageResponse,
   ReactionResponse,
   ReportReason,
+  SavedReplyResponse,
   SearchResponse,
+  SupportConversationResponse,
+  SupportInboxPageResponse,
+  SupportNoteResponse,
+  SupportPriority,
+  SupportStatus,
+  SupportTagResponse,
   ThreadResponse,
   TranscriptionAvailability,
   TranslationAvailability,
@@ -38,6 +45,7 @@ import type {
   WorkspaceResponse,
 } from '@contracts';
 import { ApiError, type ApiClient } from './client';
+import { assignment, inboxQuery, type InboxFilter } from '../support';
 import { FileUpload } from './fileUpload';
 
 const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/transcript`;
@@ -328,10 +336,61 @@ export const knockTwice = {
   savePreferences: async (api: ApiClient, change: { quietHours?: QuietHours; notificationPreviews?: boolean; translationLanguage?: string }) =>
     (await api.send<CurrentUserResponse>('PUT', '/api/v1/users/me/preferences', change))!,
 
+  // The support desk (Phase 141 in the app).
+  supportInbox: async (api: ApiClient, organizationId: string, filter: InboxFilter) =>
+    (await api.get<SupportInboxPageResponse>(`${organization(organizationId)}/support/inbox?${inboxQuery(filter)}`))!,
+
+  supportAgents: async (api: ApiClient, organizationId: string) => (await api.get<{ agents: SupportAgentResponse[] }>(`${organization(organizationId)}/support/agents`))?.agents ?? [],
+
+  setAvailability: (api: ApiClient, organizationId: string, availability: SupportAvailability) =>
+    api.send('PUT', `${organization(organizationId)}/support/me/availability`, { availability }),
+
+  savedReplies: async (api: ApiClient, organizationId: string) => (await api.get<SavedReplyResponse[]>(`${organization(organizationId)}/support/saved-replies`)) ?? [],
+
+  supportTags: async (api: ApiClient, organizationId: string) => (await api.get<SupportTagResponse[]>(`${organization(organizationId)}/support/tags`)) ?? [],
+
+  supportCase: async (api: ApiClient, id: string) => (await api.get<SupportConversationResponse>(supportCase(id)))!,
+
+  /** The whole history for support staff, taking part or not. */
+  supportHistory: async (api: ApiClient, id: string, before?: string) =>
+    (await api.get<ConversationHistoryResponse>(`${supportCase(id)}/history${before ? `?before=${encodeURIComponent(before)}` : ''}`)) ?? { items: [], nextCursor: null, hasMore: false },
+
+  /** Internal: the customer never sees them. */
+  supportNotes: async (api: ApiClient, id: string) => (await api.get<SupportNoteResponse[]>(`${supportCase(id)}/notes`)) ?? [],
+
+  addSupportNote: async (api: ApiClient, id: string, body: string) => (await api.send<SupportNoteResponse>('POST', `${supportCase(id)}/notes`, { body }))!,
+
+  /** To answer without becoming responsible for the case. */
+  joinCase: async (api: ApiClient, id: string) => (await api.send<SupportConversationResponse>('POST', `${supportCase(id)}/join`))!,
+
+  /** Refused when somebody else was faster. */
+  claimCase: async (api: ApiClient, id: string) => (await api.send<SupportConversationResponse>('POST', `${supportCase(id)}/claim`))!,
+
+  assignCase: async (api: ApiClient, id: string, change: ReturnType<typeof assignment>) => (await api.send<SupportConversationResponse>('PUT', `${supportCase(id)}/assignee`, change))!,
+
+  /** One of its properties; the customer sees none of them. */
+  changeCase: async (
+    api: ApiClient,
+    id: string,
+    change: { status: SupportStatus } | { priority: SupportPriority } | { subject: string | null } | { tags: readonly string[] },
+  ) => (await api.send<SupportConversationResponse>('PUT', `${supportCase(id)}/${Object.keys(change)[0]}`, change))!,
+
   /** Marks what you were sent, up to the sequence, as answered without a reply. */
   markReplyDone: (api: ApiClient, conversationId: string, sequence: number) =>
     api.send('PUT', `${conversation(conversationId)}/reply-done`, { sequence }),
 };
+
+export type SupportAvailability = 'available' | 'away' | 'offline';
+
+/** An agent's availability, connection and load (the web app's business API; not in the shared contracts file). */
+export interface SupportAgentResponse {
+  user: UserSummary;
+  availability: SupportAvailability;
+  online: boolean;
+  capacity: number;
+  openCases: number;
+  pendingCases: number;
+}
 
 /** A saved draft (the web app's planning API; not in the shared contracts file). */
 export interface DraftResponse {
@@ -367,5 +426,6 @@ export interface LocalFile {
 const conversation = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;
 const message = (conversationId: string, messageId: string) => `${conversation(conversationId)}/messages/${encodeURIComponent(messageId)}`;
 const organization = (id: string) => `/api/v1/organizations/${encodeURIComponent(id)}`;
+const supportCase = (id: string) => `/api/v1/support/conversations/${encodeURIComponent(id)}`;
 const channel = (id: string) => `/api/v1/channels/${encodeURIComponent(id)}`;
 const attachment = (id: string) => `/api/v1/attachments/${encodeURIComponent(id)}`;

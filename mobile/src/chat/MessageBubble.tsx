@@ -52,6 +52,7 @@ export function MessageBubble({
   userId,
   actions,
   highlighted,
+  ours = false,
 }: {
   entry: ConversationEntryResponse;
   mine: boolean;
@@ -59,6 +60,8 @@ export function MessageBubble({
   actions: BubbleActions;
   /** Opened from search or Activity: shown with a border for a few seconds. */
   highlighted?: boolean;
+  /** Phase 141: from a colleague to the customer, so on your side of a support case. */
+  ours?: boolean;
 }) {
   const palette = usePalette();
   const [shown, setShown] = useState(false);
@@ -83,9 +86,10 @@ export function MessageBubble({
   const thread = entry.thread;
   const restore = deleted ? actions.restore?.(entry) : undefined;
   const receipt = mine && !deleted ? actions.receipt?.(entry) : undefined;
-  const face = !mine && actions.faces ? entry.actor : null;
+  const face = !mine && !ours && actions.faces ? entry.actor : null;
+  const side = mine || ours ? 'flex-end' : 'flex-start';
   const message = (
-    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: face ? undefined : '85%', flexShrink: 1, gap: 4 }}>
+    <View style={{ alignSelf: side, maxWidth: face ? undefined : '85%', flexShrink: 1, gap: 4 }}>
       <Pressable
         accessibilityHint={deleted ? undefined : t.messageActions}
         disabled={deleted}
@@ -152,7 +156,7 @@ export function MessageBubble({
         </Text>
       </Pressable>
       {reactions.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignSelf: side }}>
           {reactions.map((r) => {
             const reacted = hasReacted(reactions, r.emoji, userId);
             return (
@@ -172,7 +176,7 @@ export function MessageBubble({
         </View>
       )}
       {actions.openThread && thread && thread.replyCount > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => actions.openThread?.(entry)} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', paddingVertical: 2 }}>
+        <Pressable accessibilityRole="button" onPress={() => actions.openThread?.(entry)} style={{ alignSelf: side, paddingVertical: 2 }}>
           <Text style={{ color: palette.primary, fontWeight: '600' }}>
             {t.replies(thread.replyCount)}
             {thread.unread ? ` · ${t.newReplies(thread.unread)}` : ''}

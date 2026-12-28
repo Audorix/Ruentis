@@ -55,6 +55,11 @@ describe('banners while the app is open (Phase 138)', () => {
     const assigned = { conversationId: 's', organizationId: 'o', title: 'Help', routed: true };
     expect(supportBanner(assigned, me.preferences, null)).toMatchObject({ body: 'Help', data: { url: '/support?org=o&id=s' } });
     expect(supportBanner(assigned, withPreferences({ supportAssignmentAlerts: false }).preferences, null)).toBeNull();
+    // Not over the case itself; managing it shows no messages.
+    expect(supportBanner(assigned, me.preferences, placeOf('/support/s'))).toBeNull();
+    expect(banner(event('s', 'Hi'), placeOf('/support/s'))).toBeNull();
+    expect(placeOf('/support/s/manage')).toBeNull();
+    expect(placeOf('/support')).toBeNull();
   });
 
   it('counts unread messages as the web app does', () => {

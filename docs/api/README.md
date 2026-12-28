@@ -335,6 +335,7 @@ inbox; responders see the conversations they take part in.
   with no assignee. Each item has the `conversation`, a `title` (the
   subject, or the first line of the first message) and the `lastMessage`
   (`{ text, fromCustomer, sentAtUtc }`). The older `GET …/support` list stays.
+- `GET /api/v1/support/conversations/{id}` gives one case as in the inbox (Phase 141), to whoever may read its history.
 - `GET /api/v1/support/conversations/{id}/history` gives support staff the whole history, whether
   or not they take part (same shape as the conversation history). `POST …/join` joins to reply
   without changing the assignment; `POST …/claim` takes an unassigned conversation
@@ -481,6 +482,8 @@ they take part in, from their join, never deleted messages), newest first.
   someone else assigns a website chat to you, the chat hub sends `SupportCaseAssigned
   { conversationId, organizationId, title, routed }`, and a push goes to your browsers while you
   are offline (`url`: `/support?org=…&id=…`).
+- Waiting customers (Phase 141): when a website chat starts to wait and routing finds nobody, a push with the same `url` goes
+  once to agents who are available, have room and are not connected. `supportAssignmentAlerts` and quiet hours apply.
 - Contact requests (Phase 130): a push goes to the person asked while they are offline (`url`:
   `/contacts?tab=requests`), at most one a day for each person asking.
 - People you blocked cause no pushes and no emails (Phase 131), except in website conversations.

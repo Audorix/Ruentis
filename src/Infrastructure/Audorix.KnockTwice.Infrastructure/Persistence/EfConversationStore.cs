@@ -552,6 +552,12 @@ internal sealed class EfConversationStore(ChatXDbContext db, TimeProvider time) 
         return rows.OrderByDescending(r => r.SupportPriority).ThenBy(r => r.CreatedAtUtc).ThenBy(r => r.Id).Take(limit).Select(r => r.Id).ToList();
     }
 
+    public async Task QueueWaitingCaseAlertAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        db.PushQueue.Add(new Notifications.PushQueueItem { EntryId = conversationId, EnqueuedAtTicks = time.GetUtcNow().UtcTicks });
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<Guid>> ListOrganizationsWithQueuedSupportAsync(CancellationToken cancellationToken) =>
         await db.Conversations.AsNoTracking()
             .Where(c => c.Type == ConversationType.Website && c.OrganizationId != null

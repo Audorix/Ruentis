@@ -222,7 +222,7 @@ internal sealed class SupportRoutingQueueWorker(
         try
         {
             await scope.ServiceProvider.GetRequiredService<ISupportRoutingNotifier>()
-                .NotifySupportRoutingAsync(item.ConversationId, cancellationToken).ConfigureAwait(false);
+                .NotifySupportRoutingAsync(item.ConversationId, item.StartedWaiting, cancellationToken).ConfigureAwait(false);
             await CompleteAsync(db, item.Id, item.LeaseToken!.Value, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -315,7 +315,7 @@ internal sealed class SupportRoutingQueueWorker(
         try
         {
             await scope.ServiceProvider.GetRequiredService<ISupportRoutingNotifier>()
-                .NotifySupportRoutingAsync(leased.ConversationId, cancellationToken).ConfigureAwait(false);
+                .NotifySupportRoutingAsync(leased.ConversationId, leased.StartedWaiting, cancellationToken).ConfigureAwait(false);
             await CompleteAsync(db, leased.Id, leased.LeaseToken!.Value, cancellationToken).ConfigureAwait(false);
             await database.StreamAcknowledgeAsync(stream, ConsumerGroup, entry.Id).WaitAsync(cancellationToken).ConfigureAwait(false);
         }

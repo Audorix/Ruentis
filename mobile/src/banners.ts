@@ -25,9 +25,9 @@ export interface Place {
   threadRootId: string | null;
 }
 
-/** The conversation or thread a screen shows; its details, pins and the like show no messages. */
+/** The conversation, support case or thread a screen shows; details, pins and the like show no messages. */
 export function placeOf(pathname: string): Place | null {
-  const match = /^\/conversations\/([^/]+)(?:\/thread\/([^/]+))?\/?$/.exec(pathname);
+  const match = /^\/conversations\/([^/]+)(?:\/thread\/([^/]+))?\/?$/.exec(pathname) ?? /^\/support\/([^/]+)\/?$/.exec(pathname);
   return match ? { conversationId: match[1]!, threadRootId: match[2] ?? null } : null;
 }
 

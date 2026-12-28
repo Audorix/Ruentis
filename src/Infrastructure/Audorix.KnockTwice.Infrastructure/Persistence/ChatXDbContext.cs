@@ -294,7 +294,7 @@ public sealed class ChatXDbContext(DbContextOptions<ChatXDbContext> options)
                 Id = Guid.CreateVersion7(now),
                 OrganizationId = organizationId,
                 ConversationId = entry.Entity.Id,
-                EventType = entry.State == EntityState.Added ? "case.created" : "case.changed",
+                EventType = entry.State == EntityState.Added ? SupportRoutingOutboxItem.Created : StartedWaiting(entry) ? SupportRoutingOutboxItem.Waiting : SupportRoutingOutboxItem.Changed,
                 EnqueuedAtUtc = now,
                 EnqueuedAtTicks = now.UtcTicks,
                 AvailableAtUtc = now,
@@ -405,6 +405,10 @@ public sealed class ChatXDbContext(DbContextOptions<ChatXDbContext> options)
         SupportEvents.AddRange(supportEvents);
         ChangeLog.AddRange(changes.Values);
     }
+
+    private static bool StartedWaiting(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Domain.Conversations.Conversation> entry) =>
+        entry.Entity is { SupportStatus: Domain.Conversations.SupportStatus.Open, AssignedToUserId: null }
+        && (entry.Property(c => c.SupportStatus).OriginalValue != Domain.Conversations.SupportStatus.Open || entry.Property(c => c.AssignedToUserId).OriginalValue is not null);
 
     private static IEnumerable<string> ChangedIn(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Domain.Conversations.Conversation> entry)
     {
