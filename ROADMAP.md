@@ -1,6 +1,6 @@
-# Knock Twice Roadmap
+# Ruentis Roadmap
 
-Knock Twice by Audorix is a self-hosted messaging platform for team conversations, customer support, and collaboration with clients and partners. This roadmap describes the next five planned releases. The numbers show the order of delivery and are independent of software version tags. Scope and timing may change as we learn from pilots.
+Ruentis by Audorix is a self-hosted messaging platform for team conversations, customer support, and collaboration with clients and partners. This roadmap describes the next five planned releases. The numbers show the order of delivery and are independent of software version tags. Scope and timing may change as we learn from pilots.
 
 ## Next: the mobile app in the stores
 
@@ -48,7 +48,7 @@ page, not the order of the work; each section says what comes first.
 
 ## Release 1: Company setup and access
 
-Make Knock Twice easier to set up and give teams the tools to write clear business messages and share technical details.
+Make Ruentis easier to set up and give teams the tools to write clear business messages and share technical details.
 
 - **Rich text and code editor (business priority).** Add a formatting toolbar to the chat composer for bold, italics, links, lists, and quotes. Support inline code and a dedicated code block editor with language selection, syntax highlighting, preserved indentation and line breaks, and a copy button on sent snippets. Use it for procedures, incident updates, logs, and code review discussions. Render snippets as text and keep existing messages readable.
 - **Organization setup.** Guide owners through branding, the first workspace, role assignment, and invitations. Add verified domains and optional organization SSO. Automatic enrollment requires an explicit administrator choice.
@@ -235,7 +235,7 @@ available; it does not hold up the pilot.
 Make everyday chat easier to follow, especially on a phone.
 
 - **Installable mobile web app.** Add compact navigation, message deep links, reconnect indicators, and recoverable drafts for persistent conversations. Retried sends should produce one message.
-- **Native mobile app.** A React Native app for Android and iOS, in `mobile/`, that connects to any Knock Twice server: sign in, conversations and live messages first, then files, threads, reactions, search and native push notifications. Android is built and tested in this release; iOS is built in CI and signed for release once an Apple developer account is set up.
+- **Native mobile app.** A React Native app for Android and iOS, in `mobile/`, that connects to any Ruentis server: sign in, conversations and live messages first, then files, threads, reactions, search and native push notifications. Android is built and tested in this release; iOS is built in CI and signed for release once an Apple developer account is set up.
 - **Catch-up and notifications.** Build on Activity with **Unread**, **Mentions**, and **Needs my reply** views. Add quiet hours, per-channel controls, and separate alerts for support assignments.
 - **Media gallery and playback.** Add a conversation gallery with previews and links back to source messages. Play supported audio and video files inline, with a download option for unsupported formats. Add voice notes with a preview before sending.
 - **Search and shared resources.** Add saved filters, attachment filename search where supported, and shared pins for important messages and files.
@@ -295,7 +295,7 @@ Help organizations bring partners into selected conversations and manage the lif
 - **Archive and recovery.** Make personal conversation archiving reversible. Provide a defined restore window for supported deleted records and retained attachments, with clear retention and purge behavior.
 - **Export and import.** Offer permission-controlled exports by conversation and date range, starting with JSON and readable HTML. Add one importer for a source used by a pilot customer, with a dry run, a report on skipped records, and safe retries.
 - **Microsoft 365 and Google Workspace drives.** Add a Microsoft Graph connector for OneDrive for Business and SharePoint document libraries, plus a Google Drive API connector for Google Workspace Shared Drives. Start with selecting or linking an existing file from chat. Keep the file in its source drive and preserve the source permissions. Adding a link to a conversation does not grant drive access.
-- **Managed attachments on company drives.** Pilot an administrator-selected, organization-owned SharePoint library or Google Shared Drive as an optional destination for new chat uploads. Use a dedicated destination and narrowly scoped access. Apply Knock Twice's conversation permissions to downloads through the app and document who can access the storage directly through the provider. Verify upload, download, deletion, retained-file recovery, throttling, and access after the configuring administrator leaves. Keep media on an approved object storage backend when a drive cannot meet the required playback or throughput.
+- **Managed attachments on company drives.** Pilot an administrator-selected, organization-owned SharePoint library or Google Shared Drive as an optional destination for new chat uploads. Use a dedicated destination and narrowly scoped access. Apply Ruentis's conversation permissions to downloads through the app and document who can access the storage directly through the provider. Verify upload, download, deletion, retained-file recovery, throttling, and access after the configuring administrator leaves. Keep media on an approved object storage backend when a drive cannot meet the required playback or throughput.
 - **Company drive migration.** Extend the migration wizard in both directions for qualified SharePoint and Google Shared Drive storage used for managed uploads. Report any provider limits before copying. Linked OneDrive, SharePoint, and Google Drive documents stay at their source. Move a linked document only by explicitly importing it as a managed copy with permission.
 - **Business integrations.** Add scoped service accounts and signed outbound webhooks for support events. Include delivery history, retries, and replay. Prove one integration with a pilot customer before expanding coverage.
 - **Ticketing connector.** Let an agent create or link an external ticket from a support case, then see its reference and status beside the conversation. Start with one pilot customer's ticketing system. Send an editable summary and only approved fields. Use stable request IDs to prevent duplicate tickets, and keep private notes and full transcripts out of the default payload. For a linked case, the ticketing system owns ticket status.
@@ -345,7 +345,7 @@ Give organizations AI tools for multilingual conversations, meeting follow-up, c
 - **Approved knowledge and insights.** Ground answers in selected FAQs, help articles, and authorized documents. Include source links and flag missing evidence. Add on-demand topic tags and support trend reports. Require human approval for customer replies and actions during the pilot.
 
 - **Customer-facing website chat.** Let organizations enable a clearly identified AI support agent in the widget, with a visible option to reach a human. During the supervised pilot, the agent collects structured intake and drafts answers for human approval. After validation, allow explicitly enabled answers to routine questions from approved help content. Hand off when the customer asks, the agent lacks an answer, or the issue requires a person. Carry the conversation and a short summary into the support queue, including after hours.
-- **Ticket actions.** Let the assistant prepare an editable ticket with the issue summary, category, and relevant context from the chat. A human agent approves creation or updates during the pilot. Once customer identity and case access are verified, the assistant may report customer-visible ticket status. Keep ticket changes behind scoped permissions and record who approved them. Continue accepting cases into Knock Twice if the connector is down, and show pending or failed ticket actions on the agent side.
+- **Ticket actions.** Let the assistant prepare an editable ticket with the issue summary, category, and relevant context from the chat. A human agent approves creation or updates during the pilot. Once customer identity and case access are verified, the assistant may report customer-visible ticket status. Keep ticket changes behind scoped permissions and record who approved them. Continue accepting cases into Ruentis if the connector is down, and show pending or failed ticket actions on the agent side.
 - **End-to-end pilot.** Verify website intake, an AI answer draft, human takeover, ticket creation and linking, and customer status lookup. Check that retries do not create duplicates, unverified visitors cannot view ticket history, and internal notes stay out of the widget and outbound ticket by default.
 
 ### 5.4 Department assistants for business teams
@@ -405,7 +405,7 @@ from meeting platforms is evaluated after Phase 95 and has no phase yet.
 ## Peer-to-peer communication (candidate)
 
 Let two people exchange messages, files, voice, and video directly between their devices, without the
-content passing through the Knock Twice server in readable form. This is a candidate for after
+content passing through the Ruentis server in readable form. This is a candidate for after
 Release 5: the phases below show the order, but there are no dates and nothing is built.
 
 Today every message goes through the server. Temporary private chats are never saved, but the server
@@ -476,7 +476,7 @@ peer-to-peer phases.
 
 ### One mobile app for every server
 
-Knock Twice is published in the stores once. Each person connects the app to their own company's
+Ruentis is published in the stores once. Each person connects the app to their own company's
 server, so no domain is built in. Already available: the app asks for the server address on first
 start, checks it, remembers it, and can change it (Phase 63).
 
@@ -541,23 +541,36 @@ recording and playback of Phase 139, and direct private chats in the app (115) n
 
 ## Renaming to Ruentis
 
-Knock Twice will become **Ruentis**, with the domains `ruentis.com` and `ruentis.app`. Until the
-phases below are done, the product, its packages and this roadmap keep the current name.
+Knock Twice becomes **Ruentis**, with the domains `ruentis.com` and `ruentis.app`. The new name comes with
+**version 2.0**, released when Phase 154 is done. Version 1.2.1, the latest release, still has the old name.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 147 | Name and domains secured: trademark and app store name search, both domains registered and renewed by the company, account names on GitHub, Docker Hub, npm and the stores, one agreed spelling, and a new logo and icon | **Partly done**: first name search, spelling, logo and icons. Open for the owner: legal search, accounts and store names ([release note](docs/releases/phase-147-ruentis-name-and-brand.md)) |
 | 148 | Websites and addresses: `ruentis.com` for the website, documentation, support and privacy policy; `ruentis.app` for app links and the push gateway (Phases 125 and 127). `.app` works only over HTTPS | **Partly done**: the website is built, with the new design and the pages the app stores ask for. Open for the owner: hosting, DNS, mailbox and approval of the privacy texts ([release note](docs/releases/phase-148-ruentis-website.md)) |
-| 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | Planned |
+| 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | **Done** ([release note](docs/releases/phase-149-new-name-and-look.md)) |
 | 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | Planned |
 | 151 | Mobile app: new name, icon, link scheme and store identifiers, with new Firebase, Apple and signing setup. The identifier is permanent after the first public release; test installations are installed again | Planned |
 | 152 | GitHub and Docker: rename the repository, publish images under the new name, and keep publishing the old image names for an announced period, with an upgrade guide | Planned |
-| 153 | Code and technical names: solution, projects and namespaces; new public names for the `ChatXWidget` script, `X-ChatX-*` headers, `CHATX_*` settings and `Audorix.ChatX.Api.dll` work next to the old ones, which are removed in 2.0 | Planned |
+| 153 | Code and technical names: solution, projects and namespaces; new public names for the `ChatXWidget` script, `X-ChatX-*` headers, `CHATX_*` settings and `Audorix.ChatX.Api.dll` work next to the old ones, which keep working in every 2.x version and are removed in 3.0 | Planned |
 | 154 | Upgrade check on copies of real installations: sign-ins, stored secrets, verified domains, website chats on customers' pages, webhooks, tickets, company drives, imports and exports still work | Planned |
 
 **Order.** Phases 147 and 151 come before the public store release, and Phase 148 before the push
-gateway and the setup links, so that no customer has to change addresses later. Phases 149, 150 and
-152 ship together in one announced release.
+gateway and the setup links, so that no customer has to change addresses later. Phase 154 is the last one before
+2.0; everything else on this roadmap comes after it.
+
+**Release 2.0.** One announced release with everything built since 1.2.1, under the new name:
+
+- [ ] Phases 150 to 154 are done, and the open points of Phases 147 and 148 that others see: the website is
+      online, and the notice has its legal review.
+- [ ] An upgrade guide from 1.2.1: what changes by itself, what administrators do, and which old names stop
+      in 3.0.
+- [ ] The automatic checks on GitHub pass, including the size limit of the web app.
+- [ ] A release candidate (`2.0.0-rc.1`) runs on our own installation and on copies of real ones.
+- [ ] The version number, changelog, Docker images, GitHub release and website say 2.0, and the line about
+      the old name leaves the website.
+
+The first public mobile app needs a 2.0 server, so it can follow in the stores but not come before.
 
 **Values that keep the old name.** Some old names are not text but keys to stored data: the names that
 protect saved secrets (sign-in, SSO, webhooks, company drives, tickets, AI), the DNS record that proves
@@ -567,7 +580,7 @@ they are, or the new name is accepted next to the old one. Docker volumes keep t
 ## Two-step sign-in
 
 Protect accounts when a password is stolen: signing in also needs something the person has, such as
-their phone. Knock Twice has no second step today.
+their phone. Ruentis has no second step today.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
@@ -577,7 +590,7 @@ their phone. Knock Twice has no second step today.
 | 158 | Passkeys and security keys: sign in with a fingerprint, face or hardware key instead of a password and code; several per person, with a name for each | Planned |
 
 **How it fits with other sign-ins.** People who sign in with Google, Microsoft or their organization's
-SSO use the second step of that service, so Knock Twice does not ask again. An organization can choose
+SSO use the second step of that service, so Ruentis does not ask again. An organization can choose
 whether that is enough for its own rule.
 
 **In the mobile app.** Codes work in the app's own sign-in page. Passkeys belong to one domain, and the
@@ -602,7 +615,7 @@ but the keys that unlock them are kept in the same database.
 | --- | --- | --- |
 | 159 | Keys kept apart from the data: the keys that unlock saved secrets are themselves protected by a certificate or key kept outside the database; existing installations move over without losing sign-ins or secrets, with a guide for changing the key, for several servers and for recovery | Planned |
 | 160 | Encrypted backups: a documented way to encrypt database, file and settings backups, the outside key backed up separately, and the check of a restored copy works with both | Planned |
-| 161 | Encrypted files: files on the server's own disk are encrypted by Knock Twice, existing ones in the background; with S3 and Azure, the storage service's encryption is used and checked | Planned |
+| 161 | Encrypted files: files on the server's own disk are encrypted by Ruentis, existing ones in the background; with S3 and Azure, the storage service's encryption is used and checked | Planned |
 | 162 | Database and connections: a guide to disk encryption for PostgreSQL and SQLite, certificate checks on the database connection, browsers told to use only HTTPS, and a page in Administration that shows what is protected and what is not | Planned |
 | 163 | Outside security test: independent testers examine the server, web app, website chat and mobile app; serious findings are fixed before a summary is published | Planned |
 
@@ -647,7 +660,7 @@ events (Phase 85). These would extend both.
 
 ## Standby chat
 
-When a company's usual chat service is down, its people can keep talking on Knock Twice, running on the
+When a company's usual chat service is down, its people can keep talking on Ruentis, running on the
 company's own server. It does not replace the usual service, so it is an easy way to start. It is not a
 backup of data.
 
@@ -655,14 +668,14 @@ backup of data.
 | --- | --- | --- |
 | 172 | Ready for an outage: a test of sign-in, messages, files and support with the internet cut, with attachments on the server's own disk and on an S3-compatible server in the office; a setup guide for the office network, with addresses and HTTPS certificates that work without internet; administrators see who can sign in only through an outside service and has no password; a checklist for a practice run | Planned |
 
-**What to expect.** While the internet works, Knock Twice does not depend on the other chat service.
+**What to expect.** While the internet works, Ruentis does not depend on the other chat service.
 Without internet, phones get messages only while the app is open on the office network, because
 notifications go through Google and Apple. AI, company drives, email from outside and sign-in with
 Google, Microsoft or another outside service stop too. If the company's own server or network is down,
-so is Knock Twice; keep it apart from the systems it stands in for.
+so is Ruentis; keep it apart from the systems it stands in for.
 
 **Attachments.** Both ways of keeping files in the office exist already. The server's own disk is enough
-for one server; an S3-compatible server suits several Knock Twice servers or many files, and needs its
+for one server; an S3-compatible server suits several Ruentis servers or many files, and needs its
 own backup. The guide explains when to choose which. Documents kept on a company drive, or in cloud
 storage, do not open without internet.
 

@@ -373,7 +373,7 @@ internal sealed class ProviderSettingsManager(
             {
                 "boolean" => hasValue ? bool.TryParse(raw, out var b) && b : null,
                 "integer" => hasValue && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null,
-                _ => raw,
+                _ => f.Key == "Email:FromName" ? EmailOptions.CurrentFromName(raw) : raw,
             };
             return new ProviderFieldView(f.Key, f.Kind, value, hasValue, source.Source, source.Locked || source.Source == "database", f.Choices);
         }).ToList());
@@ -542,7 +542,7 @@ internal sealed class ProviderSettingsManager(
     private static async Task<string> TestEmailAsync(IServiceProvider services, string to, CancellationToken cancellationToken)
     {
         var spanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
-        var subject = spanish ? "Correo de prueba de Knock Twice" : "Knock Twice test email";
+        var subject = spanish ? "Correo de prueba de Ruentis" : "Ruentis test email";
         var body = spanish ? "La configuración de correo de la administración funciona." : "The email settings from the administration page work.";
         await services.GetRequiredService<IEmailSender>()
             .SendAsync(new EmailMessage(to, subject, body, $"<p>{System.Net.WebUtility.HtmlEncode(body)}</p>", "admin-test"), cancellationToken).ConfigureAwait(false);

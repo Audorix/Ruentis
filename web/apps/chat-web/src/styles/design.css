@@ -1,5 +1,5 @@
 /*
- * Knock Twice design layer (redesign of 2026-11), loaded after theme.css.
+ * Ruentis design layer (redesign of 2026-11), loaded after theme.css.
  *
  * Direction: calm, cool surfaces and our teal accent. The signed-in chat fills the window in three
  * full-height regions told apart by tone, not by floating cards: the navigation rail, the list
@@ -19,8 +19,21 @@ h1,
 h2,
 h3,
 .cx-page-title,
-.cx-card-title {
-  letter-spacing: -0.005em;
+.cx-card-title,
+.cx-auth-panel-title {
+  font-family: var(--cx-font-display);
+  letter-spacing: -0.015em;
+}
+
+/* The logo is lettered in lower case; the text itself stays "Ruentis". */
+.cx-product,
+.cx-rail-brand-name,
+.cx-footer-brand strong,
+.cx-mock-brand {
+  font-family: var(--cx-font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
 }
 
 .cx-page-title {
@@ -111,15 +124,19 @@ h3,
   gap: 0.5rem;
 }
 
+/* The bar of the setup wizard is navy in both themes. */
+.cx-setup-header .cx-mark {
+  color: #36c8b3;
+}
+
 .cx-topbar .cx-mark,
+.cx-footer-brand .cx-mark,
 .cx-rail-brand .cx-mark {
-  --cx-mark-ink: var(--cx-surface);
   color: var(--cx-primary);
 }
 
 .cx-topbar .cx-product {
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-size: 1.375rem;
 }
 
 .cx-topbar .cx-badge {
@@ -143,7 +160,7 @@ h3,
   }
 
   .cx-topbar .cx-product {
-    font-size: 1rem;
+    font-size: 1.25rem;
   }
 }
 
@@ -237,6 +254,7 @@ h3,
 .cx-rail {
   background: var(--cx-rail);
   border-color: var(--cx-border);
+  color: var(--cx-text);
 }
 
 /* Parts only the wide sidebar shows. */
@@ -319,9 +337,8 @@ h3,
     text-decoration: none;
   }
 
-  .cx-rail-brand .cx-mark {
-    width: 2.25rem;
-    height: 2.25rem;
+  .cx-app:not(.is-support-app) .cx-brand-icon {
+    display: none;
   }
 
   .cx-rail-brand-text {
@@ -331,12 +348,14 @@ h3,
   }
 
   .cx-rail-brand-name {
-    font-size: 1.375rem;
-    font-weight: 750;
-    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.5rem;
   }
 
   .cx-rail-brand-by {
+    margin-inline-start: 2.125rem;
     color: var(--cx-text-muted);
     font-size: 0.75rem;
   }
@@ -1286,7 +1305,7 @@ h3,
 }
 
 [data-bs-theme='dark'] .cx-chip.is-active {
-  color: #0b1f1d;
+  color: #0c1523;
 }
 
 .cx-chip-count {
@@ -1922,7 +1941,7 @@ video.cx-media {
 }
 
 [data-bs-theme='dark'] .cx-activity-tabs .cx-tab.is-active .cx-tab-count {
-  color: #0b1f1d;
+  color: #0c1523;
 }
 
 .cx-activity-layout {
@@ -1964,7 +1983,7 @@ video.cx-media {
 }
 
 [data-bs-theme='dark'] .cx-segmented button.is-active {
-  color: #0b1f1d;
+  color: #0c1523;
 }
 
 .cx-activity-day + .cx-activity-day {
@@ -2524,7 +2543,7 @@ button.cx-person:hover .cx-person-name {
 }
 
 [data-bs-theme='dark'] .cx-page-button.is-current {
-  color: #0b1f1d;
+  color: #0c1523;
 }
 
 .cx-page-button:disabled {
@@ -2542,7 +2561,7 @@ button.cx-person:hover .cx-person-name {
   z-index: 1050;
   display: flex;
   justify-content: flex-end;
-  background: rgba(15, 23, 42, 0.35);
+  background: rgba(16, 28, 44, 0.35);
 }
 
 .cx-drawer {
@@ -3976,7 +3995,7 @@ button.cx-person:hover .cx-person-name {
 }
 
 [data-bs-theme='dark'] .cx-role-pill.is-owner {
-  color: #0b1f1d;
+  color: #0c1523;
 }
 
 .cx-role-pill.is-administrator {
@@ -6721,7 +6740,7 @@ button.cx-person:hover .cx-person-name {
   gap: 0.3rem;
   padding: 0.1rem 0.6rem;
   border-radius: 999px;
-  background: rgba(31, 138, 76, 0.18);
+  background: rgba(15, 122, 109, 0.1);
   color: var(--cx-ok);
   font-size: 0.8rem;
   font-weight: 600;
@@ -6842,12 +6861,12 @@ button.cx-person:hover .cx-person-name {
   height: 3.5rem;
   padding: 6px;
   border-radius: 0.35rem;
-  background: #f4f6fa;
+  background: #f3f6f8;
 }
 
 .cx-theme-sample span {
   border-radius: 3px;
-  background: #d9dee7;
+  background: #d3dce4;
 }
 
 .cx-theme-sample span:first-child {
@@ -6855,15 +6874,15 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-theme-card.is-dark .cx-theme-sample {
-  background: #1b2128;
+  background: #101a28;
 }
 
 .cx-theme-card.is-dark .cx-theme-sample span {
-  background: #333c46;
+  background: #29394b;
 }
 
 .cx-theme-card.is-system .cx-theme-sample {
-  background: linear-gradient(135deg, #f4f6fa 50%, #1b2128 50%);
+  background: linear-gradient(135deg, #f3f6f8 50%, #101a28 50%);
 }
 
 .cx-theme-card.is-system .cx-theme-sample span {
@@ -8093,7 +8112,6 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-footer-brand .cx-mark {
-  --cx-mark-ink: var(--cx-surface);
   color: var(--cx-primary);
 }
 
@@ -8214,10 +8232,10 @@ button.cx-person:hover .cx-person-name {
   grid-template-columns: 3.25rem 12.5rem minmax(0, 1fr);
   overflow: hidden;
   border-radius: 1rem;
-  background: #1f262d;
-  color: #e4e9f0;
+  background: #151f2e;
+  color: #f3f7fa;
   font-size: 0.8rem;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 24px 48px rgba(16, 28, 44, 0.28);
 }
 
 .cx-mock svg {
@@ -8230,15 +8248,15 @@ button.cx-person:hover .cx-person-name {
   align-items: center;
   gap: 1.1rem;
   padding: 1rem 0;
-  background: #1a2026;
-  color: #9aa4b4;
+  background: #0c1523;
+  color: #9aadc0;
 }
 
 .cx-mock-rail > svg:first-child {
   padding: 0.35rem;
   border-radius: 0.5rem;
-  background: rgba(60, 196, 180, 0.18);
-  color: #3cc4b4;
+  background: rgba(54, 200, 179, 0.18);
+  color: #36c8b3;
   box-sizing: content-box;
 }
 
@@ -8250,7 +8268,7 @@ button.cx-person:hover .cx-person-name {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
-  background: #1f8a7d;
+  background: #087e76;
   color: #fff;
   font-weight: 700;
 }
@@ -8260,7 +8278,7 @@ button.cx-person:hover .cx-person-name {
   flex-direction: column;
   gap: 0.45rem;
   padding: 0.9rem 0.75rem;
-  border-right: 1px solid #333c46;
+  border-right: 1px solid #29394b;
 }
 
 .cx-mock-brand {
@@ -8273,8 +8291,7 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-mock-brand .cx-mark {
-  --cx-mark-ink: #1f262d;
-  color: #3cc4b4;
+  color: #36c8b3;
 }
 
 .cx-mock-search {
@@ -8283,9 +8300,9 @@ button.cx-person:hover .cx-person-name {
   gap: 0.4rem;
   margin-bottom: 0.3rem;
   padding: 0.4rem 0.55rem;
-  border: 1px solid #333c46;
+  border: 1px solid #29394b;
   border-radius: 0.45rem;
-  color: #9aa4b4;
+  color: #9aadc0;
   font-size: 0.72rem;
 }
 
@@ -8294,7 +8311,7 @@ button.cx-person:hover .cx-person-name {
   align-items: center;
   justify-content: space-between;
   margin-top: 0.35rem;
-  color: #c5ccd6;
+  color: #c3cfdb;
 }
 
 .cx-mock-item {
@@ -8303,11 +8320,11 @@ button.cx-person:hover .cx-person-name {
   gap: 0.45rem;
   padding: 0.2rem 0.5rem;
   border-radius: 0.4rem;
-  color: #d6dce4;
+  color: #d5dee7;
 }
 
 .cx-mock-item.is-active {
-  background: #127567;
+  background: #0a6660;
   color: #fff;
   font-weight: 600;
 }
@@ -8320,7 +8337,7 @@ button.cx-person:hover .cx-person-name {
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 50%;
-  background: #3a9e92;
+  background: #087e76;
   color: #fff;
   font-size: 0.55rem;
   font-weight: 700;
@@ -8346,7 +8363,7 @@ button.cx-person:hover .cx-person-name {
   justify-content: space-between;
   margin: 0 -1rem;
   padding: 0.9rem 1rem;
-  border-bottom: 1px solid #333c46;
+  border-bottom: 1px solid #29394b;
   font-size: 1rem;
   font-weight: 700;
 }
@@ -8354,7 +8371,7 @@ button.cx-person:hover .cx-person-name {
 .cx-mock-head span {
   display: inline-flex;
   gap: 0.75rem;
-  color: #9aa4b4;
+  color: #9aadc0;
 }
 
 .cx-mock-message {
@@ -8363,7 +8380,7 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-mock-time {
-  color: #9aa4b4;
+  color: #9aadc0;
   font-size: 0.7rem;
 }
 
@@ -8371,17 +8388,17 @@ button.cx-person:hover .cx-person-name {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: min(19rem, 100%);
+  width: min(19rem, calc(100% - 2.85rem));
   margin-left: 2.85rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #333c46;
+  border: 1px solid #29394b;
   border-radius: 0.5rem;
-  background: #252c34;
+  background: #131d2b;
 }
 
 .cx-mock-file > svg:last-child {
   margin-left: auto;
-  color: #9aa4b4;
+  color: #9aadc0;
 }
 
 .cx-mock-composer {
@@ -8390,13 +8407,16 @@ button.cx-person:hover .cx-person-name {
   gap: 0.75rem;
   margin-top: 0.75rem;
   padding: 0.45rem 0.45rem 0.45rem 0.75rem;
-  border: 1px solid #333c46;
+  border: 1px solid #29394b;
   border-radius: 0.6rem;
-  color: #9aa4b4;
+  color: #9aadc0;
 }
 
 .cx-mock-composer > span:nth-child(2) {
   flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cx-mock-send {
@@ -8406,7 +8426,7 @@ button.cx-person:hover .cx-person-name {
   width: 2rem;
   height: 2rem;
   border-radius: 0.45rem;
-  background: #1aa392;
+  background: #36c8b3;
   color: #fff;
 }
 
@@ -8515,14 +8535,14 @@ button.cx-person:hover .cx-person-name {
   flex-direction: column;
   padding: clamp(2rem, 5vw, 5.5rem) clamp(1.5rem, 4.5vw, 4.5rem) 2.5rem;
   overflow: hidden;
-  background: #1f262d;
-  color: #f1f5f9;
+  background: #151f2e;
+  color: #f3f7fa;
 }
 
 .cx-auth-arc {
   position: absolute;
   border-radius: 50%;
-  background: rgba(60, 196, 180, 0.28);
+  background: rgba(54, 200, 179, 0.28);
 }
 
 .cx-auth-arc.is-top {
@@ -8549,14 +8569,14 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-auth-panel-title span {
-  color: #4fd1c1;
+  color: #5ad9c7;
 }
 
 .cx-auth-panel-text {
   position: relative;
   max-width: 26rem;
   font-size: 1.3rem;
-  color: #e4e9f0;
+  color: #f3f7fa;
 }
 
 .cx-auth-bubbles {
@@ -8570,7 +8590,7 @@ button.cx-person:hover .cx-person-name {
   inset: 0 2rem 0 1rem;
   width: calc(100% - 3rem);
   height: 100%;
-  color: #1aa392;
+  color: #36c8b3;
 }
 
 .cx-auth-bubble {
@@ -8581,16 +8601,16 @@ button.cx-person:hover .cx-person-name {
   column-gap: 1rem;
   width: min(21rem, 78%);
   padding: 0.9rem 1rem;
-  border: 1px solid #3d4752;
+  border: 1px solid #33465a;
   border-radius: 0.75rem;
-  background: #2b333c;
+  background: #1c2a3b;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
 .cx-auth-bubble time {
   grid-column: 2;
   justify-self: end;
-  color: #9aa4b4;
+  color: #9aadc0;
   font-size: 0.75rem;
 }
 
@@ -8612,7 +8632,7 @@ button.cx-person:hover .cx-person-name {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 50%;
-  background: #1f7a6f;
+  background: #0a6660;
   font-size: 1.1rem;
   font-weight: 700;
 }
@@ -9035,17 +9055,12 @@ button.cx-person:hover .cx-person-name {
   }
 }
 
-/* ---- Knock Twice brand lockup (2026-11-24): mark, name, then "by Audorix" ---- */
+/* ---- Ruentis brand lockup (2026-12-28): mark, name, then "by Audorix" ---- */
 
 .cx-brand-text {
   display: inline-flex;
   flex-direction: column;
   line-height: 1.05;
-}
-
-.cx-brand-text .cx-product {
-  font-weight: 800;
-  letter-spacing: -0.01em;
 }
 
 .cx-brand-by {
@@ -9188,7 +9203,7 @@ button.cx-person:hover .cx-person-name {
 
 .cx-org-hero-camera:hover {
   background: var(--cx-primary);
-  color: #ffffff;
+  color: var(--cx-on-primary);
 }
 
 .cx-org-hero-name {
@@ -9883,7 +9898,7 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-confirm-icon.is-success {
-  background: rgba(31, 138, 76, 0.16);
+  background: rgba(15, 122, 109, 0.16);
   color: var(--cx-ok);
 }
 
@@ -10429,4 +10444,16 @@ button.cx-person:hover .cx-person-name {
 .cx-report-message {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* ---- Phase 149: Inter is wider than the system fonts, so the tab labels of phones are set tighter. ---- */
+@media (max-width: 767.98px) {
+  .cx-rail .cx-rail-link .cx-rail-label {
+    font-size: 0.625rem;
+    letter-spacing: -0.035em;
+  }
+
+  .cx-rail .cx-rail-link {
+    padding-inline: 0;
+  }
 }

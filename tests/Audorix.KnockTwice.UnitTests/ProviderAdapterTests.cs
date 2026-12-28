@@ -4,6 +4,7 @@ using System.Text.Json;
 using Audorix.KnockTwice.Application.Abstractions;
 using Audorix.KnockTwice.Infrastructure.Captcha;
 using Audorix.KnockTwice.Infrastructure.Email;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -13,6 +14,23 @@ namespace Audorix.KnockTwice.UnitTests;
 public sealed class ProviderAdapterTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>Phase 149: the setup wizard stored the default name of its time; a name somebody chose stays.</summary>
+    [Theory]
+    [InlineData(null, "Ruentis")]
+    [InlineData("Knock Twice", "Ruentis")]
+    [InlineData("Acme Chat", "Acme Chat")]
+    [InlineData("Knock Twice at Acme", "Knock Twice at Acme")]
+    public void Former_default_sender_name_becomes_the_new_one(string? stored, string expected)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(stored is null ? [] : new Dictionary<string, string?> { ["Email:FromName"] = stored })
+            .Build();
+
+        var options = configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+
+        Assert.Equal(expected, options.FromName);
+    }
 
     [Fact]
     public async Task Postmark_sender_posts_pascal_case_payload_with_server_token_header()

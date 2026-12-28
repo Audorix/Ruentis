@@ -31,7 +31,7 @@ setup code in its console, in the log and as a banner:
 
 ```text
 ================================================================
-  Knock Twice setup code:  K7QM-2XRA-9PDN
+  Ruentis setup code:  K7QM-2XRA-9PDN
   Open http://localhost:5173 to complete setup.
   The code is also saved to ...\src\Api\Audorix.KnockTwice.Api\App_Data\setup-code.txt
 ================================================================

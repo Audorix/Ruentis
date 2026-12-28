@@ -373,7 +373,7 @@ public sealed class TicketService(
 
     /// <summary>Who created it, for which case, and the way back.</summary>
     private string Source(Conversation supportCase, string agent) =>
-        $"Knock Twice #{supportCase.CaseNumber} · {agent}\n{new Uri(urls.Value.BaseUri, $"support?org={supportCase.OrganizationId}&id={supportCase.Id}")}";
+        $"Ruentis #{supportCase.CaseNumber} · {agent}\n{new Uri(urls.Value.BaseUri, $"support?org={supportCase.OrganizationId}&id={supportCase.Id}")}";
 
     private async Task<string> NameAsync(Guid userId, CancellationToken cancellationToken) =>
         (await directory.GetSummariesAsync([userId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(userId)?.DisplayName ?? string.Empty;

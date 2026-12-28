@@ -1,39 +1,59 @@
 /*
- * Knock Twice theme layer on top of Bootstrap 5.3.
- * Design tokens (redesign of 2026-11): our teal accent on calm, cool surfaces. Light: a soft
- * lavender-grey canvas with white working surfaces. Dark: layered slate greys (never pure black),
- * each region one step apart. Layout rules for the signed-in app live in design.css.
+ * Ruentis theme layer on top of Bootstrap 5.3.
+ * Design tokens from brand/tokens.css (Phase 149): teal accent on cool light surfaces, mint accent on
+ * navy surfaces, each region one step apart. The navigation rail is navy in both themes. Layout rules
+ * for the signed-in app live in design.css.
  */
+
+@font-face {
+  font-family: Inter;
+  src: url('../assets/fonts/inter.woff') format('woff');
+  font-weight: 400 549;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('../assets/fonts/inter-bold.woff') format('woff');
+  font-weight: 550 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url('../assets/fonts/manrope-bold.woff') format('woff');
+  font-weight: 500 900;
+  font-display: swap;
+}
 
 :root,
 [data-bs-theme='light'] {
-  --cx-primary: #0f766e;
-  --cx-primary-rgb: 15, 118, 110;
-  --cx-primary-strong: #0b5c56;
-  --cx-primary-soft: rgba(15, 118, 110, 0.1);
+  --cx-primary: #087e76;
+  --cx-primary-rgb: 8, 126, 118;
+  --cx-primary-strong: #066a63;
+  --cx-primary-soft: rgba(8, 126, 118, 0.1);
   --cx-on-primary: #ffffff;
   --cx-accent: #e0a526;
   --cx-surface: #ffffff;
-  --cx-canvas: #f4f6fa;
-  --cx-raised: #eef1f6;
-  --cx-rail: #ffffff;
-  --cx-panel: #f4f6fa;
+  --cx-canvas: #f3f6f8;
+  --cx-raised: #ebf0f4;
+  --cx-panel: #f8fafc;
   --cx-chat: #ffffff;
-  --cx-field: #eef1f6;
-  --cx-bubble-neutral: #f0f2f7;
-  --cx-bubble-accent: #0f766e;
+  --cx-field: #eef2f6;
+  --cx-bubble-neutral: #eff3f7;
+  --cx-bubble-accent: #087e76;
   --cx-bubble-accent-text: #ffffff;
   --cx-bubble-accent-muted: rgba(255, 255, 255, 0.78);
-  --cx-border: #e4e8ef;
-  --cx-text: #1f2937;
-  --cx-text-muted: #6b7486;
-  --cx-identity-bg: linear-gradient(160deg, #0f766e 0%, #0e5a63 100%);
-  --cx-identity-text: #f4fbf9;
-  --cx-identity-muted: rgba(244, 251, 249, 0.82);
-  --cx-mark-ink: #0e5a63;
-  --cx-ok: #1f8a4c;
-  --cx-warn: #b7791f;
-  --cx-down: #d23f3f;
+  --cx-border: #e3e9ee;
+  --cx-text: #122438;
+  --cx-text-muted: #5a6a80;
+  --cx-identity-bg: linear-gradient(160deg, #101c2c 0%, #0f3d45 100%);
+  --cx-identity-text: #f3f7fa;
+  --cx-identity-muted: rgba(243, 247, 250, 0.82);
+  --cx-ok: #0f7a6d;
+  --cx-warn: #955407;
+  --cx-down: #bc3f48;
+  --cx-rail: #101c2c;
   --cx-code-comment: #65738a;
   --cx-code-string: #27714a;
   --cx-code-literal: #7d45a1;
@@ -42,8 +62,8 @@
   --cx-code-punctuation: #596574;
   --cx-radius: 0.75rem;
   --cx-radius-sm: 0.5rem;
-  --cx-shadow: 0 1px 2px rgba(31, 41, 55, 0.04), 0 6px 20px rgba(31, 41, 55, 0.05);
-  --cx-shadow-pop: 0 8px 28px rgba(31, 41, 55, 0.14);
+  --cx-shadow: 0 1px 2px rgba(16, 28, 44, 0.04), 0 6px 20px rgba(16, 28, 44, 0.05);
+  --cx-shadow-pop: 0 8px 28px rgba(16, 28, 44, 0.14);
 
   --bs-primary: var(--cx-primary);
   --bs-primary-rgb: var(--cx-primary-rgb);
@@ -52,38 +72,39 @@
   --bs-link-hover-color: var(--cx-primary-strong);
   --bs-body-bg: var(--cx-canvas);
   --bs-body-color: var(--cx-text);
-  --bs-body-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+  --cx-font-display: Manrope, Inter, system-ui, sans-serif;
+  --bs-body-font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
   --bs-body-font-size: 0.9375rem;
   --bs-border-color: var(--cx-border);
   --bs-border-radius: var(--cx-radius-sm);
   --bs-focus-ring-color: rgba(var(--cx-primary-rgb), 0.35);
 }
 
-[data-bs-theme='dark'] {
-  --cx-primary: #3cc4b4;
-  --cx-primary-rgb: 60, 196, 180;
-  --cx-primary-strong: #6fd8cb;
-  --cx-primary-soft: rgba(60, 196, 180, 0.14);
-  --cx-on-primary: #ffffff;
-  --cx-surface: #232a32;
-  --cx-canvas: #1b2128;
-  --cx-raised: #2b333c;
-  --cx-rail: #2a3139;
-  --cx-panel: #252c34;
-  --cx-chat: #1e242b;
-  --cx-field: #2d353f;
-  --cx-bubble-neutral: #2d353f;
-  --cx-bubble-accent: #0f6b64;
+/* The rail repeats the dark tokens, so that everything inside it is drawn for navy in the light theme too. */
+[data-bs-theme='dark'],
+.cx-rail {
+  --cx-primary: #36c8b3;
+  --cx-primary-rgb: 54, 200, 179;
+  --cx-primary-strong: #5ad9c7;
+  --cx-primary-soft: rgba(54, 200, 179, 0.14);
+  --cx-on-primary: #0c1523;
+  --cx-surface: #151f2e;
+  --cx-canvas: #101a28;
+  --cx-raised: #213145;
+  --cx-panel: #131d2b;
+  --cx-chat: #101a28;
+  --cx-field: #1c2a3b;
+  --cx-bubble-neutral: #1c2a3b;
+  --cx-bubble-accent: #0a6660;
   --cx-bubble-accent-text: #ffffff;
   --cx-bubble-accent-muted: rgba(255, 255, 255, 0.75);
-  --cx-border: #333c46;
-  --cx-text: #e4e9f0;
-  --cx-text-muted: #9aa4b4;
-  --cx-identity-bg: linear-gradient(160deg, #134e4a 0%, #13363f 100%);
-  --cx-mark-ink: #134e4a;
-  --cx-ok: #4cc27f;
-  --cx-warn: #e2b04a;
-  --cx-down: #f07a72;
+  --cx-border: #29394b;
+  --cx-text: #f3f7fa;
+  --cx-text-muted: #9aadc0;
+  --cx-identity-bg: linear-gradient(160deg, #101c2c 0%, #0f3d45 100%);
+  --cx-ok: #57d3be;
+  --cx-warn: #f2b76b;
+  --cx-down: #f58289;
   --cx-code-comment: #98a3b3;
   --cx-code-string: #8dd3a4;
   --cx-code-literal: #d6a5f2;
@@ -92,6 +113,20 @@
   --cx-code-punctuation: #b7c1cd;
   --cx-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --cx-shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --bs-primary: var(--cx-primary);
+  --bs-primary-rgb: var(--cx-primary-rgb);
+  --bs-link-color: var(--cx-primary);
+  --bs-link-color-rgb: var(--cx-primary-rgb);
+  --bs-link-hover-color: var(--cx-primary-strong);
+  --bs-body-bg: var(--cx-canvas);
+  --bs-body-color: var(--cx-text);
+  --bs-border-color: var(--cx-border);
+  --bs-focus-ring-color: rgba(var(--cx-primary-rgb), 0.35);
+}
+
+[data-bs-theme='dark'] {
+  --cx-rail: #0c1523;
 }
 
 body {
@@ -117,10 +152,10 @@ body {
 }
 
 [data-bs-theme='dark'] .btn-primary {
-  --bs-btn-color: #0b1f1d;
-  --bs-btn-hover-color: #0b1f1d;
-  --bs-btn-active-color: #0b1f1d;
-  --bs-btn-disabled-color: #0b1f1d;
+  --bs-btn-color: #0c1523;
+  --bs-btn-hover-color: #0c1523;
+  --bs-btn-active-color: #0c1523;
+  --bs-btn-disabled-color: #0c1523;
 }
 
 .text-bg-primary {
@@ -1545,7 +1580,7 @@ body {
   padding: 0 0.3rem;
   border-radius: 999px;
   background: var(--cx-down);
-  color: #fff;
+  color: var(--cx-on-primary);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.125rem;
@@ -2211,7 +2246,8 @@ body {
   }
 }
 
-.cx-preferences .cx-language-label {
+.cx-preferences .cx-language-label,
+.cx-preferences-language .cx-language-label {
   color: var(--cx-text);
   font-size: 1rem;
   font-weight: 400;
@@ -2356,7 +2392,7 @@ body {
 .cx-steps .is-done .cx-step-number {
   border-color: var(--cx-primary);
   background: var(--cx-primary);
-  color: var(--cx-surface);
+  color: var(--cx-on-primary);
 }
 
 .cx-choices {

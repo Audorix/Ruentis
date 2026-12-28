@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/social-preview.png" width="100%" alt="Knock Twice: self-hosted team and customer chat, with an embeddable website chat">
+  <img src="../assets/social-preview.png" width="100%" alt="Ruentis: self-hosted team and customer chat, with an embeddable website chat">
 </p>
 
 # Docker development profiles

@@ -32,7 +32,7 @@ public sealed partial class Widget
         CreatedAtUtc = createdAtUtc;
         UpdatedAtUtc = createdAtUtc;
         Title = name;
-        AccentColor = "#0b6e66";
+        AccentColor = "#087e76";
         DefaultLanguage = "auto";
         AllowedOrigins = string.Empty;
         ProtectedSecret = string.Empty;

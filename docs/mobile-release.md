@@ -25,7 +25,7 @@ below to this environment.
    keytool -genkeypair -keystore C:\secrets\knocktwice-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-2. In the [Play Console](https://play.google.com/console), create the app **Knock Twice** and keep
+2. In the [Play Console](https://play.google.com/console), create the app **Ruentis** and keep
    **Play App Signing** on. Google then holds the key that signs what people install, and a lost
    upload key can be replaced. A developer account costs a one-time fee, and Google verifies who
    you are first.
@@ -178,7 +178,7 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] The version in `mobile/app.config.ts` and `mobile/package.json` is raised if the last one is
       already public.
 - [ ] The app works with the servers of the last 12 months, and `released` in `mobile/src/versions.ts` is filled in for every
-      released server version ([rules](development/app-versions.md)). For the first public app: Knock Twice 2.0 is released.
+      released server version ([rules](development/app-versions.md)). For the first public app: Ruentis 2.0 is released.
 - [ ] The certificate and both profiles for iOS have not expired.
 
 **On the test build, on a real Android phone and a real iPhone**

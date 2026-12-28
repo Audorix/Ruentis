@@ -33,7 +33,7 @@ internal static class NotificationSetup
             return TypedResults.NoContent();
         }).WithSummary("Stops push notifications to this browser.");
 
-        // Phase 74: phones running the Knock Twice app.
+        // Phase 74: phones running the Ruentis app.
         var devices = v1.MapGroup("/notifications/devices").RequireAuthorization().WithTags("Notifications");
         devices.MapGet(string.Empty, (NotificationService notifications) => TypedResults.Ok(new NativePushConfigurationResponse(notifications.NativePlatforms())))
             .WithSummary("The phone platforms this server can push to (android, ios).");

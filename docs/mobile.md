@@ -1,9 +1,9 @@
-# Knock Twice mobile app
+# Ruentis mobile app
 
 The Android and iOS app lives in [`mobile/`](../mobile). It is a React Native app built with
 [Expo](https://docs.expo.dev/) (SDK 58), separate from the web app, and talks to the same API.
-Knock Twice is self-hosted, so the app asks for the server address on first start
-(`chat.example.com` becomes `https://chat.example.com`) and checks that a Knock Twice server
+Ruentis is self-hosted, so the app asks for the server address on first start
+(`chat.example.com` becomes `https://chat.example.com`) and checks that a Ruentis server
 answers there before showing sign-in.
 
 What the first version does (Release 3, Phase 63):
@@ -70,7 +70,7 @@ Capacity, reply targets, statistics, saved replies and support tickets are manag
 
 Sharing into the app (Phase 142):
 
-- Other apps offer **Knock Twice** when sharing photos, files, links or text. Pick a chat: it opens with everything in the
+- Other apps offer **Ruentis** when sharing photos, files, links or text. Pick a chat: it opens with everything in the
   message field, to be sent with **Send**.
 - The app copies shared files into its cache and erases them after the upload. It does not open shared links.
 
@@ -167,7 +167,7 @@ Signing in and accounts (Phase 134):
 App and server versions (Phase 135):
 
 - The app asks the server whether they work together. When one is too old, a page says which one to update; before that, a
-  notice announces it. Both work for 12 months after a release, and the app needs Knock Twice 2.0 or newer. See
+  notice announces it. Both work for 12 months after a release, and the app needs Ruentis 2.0 or newer. See
   [App and server versions](development/app-versions.md).
 
 Offline and ended sessions (Phase 133):

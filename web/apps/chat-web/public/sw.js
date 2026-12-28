@@ -1,5 +1,5 @@
 /*
- * Knock Twice service worker (Phase 15): shows Web Push notifications while Knock Twice is closed and
+ * Ruentis service worker (Phase 15): shows Web Push notifications while Ruentis is closed and
  * opens the conversation when one is clicked. It caches nothing and handles no requests.
  * The payload is { title, body, url, tag }, encrypted by the server for this browser only.
  */
@@ -14,14 +14,14 @@ self.addEventListener('push', (event) => {
     data = {};
   }
 
-  const title = typeof data.title === 'string' && data.title ? data.title : 'Knock Twice';
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Ruentis';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === 'string' ? data.body : '',
       tag: typeof data.tag === 'string' ? data.tag : undefined,
       renotify: true,
       icon: '/icon-192.png',
-      badge: '/favicon.svg',
+      badge: '/badge-96.png',
       data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/conversations' },
     }),
   );

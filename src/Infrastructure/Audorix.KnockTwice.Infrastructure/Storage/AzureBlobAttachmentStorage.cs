@@ -9,7 +9,7 @@ namespace Audorix.KnockTwice.Infrastructure.Storage;
 
 /// <summary>
 /// Private Azure Blob Storage adapter. It stores only object bytes; callers continue to authorize
-/// every download through Knock Twice. Connection strings stay in server configuration.
+/// every download through Ruentis. Connection strings stay in server configuration.
 /// </summary>
 public sealed partial class AzureBlobAttachmentStorage : IAttachmentStorage
 {

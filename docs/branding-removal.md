@@ -8,7 +8,7 @@ pages, and the open website chat. The setup wizard always shows it, because no k
 
 ## For administrators
 
-1. Get a key from Audorix for the domain where people open Knock Twice, for example
+1. Get a key from Audorix for the domain where people open Ruentis, for example
    `chat.example.com`. A key can name several domains, and `*.example.com` covers every subdomain
    of example.com.
 2. Make sure the public address (`App:PublicBaseUrl`) is set to that domain.

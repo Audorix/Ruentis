@@ -36,7 +36,7 @@ describe('AppShell (signed in)', () => {
   beforeEach(async () => {
     resetCsrfToken();
     await i18n.changeLanguage('en');
-    document.title = 'Knock Twice';
+    document.title = 'Ruentis';
     window.history.replaceState(null, '', '/contacts');
   });
 
@@ -77,7 +77,7 @@ describe('AppShell (signed in)', () => {
     expect(await within(chats).findByLabelText('2 unread messages')).toHaveTextContent('2');
     expect(within(nav).getByRole('link', { name: /Profile/ })).toHaveAttribute('href', '/account');
     // Set from an effect, after the badge renders (and after any title reset on a language change).
-    await waitFor(() => expect(document.title).toBe('(2) Knock Twice'));
+    await waitFor(() => expect(document.title).toBe('(2) Ruentis'));
 
     // The copyright notice the license requires, on every signed-in page: under the page, not in the navigation.
     const notice = screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Copyright 2026 KnockTwice by audorix.com');

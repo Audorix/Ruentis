@@ -49,8 +49,8 @@ internal static class ClientDescription
 
         var browser = userAgent switch
         {
-            // The mobile app (Phase 143); iPhones wrote "KnockTwice/build" by themselves before.
-            _ when userAgent.StartsWith("KnockTwice", StringComparison.Ordinal) => "Knock Twice app",
+            // The mobile app (Phase 143); iPhones wrote "KnockTwice/build" by themselves before. The app gets its new name in Phase 151.
+            _ when userAgent.StartsWith("Ruentis", StringComparison.Ordinal) || userAgent.StartsWith("KnockTwice", StringComparison.Ordinal) => "Ruentis app",
             _ when userAgent.Contains("Edg/", StringComparison.Ordinal) => "Edge",
             _ when userAgent.Contains("OPR/", StringComparison.Ordinal) => "Opera",
             _ when userAgent.Contains("Firefox/", StringComparison.Ordinal) => "Firefox",

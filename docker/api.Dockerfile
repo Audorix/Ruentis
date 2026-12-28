@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Knock Twice API image. Build context: repository root.
+# Ruentis API image. Build context: repository root.
 #   docker build -f docker/api.Dockerfile -t ikemyle/knocktwice-api:dev .
 # The same image serves HTTP (default) or applies migrations: `... ikemyle/knocktwice-api:dev migrate`.
 

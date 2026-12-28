@@ -360,7 +360,7 @@
       "lockedNote": "Los valores bloqueados se cambian en su origen de configuración.",
       "groupText": {
         "access": "Quién puede unirse y cómo se encuentran las personas.",
-        "features": "Active o desactive partes de Knock Twice para todos.",
+        "features": "Active o desactive partes de Ruentis para todos.",
         "limits": "Límites de mensajes, archivos y chats privados de esta instalación.",
         "localization": "Los idiomas disponibles y el predeterminado.",
         "audit": "Cuánto tiempo se guardan los eventos de administración y seguridad.",

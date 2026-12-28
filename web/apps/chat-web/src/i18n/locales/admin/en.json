@@ -360,7 +360,7 @@
       "lockedNote": "Locked values must be changed at their configuration source.",
       "groupText": {
         "access": "Who can join and how people find each other.",
-        "features": "Switch parts of Knock Twice on or off for everyone.",
+        "features": "Switch parts of Ruentis on or off for everyone.",
         "limits": "Set message, attachment and private chat limits for this installation.",
         "localization": "Languages people can choose and the default one.",
         "audit": "How long administrative and security events are kept.",

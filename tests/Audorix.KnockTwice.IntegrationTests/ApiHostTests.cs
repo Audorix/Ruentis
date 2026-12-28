@@ -155,7 +155,7 @@ public sealed class ApiHostTests
         Assert.Equal(HttpStatusCode.OK, devResponse.StatusCode);
         var document = await devResponse.Content.ReadAsStringAsync(Ct);
         Assert.Contains("/api/v1/meta", document, StringComparison.Ordinal);
-        Assert.Contains("Knock Twice API", document, StringComparison.Ordinal);
+        Assert.Contains("Ruentis API", document, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, prodResponse.StatusCode);
     }
 

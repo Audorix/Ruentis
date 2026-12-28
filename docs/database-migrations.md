@@ -1,6 +1,6 @@
 # Database migrations
 
-Knock Twice supports **SQLite** and **PostgreSQL** through Entity Framework Core. Each provider
+Ruentis supports **SQLite** and **PostgreSQL** through Entity Framework Core. Each provider
 has its own migration set, in `src/Infrastructure/Audorix.KnockTwice.Persistence.Sqlite/Migrations` and
 `src/Infrastructure/Audorix.KnockTwice.Persistence.PostgreSql/Migrations`. Both are generated from the
 same model and always change together.

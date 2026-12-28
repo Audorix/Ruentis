@@ -34,7 +34,7 @@ describe('Tickets (Phase 86)', () => {
     mockFetch({
       ...csrf,
       [`GET ${path}`]: () => json(200, none),
-      [`GET ${path}/draft`]: () => json(200, { subject: 'Late', summary: 'Where is it?', fields: [{ name: 'source', value: 'Knock Twice #1 · Ana' }, { name: 'priority', value: 'high' }] }),
+      [`GET ${path}/draft`]: () => json(200, { subject: 'Late', summary: 'Where is it?', fields: [{ name: 'source', value: 'Ruentis #1 · Ana' }, { name: 'priority', value: 'high' }] }),
       [`POST ${path}`]: (init) => {
         sent.push(JSON.parse(String(init?.body)));
         return sent.length === 1 ? json(409, { code: 'ticket_rejected' }) : json(200, linked);
@@ -45,7 +45,7 @@ describe('Tickets (Phase 86)', () => {
     await user.click(await screen.findByRole('button', { name: 'Create ticket' }));
     const summary = await screen.findByLabelText('Summary');
     expect(summary).toHaveValue('Where is it?');
-    expect(screen.getByText('Knock Twice #1 · Ana')).toBeInTheDocument();
+    expect(screen.getByText('Ruentis #1 · Ana')).toBeInTheDocument();
     expect(screen.getByText('High')).toBeInTheDocument();
     await user.clear(summary);
     await user.type(summary, 'Please check');

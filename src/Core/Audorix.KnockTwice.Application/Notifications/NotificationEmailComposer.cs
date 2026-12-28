@@ -55,13 +55,13 @@ public sealed class NotificationEmailComposer
                 .Append(signature));
 
             var html =
-                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2725;line-height:1.5\">" +
+                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#122438;line-height:1.5\">" +
                 $"<p>{E(greeting)}</p><p>{E(T("Intro"))}</p><ul>" +
-                string.Concat(lines.Select(l => $"<li>{E(l.Line)}" + (l.Preview is null ? string.Empty : $"<br><span style=\"color:#56635f\">“{E(l.Preview)}”</span>") + "</li>")) +
+                string.Concat(lines.Select(l => $"<li>{E(l.Line)}" + (l.Preview is null ? string.Empty : $"<br><span style=\"color:#5a6a80\">“{E(l.Preview)}”</span>") + "</li>")) +
                 "</ul>" +
                 (more is null ? string.Empty : $"<p>{E(more)}</p>") +
-                $"<p><a href=\"{E(open.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#0b6e66;color:#ffffff;border-radius:6px;text-decoration:none\">{E(action)}</a></p>" +
-                $"<p style=\"color:#56635f\">{E(footer)}</p><p>{E(signature)}</p></body></html>";
+                $"<p><a href=\"{E(open.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#087e76;color:#ffffff;border-radius:6px;text-decoration:none\">{E(action)}</a></p>" +
+                $"<p style=\"color:#5a6a80\">{E(footer)}</p><p>{E(signature)}</p></body></html>";
             return new EmailMessage(to, subject, text, html, Tag);
         }
         finally
@@ -90,10 +90,10 @@ public sealed class NotificationEmailComposer
                 .Append($"{action}: {open.AbsoluteUri}")
                 .Append(signature));
             var html =
-                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2725;line-height:1.5\">" +
+                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#122438;line-height:1.5\">" +
                 $"<p>{E(greeting)}</p><p>{E(intro)}</p>" +
-                (preview is null ? string.Empty : $"<p style=\"color:#56635f\">“{E(preview)}”</p>") +
-                $"<p><a href=\"{E(open.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#0b6e66;color:#ffffff;border-radius:6px;text-decoration:none\">{E(action)}</a></p>" +
+                (preview is null ? string.Empty : $"<p style=\"color:#5a6a80\">“{E(preview)}”</p>") +
+                $"<p><a href=\"{E(open.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#087e76;color:#ffffff;border-radius:6px;text-decoration:none\">{E(action)}</a></p>" +
                 $"<p>{E(signature)}</p></body></html>";
             return new EmailMessage(to, subject, text, html, ReminderTag);
         }

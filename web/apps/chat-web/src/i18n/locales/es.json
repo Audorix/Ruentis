@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Knock Twice",
-    "documentTitle": "Knock Twice",
+    "name": "Ruentis",
+    "documentTitle": "Ruentis",
     "skipToContent": "Saltar al contenido principal",
     "stage": "1.0",
     "tagline": "Comunicación de código abierto, construida de forma abierta.",
@@ -19,7 +19,7 @@
     "private": "Privado",
     "home": "Inicio",
     "profile": "Perfil",
-    "brandName": "Knock Twice",
+    "brandName": "Ruentis",
     "brandBy": "por Audorix",
     "workspace": "Espacio de trabajo",
     "chats": "Chats",
@@ -292,11 +292,11 @@
       "submit": "Iniciar sesión",
       "rememberMe": "Mantener la sesión iniciada en este dispositivo",
       "forgot": "¿Olvidó su contraseña?",
-      "noAccount": "¿Es nuevo en Knock Twice?",
+      "noAccount": "¿Es nuevo en Ruentis?",
       "resend": "Enviar un nuevo enlace de confirmación",
       "or": "o",
       "welcome": "Hola de nuevo",
-      "subtitle": "Inicie sesión para continuar en Knock Twice.",
+      "subtitle": "Inicie sesión para continuar en Ruentis.",
       "createAccount": "Crear una cuenta",
       "emailPlaceholder": "usted@ejemplo.com",
       "passwordPlaceholder": "Escriba su contraseña"
@@ -629,7 +629,7 @@
     "company_storage_unavailable": "No se puede acceder al almacenamiento de documentos de tu empresa. Inténtalo más tarde o avisa a un administrador de tu organización.",
     "company_storage_full": "El almacenamiento de documentos de tu empresa está lleno. Avisa a un administrador de tu organización.",
     "attachment_too_large_for_company_storage": "El documento es demasiado grande para el almacenamiento de tu empresa (250 MB como máximo).",
-    "attachment_changed": "Este documento se modificó fuera de Knock Twice y, por seguridad, no se abre.",
+    "attachment_changed": "Este documento se modificó fuera de Ruentis y, por seguridad, no se abre.",
     "file_move_running": "Se están moviendo documentos. Espera a que termine o detenlo.",
     "file_move_nothing": "No hay documentos que mover.",
     "document_not_downloadable": "Este documento no se puede copiar. Puede que su propietario no permita descargarlo o que sea demasiado grande para exportarlo.",
@@ -1468,11 +1468,11 @@
       "dark": "Oscuro"
     },
     "notifications": "Notificaciones",
-    "desktop": "Notificaciones de escritorio mientras Knock Twice está en segundo plano",
+    "desktop": "Notificaciones de escritorio mientras Ruentis está en segundo plano",
     "previews": "Mostrar el texto de los mensajes en las notificaciones",
     "notificationsHint": "Se guarda en su cuenta. Cada navegador pide permiso una vez. Las conversaciones silenciadas nunca avisan y el texto de los chats privados nunca se muestra.",
     "desktopUnsupported": "Este navegador no admite notificaciones de escritorio.",
-    "desktopBlocked": "El navegador bloqueó las notificaciones de Knock Twice. Permítalas en la configuración del sitio e inténtelo de nuevo.",
+    "desktopBlocked": "El navegador bloqueó las notificaciones de Ruentis. Permítalas en la configuración del sitio e inténtelo de nuevo.",
     "away": "Cuando no esté",
     "email": "Correo sobre mensajes sin leer",
     "emailModes": {
@@ -1480,15 +1480,15 @@
       "daily": "Una vez al día",
       "off": "Desactivado"
     },
-    "push": "Notificaciones en este navegador cuando Knock Twice está cerrado",
+    "push": "Notificaciones en este navegador cuando Ruentis está cerrado",
     "pushHint": "Usa el servicio push de su navegador; el contenido va cifrado para este navegador. Al cerrar sesión aquí se desactiva.",
-    "install": "Instalar Knock Twice",
+    "install": "Instalar Ruentis",
     "installHint": {
-      "available": "Añade Knock Twice a la pantalla de inicio o a la lista de aplicaciones, para abrirlo en su propia ventana.",
-      "ios": "Para instalarlo en iPhone o iPad, abra Knock Twice en Safari, toque Compartir y luego Añadir a pantalla de inicio.",
-      "installed": "Knock Twice está instalado en este dispositivo."
+      "available": "Añade Ruentis a la pantalla de inicio o a la lista de aplicaciones, para abrirlo en su propia ventana.",
+      "ios": "Para instalarlo en iPhone o iPad, abra Ruentis en Safari, toque Compartir y luego Añadir a pantalla de inicio.",
+      "installed": "Ruentis está instalado en este dispositivo."
     },
-    "pushUnavailable": "Las notificaciones con Knock Twice cerrado no están disponibles en este navegador o en esta instalación.",
+    "pushUnavailable": "Las notificaciones con Ruentis cerrado no están disponibles en este navegador o en esta instalación.",
     "supportAlerts": "Avisarme cuando se me asigne un caso de soporte",
     "supportAlertsHint": "Para quienes atienden chats del sitio web: una notificación aparte cuando el reparto o un compañero le asigna un caso, o cuando un cliente espera mientras usted está disponible pero no conectado.",
     "quiet": {
@@ -2205,7 +2205,7 @@
     "crumbAccount": "Cuenta",
     "crumb": "Perfil",
     "title": "Mi perfil",
-    "subtitle": "Haga que Knock Twice se parezca a usted.",
+    "subtitle": "Haga que Ruentis se parezca a usted.",
     "tabsLabel": "Secciones del perfil",
     "tabs": {
       "profile": "Perfil",
@@ -2287,7 +2287,7 @@
     "sessionsSummary_other": "Tiene la sesión iniciada en {{count}} dispositivos.",
     "viewSessions_one": "Ver {{count}} sesión",
     "viewSessions_other": "Ver {{count}} sesiones",
-    "awayHint": "Cuando Knock Twice está cerrado o usted no está.",
+    "awayHint": "Cuando Ruentis está cerrado o usted no está.",
     "passwordHint": "Al cambiarla se cierra la sesión en sus otros dispositivos.",
     "sessionsHint": "Dispositivos y navegadores con la sesión iniciada. Cierre la de cualquiera que no reconozca.",
     "links": {
@@ -2342,7 +2342,7 @@
     "featuresLink": "Funciones",
     "backHome": "Volver al inicio",
     "theme": "Tema de color",
-    "footerBrand": "Knock Twice",
+    "footerBrand": "Ruentis",
     "footerTagline": "Código abierto. Hecho para conectar.",
     "license": "Código abierto con licencia MIT y condición de atribución.",
     "licenseShort": "Licencia MIT con atribución.",
@@ -2366,7 +2366,7 @@
       },
       "host": {
         "title": "Alójelo a su manera",
-        "text": "Ejecute Knock Twice en su propia infraestructura."
+        "text": "Ejecute Ruentis en su propia infraestructura."
       }
     },
     "included": "Qué incluye {{stage}}",
@@ -2464,7 +2464,7 @@
   },
   "notFound": {
     "title": "Página no encontrada",
-    "text": "Esta dirección no existe en Knock Twice. Puede que se haya movido o que el enlace esté mal escrito.",
+    "text": "Esta dirección no existe en Ruentis. Puede que se haya movido o que el enlace esté mal escrito.",
     "home": "Ir a la página de inicio"
   },
   "orgPage": {
@@ -2658,7 +2658,7 @@
     "microsoft": {
       "name": "OneDrive / SharePoint",
       "openNamed": "Abrir {{name}} en Microsoft",
-      "connectHint": "Conecta una vez tu cuenta de trabajo de Microsoft. KnockTwice podrá mostrar los archivos que tú puedes ver, pero no cambiarlos.",
+      "connectHint": "Conecta una vez tu cuenta de trabajo de Microsoft. Ruentis podrá mostrar los archivos que tú puedes ver, pero no cambiarlos.",
       "reconnectHint": "Hay que volver a conectar tu cuenta de Microsoft.",
       "connect": "Conectar cuenta de Microsoft",
       "mine": "Mi OneDrive",
@@ -2679,7 +2679,7 @@
     "google": {
       "name": "Google Drive",
       "openNamed": "Abrir {{name}} en Google",
-      "connectHint": "Conecta una vez tu cuenta de trabajo de Google. KnockTwice podrá mostrar los archivos que tú puedes ver, pero no cambiarlos.",
+      "connectHint": "Conecta una vez tu cuenta de trabajo de Google. Ruentis podrá mostrar los archivos que tú puedes ver, pero no cambiarlos.",
       "reconnectHint": "Hay que volver a conectar tu cuenta de Google.",
       "connect": "Conectar cuenta de Google",
       "mine": "Mi unidad",
@@ -2709,7 +2709,7 @@
   "fileStore": {
     "title": "Dónde se guardan los documentos",
     "hint": "Los documentos nuevos de las conversaciones de esta organización se pueden guardar en una biblioteca de SharePoint o una unidad compartida de Google de tu empresa. Las imágenes, los mensajes de voz, el audio y el vídeo siguen en el almacenamiento de la instalación. Después puedes mover allí los documentos existentes.",
-    "accessHint": "En Knock Twice solo pueden abrir un documento las personas de la conversación. Quien tenga acceso directo a la biblioteca o a la unidad compartida también puede abrir allí los archivos: usa una solo para esto y da acceso a pocas personas.",
+    "accessHint": "En Ruentis solo pueden abrir un documento las personas de la conversación. Quien tenga acceso directo a la biblioteca o a la unidad compartida también puede abrir allí los archivos: usa una solo para esto y da acceso a pocas personas.",
     "active": "Aquí se guardan los documentos nuevos",
     "earlier": "Solo conserva documentos anteriores",
     "files_one": "{{count}} documento, {{size}}",
@@ -2742,7 +2742,7 @@
       "installation": "el almacenamiento de la instalación",
       "plan_one": "{{count}} documento ({{size}}) está guardado en otro lugar. Destino posible: {{target}}.",
       "plan_other": "{{count}} documentos ({{size}}) están guardados en otro lugar. Destino posible: {{target}}.",
-      "space": "Asegúrate de que la unidad tenga espacio libre suficiente. Knock Twice no puede ver cuánto queda.",
+      "space": "Asegúrate de que la unidad tenga espacio libre suficiente. Ruentis no puede ver cuánto queda.",
       "tooLarge_one": "{{count}} documento supera los 250 MB y se queda donde está.",
       "tooLarge_other": "{{count}} documentos superan los 250 MB y se quedan donde están.",
       "start": "Mover documentos",
@@ -2806,7 +2806,7 @@
     },
     "webhooks": {
       "title": "Webhooks",
-      "hint": "Knock Twice envía cada evento elegido a la dirección, solo con identificadores y estados: sin texto de mensajes, nombres ni correos electrónicos. Los envíos fallidos se repiten durante 3 días.",
+      "hint": "Ruentis envía cada evento elegido a la dirección, solo con identificadores y estados: sin texto de mensajes, nombres ni correos electrónicos. Los envíos fallidos se repiten durante 3 días.",
       "url": "Dirección (https)",
       "events": "Eventos",
       "add": "Crear webhook",

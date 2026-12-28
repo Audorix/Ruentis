@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Phase 63: installing Knock Twice as an app. Browsers fire `beforeinstallprompt` once, early, and
+ * Phase 63: installing Ruentis as an app. Browsers fire `beforeinstallprompt` once, early, and
  * only if the app can be installed; it is kept here until the person asks to install.
  */
 interface InstallPromptEvent extends Event {

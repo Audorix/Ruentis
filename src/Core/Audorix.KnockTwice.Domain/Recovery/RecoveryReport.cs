@@ -9,7 +9,7 @@ public enum RecoveryReportKind
     RestoreCheck = 3,
 }
 
-/// <summary>What an operator's backup job or a restore check reported (Phase 87). Knock Twice makes no backups itself.</summary>
+/// <summary>What an operator's backup job or a restore check reported (Phase 87). Ruentis makes no backups itself.</summary>
 public sealed class RecoveryReport
 {
     public const int NoteMaxLength = 500;

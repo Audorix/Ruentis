@@ -160,7 +160,7 @@ internal static class ChatXSettingsFile
     {
         var root = File.Exists(path)
             ? JsonNode.Parse(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)) as JsonObject ?? []
-            : new JsonObject { ["//"] = "Written by Knock Twice. Contains secrets: keep this file private and out of version control." };
+            : new JsonObject { ["//"] = "Written by Ruentis. Contains secrets: keep this file private and out of version control." };
         foreach (var (key, value) in changes)
         {
             var parts = key.Split(':');
@@ -194,7 +194,7 @@ internal static class ChatXSettingsFile
     {
         var root = new JsonObject
         {
-            ["//"] = "Written by the Knock Twice setup wizard. Contains secrets: keep this file private and out of version control.",
+            ["//"] = "Written by the Ruentis setup wizard. Contains secrets: keep this file private and out of version control.",
         };
         foreach (var (key, value) in settings)
         {

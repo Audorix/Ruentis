@@ -12,7 +12,7 @@
       "review": "Revisión"
     },
     "code": {
-      "title": "Bienvenido a Knock Twice",
+      "title": "Bienvenido a Ruentis",
       "intro": "Esta instalación aún no está configurada. El asistente elige la base de datos, configura el correo y crea el primer administrador. No se guarda nada hasta el último paso.",
       "label": "Código de instalación",
       "hint": "Aparece en un recuadro en la consola de la API cuando se inicia sin una instalación completada y se guarda en App_Data/setup-code.txt, en la carpeta del proyecto de la API.",
@@ -86,7 +86,7 @@
       "developmentMode": "Modo de desarrollo",
       "developmentModeHint": "Las cuentas nuevas se confirman de inmediato y no se envía correo de confirmación. Úselo solo en su propio equipo, nunca en una instalación a la que otras personas puedan acceder.",
       "publicBaseUrl": "Dirección de la aplicación web",
-      "publicBaseUrlHint": "Donde las personas abren Knock Twice. Se usa en los enlaces de los correos.",
+      "publicBaseUrlHint": "Donde las personas abren Ruentis. Se usa en los enlaces de los correos.",
       "defaultLanguage": "Idioma predeterminado",
       "captcha": "Verificación humana",
       "captchaProviders": {
@@ -128,7 +128,7 @@
       },
       "done": {
         "title": "Instalación completada",
-        "body": "Knock Twice está listo. Inicie sesión como {{email}}.",
+        "body": "Ruentis está listo. Inicie sesión como {{email}}.",
         "signIn": "Ir a iniciar sesión"
       },
       "slow": {

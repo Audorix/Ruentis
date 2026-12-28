@@ -1,7 +1,7 @@
 # Ruentis name and brand
 
-Knock Twice becomes **Ruentis** ([plan](../ROADMAP.md#renaming-to-ruentis)). These files are ready for it. The product keeps its
-present name, logo and colours until Phases 149 and 151 change them together.
+Knock Twice becomes **Ruentis** ([plan](../ROADMAP.md#renaming-to-ruentis)). The web app uses these files since Phase 149; the
+mobile app follows in Phase 151. Change something here first, then in the web app, the mobile app and the website.
 
 ## Spelling
 
@@ -35,4 +35,5 @@ present name, logo and colours until Phases 149 and 151 change them together.
 design proposal, the grey, success, warning and danger colours for text are a little stronger, so that they can be read.
 
 Headings and the logo use Manrope, everything else Inter. Both have the SIL Open Font License. The lettering in the logo is drawn,
-so it needs no font. The fonts are added with the new design in Phase 149, together with their licence texts.
+so it needs no font. The web app has the fonts in `web/apps/chat-web/src/assets/fonts` and their licence texts in
+`web/apps/chat-web/public/licenses`. In the navigation the name is text in Manrope, which looks the same.

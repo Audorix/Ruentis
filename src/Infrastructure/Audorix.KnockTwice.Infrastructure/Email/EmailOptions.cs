@@ -17,7 +17,16 @@ public sealed class EmailOptions
 
     public string? FromAddress { get; set; } = "no-reply@chatx.localhost";
 
-    public string FromName { get; set; } = "Knock Twice";
+    /// <summary>The default sender name.</summary>
+    public const string DefaultFromName = "Ruentis";
+
+    /// <summary>The default before the product was renamed (Phase 149). The setup wizard wrote it to the settings file.</summary>
+    private const string FormerDefaultFromName = "Knock Twice";
+
+    public string FromName { get; set => field = CurrentFromName(value) ?? string.Empty; } = DefaultFromName;
+
+    /// <summary>A stored sender name as it is used: the former default counts as never chosen, any other name stays.</summary>
+    public static string? CurrentFromName(string? stored) => stored == FormerDefaultFromName ? DefaultFromName : stored;
 
     public SmtpEmailOptions Smtp { get; set; } = new();
 

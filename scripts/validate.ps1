@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Reproducible local validation for Knock Twice (no CI provider is assumed).
+  Reproducible local validation for Ruentis (no CI provider is assumed).
 
 .DESCRIPTION
   1. Restores, builds and tests the .NET solution (unit, architecture and integration tests).

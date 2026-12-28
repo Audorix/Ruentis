@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/social-preview.png" width="100%" alt="Knock Twice: self-hosted team and customer chat, with an embeddable website chat">
+  <img src="assets/social-preview.png" width="100%" alt="Ruentis: self-hosted team and customer chat, with an embeddable website chat">
 </p>
 
 # Installation
 
-Knock Twice is one ASP.NET Core API plus a static web app. Choose:
+Ruentis is one ASP.NET Core API plus a static web app. Choose:
 
 - **Docker** (recommended for servers): [deployment-docker.md](deployment-docker.md). PostgreSQL,
   migrations as a job, nginx in front.
@@ -50,7 +50,7 @@ Example systemd unit (`/etc/systemd/system/chatx.service`):
 
 ```ini
 [Unit]
-Description=Knock Twice API
+Description=Ruentis API
 After=network.target postgresql.service
 
 [Service]
@@ -135,7 +135,7 @@ In setup mode the API prints a new code at every start, in three places:
 
   ```text
   ================================================================
-    Knock Twice setup code:  K7QM-2XRA-9PDN
+    Ruentis setup code:  K7QM-2XRA-9PDN
     Open https://your-domain to complete setup.
     The code is also saved to /opt/chatx/api/App_Data/setup-code.txt
   ================================================================

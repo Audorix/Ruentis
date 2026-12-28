@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="assets/social-preview.png" width="100%" alt="Knock Twice: self-hosted team and customer chat, with an embeddable website chat">
+  <img src="assets/social-preview.png" width="100%" alt="Ruentis: self-hosted team and customer chat, with an embeddable website chat">
 </p>
 
 # Quick start with Docker
 
-Try Knock Twice on your own computer in a few minutes with the published Docker Hub images
+Try Ruentis on your own computer in a few minutes with the published Docker Hub images
 ([`ikemyle/knocktwice-api`](https://hub.docker.com/r/ikemyle/knocktwice-api) and
 [`ikemyle/knocktwice-web`](https://hub.docker.com/r/ikemyle/knocktwice-web)). You need one file and
 Docker; nothing is compiled, and there is no password or settings file to prepare.
 
-This setup is for trying Knock Twice out: it uses SQLite and is reachable only from your own
+This setup is for trying Ruentis out: it uses SQLite and is reachable only from your own
 computer. To run it on a server for other people, use the [Docker deployment guide](deployment-docker.md)
 (PostgreSQL and HTTPS).
 
@@ -46,12 +46,12 @@ under **Containers** as the group **knocktwice**; from now on you can start, sto
 there.
 
 Do not use the **Run** button on an image in Docker Desktop: it starts a single container, and
-Knock Twice needs the containers above working together.
+Ruentis needs the containers above working together.
 
 ## 4. Run the setup wizard
 
 Open <http://localhost:8080>. The wizard asks for a setup code: in Docker Desktop, open
-**Containers > knocktwice > api > Logs** and look for *Knock Twice setup code*, or run:
+**Containers > knocktwice > api > Logs** and look for *setup code*, or run:
 
 ```powershell
 docker compose -f compose.quickstart.yaml logs api
@@ -76,10 +76,10 @@ Choose other ports with these variables:
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `KNOCKTWICE_PORT` | `8080` | The Knock Twice web app |
+| `KNOCKTWICE_PORT` | `8080` | The Ruentis web app |
 | `KNOCKTWICE_MAIL_PORT` | `8025` | The Mailpit inbox, where you read the emails the app sends |
 
-Set them in the same command that starts Knock Twice. In PowerShell:
+Set them in the same command that starts Ruentis. In PowerShell:
 
 ```powershell
 $env:KNOCKTWICE_MAIL_PORT = "8026"; docker compose -f compose.quickstart.yaml up -d
@@ -104,7 +104,7 @@ Good to know:
 - **Email settings in the wizard stay the same:** host `mailpit`, port `1025`. That port is inside
   Docker's own network, so programs on your computer cannot block it. Only the inbox page moves, for
   example to <http://localhost:8026>.
-- **If you change the web port**, open Knock Twice at the new address (for example
+- **If you change the web port**, open Ruentis at the new address (for example
   <http://localhost:8090>) and enter that address as the **Web app address** in the wizard, so links
   in emails point to the right place.
 - **Already running?** Stop it with `docker compose -f compose.quickstart.yaml down` (your data is

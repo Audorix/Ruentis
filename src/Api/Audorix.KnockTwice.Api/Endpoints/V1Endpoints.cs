@@ -12,7 +12,7 @@ namespace Audorix.KnockTwice.Api.Endpoints;
 /// </summary>
 internal static class V1Endpoints
 {
-    public const string Product = "Knock Twice";
+    public const string Product = "Ruentis";
     public const string Stage = "stable";
 
     public static RouteGroupBuilder MapChatXV1Endpoints(this RouteGroupBuilder group)

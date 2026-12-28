@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/social-preview.png" width="100%" alt="Knock Twice: self-hosted team and customer chat, with an embeddable website chat">
+  <img src="assets/social-preview.png" width="100%" alt="Ruentis: self-hosted team and customer chat, with an embeddable website chat">
 </p>
 
 # Deploying with Docker
 
-This guide runs Knock Twice on one server with Docker Compose, PostgreSQL and HTTPS. For local
+This guide runs Ruentis on one server with Docker Compose, PostgreSQL and HTTPS. For local
 development profiles (SQLite or PostgreSQL, Mailpit, Swagger) see
 [development/docker.md](development/docker.md). To just try it on your own computer, see the
 [quick start](quick-start-docker.md).

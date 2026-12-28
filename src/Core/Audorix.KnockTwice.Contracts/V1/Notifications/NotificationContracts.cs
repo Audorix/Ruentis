@@ -15,7 +15,7 @@ public sealed record PushUnsubscribeRequest(string? Endpoint);
 /// <param name="Platforms"><c>android</c> and/or <c>ios</c>: the platforms this server has push credentials for (empty when push is off).</param>
 public sealed record NativePushConfigurationResponse(IReadOnlyList<string> Platforms);
 
-/// <summary>Phase 74: a phone running the Knock Twice app.</summary>
+/// <summary>Phase 74: a phone running the Ruentis app.</summary>
 /// <param name="Platform"><c>android</c> (Firebase Cloud Messaging) or <c>ios</c> (Apple Push Notification service).</param>
 /// <param name="Token">The registration token FCM gave the app, or the APNs device token (hex).</param>
 public sealed record NativePushDeviceRequest(string? Platform, string? Token);

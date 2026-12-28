@@ -1,4 +1,4 @@
-# Contributing to Knock Twice
+# Contributing to Ruentis
 
 Thank you for helping. This guide covers how to set up, what we expect in a change, and how to get
 it merged. By contributing you agree that your work is licensed under the project [license](LICENSE) (MIT with an attribution condition).

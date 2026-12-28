@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible local validation for Knock Twice (no CI provider is assumed).
+# Reproducible local validation for Ruentis (no CI provider is assumed).
 # PostgreSQL integration tests run only when CHATX_TEST_POSTGRES is set; they create and
 # drop uniquely named chatx_test_* databases and touch nothing else.
 #   ./scripts/validate.sh

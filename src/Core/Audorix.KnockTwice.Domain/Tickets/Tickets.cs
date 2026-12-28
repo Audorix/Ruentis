@@ -115,7 +115,7 @@ public sealed class ExternalTicket
 
     public string? TicketId { get; private set; }
 
-    /// <summary>As the ticketing system names it. Knock Twice never changes it.</summary>
+    /// <summary>As the ticketing system names it. Ruentis never changes it.</summary>
     public string? Status { get; private set; }
 
     public long? CheckedAtTicks { get; private set; }

@@ -90,12 +90,12 @@ public sealed class AccountEmailComposer
                 .Append(signature));
 
             var html =
-                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2725;line-height:1.5\">" +
+                "<!doctype html><html><body style=\"font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#122438;line-height:1.5\">" +
                 $"<p>{Encode(greeting)}</p>" +
                 string.Concat(body.Select(p => $"<p>{Encode(p)}</p>")) +
-                $"<p><a href=\"{Encode(action.Url.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#0b6e66;color:#ffffff;border-radius:6px;text-decoration:none\">{Encode(actionLabel)}</a></p>" +
-                (note is null ? string.Empty : $"<p style=\"color:#56635f\">{Encode(note)}</p>") +
-                (requested ? $"<p style=\"color:#56635f\">{Encode(ignore)}</p>" : string.Empty) + $"<p>{Encode(signature)}</p></body></html>";
+                $"<p><a href=\"{Encode(action.Url.AbsoluteUri)}\" style=\"display:inline-block;padding:10px 18px;background:#087e76;color:#ffffff;border-radius:6px;text-decoration:none\">{Encode(actionLabel)}</a></p>" +
+                (note is null ? string.Empty : $"<p style=\"color:#5a6a80\">{Encode(note)}</p>") +
+                (requested ? $"<p style=\"color:#5a6a80\">{Encode(ignore)}</p>" : string.Empty) + $"<p>{Encode(signature)}</p></body></html>";
 
             return new EmailMessage(to, subject, text, html, tag);
         }

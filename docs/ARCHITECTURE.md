@@ -1,4 +1,4 @@
-# Knock Twice — System Architecture
+# Ruentis — System Architecture
 
 > **Source and revision policy.** Prepared from the user-supplied `Pasted markdown(4).md`, which contains the ChatX documentation draft. The unavailable shared link was not used as evidence. Source technology choices and feature intent are retained. “Accepted” and “Approved” labels in that draft are not treated as evidence of separate user approval. New implementation recommendations below are proposals, not previously agreed requirements. These documents describe intended behavior; they do not certify implemented or tested software.
 
@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-Knock Twice is an open-source, configurable communication platform built on .NET 10 and React.
+Ruentis is an open-source, configurable communication platform built on .NET 10 and React.
 
 The platform provides three primary experiences:
 

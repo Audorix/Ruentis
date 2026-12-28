@@ -5,20 +5,20 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Greeting" xml:space="preserve"><value>Hola, {0}:</value></data>
-  <data name="ConfirmSubject" xml:space="preserve"><value>Confirme su dirección de correo de Knock Twice</value></data>
-  <data name="ConfirmBody" xml:space="preserve"><value>Confirme su dirección de correo electrónico para terminar de configurar su cuenta de Knock Twice.</value></data>
+  <data name="ConfirmSubject" xml:space="preserve"><value>Confirme su dirección de correo de Ruentis</value></data>
+  <data name="ConfirmBody" xml:space="preserve"><value>Confirme su dirección de correo electrónico para terminar de configurar su cuenta de Ruentis.</value></data>
   <data name="ConfirmAction" xml:space="preserve"><value>Confirmar dirección de correo</value></data>
-  <data name="ResetSubject" xml:space="preserve"><value>Restablezca su contraseña de Knock Twice</value></data>
-  <data name="ResetBody" xml:space="preserve"><value>Hemos recibido una solicitud para restablecer la contraseña de su cuenta de Knock Twice. Use el siguiente enlace para elegir una contraseña nueva. Al restablecerla se cerrará la sesión en todos sus dispositivos.</value></data>
+  <data name="ResetSubject" xml:space="preserve"><value>Restablezca su contraseña de Ruentis</value></data>
+  <data name="ResetBody" xml:space="preserve"><value>Hemos recibido una solicitud para restablecer la contraseña de su cuenta de Ruentis. Use el siguiente enlace para elegir una contraseña nueva. Al restablecerla se cerrará la sesión en todos sus dispositivos.</value></data>
   <data name="ResetAction" xml:space="preserve"><value>Elegir una contraseña nueva</value></data>
-  <data name="ExistingSubject" xml:space="preserve"><value>Su cuenta de Knock Twice</value></data>
-  <data name="ExistingBody" xml:space="preserve"><value>Alguien intentó crear una cuenta de Knock Twice con esta dirección de correo, pero usted ya tiene una. No se ha creado ninguna cuenta nueva.</value></data>
+  <data name="ExistingSubject" xml:space="preserve"><value>Su cuenta de Ruentis</value></data>
+  <data name="ExistingBody" xml:space="preserve"><value>Alguien intentó crear una cuenta de Ruentis con esta dirección de correo, pero usted ya tiene una. No se ha creado ninguna cuenta nueva.</value></data>
   <data name="ExistingAction" xml:space="preserve"><value>Iniciar sesión</value></data>
   <data name="ExistingReset" xml:space="preserve"><value>Si olvidó su contraseña, puede restablecerla aquí: {0}</value></data>
   <data name="LinkExpiry" xml:space="preserve"><value>Este enlace caduca en {0} horas y solo puede usarse una vez.</value></data>
-  <data name="AiNearSubject" xml:space="preserve"><value>Knock Twice: se ha usado el 80 % del límite de IA</value></data>
+  <data name="AiNearSubject" xml:space="preserve"><value>Ruentis: se ha usado el 80 % del límite de IA</value></data>
   <data name="AiNearBody" xml:space="preserve"><value>{0} ha usado el 80 % de su límite mensual para traducir mensajes. Al llegar al límite, la traducción se detiene hasta el mes siguiente.</value></data>
-  <data name="AiReachedSubject" xml:space="preserve"><value>Knock Twice: se ha alcanzado el límite de IA</value></data>
+  <data name="AiReachedSubject" xml:space="preserve"><value>Ruentis: se ha alcanzado el límite de IA</value></data>
   <data name="AiReachedBody" xml:space="preserve"><value>{0} ha alcanzado su límite mensual para traducir mensajes. La traducción vuelve el mes que viene, o cuando un propietario aumente el límite. Todo lo demás funciona como antes.</value></data>
   <data name="AiUsed" xml:space="preserve"><value>Uso de este mes: {0} de {1} tokens.</value></data>
   <data name="AiSpeechNearBody" xml:space="preserve"><value>{0} ha usado el 80 % de su límite mensual para convertir voz en texto. Al llegar al límite, esta función se detiene hasta el mes siguiente.</value></data>
@@ -26,7 +26,7 @@
   <data name="AiSpeechUsed" xml:space="preserve"><value>Uso de este mes: {0} de {1} minutos de audio.</value></data>
   <data name="AiAction" xml:space="preserve"><value>Abrir la organización</value></data>
   <data name="AiOnce" xml:space="preserve"><value>Recibe este correo una sola vez por límite y mes porque es propietario de la organización.</value></data>
-  <data name="BackupSubject" xml:space="preserve"><value>Knock Twice: revise sus copias de seguridad</value></data>
+  <data name="BackupSubject" xml:space="preserve"><value>Ruentis: revise sus copias de seguridad</value></data>
   <data name="BackupDatabaseFailed" xml:space="preserve"><value>La última copia de seguridad de la base de datos falló.</value></data>
   <data name="BackupDatabaseOverdue" xml:space="preserve"><value>Hace demasiado tiempo que no se comunica una copia de seguridad de la base de datos.</value></data>
   <data name="BackupFilesFailed" xml:space="preserve"><value>La última copia de seguridad de los archivos falló.</value></data>
@@ -36,5 +36,5 @@
   <data name="BackupAction" xml:space="preserve"><value>Abrir la administración</value></data>
   <data name="BackupOnce" xml:space="preserve"><value>Recibe este correo una sola vez. La administración muestra el estado actual.</value></data>
   <data name="IgnoreNotice" xml:space="preserve"><value>Si no lo ha solicitado, puede ignorar este correo.</value></data>
-  <data name="Signature" xml:space="preserve"><value>— Knock Twice</value></data>
+  <data name="Signature" xml:space="preserve"><value>— Ruentis</value></data>
 </root>

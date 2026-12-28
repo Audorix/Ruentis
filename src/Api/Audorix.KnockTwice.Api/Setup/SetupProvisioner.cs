@@ -129,7 +129,7 @@ internal sealed class SetupProvisioner(
         ValidateOptions(candidate, typeof(EmailOptions));
         await using var scope = candidate.CreateAsyncScope();
         var spanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
-        var subject = spanish ? "Correo de prueba de Knock Twice" : "Knock Twice test email";
+        var subject = spanish ? "Correo de prueba de Ruentis" : "Ruentis test email";
         var body = spanish
             ? "La configuración de correo del asistente de instalación funciona."
             : "The email settings from the setup wizard work.";
@@ -378,7 +378,7 @@ internal sealed class SetupProvisioner(
         {
             new("Email:Provider", provider),
             new("Email:FromAddress", from),
-            new("Email:FromName", string.IsNullOrWhiteSpace(input.FromName) ? "Knock Twice" : input.FromName.Trim()),
+            new("Email:FromName", string.IsNullOrWhiteSpace(input.FromName) ? EmailOptions.DefaultFromName : input.FromName.Trim()),
         };
 
         if (provider == EmailProviders.Smtp)

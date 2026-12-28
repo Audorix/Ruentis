@@ -1,6 +1,6 @@
 /*!
- * Knock Twice website widget loader (MIT). Embeds the chat in an iframe served by your
- * Knock Twice installation; this script only creates, positions and resizes that frame.
+ * Ruentis website widget loader (MIT). Embeds the chat in an iframe served by your
+ * Ruentis installation; this script only creates, positions and resizes that frame.
  *
  *   <script src="https://chat.example.org/widget.js" data-widget-id="WIDGET-ID" async></script>
  *

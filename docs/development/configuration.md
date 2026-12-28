@@ -99,7 +99,7 @@ dotnet run --project src/Api/Audorix.KnockTwice.Api --launch-profile chatx -- gr
 | Key | Default | Notes |
 | --- | --- | --- |
 | `Email:Provider` | `Smtp` | `Smtp` or `Postmark`. |
-| `Email:FromAddress` / `Email:FromName` | `no-reply@chatx.localhost` / `Knock Twice` | Use an address your provider is allowed to send from. |
+| `Email:FromAddress` / `Email:FromName` | `no-reply@chatx.localhost` / `Ruentis` | Use an address your provider is allowed to send from. The former default name `Knock Twice` counts as not set. |
 | `Email:Smtp:Host` / `Port` | `localhost` / `1025` | Defaults target a local development server such as Mailpit. |
 | `Email:Smtp:Security` | `None` | `None`, `StartTls`, `StartTlsWhenAvailable`, `SslOnConnect`, `Auto`. Use TLS in production. |
 | `Email:Smtp:Username` / `Password` | empty | Set both or neither. **Secret.** |

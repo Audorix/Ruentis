@@ -11,7 +11,7 @@ internal static class AppCompatibility
 {
     /// <summary>
     /// Rises by one with each release that adds something the app depends on; never falls. The app's list
-    /// in <c>mobile/src/versions.ts</c> says what each level brought. 1: Knock Twice 2.0.
+    /// in <c>mobile/src/versions.ts</c> says what each level brought. 1: Ruentis 2.0.
     /// </summary>
     internal const int ApiLevel = 1;
 

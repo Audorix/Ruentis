@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, navigate, useLocation } from './router';
 import { useAuth } from '../features/auth/AuthContext';
 import { LanguageSelector } from '../features/language/LanguageSelector';
-import { BrandMark } from '../shared/components/BrandMark';
+import { BrandIcon, BrandMark } from '../shared/components/BrandMark';
 import { HomePage } from '../features/foundation/HomePage';
 import { NotFoundPage } from '../features/foundation/NotFoundPage';
 import {
@@ -169,7 +169,7 @@ export function AppShell() {
 
       <footer className="cx-site-footer">
         <span className="cx-footer-brand">
-          <BrandMark size={30} />
+          <BrandMark size={24} />
           <strong>{t('landing.footerBrand')}</strong>
         </span>
         <span className="cx-footer-divider" aria-hidden="true" />
@@ -349,9 +349,9 @@ function AppNavigation() {
   return (
     <nav className="cx-rail" aria-label={t('nav.label')}>
       <Link to="/" className="cx-rail-brand" aria-current={pathname === '/' ? 'page' : undefined} title={t('nav.home')}>
-        <BrandMark />
+        <BrandIcon />
         <span className="cx-rail-brand-text" aria-hidden="true">
-          <span className="cx-rail-brand-name">{t('nav.brandName')}</span>
+          <span className="cx-rail-brand-name"><BrandMark size={26} />{t('nav.brandName')}</span>
           <span className="cx-rail-brand-by">{t('nav.brandBy')}</span>
         </span>
         <span className="visually-hidden">{t('nav.home')}</span>

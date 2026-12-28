@@ -1,13 +1,26 @@
-/**
- * Knock Twice mark (owner logo of 2026-11-24): a dark teal bubble behind a light teal one with two
- * white strokes, the "knock knock". Brand colours in both themes. Decorative; the name is text.
- */
-export function BrandMark({ size = 40 }: { size?: number }) {
+/** The R of the Ruentis logo (brand/logo) on a 64 px grid. */
+const letter = (
+  <>
+    <path fillRule="evenodd" d="M12 10H34Q54 10 54 28 54 43 37 43H29L13 56V10ZM23 20H34Q43 20 43 28 43 35 34 35H23Z" />
+    <path d="M31 38 53 55H39L23 42Z" />
+  </>
+);
+
+/** The R beside the name. Takes the accent colour of the theme. Decorative; the name is text. */
+export function BrandMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false" className="cx-mark">
-      <path d="M13 7h14a10 10 0 0 1 10 10v5H23a9 9 0 0 0-9 9v-1H11l-6 4 1.4-6A9.6 9.6 0 0 1 3 21v-4A10 10 0 0 1 13 7z" fill="#127677" />
-      <path d="M23 17h14a9 9 0 0 1 9 9v8a9 9 0 0 1-5.2 8.2L42 47l-7-4H23a9 9 0 0 1-9-9v-8a9 9 0 0 1 9-9z" fill="#2aaeb0" />
-      <path d="M26.5 35.5l4.5-7M32.5 35.5l4.5-7" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="8 6 50 54" aria-hidden="true" focusable="false" className="cx-mark" fill="currentColor">
+      {letter}
+    </svg>
+  );
+}
+
+/** The app icon where there is no room for the name: the R in a speech bubble, drawn for dark backgrounds. Decorative. */
+export function BrandIcon() {
+  return (
+    <svg width={40} height={40} viewBox="0 0 100 100" aria-hidden="true" focusable="false" className="cx-brand-icon">
+      <path d="M29 7H70Q91 7 91 28V60Q91 75 78 81L81 93 62 82H29Q8 82 8 61V28Q8 7 29 7Z" fill="#204653" />
+      <g fill="#36c8b3" transform="translate(11.72 4.72) scale(1.16)">{letter}</g>
     </svg>
   );
 }

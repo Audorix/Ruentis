@@ -8,7 +8,7 @@ working together, and what to do when the app starts to depend on something new.
 
 - A new **app** works with every server released in the last **12 months**.
 - A new **server** works with every app released in the last **12 months**.
-- The first public app needs **Knock Twice 2.0**.
+- The first public app needs **Ruentis 2.0**.
 - Older than that, the app shows a page that says which side to update, and does nothing else.
 
 ## How it works
@@ -17,7 +17,7 @@ working together, and what to do when the app starts to depend on something new.
 
 | Field | Meaning |
 | --- | --- |
-| `apiLevel` | A number that rises when a release adds something the app depends on. Level 1 is Knock Twice 2.0. |
+| `apiLevel` | A number that rises when a release adds something the app depends on. Level 1 is Ruentis 2.0. |
 | `minimumVersion` | The oldest app this server works with. |
 | `nextMinimumVersion`, `nextMinimumFrom` | The next change of it and its day, or null. |
 

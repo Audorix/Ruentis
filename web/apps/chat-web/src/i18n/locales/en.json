@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Knock Twice",
-    "documentTitle": "Knock Twice",
+    "name": "Ruentis",
+    "documentTitle": "Ruentis",
     "skipToContent": "Skip to main content",
     "stage": "1.0",
     "tagline": "Open-source communication, built in the open.",
@@ -19,7 +19,7 @@
     "private": "Private",
     "home": "Home",
     "profile": "Profile",
-    "brandName": "Knock Twice",
+    "brandName": "Ruentis",
     "brandBy": "by Audorix",
     "workspace": "Workspace",
     "chats": "Chats",
@@ -292,11 +292,11 @@
       "submit": "Sign in",
       "rememberMe": "Keep me signed in on this device",
       "forgot": "Forgot your password?",
-      "noAccount": "New to Knock Twice?",
+      "noAccount": "New to Ruentis?",
       "resend": "Send a new confirmation link",
       "or": "or",
       "welcome": "Welcome back",
-      "subtitle": "Sign in to continue to Knock Twice.",
+      "subtitle": "Sign in to continue to Ruentis.",
       "createAccount": "Create an account",
       "emailPlaceholder": "you@example.com",
       "passwordPlaceholder": "Enter your password"
@@ -629,7 +629,7 @@
     "company_storage_unavailable": "Your company's document storage cannot be reached. Try again later, or tell an administrator of your organization.",
     "company_storage_full": "Your company's document storage is full. Tell an administrator of your organization.",
     "attachment_too_large_for_company_storage": "The document is too large for your company's storage (250 MB at most).",
-    "attachment_changed": "This document was changed outside Knock Twice and is not opened for safety.",
+    "attachment_changed": "This document was changed outside Ruentis and is not opened for safety.",
     "file_move_running": "Documents are being moved. Wait until that is finished, or stop it.",
     "file_move_nothing": "There are no documents to move.",
     "document_not_downloadable": "This document cannot be copied. Its owner may not allow downloads, or it is too large to export.",
@@ -1468,11 +1468,11 @@
       "dark": "Dark"
     },
     "notifications": "Notifications",
-    "desktop": "Desktop notifications while Knock Twice is in the background",
+    "desktop": "Desktop notifications while Ruentis is in the background",
     "previews": "Show message text in notifications",
     "notificationsHint": "Saved to your account. Each browser asks once for permission. Muted conversations never notify, and private chat text is never shown.",
     "desktopUnsupported": "This browser does not support desktop notifications.",
-    "desktopBlocked": "The browser blocked notifications for Knock Twice. Allow them in the site settings and try again.",
+    "desktopBlocked": "The browser blocked notifications for Ruentis. Allow them in the site settings and try again.",
     "away": "When you are away",
     "email": "Email about unread messages",
     "emailModes": {
@@ -1480,15 +1480,15 @@
       "daily": "Once a day",
       "off": "Off"
     },
-    "push": "Notifications in this browser when Knock Twice is closed",
+    "push": "Notifications in this browser when Ruentis is closed",
     "pushHint": "Uses your browser's push service; the content is encrypted for this browser. Signing out here turns it off.",
-    "install": "Install Knock Twice",
+    "install": "Install Ruentis",
     "installHint": {
-      "available": "Adds Knock Twice to your home screen or app list, so it opens in its own window.",
-      "ios": "To install on iPhone or iPad, open Knock Twice in Safari, tap Share, then Add to Home Screen.",
-      "installed": "Knock Twice is installed on this device."
+      "available": "Adds Ruentis to your home screen or app list, so it opens in its own window.",
+      "ios": "To install on iPhone or iPad, open Ruentis in Safari, tap Share, then Add to Home Screen.",
+      "installed": "Ruentis is installed on this device."
     },
-    "pushUnavailable": "Notifications while Knock Twice is closed are not available in this browser or on this installation.",
+    "pushUnavailable": "Notifications while Ruentis is closed are not available in this browser or on this installation.",
     "supportAlerts": "Alert me when a support case is assigned to me",
     "supportAlertsHint": "For people who answer website chats: a separate notification when routing or a colleague gives you a case, or when a customer waits while you are available but not connected.",
     "quiet": {
@@ -2205,7 +2205,7 @@
     "crumbAccount": "Account",
     "crumb": "Profile",
     "title": "My profile",
-    "subtitle": "Make Knock Twice feel like you.",
+    "subtitle": "Make Ruentis feel like you.",
     "tabsLabel": "Profile sections",
     "tabs": {
       "profile": "Profile",
@@ -2287,7 +2287,7 @@
     "sessionsSummary_other": "You're signed in on {{count}} devices.",
     "viewSessions_one": "View {{count}} session",
     "viewSessions_other": "View {{count}} sessions",
-    "awayHint": "When Knock Twice is closed or you are away.",
+    "awayHint": "When Ruentis is closed or you are away.",
     "passwordHint": "Changing it signs you out on your other devices.",
     "sessionsHint": "Devices and browsers where you are signed in. Sign out of any you do not recognise.",
     "links": {
@@ -2342,7 +2342,7 @@
     "featuresLink": "Features",
     "backHome": "Back to home",
     "theme": "Colour theme",
-    "footerBrand": "Knock Twice",
+    "footerBrand": "Ruentis",
     "footerTagline": "Open source. Made for connection.",
     "license": "Open source under the MIT license, with an attribution condition.",
     "licenseShort": "MIT license with attribution.",
@@ -2366,7 +2366,7 @@
       },
       "host": {
         "title": "Host it your way",
-        "text": "Run Knock Twice on your own infrastructure."
+        "text": "Run Ruentis on your own infrastructure."
       }
     },
     "included": "What's included in {{stage}}",
@@ -2464,7 +2464,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "text": "This address does not exist in Knock Twice. It may have moved, or the link may be mistyped.",
+    "text": "This address does not exist in Ruentis. It may have moved, or the link may be mistyped.",
     "home": "Go to the home page"
   },
   "orgPage": {
@@ -2658,7 +2658,7 @@
     "microsoft": {
       "name": "OneDrive / SharePoint",
       "openNamed": "Open {{name}} at Microsoft",
-      "connectHint": "Connect your Microsoft work account once. KnockTwice can then list the files you can see, but cannot change them.",
+      "connectHint": "Connect your Microsoft work account once. Ruentis can then list the files you can see, but cannot change them.",
       "reconnectHint": "Your Microsoft account has to be connected again.",
       "connect": "Connect Microsoft account",
       "mine": "My OneDrive",
@@ -2679,7 +2679,7 @@
     "google": {
       "name": "Google Drive",
       "openNamed": "Open {{name}} at Google",
-      "connectHint": "Connect your Google work account once. KnockTwice can then list the files you can see, but cannot change them.",
+      "connectHint": "Connect your Google work account once. Ruentis can then list the files you can see, but cannot change them.",
       "reconnectHint": "Your Google account has to be connected again.",
       "connect": "Connect Google account",
       "mine": "My Drive",
@@ -2709,7 +2709,7 @@
   "fileStore": {
     "title": "Where documents are stored",
     "hint": "New documents from this organization's conversations can be kept in a SharePoint library or a Google shared drive of your company. Pictures, voice messages, audio and video stay in the installation's storage. You can move existing documents there afterwards.",
-    "accessHint": "In Knock Twice, only people in the conversation can open a document. Anyone with direct access to the library or shared drive can open the files there too, so use one for this purpose only and give few people access.",
+    "accessHint": "In Ruentis, only people in the conversation can open a document. Anyone with direct access to the library or shared drive can open the files there too, so use one for this purpose only and give few people access.",
     "active": "New documents are stored here",
     "earlier": "Only keeps earlier documents",
     "files_one": "{{count}} document, {{size}}",
@@ -2742,7 +2742,7 @@
       "installation": "the installation's storage",
       "plan_one": "{{count}} document ({{size}}) is stored elsewhere and can move to {{target}}.",
       "plan_other": "{{count}} documents ({{size}}) are stored elsewhere and can move to {{target}}.",
-      "space": "Make sure the drive has enough free space. Knock Twice cannot see how much is left.",
+      "space": "Make sure the drive has enough free space. Ruentis cannot see how much is left.",
       "tooLarge_one": "{{count}} document is larger than 250 MB and stays where it is.",
       "tooLarge_other": "{{count}} documents are larger than 250 MB and stay where they are.",
       "start": "Move documents",
@@ -2806,7 +2806,7 @@
     },
     "webhooks": {
       "title": "Webhooks",
-      "hint": "Knock Twice sends each chosen event to the address, with IDs and states only: no message text, names or email addresses. Failed deliveries are repeated for 3 days.",
+      "hint": "Ruentis sends each chosen event to the address, with IDs and states only: no message text, names or email addresses. Failed deliveries are repeated for 3 days.",
       "url": "Address (https)",
       "events": "Events",
       "add": "Create webhook",

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Knock Twice (code base: Audorix.ChatX) are documented here. The format
+All notable changes to Ruentis (Knock Twice until 1.2.1; code base: Audorix.ChatX) are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/): from 1.0 on, breaking changes only in major versions.
 
@@ -39,6 +39,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Changed
 
+- **Knock Twice is now Ruentis (Phase 149).** The web app, setup, emails, notifications, API reference and guides have the new
+  name, with a new logo, colours and fonts. Nothing has to be changed on upgrade: addresses, sign-ins, website chats and settings
+  stay. Emails come from "Ruentis" if you never chose another sender name. The app on phones and computers that installed the web
+  app gets the new name and icon from the browser, which can take some days. The copyright notice, Docker images, the mobile
+  app and technical names follow in Phases 150 to 153. See the [Phase 149 record](docs/releases/phase-149-new-name-and-look.md).
 - **Voice notes recorded in Chrome and Edge are AAC now (Phase 139)**, `m4a` instead of `weba`, because iPhones cannot play
   the other. Installations that list `Attachments:AllowedExtensions` without `m4a` keep the old format.
 - **The switch "Always translate support messages" is gone (Phase 90).** It was saved in the browser. Agents use
@@ -97,7 +102,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   and arrive as a push notification while Knock Twice is closed
   ([release note](docs/releases/phase-136-groups-channels-invitations.md)).
 - **App and server versions (Phase 135).** The mobile app says when it or the server is too old, and which one to update.
-  App and server work together for 12 months after a release. The first public app needs Knock Twice 2.0, so servers on
+  App and server work together for 12 months after a release. The first public app needs Ruentis 2.0, so servers on
   1.2.1 or older have to be upgraded before the app can be used with them
   ([release note](docs/releases/phase-135-app-and-server-versions.md)).
 - **Every way to sign in to the mobile app (Phase 134).** Google, Microsoft, Apple and an organization's own sign-in work

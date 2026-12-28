@@ -1,7 +1,7 @@
 namespace Audorix.KnockTwice.Domain.Notifications;
 
 /// <summary>
-/// A phone running the Knock Twice app that receives push notifications (Phase 74): the token
+/// A phone running the Ruentis app that receives push notifications (Phase 74): the token
 /// Firebase Cloud Messaging (Android) or the Apple Push Notification service (iOS) gave the app.
 /// One row per token; the token is unique. Removed when the person switches notifications off on
 /// the phone, the sign-in that registered it ends, or the push service reports the token gone.

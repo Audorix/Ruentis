@@ -2,7 +2,7 @@
   "name": "@audorix/chatx-web",
   "private": true,
   "version": "1.0.0",
-  "description": "Knock Twice first-party web application.",
+  "description": "Ruentis first-party web application.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {

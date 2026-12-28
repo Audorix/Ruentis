@@ -543,7 +543,7 @@ function PushToggle({ onError, onNotice }: { onError: (error: unknown) => void; 
   );
 }
 
-/** Phase 63: install Knock Twice as an app on this device. */
+/** Phase 63: install Ruentis as an app on this device. */
 function InstallApp() {
   const { t } = useTranslation();
   const { state, install } = useInstallPrompt();
