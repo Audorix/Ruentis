@@ -80,8 +80,8 @@ export default function SettingsScreen() {
         <Text style={{ color: palette.text, fontSize: 16, flex: 1 }}>{t.notificationsOnPhone}</Text>
         <Switch
           accessibilityLabel={t.notificationsOnPhone}
-          value={push === 'on'}
-          disabled={busy === 'push' || push === 'server' || push === 'unavailable' || push === null}
+          value={push === 'on' || push === 'server' || push === 'unavailable'}
+          disabled={busy === 'push' || push === null}
           onValueChange={(on) => void togglePush(on)}
         />
       </View>

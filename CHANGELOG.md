@@ -15,6 +15,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Fixed
 
+- **Tapping a notification on an iPhone opens the chat it is about.** It only opened the app. Updating the server is enough.
+- **Tapping a notification while the Android app is closed** opens the chat, instead of sometimes ending on the chat list.
 - **Organization single sign-on works.** Everybody came back from their identity provider with an error, because the
   sign-in did not record which provider it used.
 - **Cancelling at Google or Microsoft** leads back to sign-in with an explanation instead of an error page.
@@ -56,6 +58,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Added
 
+- **Better notifications in the mobile app (Phase 138).** Banners for other chats while the app is open, the unread
+  count on the icon, and **Reply** and **Mark as read** on the notification
+  ([release note](docs/releases/phase-138-better-notifications.md)).
 - **Formatted messages and mentions in the mobile app (Phase 137).** Bold, lists, links, quotes and code show as on the
   web. Typing @ suggests people, and those mentioned from the app are now notified
   ([release note](docs/releases/phase-137-formatted-messages-and-mentions.md)).

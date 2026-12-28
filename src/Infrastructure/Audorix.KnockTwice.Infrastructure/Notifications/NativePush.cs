@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -70,20 +71,22 @@ internal sealed class NativePushSender(
     {
         var options = settings.CurrentValue.Fcm;
         var account = ServiceAccount.Read(options);
+        // Phase 138: only data, so that the app draws the notification: Android shows no buttons on
+        // those that Firebase draws itself. "message" is the text; "badge" counts for this
+        // notification, and phones that show a number on the icon add them up.
+        var data = Data(payload).ToDictionary(p => p.Key, p => Convert.ToString(p.Value, CultureInfo.InvariantCulture)!);
+        data["title"] = payload.Title;
+        data["message"] = payload.Body;
+        data["channelId"] = "messages";
+        if (payload.Message is { } pushed)
+        {
+            data["categoryId"] = MessageCategory;
+            data["badge"] = Math.Max(1, pushed.Unread).ToString(CultureInfo.InvariantCulture);
+        }
+
         var message = new
         {
-            message = new
-            {
-                token,
-                notification = new { title = payload.Title, body = payload.Body },
-                data = new Dictionary<string, string> { ["url"] = payload.Url, ["tag"] = payload.Tag },
-                android = new
-                {
-                    priority = "HIGH",
-                    collapse_key = Collapse(payload.Tag),
-                    notification = new { tag = payload.Tag, channel_id = "messages" },
-                },
-            },
+            message = new { token, data, android = new { priority = "HIGH", collapse_key = Collapse(payload.Tag) } },
         };
 
         for (var attempt = 0; ; attempt++)
@@ -120,6 +123,26 @@ internal sealed class NativePushSender(
 
             return PushOutcome.Failed;
         }
+    }
+
+    /// <summary>The buttons the app defines for messages (Phase 138): answer, and mark as read.</summary>
+    private const string MessageCategory = "message";
+
+    /// <summary>What the app gets with a notification: where it leads and, for a message, which one it is about.</summary>
+    private static Dictionary<string, object> Data(PushPayload payload)
+    {
+        var data = new Dictionary<string, object> { ["url"] = payload.Url, ["tag"] = payload.Tag };
+        if (payload.Message is { } message)
+        {
+            data["conversationId"] = message.ConversationId.ToString();
+            data["sequence"] = message.Sequence;
+            if (message.ThreadRootId is { } root)
+            {
+                data["threadRootId"] = root.ToString();
+            }
+        }
+
+        return data;
     }
 
     /// <summary>Android collapse keys are limited to 64 characters; conversation ids fit.</summary>
@@ -205,17 +228,20 @@ internal sealed class NativePushSender(
     private async Task<PushOutcome> SendApnsAsync(string token, PushPayload payload, CancellationToken cancellationToken)
     {
         var options = settings.CurrentValue.Apns;
-        var body = new Dictionary<string, object>
+        var aps = new Dictionary<string, object>
         {
-            ["aps"] = new Dictionary<string, object>
-            {
-                ["alert"] = new { title = payload.Title, body = payload.Body },
-                ["sound"] = "default",
-                ["thread-id"] = payload.Tag,
-            },
-            ["url"] = payload.Url,
-            ["tag"] = payload.Tag,
+            ["alert"] = new { title = payload.Title, body = payload.Body },
+            ["sound"] = "default",
+            ["thread-id"] = payload.Tag,
         };
+        if (payload.Message is { } message)
+        {
+            aps["category"] = MessageCategory;
+            aps["badge"] = message.UnreadTotal;
+        }
+
+        // On iPhones the app's library hands over only what is inside "body".
+        var body = new Dictionary<string, object> { ["aps"] = aps, ["body"] = Data(payload) };
         for (var attempt = 0; ; attempt++)
         {
             var jwt = await ApnsTokenAsync(options, attempt > 0, cancellationToken).ConfigureAwait(false);

@@ -16,6 +16,23 @@ export interface ConversationUpdatedEvent {
   lastSequence: number;
 }
 
+/** A reminder came due (web Phase 20). */
+export interface ReminderDueEvent {
+  conversationId: string;
+  messageId: string;
+  threadRootId: string | null;
+  authorName: string | null;
+  excerpt: string | null;
+}
+
+/** A support case was assigned to you, by routing or by somebody (web Phase 66). */
+export interface SupportAssignedEvent {
+  conversationId: string;
+  organizationId: string;
+  title: string | null;
+  routed: boolean;
+}
+
 /** The subset of HubConnection used here, so tests can supply a fake. */
 export type HubLike = Pick<HubConnection, 'start' | 'stop' | 'on' | 'invoke' | 'onreconnecting' | 'onreconnected' | 'onclose' | 'state'>;
 
@@ -33,6 +50,8 @@ export class Realtime {
   private readonly conversationListeners = new Set<(event: ConversationUpdatedEvent) => void>();
   private readonly contactsListeners = new Set<() => void>();
   private readonly invitationsListeners = new Set<() => void>();
+  private readonly reminderListeners = new Set<(event: ReminderDueEvent) => void>();
+  private readonly supportListeners = new Set<(event: SupportAssignedEvent) => void>();
   private readonly statusListeners = new Set<(status: RealtimeStatus) => void>();
   private readonly reconnectListeners = new Set<() => void>();
   private readonly lostListeners = new Set<() => void>();
@@ -79,6 +98,16 @@ export class Realtime {
     return () => this.invitationsListeners.delete(listener);
   }
 
+  onReminderDue(listener: (event: ReminderDueEvent) => void): () => void {
+    this.reminderListeners.add(listener);
+    return () => this.reminderListeners.delete(listener);
+  }
+
+  onSupportAssigned(listener: (event: SupportAssignedEvent) => void): () => void {
+    this.supportListeners.add(listener);
+    return () => this.supportListeners.delete(listener);
+  }
+
   onStatus(listener: (status: RealtimeStatus) => void): () => void {
     this.statusListeners.add(listener);
     return () => this.statusListeners.delete(listener);
@@ -111,6 +140,8 @@ export class Realtime {
     hub.on('ConversationUpdated', (event: ConversationUpdatedEvent) => this.conversationListeners.forEach((l) => l(event)));
     hub.on('ContactsChanged', () => this.contactsListeners.forEach((l) => l()));
     hub.on('InvitationsChanged', () => this.invitationsListeners.forEach((l) => l()));
+    hub.on('ReminderDue', (event: ReminderDueEvent) => this.reminderListeners.forEach((l) => l(event)));
+    hub.on('SupportCaseAssigned', (event: SupportAssignedEvent) => this.supportListeners.forEach((l) => l(event)));
     hub.onreconnecting(() => {
       this.setStatus('reconnecting');
       this.lostListeners.forEach((l) => l());

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { navigate, useLocation } from '../../app/router';
-import type { ConversationEntryResponse, ConversationSummaryResponse, MyGuestInvitationResponse, MyInvitationResponse, OpenReportsResponse, QuietHours } from '../../shared/api/contracts';
+import type { ConversationSummaryResponse, MyGuestInvitationResponse, MyInvitationResponse, OpenReportsResponse } from '../../shared/api/contracts';
 import { useAuth } from '../auth/AuthContext';
 import { countUnreadMentions, listConversations } from '../conversations/conversationsApi';
 import { blockedChanged, listBlocked, listRequests } from '../contacts/contactsApi';
@@ -10,6 +10,7 @@ import { listMyGuestInvitations, listMyInvitations } from '../organizations/invi
 import { listReminders } from '../planning/planningApi';
 import { listPrivateChats } from '../private/privateChatsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
+import { isQuietNow, mentionsUser, unreadTotal, wantsNotification } from '../../shared/notificationRules';
 import { toPlainText } from '../../shared/richText';
 
 /**
@@ -54,38 +55,6 @@ const nobody: ReadonlySet<string> = new Set();
 const noReports: OpenReportsResponse = { installation: 0, organizations: [] };
 const noInvitations = { organizations: 0, guests: 0 };
 const empty: NotificationsState = { unread: 0, invitations: 0, contactRequests: 0, organizationInvitations: 0, guestInvitations: 0, mentions: 0, dueReminders: 0, blocked: nobody, openReports: noReports, toasts: [], dismiss: () => undefined };
-
-/** Whether a message mentions the user: by name, @everyone, or @here (only online people receive it live). */
-export function mentionsUser(entry: ConversationEntryResponse, userId: string): boolean {
-  const m = entry.mentions;
-  return Boolean(m && (m.userIds.includes(userId) || m.everyone || m.here));
-}
-/** Minutes after midnight for "HH:mm", or null. */
-function minutesOf(time: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(time);
-  if (!match) return null;
-  const minutes = Number(match[1]) * 60 + Number(match[2]);
-  return minutes < 24 * 60 ? minutes : null;
-}
-
-/**
- * Phase 66: whether it is the person's quiet hours, read in their saved time zone (the browser's
- * if none). A period may run past midnight; the same start and end means never quiet.
- */
-export function isQuietNow(quiet: QuietHours | undefined, now: Date = new Date()): boolean {
-  if (!quiet?.enabled) return false;
-  const start = minutesOf(quiet.start);
-  const end = minutesOf(quiet.end);
-  if (start === null || end === null || start === end) return false;
-  let local: number;
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(quiet.timeZone ? { timeZone: quiet.timeZone } : {}) }).formatToParts(now);
-    local = Number(parts.find((p) => p.type === 'hour')?.value) * 60 + Number(parts.find((p) => p.type === 'minute')?.value);
-  } catch {
-    local = now.getHours() * 60 + now.getMinutes();
-  }
-  return start < end ? local >= start && local < end : local >= start || local < end;
-}
 
 const NotificationsContext = createContext<NotificationsState>(empty);
 const toastLifetimeMs = 6000;
@@ -224,16 +193,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const off = [
       client.onMessage((type, event) => {
         soon();
-        if (type !== 'MessageCreated' || event.entry.actor?.id === user.id) return;
+        if (type !== 'MessageCreated') return;
         const conversation = known.current.get(event.conversationId);
-        // Phase 131: people you blocked do not notify you (website conversations are work and stay).
-        if (conversation?.type !== 'website' && event.entry.actor && blockedNow.current.has(event.entry.actor.id)) return;
-        const level = conversation?.notificationLevel ?? (conversation?.muted ? 'mentions' : 'all');
+        if (!wantsNotification(event.entry, conversation, user.id, blockedNow.current)) return;
         const mentioned = mentionsUser(event.entry, user.id);
-        // Levels (Phase 17): "mentions" notifies only when mentioned, "nothing" never.
-        if (level === 'nothing' || (level === 'mentions' && !mentioned)) return;
-        // Thread replies kept out of the conversation reach followers by push and email only (ADR-030), unless they mention you.
-        if (event.entry.threadRootId && !event.entry.shownInConversation && !mentioned) return;
         const open = where.current.pathname === '/conversations' && where.current.id === event.conversationId;
         if (open && document.visibilityState === 'visible') return;
         const author = event.entry.actor?.displayName ?? t('conversations.someone');
@@ -345,7 +308,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (user && client) reload();
   }, [pathname, user, client, reload]);
 
-  const unread = useMemo(() => conversations.filter((c) => !c.muted && !c.personallyArchived).reduce((sum, c) => sum + c.unreadCount, 0), [conversations]);
+  const unread = useMemo(() => unreadTotal(conversations), [conversations]);
 
   // A language change resets the document title (i18n), so the count is put back after it too.
   useEffect(() => {

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import type { ApiClient } from './api/client';
 import { knockTwice } from './api/knockTwice';
 import { storeFileName } from './localStore';
+import { channelId, setUpActions } from './notificationActions';
 
 /**
  * Push notifications on this phone (Phase 74). The server sends them through Firebase Cloud
@@ -14,8 +15,8 @@ import { storeFileName } from './localStore';
  * - on: registered.
  * - off: switched off on this phone.
  * - denied: the system's notification permission is off for the app.
- * - server: this server does not send to phones of this platform (no credentials set).
- * - unavailable: this build of the app cannot get a token (Android without google-services.json).
+ * - server: this server does not send to phones of this platform (no credentials set): only while the app is open.
+ * - unavailable: this build of the app cannot get a token (Android without google-services.json): only while the app is open.
  */
 export type PushState = 'on' | 'off' | 'denied' | 'server' | 'unavailable';
 
@@ -23,13 +24,20 @@ export const devicePlatform: 'android' | 'ios' = Platform.OS === 'ios' ? 'ios' :
 
 const choiceKey = (server: string, userId: string) => `knocktwice.push.${storeFileName(server, userId).replace(/\.json$/, '')}`;
 
-/** Shown while the app is open only if the server pushed anyway (for example, just after going back to it). */
+/**
+ * While the app is open it shows its own notifications (LiveNotifications.tsx) with a banner and
+ * sound. One the server pushed anyway, just before the app was opened, only goes to the list.
+ */
 export function setUpNotifications(channelName: string): void {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+    handleNotification: async ({ request }) => {
+      const own = !!request.content.data?.banner || !!request.content.data?.notice;
+      return { shouldShowBanner: own, shouldShowList: true, shouldPlaySound: own, shouldSetBadge: false };
+    },
   });
+  void setUpActions().catch(() => undefined);
   if (Platform.OS === 'android') {
-    void Notifications.setNotificationChannelAsync('messages', {
+    void Notifications.setNotificationChannelAsync(channelId, {
       name: channelName,
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#0f766e',
@@ -63,11 +71,11 @@ export function enablePush(api: ApiClient, server: string, userId: string): Prom
 
 async function enable(api: ApiClient, server: string, userId: string, ask: boolean): Promise<PushState> {
   const platforms = await knockTwice.pushPlatforms(api);
-  if (!platforms.includes(devicePlatform)) return 'server';
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
   await SecureStore.setItemAsync(choiceKey(server, userId), 'on');
   if (!permission.granted) return 'denied';
+  if (!platforms.includes(devicePlatform)) return 'server';
   const value = await token();
   if (!value) return 'unavailable';
   await knockTwice.registerDevice(api, devicePlatform, value);

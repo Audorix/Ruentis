@@ -43,6 +43,7 @@ const chatFile = (conversationId: string) => `chat-${conversationId.replace(/[^\
 export class OfflineCopy {
   private account: Account | null;
   private listText: string | null = null;
+  private readonly listListeners = new Set<(list: readonly ConversationSummaryResponse[]) => void>();
 
   constructor(private readonly folder: Folder) {
     this.account = this.parse<Account>(accountFile);
@@ -79,6 +80,12 @@ export class OfflineCopy {
     return Array.isArray(list) ? list : null;
   }
 
+  /** Told about every list the server sent (Phase 138). */
+  onList(listener: (list: readonly ConversationSummaryResponse[]) => void): () => void {
+    this.listListeners.add(listener);
+    return () => this.listListeners.delete(listener);
+  }
+
   /** Keeps the list, and erases the messages of chats that are no longer in it. */
   saveList(list: readonly ConversationSummaryResponse[]): void {
     if (!this.account) return;
@@ -89,6 +96,7 @@ export class OfflineCopy {
     }
     const ids = new Set(list.map((c) => c.id));
     for (const id of this.account.opened) if (!ids.has(id)) this.removeChat(id);
+    this.listListeners.forEach((l) => l(list));
   }
 
   chat(conversationId: string): ConversationEntryResponse[] | null {

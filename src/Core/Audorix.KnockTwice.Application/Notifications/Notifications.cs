@@ -247,7 +247,14 @@ public interface INativePushSender
 /// What a push notification shows (the service worker or the phone renders it). <paramref name="Url"/>
 /// is the web app path to open; <paramref name="Tag"/> groups notifications (one per conversation).
 /// </summary>
-public sealed record PushPayload(string Title, string Body, string Url, string Tag);
+/// <param name="Message">For a new message (Phase 138): what phones need for their buttons and the count on the icon. Browsers do not get it.</param>
+public sealed record PushPayload(string Title, string Body, string Url, string Tag, [property: System.Text.Json.Serialization.JsonIgnore] PushedMessage? Message = null);
+
+/// <summary>The message a notification is about, so it can be answered or marked as read without opening the app (Phase 138).</summary>
+/// <param name="ThreadRootId">Set for a reply that is only in its thread: the answer goes there too.</param>
+/// <param name="Unread">Unread messages of the conversation.</param>
+/// <param name="UnreadTotal">Unread messages in all conversations that are not muted or archived, as the web app counts them.</param>
+public sealed record PushedMessage(Guid ConversationId, long Sequence, Guid? ThreadRootId, int Unread, int UnreadTotal);
 
 public sealed record NotificationRunResult(int Emails, int Pushes)
 {
@@ -462,6 +469,7 @@ public sealed class NotificationService(
 
         var authors = await directory.GetSummariesAsync(plans.Select(p => p.Entry.ActorUserId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
         var sent = 0;
+        var unread = new Dictionary<Guid, IReadOnlyList<Participation>>();
         foreach (var (conversation, entry, candidates) in plans)
         {
             var authorName = authors.GetValueOrDefault(entry.ActorUserId)?.DisplayName ?? string.Empty;
@@ -473,7 +481,23 @@ public sealed class NotificationService(
                     continue;
                 }
 
-                sent += await DeliverAsync(byUser[userId], BuildPayload(conversation, entry, authorName, profile), cancellationToken).ConfigureAwait(false);
+                var payload = BuildPayload(conversation, entry, authorName, profile);
+                if (byUser[userId].Phones.Exists(p => native.Supports(p.Platform)))
+                {
+                    if (!unread.TryGetValue(userId, out var mine))
+                    {
+                        unread[userId] = mine = await conversations.ListForUserAsync(userId, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    payload = payload with
+                    {
+                        Message = new PushedMessage(conversation.Id, entry.Sequence, entry.InMainTimeline ? null : entry.ThreadRootId,
+                            mine.FirstOrDefault(m => m.Conversation.Id == conversation.Id)?.UnreadCount ?? 0,
+                            mine.Where(m => !m.Participant.Muted && m.Participant.ArchivedAtUtc is null).Sum(m => m.UnreadCount)),
+                    };
+                }
+
+                sent += await DeliverAsync(byUser[userId], payload, cancellationToken).ConfigureAwait(false);
             }
         }
 

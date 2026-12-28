@@ -69,6 +69,7 @@ const config: ExpoConfig = {
     // White silhouette for the status bar; notifications open the conversation they are about.
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#0f766e', mode: apnsEnvironment }],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
+    './plugins/withoutBackgroundFetch',
     ['./plugins/withStoreSigning', { teamId: process.env.KNOCKTWICE_IOS_TEAM_ID, profile: process.env.KNOCKTWICE_IOS_PROFILE }],
   ],
   // An app that is too old for a server links to its store page (Phase 135).

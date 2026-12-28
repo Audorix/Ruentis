@@ -183,6 +183,9 @@ Testing tracks can start without these. The public stores cannot:
 - [ ] A message deleted elsewhere, and a conversation you were removed from, disappear from the
       app, its search and its pins.
 - [ ] With the app closed, a message arrives as a notification; tapping it opens the conversation.
+- [ ] With the app closed, answer from the notification, and mark another as read: both show on the web.
+- [ ] With the app open on one chat, a message in another shows a banner with a sound.
+- [ ] On an iPhone, the icon shows the unread count, and it goes away after reading.
       Nothing arrives during quiet hours or after signing out.
 - [ ] A plain `http://` address is refused.
 - [ ] English and Spanish; light and dark; large text; a tablet.

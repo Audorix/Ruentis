@@ -15,13 +15,11 @@ import { deviceFolder, OfflineCopy } from './offline';
 import { Outbox } from './outbox';
 import { forgetDevice, onTokenChange, syncPush, type PushState } from './push';
 import { Realtime } from './realtime/realtime';
+import { serverKey, setActing, signOutKey } from './savedSession';
 import { answerWithin, checkSession, type SessionState } from './sessionCheck';
 import { checkVersions, type VersionState } from './versions';
 
 const appVersion = Constants.expoConfig?.version ?? null;
-const serverKey = 'knocktwice.server';
-/** The server a person signed out of without a connection: it is told at the next start. */
-const signOutKey = 'knocktwice.signout';
 /** How long the app waits for the server before it opens with the chats kept on the phone. */
 const openWithinMs = 4000;
 
@@ -99,6 +97,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const current = useRef<CurrentUserResponse | null>(null);
   const store = useMemo(() => (server && userId ? new LocalStore(fileBacking(storeFileName(server, userId))) : null), [server, userId]);
   const outbox = useMemo(() => (store && api ? new Outbox(store, api) : null), [store, api]);
+
+  // Phase 138: notification buttons act for whoever is signed in here.
+  useEffect(() => {
+    if (ready) setActing(api && store && outbox ? { api, store, outbox } : null);
+  }, [ready, api, store, outbox]);
 
   /** The server confirmed this user: after signing in, on starting and after changing preferences. */
   const confirmed = useCallback(

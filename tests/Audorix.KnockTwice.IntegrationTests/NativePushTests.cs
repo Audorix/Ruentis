@@ -75,9 +75,16 @@ public sealed class NativePushTests
         {
             var m = message.RootElement.GetProperty("message");
             Assert.Equal(FcmToken, m.GetProperty("token").GetString());
-            Assert.Equal(("Ana", "Are you there?"), (m.GetProperty("notification").GetProperty("title").GetString(), m.GetProperty("notification").GetProperty("body").GetString()));
+            Assert.Equal(("Ana", "Are you there?"), (m.GetProperty("data").GetProperty("title").GetString(), m.GetProperty("data").GetProperty("message").GetString()));
             Assert.Equal($"/conversations?id={direct}", m.GetProperty("data").GetProperty("url").GetString());
-            Assert.Equal("messages", m.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
+            Assert.Equal("messages", m.GetProperty("data").GetProperty("channelId").GetString());
+
+            // Phase 138: the app draws the notification, with buttons to answer and mark as read.
+            // Two are unread, as in the chat list: the line saying that Ana started the chat counts too.
+            Assert.False(m.TryGetProperty("notification", out _));
+            Assert.Equal(("message", direct.ToString(), "2"), (m.GetProperty("data").GetProperty("categoryId").GetString(),
+                m.GetProperty("data").GetProperty("conversationId").GetString(), m.GetProperty("data").GetProperty("badge").GetString()));
+            Assert.True(long.Parse(m.GetProperty("data").GetProperty("sequence").GetString()!, System.Globalization.CultureInfo.InvariantCulture) > 0);
         }
 
         // iOS: APNs with a provider token signed with the team's key.
@@ -97,7 +104,12 @@ public sealed class NativePushTests
             var alert = body.RootElement.GetProperty("aps").GetProperty("alert");
             Assert.Equal(("Ana", "Are you there?"), (alert.GetProperty("title").GetString(), alert.GetProperty("body").GetString()));
             Assert.Equal(direct.ToString(), body.RootElement.GetProperty("aps").GetProperty("thread-id").GetString());
-            Assert.Equal($"/conversations?id={direct}", body.RootElement.GetProperty("url").GetString());
+            Assert.Equal(("message", 2), (body.RootElement.GetProperty("aps").GetProperty("category").GetString(), body.RootElement.GetProperty("aps").GetProperty("badge").GetInt32()));
+
+            // Inside "body": the app's library hands over nothing else on iPhones.
+            var data = body.RootElement.GetProperty("body");
+            Assert.Equal(($"/conversations?id={direct}", direct.ToString()), (data.GetProperty("url").GetString(), data.GetProperty("conversationId").GetString()));
+            Assert.True(data.GetProperty("sequence").GetInt64() > 0);
         }
 
         // Without previews only the sender is named. The access token is reused.
@@ -106,7 +118,8 @@ public sealed class NativePushTests
         var second = await services.WaitAsync(r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal), 2);
         Assert.DoesNotContain("Secret", second.Body, StringComparison.Ordinal);
         Assert.Contains("New message from Ana", second.Body, StringComparison.Ordinal);
-        await services.WaitAsync(r => r.Url.StartsWith("https://apns.test/", StringComparison.Ordinal), 2);
+        var secondApple = await services.WaitAsync(r => r.Url.StartsWith("https://apns.test/", StringComparison.Ordinal), 2);
+        Assert.Contains("\"badge\":3", secondApple.Body, StringComparison.Ordinal);
         Assert.Single(services.Requests, r => r.Url == "https://oauth.test/token");
 
         // The services report both tokens gone (app uninstalled): they are dropped.
@@ -203,6 +216,49 @@ public sealed class NativePushTests
         await services.WaitAsync(r => r.Url.StartsWith("https://fcm.test/", StringComparison.Ordinal) && r.Body.Contains("Morning!", StringComparison.Ordinal));
     }
 
+    /// <summary>Phase 138: the number on the icon leaves out muted chats, and an answer to a thread reply goes to its thread.</summary>
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task Pushed_messages_say_which_thread_they_are_in_and_count_what_is_unread(string provider)
+    {
+        using var google = RSA.Create(2048);
+        using var apple = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var services = new FakePushServices();
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, Settings(google, apple), s =>
+        {
+            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+        });
+        var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
+        using var _1 = ana;
+        using var _2 = ben;
+        await BecomeContactsAsync(ana, anaId, ben, benId);
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "ios", token = ApnsToken }));
+        var direct = (await JsonAsync(await ana.PostAsync("/api/v1/conversations/direct", new { userId = benId }))).GetProperty("id").GetGuid();
+        var group = (await JsonAsync(await ana.PostAsync("/api/v1/conversations/groups", new { title = "Team", userIds = new[] { benId } }))).GetProperty("id").GetGuid();
+        AssertStatus(HttpStatusCode.OK, await ben.SendAsync(HttpMethod.Put, $"/api/v1/conversations/{group}/settings", new { muted = true }));
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{group}/messages", new { clientMessageId = "t1", body = "Not counted" }));
+        var root = (await JsonAsync(await ben.PostAsync($"/api/v1/conversations/{direct}/messages", new { clientMessageId = "t2", body = "Lunch?" }))).GetProperty("id").GetGuid();
+
+        async Task<JsonElement> PushedAsync(string text)
+        {
+            var request = await services.WaitAsync(r => r.Url.StartsWith("https://apns.test/", StringComparison.Ordinal) && r.Body.Contains(text, StringComparison.Ordinal));
+            return JsonDocument.Parse(request.Body).RootElement.Clone();
+        }
+
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{direct}/messages", new { clientMessageId = "t3", body = "In the chat" }));
+        var inChat = await PushedAsync("In the chat");
+        Assert.Equal(1, inChat.GetProperty("aps").GetProperty("badge").GetInt32());
+        Assert.False(inChat.GetProperty("body").TryGetProperty("threadRootId", out _));
+
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{direct}/messages", new { clientMessageId = "t4", body = "In the thread", threadRootId = root }));
+        var inThread = await PushedAsync("In the thread");
+        Assert.Equal(root.ToString(), inThread.GetProperty("body").GetProperty("threadRootId").GetString());
+        Assert.DoesNotContain(services.Requests, r => r.Body.Contains("Not counted", StringComparison.Ordinal));
+    }
+
     /// <summary>Phase 130: a contact request reaches the phone of somebody who is away, once a day per person asking.</summary>
     [Theory]
     [MemberData(nameof(Providers))]
@@ -233,7 +289,7 @@ public sealed class NativePushTests
         using (var message = JsonDocument.Parse((await services.WaitAsync(IsFcm)).Body))
         {
             var m = message.RootElement.GetProperty("message");
-            Assert.Equal(("Contact request", "Ana wants to add you as a contact"), (m.GetProperty("notification").GetProperty("title").GetString(), m.GetProperty("notification").GetProperty("body").GetString()));
+            Assert.Equal(("Contact request", "Ana wants to add you as a contact"), (m.GetProperty("data").GetProperty("title").GetString(), m.GetProperty("data").GetProperty("message").GetString()));
             Assert.Equal("/contacts?tab=requests", m.GetProperty("data").GetProperty("url").GetString());
         }
 
@@ -245,7 +301,7 @@ public sealed class NativePushTests
         Assert.Contains("Carl", (await services.WaitAsync(IsFcm, 2)).Body, StringComparison.Ordinal);
         using (var message = JsonDocument.Parse(services.Requests.Where(IsFcm).Last().Body))
         {
-            Assert.Equal("Carl quiere añadirle como contacto", message.RootElement.GetProperty("message").GetProperty("notification").GetProperty("body").GetString());
+            Assert.Equal("Carl quiere añadirle como contacto", message.RootElement.GetProperty("message").GetProperty("data").GetProperty("message").GetString());
         }
 
         // Quiet hours hold it; the request itself waits in the list.
@@ -290,7 +346,7 @@ public sealed class NativePushTests
         {
             using var message = JsonDocument.Parse(r.Body);
             var m = message.RootElement.GetProperty("message");
-            return (m.GetProperty("notification").GetProperty("title").GetString(), m.GetProperty("notification").GetProperty("body").GetString(), m.GetProperty("data").GetProperty("url").GetString());
+            return (m.GetProperty("data").GetProperty("title").GetString(), m.GetProperty("data").GetProperty("message").GetString(), m.GetProperty("data").GetProperty("url").GetString());
         }
 
         async Task<Guid> OrganizationAsync(ApiSession owner, string name) => (await JsonAsync(await owner.PostAsync("/api/v1/organizations", new { name }))).GetProperty("id").GetGuid();

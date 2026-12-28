@@ -153,14 +153,19 @@ const texts = {
     settings: 'Settings',
     notifications: 'Notifications',
     notificationsChannel: 'Messages',
+    newMessageFrom: (name: string) => `New message from ${name}`,
+    sentFile: (name: string) => `${name} sent a file`,
+    replyWaiting: 'Your reply has not been sent yet. It goes out when you open the app with a connection.',
+    replyRefused: 'Your reply could not be sent. Open the chat to see why.',
+    replySignedOut: 'Nothing was sent: you are signed out. Open the app to sign in.',
     notificationsOnPhone: 'Notifications on this phone',
-    notificationsHelp: 'New messages, mentions and reminders arrive here while the app is closed.',
+    notificationsHelp: 'New messages, mentions and reminders arrive here, also while the app is closed.',
     pushState: {
       on: 'On.',
       off: 'Off on this phone.',
       denied: "Notifications are turned off for Knock Twice in the phone's settings.",
-      server: 'This server does not send notifications to phones yet. Ask your administrator.',
-      unavailable: 'This version of the app cannot receive notifications.',
+      server: 'Only while the app is open: this server does not send notifications to phones yet. Ask your administrator.',
+      unavailable: 'Only while the app is open: this version of the app cannot receive notifications.',
     } as Record<string, string>,
     openPhoneSettings: 'Open phone settings',
     previews: 'Show message text',
@@ -332,14 +337,19 @@ const texts = {
     settings: 'Ajustes',
     notifications: 'Notificaciones',
     notificationsChannel: 'Mensajes',
+    newMessageFrom: (name: string) => `Nuevo mensaje de ${name}`,
+    sentFile: (name: string) => `${name} envió un archivo`,
+    replyWaiting: 'Su respuesta aún no se ha enviado. Saldrá cuando abra la aplicación con conexión.',
+    replyRefused: 'No se pudo enviar su respuesta. Abra el chat para ver el motivo.',
+    replySignedOut: 'No se envió nada: su sesión está cerrada. Abra la aplicación para iniciar sesión.',
     notificationsOnPhone: 'Notificaciones en este teléfono',
-    notificationsHelp: 'Los mensajes nuevos, las menciones y los recordatorios llegan aquí con la aplicación cerrada.',
+    notificationsHelp: 'Los mensajes nuevos, las menciones y los recordatorios llegan aquí, también con la aplicación cerrada.',
     pushState: {
       on: 'Activadas.',
       off: 'Desactivadas en este teléfono.',
       denied: 'Las notificaciones de Knock Twice están desactivadas en los ajustes del teléfono.',
-      server: 'Este servidor todavía no envía notificaciones a teléfonos. Consulte a su administrador.',
-      unavailable: 'Esta versión de la aplicación no puede recibir notificaciones.',
+      server: 'Solo con la aplicación abierta: este servidor todavía no envía notificaciones a teléfonos. Consulte a su administrador.',
+      unavailable: 'Solo con la aplicación abierta: esta versión de la aplicación no puede recibir notificaciones.',
     } as Record<string, string>,
     openPhoneSettings: 'Abrir ajustes del teléfono',
     previews: 'Mostrar el texto del mensaje',
@@ -422,6 +432,15 @@ export function deletionText(key: keyof typeof webEn.account.deletion, values: R
 }
 export function deletionError(password: boolean, lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).fieldErrors[password ? 'password_incorrect' : 'confirmation_mismatch'];
+}
+
+type BannerText = 'someone' | 'reminderTitle' | 'reminderFrom' | 'supportAssigned' | 'supportRouted' | 'websiteChat';
+/** The web app's texts in notifications (Phase 138). */
+export function bannerText(key: BannerText, values: Record<string, string> = {}, lang: Language = language): string {
+  const web = lang === 'es' ? webEs : webEn;
+  const { someone } = web.conversations;
+  const { reminderTitle, reminderFrom } = web.planning;
+  return fillIn({ ...web.notifications, someone, reminderTitle, reminderFrom }[key], values);
 }
 
 type Counted = 'participants' | 'members' | 'invitations';

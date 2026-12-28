@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isQuietNow } from './NotificationsContext';
+import { isQuietNow } from '../../shared/notificationRules';
 
 describe('isQuietNow (Phase 66)', () => {
   const at = (iso: string) => new Date(iso);

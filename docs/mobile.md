@@ -122,6 +122,10 @@ Notifications and settings (Phase 74):
   same rules as in the browser: only while you are not connected, without the message text when
   **Show message text** is off, and not during quiet hours. Tapping one opens the conversation, the
   message or the thread. A conversation's notifications replace each other instead of piling up.
+- **More about notifications (Phase 138).** While the app is open it shows a banner for other chats itself, also on
+  servers without push credentials. Messages have **Reply** and **Mark as read**: Android runs them in the background
+  (`src/notificationTask.ts`), an iPhone opens the app. The icon shows the unread count on iPhones; on Android it is up to
+  the phone. The rules for who is notified are shared with the web app, in `notificationRules.ts`.
 - **Settings** (top right of the chat list) has **Notifications on this phone**, **Show message
   text**, **Quiet hours** (from and to, in the phone's time zone; saved on the server, so they also
   apply to the browser) and **Sign out**. Signing out stops notifications to the phone.
