@@ -35,7 +35,8 @@ sqlite3 /opt/chatx/api/App_Data/chatx.db ".backup '/backup/chatx.db'"
 
 **Restore:** stop the API, put `App_Data` back (database file, `attachments`, settings file), run
 `dotnet Audorix.Ruentis.Api.dll migrate` (needed when the backup is older than the installed
-version; safe otherwise) and start the API.
+version; safe otherwise) and start the API. `migrate` also turns WAL mode on again, which a copy made with
+`VACUUM INTO` has lost.
 
 ## PostgreSQL (without Docker)
 

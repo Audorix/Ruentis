@@ -25,14 +25,14 @@ namespace Audorix.Ruentis.IntegrationTests;
 /// </summary>
 public sealed class AppSignInTests
 {
-    private const string Verifier = "a-secret-only-the-app-knows-0123456789-abcdefgh";
+    internal const string Verifier = "a-secret-only-the-app-knows-0123456789-abcdefgh";
     private const string AppReturn = "ruentis://signed-in";
 
     public static TheoryData<string> Providers => ["Sqlite", "PostgreSql"];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static string Challenge => WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.UTF8.GetBytes(Verifier)));
+    internal static string Challenge => WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.UTF8.GetBytes(Verifier)));
 
     [Theory]
     [MemberData(nameof(Providers))]
@@ -296,7 +296,7 @@ public sealed class AppSignInTests
         return await FollowAsync(browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/external/signin-google?code=c&state={state}"), Ct));
     }
 
-    private static async Task<string> OidcAsync(
+    internal static async Task<string> OidcAsync(
         FakeProvider idp, ApiSession browser, HttpResponseMessage challenge, string callback, Dictionary<string, object> claims, string? user = null, string? nonce = null)
     {
         var asked = Query(challenge.Headers.Location!);
@@ -345,7 +345,7 @@ public sealed class AppSignInTests
         return userId;
     }
 
-    private static async Task<RuentisApiFactory> StartAsync(
+    internal static async Task<RuentisApiFactory> StartAsync(
         TestDatabase db, FakeProvider idp, Action<IServiceCollection>? extra = null, Dictionary<string, string?>? settings = null)
     {
         var all = new Dictionary<string, string?>
@@ -402,7 +402,7 @@ public sealed class AppSignInTests
     }
 
     /// <summary>Google, Apple and a company's identity provider in one.</summary>
-    private sealed class FakeProvider : HttpMessageHandler
+    internal sealed class FakeProvider : HttpMessageHandler
     {
         private int _tokens;
 

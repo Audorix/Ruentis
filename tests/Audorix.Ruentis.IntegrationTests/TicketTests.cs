@@ -368,10 +368,10 @@ public sealed class TicketTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => _inner.SendAsync(request, cancellationToken);
     }
 
-    private sealed record Received(HttpMethod Method, string Path, string? Key, string? Body);
+    internal sealed record Received(HttpMethod Method, string Path, string? Key, string? Body);
 
     /// <summary>Written from Zendesk's documentation: OAuth client credentials, idempotency keys that last two hours, tickets.</summary>
-    private sealed class FakeZendesk : HttpMessageHandler
+    internal sealed class FakeZendesk : HttpMessageHandler
     {
         private readonly Lock _lock = new();
         private readonly HashSet<string> _tokens = [];

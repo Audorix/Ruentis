@@ -30,6 +30,19 @@ dotnet test --solution Audorix.Ruentis.slnx
 
 EF Core's in-memory provider is deliberately not used.
 
+**Phase 154 (`Upgrade/UpgradeTests`, SQLite):** installations that older versions really wrote are upgraded and used:
+one from 1.2.1 and one from the last version before the renaming, both in `Upgrade/Installations`. Checked are
+sign-ins, passwords, history and files, the push key, proven and open domains, single sign-on, website chats, email
+threads, webhooks, service accounts, tickets, company drives, file storage, AI keys, exports, imports and Apple
+accounts. Outside services are simulated and must receive the secret stored before the upgrade. All data is made up.
+To add another old version, extend `FormerInstallation.cs` if needed and run:
+
+```powershell
+./scripts/write-former-installation.ps1 -Commit v1.2.1 -Name 1.2.1
+```
+
+Never put a copy of a real installation there. PostgreSQL upgrades are checked by `scripts/upgrade-drill.ps1`.
+
 **Phase 13 (`AccountDeletionTests`, both providers):** account deletion refused for a sole
 organization owner and the last administrator, password re-confirmation, sign-out, erased account
 (no email, password or credentials), the address free to register again, contacts and memberships

@@ -15,6 +15,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ### Fixed
 
+- **SQLite: no more "database is locked" errors after some restores.** A database copied back with `VACUUM INTO`
+  lost its write-ahead log, so a request could fail while something else was reading. The upgrade turns it on again.
 - **Tapping a notification on an iPhone opens the chat it is about.** It only opened the app. Updating the server is enough.
 - **Tapping a notification while the Android app is closed** opens the chat, instead of sometimes ending on the chat list.
 - **Organization single sign-on works.** Everybody came back from their identity provider with an error, because the

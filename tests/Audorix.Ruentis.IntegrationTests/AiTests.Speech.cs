@@ -160,7 +160,7 @@ public sealed partial class AiTests
         ai.Failure = null;
         AssertStatus(HttpStatusCode.OK, await team.Ana.PostAsync($"{Speech(team)}/trial/{failed.GetProperty("id").GetGuid()}/retry"));
         Assert.Equal("Hello everybody", (await TrialAsync(team, "done")).GetProperty("text").GetString());
-        Assert.Equal((1, 0), await StoredAsync(api));
+        await WaitAsync(async () => await StoredAsync(api) == (1, 0)); // Deleted just after the text is saved.
 
         // A wrong key does not become right by waiting.
         ai.Failure = HttpStatusCode.Unauthorized;
@@ -309,7 +309,7 @@ public sealed partial class AiTests
         ["AI:Speech:Model"] = "shared-listener",
     });
 
-    private sealed partial class FakeAi
+    internal sealed partial class FakeAi
     {
         private int _givenUp;
 

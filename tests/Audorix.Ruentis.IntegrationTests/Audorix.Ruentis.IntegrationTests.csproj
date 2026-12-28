@@ -9,4 +9,9 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
   </ItemGroup>
 
+  <!-- Installations written by older versions (Phase 154), see scripts/write-former-installation.ps1. -->
+  <ItemGroup>
+    <None Include="Upgrade\Installations\*.zip" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

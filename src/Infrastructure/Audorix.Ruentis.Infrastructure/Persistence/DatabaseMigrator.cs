@@ -25,6 +25,12 @@ public sealed class DatabaseMigrator(
             db.Database.ProviderName);
 
         await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        if (db.Database.ProviderName?.EndsWith(".Sqlite", StringComparison.Ordinal) == true)
+        {
+            // A new database has the write-ahead log, but one restored with VACUUM INTO has lost it. Without it a
+            // write fails while others read ("database is locked"). The setting is stored in the file.
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode = WAL", cancellationToken).ConfigureAwait(false);
+        }
 
         var initialization = await installations.EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation(

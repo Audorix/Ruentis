@@ -280,7 +280,7 @@ public sealed partial class FileStoreTests
         Assert.Equal(1, await RescanAsync());
     }
 
-    private static Task<HttpResponseMessage> SharePointAsync(ApiSession session, string stores, string address = Library, string? secret = "app-secret") =>
+    internal static Task<HttpResponseMessage> SharePointAsync(ApiSession session, string stores, string address = Library, string? secret = "app-secret") =>
         session.SendAsync(HttpMethod.Put, stores, new { provider = "microsoft", address, tenantId = "contoso.com", clientId = App, credential = secret });
 
     private static async Task<Guid> UploadAsync(ApiSession session, Guid conversation, string name, byte[] content)
@@ -306,7 +306,7 @@ public sealed partial class FileStoreTests
     private static Task<string> TextAsync(HttpResponseMessage response) => response.Content.ReadAsStringAsync(Ct);
 
     /// <summary>Answers like Microsoft Graph and Google Drive, as far as the app's own storage uses them.</summary>
-    private sealed class FakeDrives : HttpMessageHandler
+    internal sealed class FakeDrives : HttpMessageHandler
     {
         private readonly ConcurrentQueue<HttpStatusCode> _refusals = new();
         private volatile string _access = "none";

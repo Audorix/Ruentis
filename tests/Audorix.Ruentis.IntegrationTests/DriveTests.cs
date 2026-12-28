@@ -293,10 +293,10 @@ public sealed class DriveTests
     private static async Task<JsonElement> StatusAsync(ApiSession session, string drive) =>
         (await JsonAsync(await session.GetAsync(drive[..drive.LastIndexOf('/')]))).EnumerateArray().Single(d => drive.EndsWith("/" + d.GetProperty("provider").GetString(), StringComparison.Ordinal));
 
-    private static Task<HttpResponseMessage> SetupAsync(ApiSession session, string drive, string tenant = "contoso.com") =>
+    internal static Task<HttpResponseMessage> SetupAsync(ApiSession session, string drive, string tenant = "contoso.com") =>
         session.SendAsync(HttpMethod.Put, $"{drive}/settings", new { tenantId = tenant, clientId = App, clientSecret = "app-secret" });
 
-    private static async Task ConnectAsync(ApiSession session, string drive, FakeMicrosoft microsoft)
+    internal static async Task ConnectAsync(ApiSession session, string drive, FakeMicrosoft microsoft)
     {
         var provider = drive[(drive.LastIndexOf('/') + 1)..];
         var start = await session.GetAsync($"{drive}/connect");
@@ -323,7 +323,7 @@ public sealed class DriveTests
     }
 
     /// <summary>Answers like Microsoft's sign-in and Graph, as far as the connector uses them.</summary>
-    private sealed class FakeMicrosoft : HttpMessageHandler
+    internal sealed class FakeMicrosoft : HttpMessageHandler
     {
         private const string Graph = "https://graph.microsoft.com/v1.0";
         private int _issued;

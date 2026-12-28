@@ -377,7 +377,7 @@ public sealed partial class AiTests
         Assert.Equal([kept], await data.MessageTranslations.AsNoTracking().Select(t => t.MessageId).ToListAsync(Ct));
     }
 
-    private static object Own(string? endpoint = "https://ai.example.org/v1", string? model = "own-model", string? key = Key, long limit = 100_000, string kind = "OpenAICompatible") =>
+    internal static object Own(string? endpoint = "https://ai.example.org/v1", string? model = "own-model", string? key = Key, long limit = 100_000, string kind = "OpenAICompatible") =>
         new { source = "own", provider = kind, endpoint, model, key, monthlyTokenLimit = limit };
 
     private static async Task AssertFieldAsync(string code, HttpResponseMessage response)
@@ -505,10 +505,10 @@ public sealed partial class AiTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => _inner.SendAsync(request, cancellationToken);
     }
 
-    private sealed record Received(string Host, string? Key, string Model, string Body);
+    internal sealed record Received(string Host, string? Key, string Model, string Body);
 
     /// <summary>Answers "[en] " and the text, through both interfaces.</summary>
-    private sealed partial class FakeAi : HttpMessageHandler
+    internal sealed partial class FakeAi : HttpMessageHandler
     {
         public ConcurrentQueue<Received> Requests { get; } = new();
 
