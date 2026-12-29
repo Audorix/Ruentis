@@ -43,9 +43,9 @@ Not checked: a real upload to Docker Hub, because the account did not exist yet.
 
 - [x] **GitHub:** the repository is renamed to `Ruentis`, and the old address forwards. Never create a
       new repository called `KnockTwice` in the organization: that ends the forwarding.
-- [x] **Docker Hub:** the account `audorix` exists, with the public repositories `ruentis-api` and `ruentis-web`. They are empty.
+- [x] **Docker Hub:** the account `audorix` exists, with the public repositories `ruentis-api` and `ruentis-web`. They were empty until 2.0.0 was uploaded on 29 December 2026.
       It is a free personal account, separate from `ikemyle`.
-- [ ] **Before the release:** let `ikemyle` upload to the new repositories too
+- [x] **Before the release:** let `ikemyle` upload to the new repositories too
       ([docker/hub](../../docker/hub/README.md#before-the-first-release)).
 - [ ] **Docker Hub pages:** paste the overview texts from `docker/hub`.
-- [ ] **At the release:** follow [docker/hub](../../docker/hub/README.md).
+- [x] **At the release:** follow [docker/hub](../../docker/hub/README.md).

@@ -551,7 +551,7 @@ Knock Twice becomes **Ruentis**, with the domains `ruentis.com` and `ruentis.app
 | 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | **Done** ([release note](docs/releases/phase-149-new-name-and-look.md)) |
 | 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | **Built, legal review open** ([release note](docs/releases/phase-150-notice-and-branding-keys.md)). The owner released 2.0 before the review; a change of the wording comes in a later 2.x version |
 | 151 | Mobile app: new name, icon, link scheme and store identifiers, with new Firebase, Apple and signing setup. The identifier is `com.ruentis.app`, permanent after the first public release; test installations are installed again | **Done** in the code ([release note](docs/releases/phase-151-mobile-app-identity.md)). Open for the owner: Apple, Google and Firebase |
-| 152 | GitHub and Docker: rename the repository, publish images under the new name, and keep publishing the old image names for an announced period, with an upgrade guide | **Done** in the repository; images under both names in every 2.x version ([release note](docs/releases/phase-152-github-and-docker.md)). Open for the owner: Docker Hub access for uploads under both names, and the first upload |
+| 152 | GitHub and Docker: rename the repository, publish images under the new name, and keep publishing the old image names for an announced period, with an upgrade guide | **Done** in the repository; images under both names in every 2.x version, the first on 29 December 2026 ([release note](docs/releases/phase-152-github-and-docker.md)). Open for the owner: the texts on the Docker Hub pages |
 | 153 | Code and technical names: solution, projects and namespaces; new public names for the `ChatXWidget` script, `X-ChatX-*` headers, `CHATX_*` settings and `Audorix.ChatX.Api.dll` work next to the old ones, which keep working in every 2.x version and are removed in 3.0 | **Done** ([release note](docs/releases/phase-153-code-and-technical-names.md)) |
 | 154 | Upgrade check on copies of real installations: sign-ins, stored secrets, verified domains, website chats on customers' pages, webhooks, tickets, company drives, imports and exports still work | **Done** ([release note](docs/releases/phase-154-upgrade-check.md)) |
 
@@ -570,8 +570,9 @@ gateway and the setup links, so that no customer has to change addresses later. 
 - [x] The administration has its [new design](docs/releases/admin-redesign.md).
 - [ ] A release candidate (`2.0.0-rc.1`) runs on our own installation and on copies of real ones.
       It is built and [tested](docs/releases/release-2.0-candidate.md); our own installation is still to do.
-- [ ] The version number, changelog, Docker images, GitHub release and website say 2.0, and the line about
-      the old name leaves the website.
+- [x] The version number, changelog and Docker images say 2.0. The images are on Docker Hub under both names, and the
+      tag `v2.0.0` is on GitHub (29 December 2026).
+- [ ] The GitHub release is published, the website says 2.0, and the line about the old name leaves the website.
 
 The first public mobile app needs a 2.0 server, so it can follow in the stores but not come before.
 
