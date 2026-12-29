@@ -7,7 +7,8 @@ export type NavIconName =
   | 'database' | 'folder' | 'door' | 'layers' | 'sliders' | 'list' | 'arrow-right' | 'alert' | 'eye' | 'minus' | 'bank'
   | 'globe' | 'mail' | 'refresh' | 'copy' | 'grid'
   | 'warning' | 'message-x' | 'sun' | 'moon' | 'server' | 'eye-off' | 'message-dots' | 'home' | 'tools' | 'user-plus' | 'camera' | 'grip' | 'move' | 'upload' | 'rotate-left' | 'rotate-right' | 'link'
-  | 'github' | 'linkedin' | 'youtube' | 'instagram' | 'x-logo' | 'code' | 'maximize' | 'restore';
+  | 'github' | 'linkedin' | 'youtube' | 'instagram' | 'x-logo' | 'code' | 'maximize' | 'restore'
+  | 'flag' | 'palette' | 'mic' | 'key' | 'menu' | 'panel';
 
 /** Line icons for the navigation and message tools (drawn here; no icon font or package). */
 export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number }) {
@@ -291,6 +292,12 @@ export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number 
           <path {...common} d="M6 18 18 6" />
         </>
       )}
+      {name === 'flag' && <path {...common} d="M5.5 21V4M5.5 4.5h12l-2.5 4.25 2.5 4.25h-12" />}
+      {name === 'palette' && <path {...common} d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1.1 1.4-2.2-.7-1.4.2-2.8 1.8-2.8h2.3a3 3 0 0 0 3-3C20.5 7.5 16.7 3.5 12 3.5zM7.5 11.5h.01M10 7.8h.01M14.5 7.8h.01" />}
+      {name === 'mic' && <path {...common} d="M12 3.5a2.75 2.75 0 0 1 2.75 2.75v5a2.75 2.75 0 0 1-5.5 0v-5A2.75 2.75 0 0 1 12 3.5zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />}
+      {name === 'key' && <path {...common} d="M12.2 11.8 20 4M17 7l2.5 2.5M8.5 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z" />}
+      {name === 'menu' && <path {...common} d="M4 7h16M4 12h16M4 17h16" />}
+      {name === 'panel' && <path {...common} d="M5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM9.5 4.5v15" />}
       {name === 'plus' && <path {...common} d="M12 5v14M5 12h14" />}
       {name === 'message' && <path {...common} d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />}
       {name === 'chevron-left' && <path {...common} d="m14.5 6-6 6 6 6" />}

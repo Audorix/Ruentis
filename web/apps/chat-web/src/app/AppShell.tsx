@@ -109,11 +109,11 @@ export function AppShell() {
 
   if (user) {
     return (
-      <div className={`cx-app${pathname === '/support' ? ' is-support-app' : ''}`}>
+      <div className={`cx-app${pathname === '/support' ? ' is-support-app' : pathname === '/admin' ? ' is-admin-app' : ''}`}>
         {skip}
         <AppNavigation />
         {/* Full-height chat layout for conversations and an open private chat (not the private chats list or invitation). */}
-        <main id="main" ref={main} className={`cx-app-main${pathname === '/conversations' || (pathname === '/private' && query.get('id')) ? ' is-chat' : ''}${pathname === '/support' ? ' is-support' : ''}`} tabIndex={-1}>
+        <main id="main" ref={main} className={`cx-app-main${pathname === '/conversations' || (pathname === '/private' && query.get('id')) ? ' is-chat' : ''}${pathname === '/support' ? ' is-support' : pathname === '/admin' ? ' is-admin' : ''}`} tabIndex={-1}>
           <Suspense fallback={<p className="cx-muted p-3">{t('auth.working')}</p>}>
             <Page />
           </Suspense>
@@ -328,7 +328,7 @@ function AppNavigation() {
   const renderItem = (item: Item) => (
     // Home stays out of the phone tab bar (the brand mark leads home there); `more` items go behind "More".
     <li key={item.to} className={item.icon === 'home' ? 'cx-rail-home' : item.more ? 'cx-rail-in-more' : undefined}>
-      <Link to={item.to} className={`cx-rail-link${item.icon === 'lock' ? ' is-private' : ''}`} aria-current={item.active ? 'page' : undefined}>
+      <Link to={item.to} title={pathname === '/admin' ? item.label : undefined} className={`cx-rail-link${item.icon === 'lock' ? ' is-private' : ''}`} aria-current={item.active ? 'page' : undefined}>
         <span className="cx-rail-icon">
           <NavIcon name={item.icon} />
           {item.badge ? (

@@ -8,7 +8,7 @@
       "overview": "Overview",
       "users": "Users",
       "organizations": "Organizations",
-      "roles": "Roles",
+      "roles": "Roles & permissions",
       "groups": "Groups",
       "settings": "Settings",
       "providers": "Providers",
@@ -262,7 +262,40 @@
       "developmentOnly": "Development only",
       "conversations": "Access conversations or message content",
       "noConversationsTitle": "Administration does not grant conversation access",
-      "noConversationsText": "Neither installation role provides access to conversations or messages."
+      "noConversationsText": "Neither installation role provides access to conversations or messages.",
+      "views": {
+        "roles": "Roles",
+        "compare": "Compare",
+        "catalog": "Permission catalog"
+      },
+      "all": "All roles",
+      "find": "Find a role",
+      "findPermission": "Find a permission",
+      "create": "Create role",
+      "createTitle": "New role",
+      "save": "Save role",
+      "saved": "The role was saved.",
+      "builtIn": "Built-in",
+      "custom": "Custom",
+      "noCustom": "No custom roles yet.",
+      "builtInRole": "Built-in role",
+      "builtInNote": "Built-in roles cannot be changed.",
+      "capabilities": "What this role allows",
+      "name": "Name",
+      "description": "Description",
+      "permissions": "Permissions",
+      "noPermissions": "No permissions",
+      "denyNote": "A Deny from any group overrides Allow from every other role.",
+      "decisionFor": "Decision for {{key}}",
+      "effects": {
+        "none": "Not assigned",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "permissionCount_one": "{{count}} permission",
+      "permissionCount_other": "{{count}} permissions",
+      "groupCount_one": "{{count}} group",
+      "groupCount_other": "{{count}} groups"
     },
     "permissions": {
       "installation_read": "View settings and providers",
@@ -287,6 +320,7 @@
         "support": "Support",
         "organizations": "Organizations",
         "channels": "Channels",
+        "messages": "Messages",
         "administration": "Administration"
       },
       "scopes": {
@@ -411,6 +445,16 @@
           "title": "More settings",
           "text": "Other settings of this group."
         }
+      },
+      "zeroKeep": "0 keeps the data",
+      "zeroErase": "0 erases at once",
+      "itsDefault": "its default value",
+      "all": "All settings",
+      "matches_one": "{{count}} match",
+      "matches_other": "{{count}} matches",
+      "review": {
+        "title": "Save changes to how long data is kept?",
+        "text": "A shorter time removes older data automatically. Removed data cannot be brought back."
       }
     },
     "providers": {
@@ -585,7 +629,42 @@
       "noMigration": "Changing a provider does not migrate existing data.",
       "scanningOffTitle": "Malware scanning is disabled",
       "scanningOffText": "Enable a scanning provider to check uploaded files.",
-      "reviewScanning": "Review scanning"
+      "reviewScanning": "Review scanning",
+      "states": {
+        "operational": "Operational",
+        "warning": "Warning",
+        "protectionOff": "Protection off",
+        "failed": "Test failed",
+        "notTested": "Not tested",
+        "notConfigured": "Not configured",
+        "restartRequired": "Restart required"
+      },
+      "filterLabel": "Filter by state",
+      "filters": {
+        "all": "All",
+        "operational": "Operational",
+        "attention": "Attention",
+        "failed": "Failed",
+        "unverified": "Not verified"
+      },
+      "listLabel": "Providers",
+      "listTitle": "Services",
+      "find": "Find a provider",
+      "all": "All providers",
+      "categories": {
+        "infrastructure": "Infrastructure",
+        "security": "Security",
+        "communication": "Communication",
+        "ai": "AI"
+      },
+      "views": {
+        "configuration": "Configuration",
+        "migration": "Migration",
+        "index": "Search index"
+      },
+      "connectionValue": "Connection",
+      "testedUnsaved": "with unsaved values",
+      "stateNote": "A service counts as operational after a successful test of its saved settings. Test results are kept only while this page is open."
     },
     "aiTranslation": {
       "title": "Translation provider profiles",
@@ -801,7 +880,67 @@
         "action": "Remove key"
       },
       "locked": "The key is set outside the application ({{source}}) and cannot be changed here.",
-      "howTo": "A key covers the domains it was issued for; localhost and .test addresses accept any valid key for testing. To get one, contact Audorix at audorix.com."
+      "howTo": "A key covers the domains it was issued for; localhost and .test addresses accept any valid key for testing. To get one, contact Audorix at audorix.com.",
+      "previewTitle": "What people see",
+      "previewHidden": "No notice is shown."
+    },
+    "shell": {
+      "groups": {
+        "workspace": "Workspace",
+        "system": "System",
+        "oversight": "Trust & oversight"
+      },
+      "collapse": "Hide the administration menu",
+      "expand": "Show the administration menu",
+      "openMenu": "Open the administration menu",
+      "closeMenu": "Close the administration menu",
+      "place": "You are here",
+      "theme": {
+        "light": "Switch to the light theme",
+        "dark": "Switch to the dark theme"
+      }
+    },
+    "unsaved": {
+      "title": "Discard the unsaved changes?",
+      "text": "What you changed on this page has not been saved.",
+      "discard": "Discard changes",
+      "keep": "Keep editing",
+      "state": "Unsaved changes",
+      "edited": "Edited"
+    },
+    "empty": {
+      "filters": "Change the search or the filters.",
+      "organizations": "No organizations yet",
+      "organizationsText": "Organizations appear here once somebody creates one."
+    },
+    "reportsPage": {
+      "subtitle": "Review what people reported on this installation."
+    },
+    "groups": {
+      "subtitle": "Add people to groups and give the groups roles.",
+      "create": "Create group",
+      "none": "No groups created yet.",
+      "noneText": "Groups give several people the same roles.",
+      "listLabel": "Groups",
+      "find": "Find a group",
+      "all": "All groups",
+      "manageNamed": "Manage group {{name}}",
+      "members": "Users in this group",
+      "noMembers": "No users in this group.",
+      "roles": "Roles assigned to this group",
+      "noRoles": "No roles assigned.",
+      "remove": "Remove",
+      "removeRole": "Remove role",
+      "removeNamed": "Remove {{name}}",
+      "addUser": "Add user",
+      "selectUser": "Select user",
+      "assignRole": "Assign role",
+      "selectRole": "Select role",
+      "addUsers": "Add users to this group",
+      "userCount_one": "{{count}} user",
+      "userCount_other": "{{count}} users",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles"
     }
   }
 }

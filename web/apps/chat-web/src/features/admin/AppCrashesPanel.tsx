@@ -5,6 +5,7 @@ import { FormAlert } from '../../shared/components/Field';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
 import * as api from './adminApi';
+import { Panel } from './ui';
 
 const platformName = { android: 'Android', ios: 'iOS' } as const;
 
@@ -46,11 +47,10 @@ export function AppCrashesPanel({ canManage }: { canManage: boolean }) {
   };
 
   return (
-    <section className="cx-card cx-admin-panel mt-3" aria-labelledby="admin-crashes-title">
-      <h3 id="admin-crashes-title">{t('admin.crashes.title')}</h3>
-      <p className="cx-muted">{t('admin.crashes.subtitle')}</p>
+    <Panel title={t('admin.crashes.title')} subtitle={t('admin.crashes.subtitle')}>
+      <div className="cx-adm-panel-body">
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
-      <ul className="list-unstyled cx-admin-crashes">
+      <ul className="list-unstyled cx-adm-crashes">
         {crashes.map((c) => (
           <li key={c.id}>
             <details>
@@ -60,7 +60,7 @@ export function AppCrashesPanel({ canManage }: { canManage: boolean }) {
                   {t('admin.crashes.times', { count: c.count })} · {platformName[c.platform]} · {t('admin.crashes.app', { version: c.appVersion })} · {when(c.lastSeenAtUtc)}
                 </span>
               </summary>
-              <dl className="cx-admin-details cx-admin-recovery">
+              <dl className="cx-adm-facts is-plain">
                 <dt>{t('admin.crashes.firstSeen')}</dt>
                 <dd>{when(c.firstSeenAtUtc)}</dd>
                 <dt>{t('admin.crashes.device')}</dt>
@@ -81,6 +81,7 @@ export function AppCrashesPanel({ canManage }: { canManage: boolean }) {
         {canManage && <button type="button" className="btn btn-outline-danger" onClick={() => void removeAll()}>{t('admin.crashes.deleteAll')}</button>}
       </div>
       {dialog}
-    </section>
+      </div>
+    </Panel>
   );
 }

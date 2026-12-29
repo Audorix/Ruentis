@@ -5,7 +5,8 @@ import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { authConfig, json, mockFetch } from '../../test/fetchRoutes';
 import { AuthProvider } from '../auth/AuthContext';
-import { AdminPage, StorageMigrationDryRun } from './AdminPage';
+import { StorageMigration } from './providers/StorageMigration';
+import { AdminPage } from './AdminPage';
 
 const allPermissions = [
   'installation.read', 'installation.manage', 'installation.demo_data', 'users.read', 'users.manage', 'organizations.read', 'organizations.manage', 'audit.read',
@@ -57,7 +58,7 @@ describe('AdminPage', () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);
     const user = userEvent.setup();
-    const { unmount } = render(<StorageMigrationDryRun canManage activeProvider="S3" />);
+    const { unmount } = render(<StorageMigration canManage activeProvider="S3" />);
 
     // During the rollback window the copies are kept and the action is disabled.
     expect(await screen.findByText(/kept for rollback until/)).toBeInTheDocument();
@@ -65,7 +66,7 @@ describe('AdminPage', () => {
     unmount();
 
     current = job({ sourceCleanupAvailableAtUtc: '2026-11-22T10:00:00Z' });
-    render(<StorageMigrationDryRun canManage activeProvider="S3" />);
+    render(<StorageMigration canManage activeProvider="S3" />);
     expect(await screen.findByText(/The rollback window has ended/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove copies from Local' }));
     expect(confirm).toHaveBeenCalledOnce();
@@ -87,7 +88,7 @@ describe('AdminPage', () => {
         ],
       }]),
     });
-    render(<StorageMigrationDryRun canManage activeProvider="Local" />);
+    render(<StorageMigration canManage activeProvider="Local" />);
 
     expect(await screen.findByText('Files not copied (3)')).toBeInTheDocument();
     expect(screen.getByText('contract.pdf')).toBeInTheDocument();
@@ -175,7 +176,7 @@ describe('AdminPage', () => {
     expect(await screen.findByText('Nothing found.')).toBeInTheDocument();
     expect(calls).toContain('filtered');
     // Every section the administrator may use is offered.
-    expect(screen.getAllByRole('link').slice(0, 10).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Reports', 'Roles', 'Groups', 'Settings', 'Providers', 'Branding', 'Audit log']);
+    expect(screen.getAllByRole('link').slice(0, 10).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Groups', 'Roles & permissions', 'Providers', 'Branding', 'Settings', 'Reports', 'Audit log']);
   });
 
   it('saves live settings and shows locked ones as read-only', async () => {
@@ -206,7 +207,7 @@ describe('AdminPage', () => {
     expect(screen.getByText('1 unsaved change')).toBeInTheDocument();
 
     // Groups are listed on the side; locked values say where they come from.
-    await user.click(screen.getByRole('button', { name: 'Limits' }));
+    await user.click(screen.getByRole('link', { name: /^Limits/ }));
     expect(screen.getByLabelText('Maximum group size')).toBeDisabled();
     expect(screen.getByText(/Set by the environment/)).toBeInTheDocument();
     expect(screen.getByText('members')).toBeInTheDocument();
@@ -219,7 +220,7 @@ describe('AdminPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText(/The new settings apply now/)).toBeInTheDocument();
     expect(saved).toEqual([{ values: { 'PrivateChats:Enabled': false } }]);
-    await user.click(screen.getByRole('button', { name: 'Features' }));
+    await user.click(screen.getByRole('link', { name: /^Features/ }));
     expect(screen.getByRole('button', { name: 'Reset to default' })).toBeInTheDocument();
   });
 
@@ -277,7 +278,7 @@ describe('AdminPage', () => {
     expect(screen.getByText('No key')).toBeInTheDocument();
   });
 
-  it('shows providers as cards and configures the selected one, with a test beside it', async () => {
+  it('lists the providers and configures the selected one, with a test below it', async () => {
     window.history.replaceState(null, '', '/admin?tab=providers');
     const tested: unknown[] = [];
     const savedQueue: unknown[] = [];
@@ -358,28 +359,32 @@ describe('AdminPage', () => {
       </AuthProvider>,
     );
 
-    // Cards; the database is selected first and is read-only.
-    expect(await screen.findByRole('heading', { name: /Database configuration/ })).toBeInTheDocument();
+    // The database is selected first and is read-only.
+    const list = await screen.findByRole('navigation', { name: 'Providers' });
+    const choose = (name: RegExp) => user.click(within(list).getByRole('link', { name }));
+    expect(await screen.findByRole('heading', { name: 'Database' })).toBeInTheDocument();
     expect(screen.getAllByText('SQLite').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('The database answered')).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent('Malware scanning is disabled');
 
     // Mail: only the chosen provider's fields; the test goes to your own address.
-    await user.click(screen.getByRole('button', { name: 'Configure Email' }));
-    expect(screen.getByRole('heading', { name: 'Email configuration' })).toBeInTheDocument();
+    await choose(/^Email/);
+    expect(window.location.search).toBe('?tab=providers&provider=email');
+    expect(screen.getByRole('heading', { name: 'Email' })).toBeInTheDocument();
     expect(screen.getByLabelText('SMTP host')).toHaveValue('smtp.example.com');
     expect(screen.queryByLabelText('Postmark server token')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Recipient email')).toHaveValue('admin@example.org');
     await user.click(screen.getByRole('button', { name: 'Send test email' }));
     expect(tested).toEqual([{ values: {} }]);
     expect(await screen.findAllByText('The test email was sent to your address.')).not.toHaveLength(0);
+    expect(within(list).getByRole('link', { name: /^Email/ })).toHaveTextContent('Operational');
 
     // The warning leads to the scanning configuration.
-    await user.click(screen.getByRole('button', { name: /Review scanning/ }));
-    expect(screen.getByRole('heading', { name: 'Malware scanning configuration' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Review scanning/ }));
+    expect(screen.getByRole('heading', { name: 'Malware scanning' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Configure Support routing queue' }));
-    expect(screen.getByRole('heading', { name: 'Support routing queue configuration' })).toBeInTheDocument();
+    await choose(/^Support routing queue/);
+    expect(screen.getByRole('heading', { name: 'Support routing queue' })).toBeInTheDocument();
     expect(screen.getByLabelText('Queue provider')).toHaveValue('Database');
     await user.selectOptions(screen.getByLabelText('Queue provider'), 'Redis');
     await user.type(screen.getByLabelText('Redis connection string'), 'localhost:6379');
@@ -387,9 +392,8 @@ describe('AdminPage', () => {
     expect(savedQueue).toEqual([{ 'SupportQueue:Provider': 'Redis', 'SupportQueue:Redis:ConnectionString': 'localhost:6379' }]);
     expect(await screen.findAllByText('Restart required')).not.toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Configure File storage' }));
-    expect(screen.getByRole('heading', { name: /File storage configuration/ })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /File storage configuration/ })).toHaveTextContent('Supports upload, download and deletion');
+    await choose(/^File storage/);
+    expect(screen.getByRole('region', { name: 'File storage' })).toHaveTextContent('Supports upload, download and deletion');
     await user.selectOptions(screen.getByLabelText('Provider'), 'AzureBlob');
     expect(screen.getByLabelText('Azure Storage connection string')).toBeInTheDocument();
     expect(screen.getByLabelText('Azure Blob container')).toHaveValue('chatx-files');
@@ -399,6 +403,7 @@ describe('AdminPage', () => {
       'Storage:Provider': 'AzureBlob',
       'Storage:AzureBlob:ConnectionString': 'UseDevelopmentStorage=true',
     });
+    await user.click(await screen.findByRole('link', { name: 'Migration' }));
     await user.click(screen.getByRole('button', { name: 'Run dry run' }));
     expect(await screen.findByText('3 files · 1.2 KB')).toBeInTheDocument();
     expect(screen.getByText('brief.pdf')).toBeInTheDocument();
@@ -506,13 +511,14 @@ describe('AdminPage', () => {
     expect(screen.getByRole('link', { name: /Review registration settings/ })).toHaveAttribute('href', '/admin?tab=settings');
     expect(screen.getByText('SQLite')).toBeInTheDocument();
     expect(screen.getByText('Local')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View provider: Database' })).toHaveAttribute('href', '/admin?tab=providers');
+    expect(screen.getByRole('link', { name: 'View provider: Database' })).toHaveAttribute('href', '/admin?tab=providers&provider=database');
     expect(await screen.findByText('disk full')).toBeInTheDocument();
     expect(screen.getByText('Files missing: 2')).toBeInTheDocument();
     expect(screen.getAllByRole('note').map((n) => n.textContent)).toEqual([expect.stringContaining('Malware scanning is off'), expect.stringContaining('within 48 hours')]);
     expect(screen.getAllByText('Development').length).toBeGreaterThanOrEqual(2); // header badge and details
     expect(screen.getByText('v0.1.0')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Roles & permissions/ })).toHaveAttribute('href', '/admin?tab=roles');
+    expect(screen.getByRole('link', { name: /Review installation access/ })).toHaveAttribute('href', '/admin?tab=roles');
+    expect(screen.getByRole('link', { name: /Review scanning/ })).toHaveAttribute('href', '/admin?tab=providers&provider=scanning');
     expect(screen.getByRole('link', { name: /Review administrative actions/ })).toHaveAttribute('href', '/admin?tab=audit');
   });
 
@@ -668,24 +674,25 @@ describe('AdminPage', () => {
     expect(await screen.findByText('1 person')).toBeInTheDocument();
     expect(screen.getByText('0 people')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Manage assignments' }).some(link => link.getAttribute('href') === '/admin?tab=groups')).toBe(true);
+    expect(screen.getByText('Administration does not grant conversation access')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Compare' }));
     const change = screen.getByRole('row', { name: /Change settings and providers/ });
     expect(within(change).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Allowed', 'Not granted']);
     const demo = screen.getByRole('row', { name: /Populate demo data/ });
     expect(within(demo).getByText('Development only')).toBeInTheDocument();
+    const conversations = screen.getByRole('row', { name: /Access conversations or message content/ });
+    expect(within(conversations).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Not granted', 'Not granted']);
+    await user.click(screen.getByRole('link', { name: 'Permission catalog' }));
     const catalogEntry = screen.getByRole('row', { name: /private_chats\.use/ });
     expect(within(catalogEntry).getByText('Planned')).toBeInTheDocument();
     expect(within(catalogEntry).getByText('Organization')).toBeInTheDocument();
-    const conversations = screen.getByRole('row', { name: /Access conversations or message content/ });
-    expect(within(conversations).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Not granted', 'Not granted']);
-    expect(screen.getByText('Administration does not grant conversation access')).toBeInTheDocument();
-    const accessHeading = screen.getByRole('heading', { name: 'Granular access management' });
-    const comparisonHeading = screen.getByRole('heading', { name: 'Permission comparison' });
-    expect(accessHeading).toBeInTheDocument();
-    expect(screen.getByText(/Users belong to groups; groups receive roles/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Assign role to user' })).not.toBeInTheDocument();
-    expect(accessHeading.compareDocumentPosition(comparisonHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect((await screen.findAllByText('Directory reader')).length).toBeGreaterThanOrEqual(1);
-    expect(await screen.findByRole('button', { name: 'Create role' })).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Find a permission' }), 'users.');
+    expect(screen.queryByRole('row', { name: /private_chats/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Roles' }));
+    await user.click(screen.getByRole('link', { name: /^Directory reader/ }));
+    expect(screen.getByRole('combobox', { name: 'Decision for users.read' })).toHaveValue('allow');
+    expect(screen.getByText('A Deny from any group overrides Allow from every other role.')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Create role' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Decision for users.read' }), 'deny');
     const roleName = screen.getByLabelText('Name', { selector: '#access-role-name' });
     await user.type(roleName, 'Restricted');
@@ -694,7 +701,7 @@ describe('AdminPage', () => {
     await vi.waitFor(() => expect(fetchSpy.mock.calls.map(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}`)).toContain('POST /api/v1/admin/access-control/roles'));
     await vi.waitFor(() => expect(submittedRoles).toEqual([{ name: 'Restricted', description: '', permissions: [{ key: 'users.read', effect: 'deny' }] }]));
     await user.click(screen.getAllByRole('link', { name: 'Manage assignments' }).find(link => link.getAttribute('href') === '/admin?tab=groups')!);
-    expect(await screen.findByRole('heading', { name: 'Groups' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Groups 1' })).toBeInTheDocument();
     expect((await screen.findAllByText('Reviewers')).length).toBeGreaterThanOrEqual(1);
   });
 
@@ -725,10 +732,12 @@ describe('AdminPage', () => {
 
     expect(await screen.findByText('No groups created yet.')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Administration sections' }).querySelector('a[href="/admin?tab=groups"]')).toHaveTextContent('Groups');
+    await user.click(screen.getByRole('button', { name: 'Create group' }));
+    const dialog = screen.getByRole('dialog', { name: 'Create group' });
     await user.type(screen.getByLabelText('Name', { selector: '#access-group-name' }), 'Support operators');
     await user.type(screen.getByLabelText('Description', { selector: '#access-group-description' }), 'Support');
-    await user.selectOptions(screen.getByLabelText('Add users to this group'), 'u-ana');
-    await user.click(screen.getByRole('button', { name: 'Create group' }));
+    await user.click(within(within(dialog).getByRole('group', { name: 'Add users to this group' })).getByRole('checkbox', { name: /^Ana/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create group' }));
 
     expect(await screen.findByRole('heading', { name: 'Support operators' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Manage group Support operators' })).toHaveTextContent('ana@example.org');

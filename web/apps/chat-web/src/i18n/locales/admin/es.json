@@ -8,7 +8,7 @@
       "overview": "Resumen",
       "users": "Usuarios",
       "organizations": "Organizaciones",
-      "roles": "Roles",
+      "roles": "Roles y permisos",
       "groups": "Grupos",
       "settings": "Ajustes",
       "providers": "Proveedores",
@@ -262,7 +262,40 @@
       "developmentOnly": "Solo en desarrollo",
       "conversations": "Acceder a conversaciones o mensajes",
       "noConversationsTitle": "La administración no da acceso a las conversaciones",
-      "noConversationsText": "Ningún rol de instalación da acceso a conversaciones ni mensajes."
+      "noConversationsText": "Ningún rol de instalación da acceso a conversaciones ni mensajes.",
+      "views": {
+        "roles": "Roles",
+        "compare": "Comparar",
+        "catalog": "Catálogo de permisos"
+      },
+      "all": "Todos los roles",
+      "find": "Buscar un rol",
+      "findPermission": "Buscar un permiso",
+      "create": "Crear rol",
+      "createTitle": "Nuevo rol",
+      "save": "Guardar rol",
+      "saved": "El rol se guardó.",
+      "builtIn": "Integrados",
+      "custom": "Personalizados",
+      "noCustom": "Todavía no hay roles personalizados.",
+      "builtInRole": "Rol integrado",
+      "builtInNote": "Los roles integrados no se pueden cambiar.",
+      "capabilities": "Lo que permite este rol",
+      "name": "Nombre",
+      "description": "Descripción",
+      "permissions": "Permisos",
+      "noPermissions": "Sin permisos",
+      "denyNote": "Una denegación de cualquier grupo prevalece sobre lo que permitan los demás roles.",
+      "decisionFor": "Decisión para {{key}}",
+      "effects": {
+        "none": "Sin asignar",
+        "allow": "Permitir",
+        "deny": "Denegar"
+      },
+      "permissionCount_one": "{{count}} permiso",
+      "permissionCount_other": "{{count}} permisos",
+      "groupCount_one": "{{count}} grupo",
+      "groupCount_other": "{{count}} grupos"
     },
     "permissions": {
       "installation_read": "Ver la configuración y los proveedores",
@@ -287,6 +320,7 @@
         "support": "Soporte",
         "organizations": "Organizaciones",
         "channels": "Canales",
+        "messages": "Mensajes",
         "administration": "Administración"
       },
       "scopes": {
@@ -411,6 +445,16 @@
           "title": "Más ajustes",
           "text": "Otros ajustes de este grupo."
         }
+      },
+      "zeroKeep": "0 conserva los datos",
+      "zeroErase": "0 borra al momento",
+      "itsDefault": "su valor predeterminado",
+      "all": "Todos los ajustes",
+      "matches_one": "{{count}} coincidencia",
+      "matches_other": "{{count}} coincidencias",
+      "review": {
+        "title": "¿Guardar los cambios en el tiempo de conservación?",
+        "text": "Un plazo más corto elimina automáticamente los datos más antiguos. Los datos eliminados no se pueden recuperar."
       }
     },
     "providers": {
@@ -585,7 +629,42 @@
       "noMigration": "Cambiar de proveedor no migra los datos existentes.",
       "scanningOffTitle": "El análisis antimalware está desactivado",
       "scanningOffText": "Active un proveedor para analizar los archivos subidos.",
-      "reviewScanning": "Revisar el análisis"
+      "reviewScanning": "Revisar el análisis",
+      "states": {
+        "operational": "Operativo",
+        "warning": "Advertencia",
+        "protectionOff": "Sin protección",
+        "failed": "Prueba fallida",
+        "notTested": "Sin probar",
+        "notConfigured": "Sin configurar",
+        "restartRequired": "Requiere reinicio"
+      },
+      "filterLabel": "Filtrar por estado",
+      "filters": {
+        "all": "Todos",
+        "operational": "Operativos",
+        "attention": "Atención",
+        "failed": "Con fallos",
+        "unverified": "Sin verificar"
+      },
+      "listLabel": "Proveedores",
+      "listTitle": "Servicios",
+      "find": "Buscar un proveedor",
+      "all": "Todos los proveedores",
+      "categories": {
+        "infrastructure": "Infraestructura",
+        "security": "Seguridad",
+        "communication": "Comunicación",
+        "ai": "IA"
+      },
+      "views": {
+        "configuration": "Configuración",
+        "migration": "Migración",
+        "index": "Índice de búsqueda"
+      },
+      "connectionValue": "Conexión",
+      "testedUnsaved": "con valores sin guardar",
+      "stateNote": "Un servicio se considera operativo tras una prueba correcta de su configuración guardada. Los resultados se conservan solo mientras esta página está abierta."
     },
     "aiTranslation": {
       "title": "Perfiles de proveedores de traducción",
@@ -801,7 +880,67 @@
         "action": "Quitar clave"
       },
       "locked": "La clave se fija fuera de la aplicación ({{source}}) y no se puede cambiar aquí.",
-      "howTo": "Una clave cubre los dominios para los que se emitió; las direcciones localhost y .test aceptan cualquier clave válida para pruebas. Para obtener una, contacta con Audorix en audorix.com."
+      "howTo": "Una clave cubre los dominios para los que se emitió; las direcciones localhost y .test aceptan cualquier clave válida para pruebas. Para obtener una, contacta con Audorix en audorix.com.",
+      "previewTitle": "Lo que ven las personas",
+      "previewHidden": "No se muestra ningún aviso."
+    },
+    "shell": {
+      "groups": {
+        "workspace": "Espacio de trabajo",
+        "system": "Sistema",
+        "oversight": "Confianza y supervisión"
+      },
+      "collapse": "Ocultar el menú de administración",
+      "expand": "Mostrar el menú de administración",
+      "openMenu": "Abrir el menú de administración",
+      "closeMenu": "Cerrar el menú de administración",
+      "place": "Usted está aquí",
+      "theme": {
+        "light": "Cambiar al tema claro",
+        "dark": "Cambiar al tema oscuro"
+      }
+    },
+    "unsaved": {
+      "title": "¿Descartar los cambios sin guardar?",
+      "text": "Lo que cambió en esta página no se ha guardado.",
+      "discard": "Descartar cambios",
+      "keep": "Seguir editando",
+      "state": "Cambios sin guardar",
+      "edited": "Modificado"
+    },
+    "empty": {
+      "filters": "Cambie la búsqueda o los filtros.",
+      "organizations": "Todavía no hay organizaciones",
+      "organizationsText": "Las organizaciones aparecen aquí cuando alguien crea una."
+    },
+    "reportsPage": {
+      "subtitle": "Revise lo que las personas denunciaron en esta instalación."
+    },
+    "groups": {
+      "subtitle": "Añada personas a grupos y asigne roles a los grupos.",
+      "create": "Crear grupo",
+      "none": "Todavía no hay grupos.",
+      "noneText": "Los grupos dan los mismos roles a varias personas.",
+      "listLabel": "Grupos",
+      "find": "Buscar un grupo",
+      "all": "Todos los grupos",
+      "manageNamed": "Gestionar el grupo {{name}}",
+      "members": "Usuarios de este grupo",
+      "noMembers": "No hay usuarios en este grupo.",
+      "roles": "Roles asignados a este grupo",
+      "noRoles": "No hay roles asignados.",
+      "remove": "Quitar",
+      "removeRole": "Quitar rol",
+      "removeNamed": "Quitar {{name}}",
+      "addUser": "Añadir usuario",
+      "selectUser": "Seleccione un usuario",
+      "assignRole": "Asignar rol",
+      "selectRole": "Seleccione un rol",
+      "addUsers": "Añadir usuarios a este grupo",
+      "userCount_one": "{{count}} usuario",
+      "userCount_other": "{{count}} usuarios",
+      "roleCount_one": "{{count}} rol",
+      "roleCount_other": "{{count}} roles"
     }
   }
 }

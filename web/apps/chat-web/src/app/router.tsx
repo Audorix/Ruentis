@@ -6,22 +6,58 @@ import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from
  */
 
 const listeners = new Set<() => void>();
+const snapshot = () => window.location.pathname + window.location.search;
+
+/** Asked before leaving for another address: null lets it happen, a promise decides (unsaved changes). */
+export type NavigationGuard = (to: string) => Promise<boolean> | null;
+let guard: NavigationGuard | null = null;
+let guardedAddress = '';
+
+/** One guard at a time; replacing the address (sign-out, corrections) is never asked about. */
+export function setNavigationGuard(next: NavigationGuard | null): void {
+  guard = next;
+  guardedAddress = snapshot();
+}
+
+const notify = () => {
+  guardedAddress = snapshot();
+  listeners.forEach((listener) => listener());
+};
+
+/** Runs <paramref name="go"/> now, or once the guard agrees. True when it waits for an answer. */
+function ask(to: string, go: () => void): boolean {
+  const answer = guard?.(to);
+  if (!answer) return false;
+  void answer.then((ok) => {
+    if (!ok) return;
+    guard = null;
+    go();
+  });
+  return true;
+}
+
+// Back and forward have already changed the address when they are reported: it is put back while asking.
+function onPopState(): void {
+  const to = snapshot();
+  const from = guardedAddress;
+  if (guard && to !== from && ask(to, () => navigate(to))) window.history.pushState(null, '', from);
+  else notify();
+}
 
 function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener('popstate', onPopState);
   listeners.add(listener);
-  window.addEventListener('popstate', listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('popstate', listener);
+    if (listeners.size === 0) window.removeEventListener('popstate', onPopState);
   };
 }
 
-const snapshot = () => window.location.pathname + window.location.search;
-
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
+  if (!options.replace && ask(to, () => navigate(to))) return;
   if (options.replace) window.history.replaceState(null, '', to);
   else window.history.pushState(null, '', to);
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
 export interface RouteLocation {

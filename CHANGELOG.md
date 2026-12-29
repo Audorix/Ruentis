@@ -49,6 +49,9 @@ partner rooms, translation and speech to text with your own AI provider, and rep
 
 ### Changed
 
+- **New design for the administration.** A grouped menu, services with their state in one list, and pages that work on
+  phones. It asks before unsaved changes are lost, and shows changes to how long data is kept once more before saving. Links, permissions
+  and settings stay the same. See the [record](docs/releases/admin-redesign.md).
 - **You choose the database in the Docker quick start.** The setup wizard offers SQLite or your own PostgreSQL server; it was
   fixed to SQLite. Existing installations keep their database.
 - **The web app loads faster from the Docker image.** Its files are now sent compressed, about a third of the size before.

@@ -567,6 +567,7 @@ gateway and the setup links, so that no customer has to change addresses later. 
       which old names stop in 3.0.
 - [x] The automatic checks on GitHub pass, including the size limit of the web app (all of them on 29 December 2026,
       for `44e070c`).
+- [x] The administration has its [new design](docs/releases/admin-redesign.md).
 - [ ] A release candidate (`2.0.0-rc.1`) runs on our own installation and on copies of real ones.
       It is built and [tested](docs/releases/release-2.0-candidate.md); our own installation is still to do.
 - [ ] The version number, changelog, Docker images, GitHub release and website say 2.0, and the line about
