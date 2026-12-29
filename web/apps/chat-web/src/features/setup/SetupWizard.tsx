@@ -460,7 +460,7 @@ export function SetupWizard() {
             ) : (
               <>
                 <div className="row g-2">
-                  <Field className="col-sm-8" label={t('setup.database.host')} value={form.pgHost} onChange={(e) => set('pgHost', e.target.value)} errors={messages('database.host')} />
+                  <Field className="col-sm-8" label={t('setup.database.host')} value={form.pgHost} onChange={(e) => set('pgHost', e.target.value)} hint={t('setup.database.hostHint')} errors={messages('database.host')} />
                   <Field className="col-sm-4" label={t('setup.database.port')} inputMode="numeric" value={form.pgPort} onChange={(e) => set('pgPort', e.target.value)} errors={messages('database.port')} />
                 </div>
                 <Field label={t('setup.database.name')} value={form.pgDatabase} onChange={(e) => set('pgDatabase', e.target.value)} hint={t('setup.database.nameHint')} errors={messages('database.database')} />

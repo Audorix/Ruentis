@@ -15,7 +15,7 @@
       "title": "Bienvenido a Ruentis",
       "intro": "Esta instalación aún no está configurada. El asistente elige la base de datos, configura el correo y crea el primer administrador. No se guarda nada hasta el último paso.",
       "label": "Código de instalación",
-      "hint": "Aparece en un recuadro en la consola de la API cuando se inicia sin una instalación completada y se guarda en App_Data/setup-code.txt, en la carpeta del proyecto de la API.",
+      "hint": "El servidor muestra el código en su registro al iniciarse. Docker Desktop: Containers, luego el contenedor cuyo nombre contiene \"api\" y después Logs. Línea de comandos: docker compose logs api, en la carpeta de su archivo Compose. Sin Docker: en la consola o el registro del servicio, o en setup-code.txt junto al archivo de configuración.",
       "submit": "Iniciar la instalación"
     },
     "database": {
@@ -30,8 +30,9 @@
         "PostgreSql": "Recomendado para producción y para ejecutar más de una instancia de la API."
       },
       "path": "Archivo de base de datos",
-      "pathHint": "Las rutas relativas se resuelven desde la raíz de contenido de la API. El archivo se crea si no existe.",
+      "pathHint": "Las rutas relativas se resuelven desde la raíz de contenido de la API. El archivo se crea si no existe. En Docker, conserve la carpeta /app/data: lo que esté fuera se pierde con el contenedor.",
       "host": "Servidor",
+      "hostHint": "Si Ruentis se ejecuta en Docker, use host.docker.internal para una base de datos en el mismo equipo. Allí, localhost es el propio contenedor.",
       "port": "Puerto",
       "name": "Nombre de la base de datos",
       "nameHint": "Se crea durante la instalación si no existe (la cuenta necesita permiso para crear bases de datos).",
@@ -46,7 +47,7 @@
       "test": "Probar la conexión",
       "connected": "Conectado. La base de datos existente se actualizará al esquema actual.",
       "will_be_created": "La conexión funciona. La base de datos se creará durante la instalación.",
-      "locked": "La base de datos está configurada mediante variables de entorno o argumentos de línea de comandos ({{provider}}) y no se puede cambiar aquí."
+      "locked": "La base de datos ya está elegida: {{provider}}. Se definió en la configuración del servidor, por ejemplo en el archivo Compose. No tiene que hacer nada aquí; continúe con el paso siguiente."
     },
     "email": {
       "title": "Correo",
@@ -114,7 +115,7 @@
       "unreachable": "No se pudo contactar con el servidor de base de datos. Revise el nombre del servidor, el puerto y el cortafuegos.",
       "authentication_failed": "El servidor rechazó el usuario o la contraseña.",
       "connection_failed": "No se pudo abrir la base de datos con estos ajustes.",
-      "migration_failed": "No se pudo preparar la base de datos. La consola de la API tiene los detalles.",
+      "migration_failed": "No se pudo preparar la base de datos. El registro del servidor tiene los detalles.",
       "setting_invalid": "Estos ajustes no son válidos:"
     },
     "phase": {
@@ -133,7 +134,7 @@
       },
       "slow": {
         "title": "Casi listo",
-        "body": "La instalación está guardada, pero la API aún no terminó de reiniciarse. Revise la consola de la API y continúe."
+        "body": "La instalación está guardada, pero la API aún no terminó de reiniciarse. Revise el registro del servidor y continúe."
       }
     }
   }

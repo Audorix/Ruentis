@@ -17,7 +17,15 @@ internal static class RuentisProgram
             var builder = WebApplication.CreateBuilder(args);
             builder.AddRuentisSettingsFile();
             builder.AddDatabaseConnectionSecretFile();
+            builder.AddDefaultDatabase();
             builder.AddRuentisLogging();
+
+            if (args.Length > 0 && string.Equals(args[0], "migrate", StringComparison.OrdinalIgnoreCase)
+                && RuentisSettingsFile.IsDatabaseChosenLater(builder.Configuration))
+            {
+                await Console.Out.WriteLineAsync("Nothing to migrate yet: the database is chosen in the setup wizard.").ConfigureAwait(false);
+                return 0;
+            }
 
             if (RuentisSettingsFile.IsSetupRequired(builder.Configuration) && !RuentisHost.IsCommand(args))
             {

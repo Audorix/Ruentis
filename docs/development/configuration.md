@@ -16,6 +16,7 @@ message naming the setting; connection strings and passwords are never echoed.
 | Key | Default | Notes |
 | --- | --- | --- |
 | `Setup:Completed` | `false` | Until true, the API runs in **setup mode**: only `/health/*` and `/api/v1/setup/*` are served, everything else under `/api` answers 503 `setup_required`. The wizard writes `true` into the settings file. Operator commands (`migrate`, `grant-role`) always use the normal host. |
+| `Setup:DefaultSqlitePath` | – | SQLite file the wizard suggests, for containers where only the data volume lasts (the Docker quick start). A finished installation whose settings name no database uses this file. |
 | `Setup:SettingsPath` | `App_Data/chatx.settings.json` | Settings file the wizard writes, absolute or relative to the content root. Docker profiles use `/app/data/chatx.settings.json` in the data volume. Created owner-read/write only on Unix; it contains database and SMTP passwords. |
 | `Setup:Token` | empty | Fixed setup code (12+ characters) for automated installs. When empty, a random code is generated at each start of setup mode and printed to the log; whoever can read the server log can run setup. |
 | `Setup:RestartAfterCompletion` | `true` | After a successful setup the process restarts in normal mode, reading the new file. |

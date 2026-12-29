@@ -80,8 +80,9 @@ internal sealed class SetupProvisioner(
                 DatabaseLocked,
                 DatabaseLocked ? DatabaseProviderKinds.Names.FirstOrDefault(n => string.Equals(n, hostConfiguration["Database:Provider"], StringComparison.OrdinalIgnoreCase)) : null,
                 DatabaseProviderKinds.Names,
-                DefaultSqlitePath,
-                "localhost",
+                string.IsNullOrWhiteSpace(setupSettings.Value.DefaultSqlitePath) ? DefaultSqlitePath : setupSettings.Value.DefaultSqlitePath.Trim(),
+                // In a container, localhost is the container itself; Docker calls the computer around it by this name.
+                hostConfiguration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER") ? "host.docker.internal" : "localhost",
                 5432,
                 "chatx"),
             new SetupEmailDefaults(

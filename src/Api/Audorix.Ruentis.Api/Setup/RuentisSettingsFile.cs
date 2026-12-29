@@ -24,6 +24,13 @@ public sealed class SetupSettings
     /// <summary>Settings file written by the wizard, absolute or relative to the content root.</summary>
     public string? SettingsPath { get; set; }
 
+    /// <summary>
+    /// SQLite file the wizard suggests, for containers where only the data volume lasts (the Docker quick start). An
+    /// installation that finished setup without storing a database uses this file: until 1.2.1 the quick start fixed the
+    /// database with environment variables, so its settings file does not name one.
+    /// </summary>
+    public string? DefaultSqlitePath { get; set; }
+
     /// <summary>Optional fixed setup code (at least 12 characters). A random code is generated and logged otherwise.</summary>
     public string? Token { get; set; }
 
@@ -50,6 +57,39 @@ internal static class RuentisSettingsFile
 
     public static bool IsSetupRequired(IConfiguration configuration) =>
         !configuration.GetValue<bool>($"{SetupSettings.SectionName}:{nameof(SetupSettings.Completed)}");
+
+    private static string? DefaultSqlitePath(IConfiguration configuration)
+    {
+        var path = configuration[$"{SetupSettings.SectionName}:{nameof(SetupSettings.DefaultSqlitePath)}"]?.Trim();
+        return string.IsNullOrEmpty(path) ? null : path;
+    }
+
+    private static bool IsDatabaseConfigured(IConfiguration configuration) =>
+        !string.IsNullOrWhiteSpace(configuration["Database:Provider"]) || !string.IsNullOrWhiteSpace(configuration["Database:ConnectionString"]);
+
+    /// <summary>
+    /// True when the wizard has yet to choose the database, so <c>migrate</c> has nothing to do. Only where a default file
+    /// is set: elsewhere a missing database is a mistake in the configuration and is reported.
+    /// </summary>
+    public static bool IsDatabaseChosenLater(IConfiguration configuration) =>
+        IsSetupRequired(configuration) && DefaultSqlitePath(configuration) is not null && !IsDatabaseConfigured(configuration);
+
+    /// <summary>Uses <see cref="SetupSettings.DefaultSqlitePath"/> for a finished installation that names no database.</summary>
+    public static void AddDefaultDatabase(this WebApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        if (IsSetupRequired(builder.Configuration) || IsDatabaseConfigured(builder.Configuration)
+            || DefaultSqlitePath(builder.Configuration) is not { } path)
+        {
+            return;
+        }
+
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Provider"] = "Sqlite",
+            ["Database:ConnectionString"] = $"Data Source={path}",
+        });
+    }
 
     /// <summary>Adds the settings file (when present) directly after the last JSON source.</summary>
     public static void AddRuentisSettingsFile(this WebApplicationBuilder builder)

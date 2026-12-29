@@ -1,0 +1,67 @@
+# Quick start: try Ruentis on your own computer with the published Docker Hub images.
+# Needs only this file and Docker (Docker Desktop on Windows or Mac). Nothing is built, and
+# there is no password or settings file to create.
+#
+#   docker compose -f compose.quickstart.yaml up -d
+#
+# Then open http://localhost:8080 and follow the setup wizard. Its setup code is in the log of
+# the "api" container (Docker Desktop: Containers > knocktwice > api > Logs). In the wizard, send
+# email to host "mailpit", port 1025, security "None"; read it at http://localhost:8025.
+#
+# This is for trying it out: reachable from this computer only. For a server use
+# docker/compose.production.yaml (PostgreSQL, HTTPS); see docs/deployment-docker.md.
+# Stop: docker compose -f compose.quickstart.yaml down   (add -v to delete all data too)
+# Keep this name: it is part of the name of the data volume. Under another name an existing
+# installation would start empty.
+name: knocktwice
+
+x-api: &api
+  image: audorix/ruentis-api:2.0.0-rc.1
+  environment:
+    ASPNETCORE_ENVIRONMENT: Production
+    # The wizard writes email, captcha and web address settings here, in the data volume.
+    Setup__SettingsPath: /app/data/chatx.settings.json
+    Storage__Local__Path: /app/data/attachments
+    # The wizard suggests SQLite in this file; you can choose your own PostgreSQL server instead.
+    Setup__DefaultSqlitePath: /app/data/chatx.db
+  volumes:
+    - data:/app/data
+  # Reaches a database server on this computer under the name host.docker.internal, on Linux too.
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  # Updates the database tables after an upgrade, then exits. The API starts after it succeeds. Before
+  # the setup wizard has run there is nothing to do.
+  migrate:
+    <<: *api
+    command: ["migrate"]
+    restart: "no"
+
+  api:
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Not published: the web container forwards to it.
+    restart: unless-stopped
+
+  web:
+    image: audorix/ruentis-web:2.0.0-rc.1
+    ports:
+      # Reachable from this computer only.
+      - "127.0.0.1:${RUENTIS_PORT:-${KNOCKTWICE_PORT:-8080}}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Catches all email the app sends (account confirmation, password reset). Inbox:
+  # http://localhost:8025. Messages are kept in memory only.
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:${RUENTIS_MAIL_PORT:-${KNOCKTWICE_MAIL_PORT:-8025}}:8025"
+    restart: unless-stopped
+
+volumes:
+  data:

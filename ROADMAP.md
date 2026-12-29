@@ -565,8 +565,8 @@ gateway and the setup links, so that no customer has to change addresses later. 
       online, and the notice has its legal review.
 - [x] An [upgrade guide](docs/upgrade-to-2.0.md) from 1.2.1: what changes by itself, what administrators do, and
       which old names stop in 3.0.
-- [ ] The automatic checks on GitHub pass, including the size limit of the web app. The web app is within the limit
-      again; the checks on GitHub have to confirm it.
+- [x] The automatic checks on GitHub pass, including the size limit of the web app (all of them on 29 December 2026,
+      for `44e070c`).
 - [ ] A release candidate (`2.0.0-rc.1`) runs on our own installation and on copies of real ones.
       It is built and [tested](docs/releases/release-2.0-candidate.md); our own installation is still to do.
 - [ ] The version number, changelog, Docker images, GitHub release and website say 2.0, and the line about

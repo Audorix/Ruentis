@@ -4,7 +4,7 @@
 // A release candidate sets only the version of the server: people install from the files on master, and they keep the
 // last finished release.
 // Commit the result, but push it only when the images are on Docker Hub (docker/hub/README.md).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const version = process.argv[2] ?? '';
@@ -34,6 +34,14 @@ function change(file, update) {
 }
 
 const candidate = version.includes('-');
+// The quick start of 2.0 lets people choose the database, which 1.2.1 does not know. Until 2.0 is out, the file waits
+// next to the one that people download.
+const quickStart = join(root, 'docker/compose.quickstart.yaml');
+const nextQuickStart = join(root, 'docker/compose.quickstart.2.0.yaml');
+if (!candidate && existsSync(nextQuickStart)) {
+  renameSync(nextQuickStart, quickStart);
+  console.log('replaced   docker/compose.quickstart.yaml');
+}
 for (const file of candidate ? [] : files) {
   change(file, (text) => {
     if (!text.match(images)) throw new Error(`${file} names no Docker image any more. Update the list in this script.`);

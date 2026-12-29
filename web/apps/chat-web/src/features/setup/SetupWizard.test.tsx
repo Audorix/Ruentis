@@ -140,7 +140,7 @@ describe('SetupWizard', () => {
 
     await user.type(await screen.findByLabelText('Setup code'), 'ABCD');
     await user.click(screen.getByRole('button', { name: 'Start setup' }));
-    expect(await screen.findByText(/configured by environment variables/)).toBeInTheDocument();
+    expect(await screen.findByText(/already chosen: PostgreSQL/)).toBeInTheDocument();
     for (const step of ['Database', 'Email']) {
       expect(await screen.findByRole('heading', { name: step === 'Database' ? 'Database' : 'Email' })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Continue' }));

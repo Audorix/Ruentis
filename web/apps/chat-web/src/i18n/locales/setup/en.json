@@ -15,7 +15,7 @@
       "title": "Welcome to Ruentis",
       "intro": "This installation has not been set up yet. The wizard chooses the database, configures email and creates the first administrator. Nothing is saved until the last step.",
       "label": "Setup code",
-      "hint": "Shown in a banner in the API console when it starts without a completed setup, and saved to App_Data/setup-code.txt in the API project folder.",
+      "hint": "The server shows the code in its log when it starts. Docker Desktop: Containers, then the container whose name contains \"api\", then Logs. Command line: docker compose logs api, in the folder with your Compose file. Without Docker: in the console or service log, or in setup-code.txt next to the settings file.",
       "submit": "Start setup"
     },
     "database": {
@@ -30,8 +30,9 @@
         "PostgreSql": "Recommended for production and for running more than one API instance."
       },
       "path": "Database file",
-      "pathHint": "Relative paths are resolved against the API's content root. The file is created if it does not exist.",
+      "pathHint": "Relative paths are resolved against the API's content root. The file is created if it does not exist. In Docker, keep the folder /app/data: anything elsewhere is lost with the container.",
       "host": "Server",
+      "hostHint": "If Ruentis runs in Docker, use host.docker.internal for a database on the same computer. There, localhost is the container itself.",
       "port": "Port",
       "name": "Database name",
       "nameHint": "Created during setup if it does not exist (the account needs permission to create databases).",
@@ -46,7 +47,7 @@
       "test": "Test connection",
       "connected": "Connected. The existing database will be upgraded to the current schema.",
       "will_be_created": "Connection works. The database will be created during setup.",
-      "locked": "The database is configured by environment variables or command-line arguments ({{provider}}) and cannot be changed here."
+      "locked": "The database is already chosen: {{provider}}. This was done in the server configuration, for example in the Compose file. You have nothing to do here; continue with the next step."
     },
     "email": {
       "title": "Email",
@@ -114,7 +115,7 @@
       "unreachable": "The database server could not be reached. Check the server name, port and firewall.",
       "authentication_failed": "The server rejected the user name or password.",
       "connection_failed": "The database could not be opened with these settings.",
-      "migration_failed": "The database could not be prepared. The API console has the details.",
+      "migration_failed": "The database could not be prepared. The server log has the details.",
       "setting_invalid": "These settings are not valid:"
     },
     "phase": {
@@ -133,7 +134,7 @@
       },
       "slow": {
         "title": "Almost done",
-        "body": "Setup is saved, but the API has not finished restarting. Check the API console, then continue."
+        "body": "Setup is saved, but the API has not finished restarting. Check the server log, then continue."
       }
     }
   }

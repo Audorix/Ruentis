@@ -59,7 +59,9 @@ docker compose -f compose.quickstart.yaml logs api
 
 Then:
 
-- **Database:** already set (SQLite); click *Continue*.
+- **Database:** version 1.2.1 has already set it (SQLite); click *Continue*. From 2.0 you choose: SQLite needs nothing
+  else, or use your own PostgreSQL server. For a server on the same computer, enter `host.docker.internal` instead of
+  `localhost`.
 - **Email:** choose *SMTP server*, host `mailpit`, port `1025`, security *None*, and any sender
   address. The emails arrive in the inbox at <http://localhost:8025>.
 - **Administrator:** your name, email and a password.

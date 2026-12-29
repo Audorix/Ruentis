@@ -20,6 +20,8 @@ partner rooms, translation and speech to text with your own AI provider, and rep
 
 ### Fixed
 
+- **The setup wizard says where to find the setup code with Docker.** It named a file that only developers have. It is also clearer when
+  the database is already chosen.
 - **Support chats side by side stay readable in a low window.** With three or four open, almost no messages were visible.
 - **SQLite: no more "database is locked" errors after some restores.** A database copied back with `VACUUM INTO`
   lost its write-ahead log, so a request could fail while something else was reading. The upgrade turns it on again.
@@ -47,6 +49,8 @@ partner rooms, translation and speech to text with your own AI provider, and rep
 
 ### Changed
 
+- **You choose the database in the Docker quick start.** The setup wizard offers SQLite or your own PostgreSQL server; it was
+  fixed to SQLite. Existing installations keep their database.
 - **The web app loads faster from the Docker image.** Its files are now sent compressed, about a third of the size before.
 - **New technical names next to the old ones (Phase 153).** `RuentisWidget`, `X-Ruentis-*` headers, `RUENTIS_*` settings for Docker
   and the start file `Audorix.Ruentis.Api.dll`. The old names `ChatXWidget`, `X-ChatX-*`, `CHATX_*`, `KNOCKTWICE_*` and

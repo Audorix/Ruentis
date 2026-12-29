@@ -79,6 +79,49 @@ public sealed class CommandLineTests
     }
 
     [Fact]
+    public async Task Migrate_waits_for_the_wizard_and_finds_the_database_of_a_former_quick_start()
+    {
+        var directory = Directory.CreateTempSubdirectory("chatx-tests-").FullName;
+        try
+        {
+            var file = Path.Combine(directory, "chatx.db");
+            var chosen = Path.Combine(directory, "chosen.db");
+            var settings = Path.Combine(directory, "settings.json");
+            Task<(int ExitCode, string Output)> Migrate(bool completed) => RunApiAsync(["migrate"], new()
+            {
+                ["Setup__Completed"] = completed ? "true" : "false",
+                ["Setup__SettingsPath"] = settings,
+                ["Setup__DefaultSqlitePath"] = file,
+            });
+
+            var before = await Migrate(completed: false);
+            Assert.True(before.ExitCode == 0, before.Output);
+            Assert.Contains("chosen in the setup wizard", before.Output, StringComparison.Ordinal);
+            Assert.False(File.Exists(file));
+
+            // A database chosen in the wizard counts, not the default file.
+            await File.WriteAllTextAsync(settings, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Database = new { Provider = "Sqlite", ConnectionString = "Data Source=" + chosen },
+            }), Ct);
+            var other = await Migrate(completed: true);
+            Assert.True(other.ExitCode == 0, other.Output);
+            Assert.True(File.Exists(chosen));
+            Assert.False(File.Exists(file));
+
+            // Until 1.2.1 the database came from environment variables, so the settings file does not name it.
+            await File.WriteAllTextAsync(settings, "{}", Ct);
+            var former = await Migrate(completed: true);
+            Assert.True(former.ExitCode == 0, former.Output);
+            Assert.True(File.Exists(file));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Without_completed_setup_the_host_starts_in_setup_mode_and_logs_a_setup_code()
     {
         var directory = Path.Combine(Path.GetTempPath(), "chatx-tests", Guid.NewGuid().ToString("N"));
