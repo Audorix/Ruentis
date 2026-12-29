@@ -4,7 +4,7 @@ import { getSetupStatus } from './setupApi';
 
 // Only a new installation needs the wizard: its code and texts load when setup is required.
 const SetupWizard = lazy(async () => {
-  const [module] = await Promise.all([import('./SetupWizard'), loadTextSections('setup')]);
+  const [module] = await Promise.all([import('./SetupWizard'), loadTextSections('setup', 'pages')]);
   return { default: module.SetupWizard };
 });
 

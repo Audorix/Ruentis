@@ -1,6 +1,8 @@
 // Writes a release version into every file that names it: the version of the server, and the published Docker images
 // in the Compose files and guides (Phase 152). Also moves the images from their former names to the new ones.
 //   node scripts/prepare-release.mjs 2.0.0
+// A release candidate sets only the version of the server: people install from the files on master, and they keep the
+// last finished release.
 // Commit the result, but push it only when the images are on Docker Hub (docker/hub/README.md).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,7 +33,8 @@ function change(file, update) {
   console.log(`changed    ${file}`);
 }
 
-for (const file of files) {
+const candidate = version.includes('-');
+for (const file of candidate ? [] : files) {
   change(file, (text) => {
     if (!text.match(images)) throw new Error(`${file} names no Docker image any more. Update the list in this script.`);
     return text.replace(images, (_, part, tag) => `audorix/ruentis-${part}${tag ? `:${version}` : ''}`);
@@ -41,4 +44,6 @@ change('Directory.Build.props', (text) => {
   if (!/<Version>[^<]+<\/Version>/.test(text)) throw new Error('Directory.Build.props has no <Version>.');
   return text.replace(/<Version>[^<]+<\/Version>/, `<Version>${version}</Version>`);
 });
-console.log(`\nPublished images are now ${version}. Still by hand: CHANGELOG.md and the tags in docker/hub/.`);
+console.log(candidate
+  ? `\nThe server is now ${version}. The Compose files and guides keep naming the last finished release.`
+  : `\nPublished images are now ${version}. Still by hand: CHANGELOG.md and the tags in docker/hub/.`);

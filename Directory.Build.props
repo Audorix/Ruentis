@@ -10,7 +10,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
-    <Version>1.2.1</Version>
+    <Version>2.0.0-rc.1</Version>
     <Authors>Ruentis contributors</Authors>
     <Company>Audorix</Company>
     <Copyright>Copyright 2026 Ruentis by audorix.com</Copyright>

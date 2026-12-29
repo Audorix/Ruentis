@@ -5,16 +5,7 @@ import { Link, navigate, useLocation } from './router';
 import { useAuth } from '../features/auth/AuthContext';
 import { LanguageSelector } from '../features/language/LanguageSelector';
 import { BrandIcon, BrandMark } from '../shared/components/BrandMark';
-import { HomePage } from '../features/foundation/HomePage';
 import { NotFoundPage } from '../features/foundation/NotFoundPage';
-import {
-  ForgotPasswordPage,
-  RegisterPage,
-  ResendConfirmationPage,
-  ResetPasswordPage,
-  SignInPage,
-  VerifyEmailPage,
-} from '../features/auth/AuthPages';
 import { Avatar } from '../shared/components/Avatar';
 import { RealtimeIndicator } from '../features/realtime/RealtimeIndicator';
 import { ConversationsPage } from '../features/conversations/ConversationsPage';
@@ -27,11 +18,19 @@ import { currentLanguage, loadTextSections, selectLanguage, supportedLanguages }
 import { chooseLocalTheme, currentResolvedTheme } from '../shared/theme';
 
 /**
- * Phase 22: pages other than the chat and the sign-in flow are loaded on demand, so the first
+ * Phase 22: pages other than the chat are loaded on demand, with the texts only they use, so the first
  * download stays small (see scripts/check-bundle.mjs for the budget).
  */
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  lazy(async () => ({ default: (await load())[name] }));
+  lazy(async () => ({ default: (await Promise.all([load(), loadTextSections('pages')]))[0][name] }));
+const HomePage = page(() => import('../features/foundation/HomePage'), 'HomePage');
+const authPages = () => import('../features/auth/AuthPages');
+const SignInPage = page(authPages, 'SignInPage');
+const RegisterPage = page(authPages, 'RegisterPage');
+const ForgotPasswordPage = page(authPages, 'ForgotPasswordPage');
+const ResendConfirmationPage = page(authPages, 'ResendConfirmationPage');
+const ResetPasswordPage = page(authPages, 'ResetPasswordPage');
+const VerifyEmailPage = page(authPages, 'VerifyEmailPage');
 const AccountPage = page(() => import('../features/account/AccountPage'), 'AccountPage');
 const ContactsPage = page(() => import('../features/contacts/ContactsPage'), 'ContactsPage');
 const OrganizationsPage = page(() => import('../features/organizations/OrganizationsPage'), 'OrganizationsPage');

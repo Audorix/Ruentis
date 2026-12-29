@@ -36,6 +36,8 @@ account that may upload under both names:
    node scripts/prepare-release.mjs 2.0.0
    ```
 
+   For a release candidate this changes only the version of the server. The Compose files keep the last finished release.
+
 2. Build both images and test them. Nothing is uploaded yet:
 
    ```powershell
@@ -50,5 +52,5 @@ account that may upload under both names:
 
    This uploads the images of step 2 under the new and, until 3.0, the old names. A release candidate such as
    `2.0.0-rc.1` does not become `latest`.
-4. Push the commit of step 1 only now. People download the quick start from `master`, so the images it names have to
+4. Push the commit of step 1 only now (a release candidate may be pushed earlier). People download the quick start from `master`, so the images it names have to
    exist first.

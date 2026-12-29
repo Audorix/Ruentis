@@ -6,6 +6,8 @@ import adminEn from './locales/admin/en.json';
 import adminEs from './locales/admin/es.json';
 import moderationEn from './locales/moderation/en.json';
 import moderationEs from './locales/moderation/es.json';
+import pagesEn from './locales/pages/en.json';
+import pagesEs from './locales/pages/es.json';
 import setupEn from './locales/setup/en.json';
 import setupEs from './locales/setup/es.json';
 
@@ -23,6 +25,7 @@ describe('localization', () => {
     expect(keysOf(es).sort()).toEqual(keysOf(en).sort());
     expect(keysOf(adminEs).sort()).toEqual(keysOf(adminEn).sort());
     expect(keysOf(moderationEs).sort()).toEqual(keysOf(moderationEn).sort());
+    expect(keysOf(pagesEs).sort()).toEqual(keysOf(pagesEn).sort());
     expect(keysOf(setupEs).sort()).toEqual(keysOf(setupEn).sort());
   });
 

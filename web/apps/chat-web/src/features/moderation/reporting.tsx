@@ -8,10 +8,10 @@ import type { ReportTarget } from './ReportDialog';
 
 /** The parts of reporting and blocking that other pages use (Phase 131); the dialog loads when it is opened. */
 
-const ReportDialog = lazy(async () => ({ default: (await Promise.all([import('./ReportDialog'), loadTextSections('moderation')]))[0].ReportDialog }));
+const ReportDialog = lazy(async () => ({ default: (await Promise.all([import('./ReportDialog'), loadTextSections('moderation', 'pages')]))[0].ReportDialog }));
 
 /** Reviewing reports: for one organization, or for the installation. */
-export const ReportsPanel = lazy(async () => ({ default: (await Promise.all([import('./ReportsPanel'), loadTextSections('moderation')]))[0].ReportsPanel }));
+export const ReportsPanel = lazy(async () => ({ default: (await Promise.all([import('./ReportsPanel'), loadTextSections('moderation', 'pages')]))[0].ReportsPanel }));
 
 /** <c>const [report, dialog] = useReport()</c>; render <c>{dialog}</c> and call <c>report(target)</c>. */
 export function useReport(): [(target: ReportTarget) => void, ReactNode] {

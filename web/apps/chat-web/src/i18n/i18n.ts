@@ -18,7 +18,7 @@ export const languageStorageKey = 'chatx.language';
  */
 export const resources = {
   // A copy: area sections are merged into the store later and must not change the imported module.
-  en: { translation: { ...en } },
+  en: { translation: structuredClone(en) },
 } as const;
 
 type LazyLanguage = Exclude<SupportedLanguage, typeof fallbackLanguage>;
@@ -30,13 +30,14 @@ const lazyTranslations: Record<LazyLanguage, TextLoader> = {
 };
 
 /**
- * Texts used by one area only. They are not part of the up-front download: an area loads its
+ * Texts used by one area only; `pages` are those of every page and dialog that is not part of the up-front download. They are not part of the up-front download: an area loads its
  * section with its own code (see loadTextSections), for the current language and the fallback.
  * Keys keep their usual paths (for example `admin.title`).
  */
-export type TextSection = 'admin' | 'setup' | 'moderation';
+export type TextSection = 'pages' | 'admin' | 'setup' | 'moderation';
 
 const sectionLoaders: Record<TextSection, Record<SupportedLanguage, TextLoader>> = {
+  pages: { en: () => import('./locales/pages/en.json'), es: () => import('./locales/pages/es.json') },
   admin: { en: () => import('./locales/admin/en.json'), es: () => import('./locales/admin/es.json') },
   moderation: { en: () => import('./locales/moderation/en.json'), es: () => import('./locales/moderation/es.json') },
   setup: { en: () => import('./locales/setup/en.json'), es: () => import('./locales/setup/es.json') },
@@ -46,7 +47,21 @@ const sectionRequests = new Map<TextSection, Promise<void>>();
 
 async function readSections(language: SupportedLanguage, sections: Iterable<TextSection>): Promise<Record<string, unknown>> {
   const parts = await Promise.all([...sections].map((section) => sectionLoaders[section][language]()));
-  return Object.assign({}, ...parts.map((part) => part.default as Record<string, unknown>));
+  return parts.reduce((all, part) => merge(all, part.default as Record<string, unknown>), {});
+}
+
+/** A new object: a section can add texts to a group that is already there. */
+function merge(first: Record<string, unknown>, second: Record<string, unknown>): Record<string, unknown> {
+  const result = { ...first };
+  for (const [key, value] of Object.entries(second)) {
+    const present = result[key];
+    result[key] = isGroup(present) && isGroup(value) ? merge(present, value) : value;
+  }
+  return result;
+}
+
+function isGroup(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 async function loadSection(section: TextSection): Promise<void> {
@@ -83,7 +98,7 @@ const lazyLocales: BackendModule = {
     // A language loaded later also gets the sections of the areas already opened.
     const base: Promise<{ default: ResourceKey }> = language === fallbackLanguage ? Promise.resolve({ default: en }) : lazyTranslations[language as LazyLanguage]();
     Promise.all([base, readSections(language, sectionRequests.keys())]).then(
-      ([module, sections]) => callback(null, { ...(module.default as Record<string, unknown>), ...sections }),
+      ([module, sections]) => callback(null, merge(module.default as Record<string, unknown>, sections)),
       (error: unknown) => callback(error instanceof Error ? error : new Error(String(error)), null),
     );
   },

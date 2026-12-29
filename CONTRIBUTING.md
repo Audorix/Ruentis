@@ -47,7 +47,8 @@ Follow [docs/development/getting-started.md](docs/development/getting-started.md
 
 **Both languages.** Every user-visible text exists in English and Spanish:
 
-- `web/apps/chat-web/src/i18n/locales/{en,es}.json` (loaded up front), or the section files of an
+- `web/apps/chat-web/src/i18n/locales/{en,es}.json` (loaded up front, only for the chat and the frame around it), `locales/pages/{en,es}.json`
+  (all other pages and dialogs; `startTexts.test.ts` tells you when a text is in the wrong file), or the files of an
   area that loads its texts on demand: `locales/admin/{en,es}.json` (administration) and
   `locales/setup/{en,es}.json` (setup wizard), registered in `src/i18n/i18n.ts`;
 - API error titles in `src/Api/Audorix.Ruentis.Api/Resources/Localization/ErrorMessages*.resx`.

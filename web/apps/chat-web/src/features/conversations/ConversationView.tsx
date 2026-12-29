@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { navigate, useLocation } from '../../app/router';
+import { loadTextSections } from '../../i18n/i18n';
 import type {
   AttachmentLimitsResponse,
   ConversationDetailResponse,
@@ -16,9 +17,7 @@ import type {
   UserSummary,
 } from '../../shared/api/contracts';
 import { mentionCandidates, useMentionAutocomplete } from './mentions';
-import { ExportDialog } from './ExportDialog';
 import { ForwardDialog, MessageMenu, DeletedMessagesDialog, PinsPanel, type MessageTools } from './messageTools';
-import { SharedFiles } from './SharedFiles';
 import { blockUser, unblockUser } from '../contacts/contactsApi';
 import { HiddenMessage, useIsHidden, useReport } from '../moderation/reporting';
 import { useNotifications } from '../notifications/NotificationsContext';
@@ -40,7 +39,7 @@ import { acceptFor, AttachButton, AttachmentList, DraftFileList, formatBytes, us
 import { useTranscription, type Transcription } from '../attachments/transcripts';
 import { useVoiceNote, VoiceNoteNotReady } from '../attachments/VoiceNote';
 import * as files from '../attachments/attachmentsApi';
-import { DriveDialog, type ChosenDocument } from '../drives/DriveDialog';
+import type { ChosenDocument } from '../drives/DriveDialog';
 import { getStatus as getDriveStatus } from '../drives/drivesApi';
 import { LinkedDocuments } from '../drives/LinkedDocuments';
 import { useAuth } from '../auth/AuthContext';
@@ -55,6 +54,11 @@ import { ReactionBar, ReactionPicker, ThreadPanel, ThreadSummary, upsertEntry, w
 import * as business from '../business/businessApi';
 import { ChannelMark } from '../business/ChannelMark';
 import { startPrivateChat } from '../private/privateChatsApi';
+
+/** Opened now and then: loaded with their texts when they are. */
+const ExportDialog = lazy(async () => ({ default: (await Promise.all([import('./ExportDialog'), loadTextSections('pages')]))[0].ExportDialog }));
+const SharedFiles = lazy(async () => ({ default: (await Promise.all([import('./SharedFiles'), loadTextSections('pages')]))[0].SharedFiles }));
+const DriveDialog = lazy(async () => ({ default: (await Promise.all([import('../drives/DriveDialog'), loadTextSections('pages')]))[0].DriveDialog }));
 
 /** Matches the server default (Messaging:EditWindow); the server enforces the real value. */
 const editWindowMs = 15 * 60 * 1000;
@@ -892,7 +896,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
       {reportDialog}
       {translations.dialog}
       {transcription.dialog}
-      {showExports && <ExportDialog conversationId={conversationId} onClose={() => setShowExports(false)} />}
+      {showExports && <Suspense fallback={null}><ExportDialog conversationId={conversationId} onClose={() => setShowExports(false)} /></Suspense>}
       {showDeleted && deletedMessages && (
         <DeletedMessagesDialog
           items={deletedMessages.items}
@@ -1073,6 +1077,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
       {showManage && isGroup && <GroupDetails detail={detail} canManage={canModerate} currentUserId={me} act={act} />}
 
       {view === 'files' ? (
+        <Suspense fallback={null}>
         <SharedFiles
           conversationId={c.id}
           language={i18n.language}
@@ -1080,6 +1085,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
           canPin={canPin}
           onPinsChanged={() => void api.listFilePins(c.id).then(setFilePins, () => undefined)}
         />
+        </Suspense>
       ) : (
       <>
       <div className="cx-timeline" ref={timeline} onScroll={onTimelineScroll} role="log" aria-label={t('conversations.history')} aria-live="polite">
@@ -1345,6 +1351,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
       </>
       )}
       {choosingDocuments && driveOrganization && (
+        <Suspense fallback={null}>
         <DriveDialog
           organizationId={driveOrganization}
           chosen={documents}
@@ -1355,6 +1362,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
             composer.current?.focus();
           }}
         />
+        </Suspense>
       )}
       {threadRoot && (
         <ThreadPanel

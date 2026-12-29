@@ -6,6 +6,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ## [Unreleased]
 
+This will be version 2.0, the first under the name Ruentis. **Coming from 1.2.1, read [Upgrade to 2.0](docs/upgrade-to-2.0.md)
+first and make a backup.** In short: the new name, a mobile app for Android and iOS (not in the app stores yet), documents
+from OneDrive, SharePoint and Google Drive, import from Slack, export of conversations, webhooks and Zendesk tickets,
+partner rooms, translation and speech to text with your own AI provider, and reporting and blocking.
+
 ### Security
 
 - **Fixed versions of packages with known vulnerabilities.** .NET packages move to 10.0.16, which fixes three
@@ -77,6 +82,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   an open guest invitation becomes a partner room, and therefore **private**: its members and guests
   stay, but other people in the workspace no longer find it. API clients that invite guests to an
   ordinary channel now get `partner_room_required`.
+- **License: MIT with an attribution condition.** Anyone running Ruentis must keep the notice
+  "Copyright 2026 Ruentis by audorix.com", linked to audorix.com, visible on every page. The web
+  app shows it on every page: the signed-out footer, a strip under signed-in pages (above the tab
+  bar on phones), the setup wizard and the open website chat. Releases up to 1.2.1 stay plain MIT.
+- **Failed files are named.** A copy job's report and the administration page list the files
+  that could not be copied (up to 20), with the error. They stay on the source and are still
+  served from there.
+- **Permission changes in the audit log say where they apply.** Role and group changes record the
+  scope (installation, organization or workspace) and the organization and workspace.
 
 ### Added
 
@@ -319,18 +333,6 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   the copyright notice is then hidden in the footer, under signed-in pages and in the website chat. The key
   is checked offline, refused unless it is genuine, unexpired and covers the public address, and
   adding or removing it is audited. See [Branding removal](docs/branding-removal.md).
-
-### Changed
-
-- **License: MIT with an attribution condition.** Anyone running Ruentis must keep the notice
-  "Copyright 2026 Ruentis by audorix.com", linked to audorix.com, visible on every page. The web
-  app shows it on every page: the signed-out footer, a strip under signed-in pages (above the tab
-  bar on phones), the setup wizard and the open website chat. Releases up to 1.2.1 stay plain MIT.
-- **Failed files are named.** A copy job's report and the administration page list the files
-  that could not be copied (up to 20), with the error. They stay on the source and are still
-  served from there.
-- **Permission changes in the audit log say where they apply.** Role and group changes record the
-  scope (installation, organization or workspace) and the organization and workspace.
 
 ## [1.2.1] - 2026-11-30
 

@@ -1,11 +1,26 @@
-import webEn from '../../web/apps/chat-web/src/i18n/locales/en.json';
-import webEs from '../../web/apps/chat-web/src/i18n/locales/es.json';
+import startEn from '../../web/apps/chat-web/src/i18n/locales/en.json';
+import startEs from '../../web/apps/chat-web/src/i18n/locales/es.json';
+import pagesEn from '../../web/apps/chat-web/src/i18n/locales/pages/en.json';
+import pagesEs from '../../web/apps/chat-web/src/i18n/locales/pages/es.json';
 import reportsEn from '../../web/apps/chat-web/src/i18n/locales/moderation/en.json';
 import reportsEs from '../../web/apps/chat-web/src/i18n/locales/moderation/es.json';
 import languageNames from '../../web/apps/chat-web/src/shared/translationLanguages.json';
 import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse, ReportReason } from '@contracts';
 import { ApiError } from './api/client';
 import type { Receipt } from './receipts';
+
+/** The web app splits a group between what it needs at the start and what a page loads later; here they are one again. */
+function join<A extends object, B extends object>(start: A, pages: B): A & B {
+  const all = { ...start } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(pages)) {
+    const present = all[key];
+    all[key] = typeof present === 'object' && present !== null && typeof value === 'object' && value !== null ? join(present, value) : value;
+  }
+  return all as A & B;
+}
+
+const webEn = join(startEn, pagesEn);
+const webEs = join(startEs, pagesEs);
 
 /** The app's own texts; error messages come from the web app's translations. */
 const texts = {

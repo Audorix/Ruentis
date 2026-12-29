@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsHidden } from '../moderation/reporting';
 import type { TFunction } from 'i18next';
@@ -18,7 +18,9 @@ import { listOrganizations, listWorkspaces } from '../organizations/organization
 import { listReminders, type ReminderResponse } from '../planning/planningApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 import { ReadinessIndicator } from '../readiness/ReadinessIndicator';
-import { DemoDataCard } from '../demo/DemoDataCard';
+
+/** Only in development, in the tools drawer. */
+const DemoDataCard = lazy(() => import('../demo/DemoDataCard').then((m) => ({ default: m.DemoDataCard })));
 
 const capabilities = ['api', 'database', 'accounts', 'security', 'organizations', 'contacts', 'realtime', 'conversations', 'localization', 'docker'] as const;
 
@@ -418,7 +420,7 @@ function DevelopmentTools({ development, onClose }: { development: boolean; onCl
         </div>
         <div className="cx-tools-body">
           <ReadinessIndicator />
-          {development && <DemoDataCard />}
+          {development && <Suspense fallback={null}><DemoDataCard /></Suspense>}
           <BuildCard />
         </div>
         {development && (

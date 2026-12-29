@@ -1,13 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './embed.css';
-import i18n, { initI18n, toSupportedLanguage } from '../i18n/i18n';
+import i18n, { initI18n, loadTextSections, toSupportedLanguage } from '../i18n/i18n';
 import { EmbedApp } from './EmbedApp';
 import { HostBridge, resolveParentOrigin } from './hostBridge';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 await initI18n();
+await loadTextSections('pages');
 
 const search = new URLSearchParams(window.location.search);
 const widgetId = search.get('widget') ?? '';

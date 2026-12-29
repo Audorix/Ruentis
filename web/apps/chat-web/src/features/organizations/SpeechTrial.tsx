@@ -37,7 +37,9 @@ export function SpeechTrial({ organizationId, onFinished, pollMs = 2000 }: { org
       api.getTrial(organizationId).then((value) => {
         if (!current) return;
         setTrial(value);
-        if (!unfinished(value)) finished.current();
+        if (unfinished(value)) return;
+        current = false; // A slow earlier request may still answer.
+        finished.current();
       }, () => undefined);
     }, pollMs);
     return () => {
