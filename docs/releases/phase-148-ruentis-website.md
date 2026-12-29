@@ -27,7 +27,8 @@ describes the settings, the DNS records and the checks after going online.
 ## Open, for the owner
 
 - [ ] Hosting for the website, with a certificate for `ruentis.com`, `ruentis.app` and `www.` of both.
-- [ ] DNS records for these four names. Today they show the registrar's parking page.
+- [ ] DNS records for these four names. `ruentis.com` and `ruentis.app` reach the server and show "Coming Soon" (29 December
+      2026); the two `www.` names are missing. The steps are in `docs/windows-server.md` in the website's repository.
 - [ ] A mailbox and an SMTP account for the contact form.
 - [ ] Approval of both privacy texts, which are marked as drafts: how long inquiries are kept, and the company's name, address and
       email for privacy requests. The app stores do not accept a draft.

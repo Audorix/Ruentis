@@ -4,6 +4,10 @@ Tested on 29 December 2026 with images built from commit `5759865`. The images a
 built again from `f71dc35`, with the web app compressed (see below), and passed both quick start checks again. The change
 to the support chats came after that and is checked in the browser.
 
+They were built a third time from `643d04e`, with the choice of the database in the quick start and the new administration.
+The upgrade test from 1.2.1 and both quick start checks passed again on the same day. The integration tests run on
+GitHub for every commit.
+
 ## Results
 
 | Check | Result |
@@ -31,8 +35,10 @@ to the support chats came after that and is checked in the browser.
 
 - The candidate on our own installation, after a backup.
 - The legal review of the copyright notice.
-- The website online, with its privacy texts approved.
-- Docker Hub: permission to upload under both image names, and the first upload.
+- The website online, with its privacy texts approved. On 29 December 2026 both domains show "Coming Soon"; the package for
+  the server is built and tested under IIS.
+- Docker Hub: the repositories `audorix/ruentis-api` and `-web` exist and are empty. Open: permission to upload under both
+  image names, and the first upload.
 
 ## Good to know
 
