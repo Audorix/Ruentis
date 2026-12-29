@@ -256,7 +256,18 @@
       "titleTo": "to"
     },
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "twoStep": {
+      "title": "Enter your code",
+      "hint": "Open your authenticator app and enter the 6-digit code for Ruentis.",
+      "code": "6-digit code",
+      "recoveryCode": "Recovery code",
+      "recoveryHint": "Enter one of the recovery codes you saved. It works only once.",
+      "codeOrRecovery": "6-digit code or recovery code",
+      "useRecovery": "I don't have my phone: use a recovery code",
+      "useApp": "Use the code from the app",
+      "back": "Back to sign-in"
+    }
   },
   "account": {
     "verified": "Email verified",
@@ -294,6 +305,38 @@
       "confirm": "Delete my account permanently",
       "cancel": "Cancel",
       "done": "Your account was deleted."
+    },
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "on": "On",
+      "off": "Off",
+      "summary": "Protect your account if someone learns your password. Signing in then also asks for a code from an app on your phone.",
+      "summaryOn": "Signing in with your password also asks for a code from your authenticator app.",
+      "providerOnly": "You sign in with another service. Turn on two-step sign-in there.",
+      "needApp": "You need an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. First confirm your password.",
+      "next": "Next",
+      "cancel": "Cancel",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "scan": "Scan this QR code with your authenticator app.",
+      "qrLabel": "QR code for your authenticator app",
+      "orKey": "Can't scan it? Enter this key in the app:",
+      "openApp": "Open the authenticator app on this device",
+      "enableHint": "Enter the code the app shows now. Your other devices are signed out.",
+      "codesTitle": "Save your recovery codes",
+      "codesHint": "If you lose your phone, each of these codes signs you in once. Keep them in a safe place, not on your phone. They are shown only now.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "download": "Download",
+      "saved": "I saved them",
+      "done": "Two-step sign-in is on.",
+      "turnedOff": "Two-step sign-in is off.",
+      "codesLeft_one": "{{count}} recovery code left.",
+      "codesLeft_other": "{{count}} recovery codes left.",
+      "newCodes": "Create new recovery codes",
+      "newCodesHint": "The old recovery codes stop working.",
+      "turnOffHint": "Signing in then only asks for your password. Your other devices are signed out.",
+      "fileTitle": "Ruentis recovery codes for {{address}}. Each works once."
     }
   },
   "contacts": {

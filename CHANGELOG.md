@@ -6,6 +6,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ## [Unreleased]
 
+### Added
+
+- **Two-step sign-in with an authenticator app (Phase 155).** Turn it on under **My profile → Security**. Signing in with a password,
+  on the web or in the mobile app, then also asks for a 6-digit code. Ten recovery codes help when the phone is lost, and
+  the operator can turn it off with `turn-off-two-step <email>`. The mobile app needs a new build.
+  See [Phase 155](docs/releases/phase-155-codes-from-an-authenticator-app.md).
+
 ## [2.0.0] - 2026-12-29
 
 The first version under the name Ruentis. **Coming from 1.2.1, read [Upgrade to 2.0](docs/upgrade-to-2.0.md)

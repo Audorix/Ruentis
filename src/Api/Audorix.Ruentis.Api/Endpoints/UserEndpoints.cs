@@ -2,6 +2,7 @@ using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Application.Administration;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Application.Installations;
+using Audorix.Ruentis.Application.Realtime;
 using Audorix.Ruentis.Application.Sessions;
 using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Contracts.V1.Admin;
@@ -23,6 +24,13 @@ internal static class UserEndpoints
         me.MapPut(string.Empty, UpdateProfileAsync).WithSummary("Updates the display name and, when given, the Display ID (handle; 400 handle_invalid or handle_taken).");
         me.MapPut("/preferences", UpdatePreferencesAsync).WithSummary("Updates user preferences (language, theme, desktop notifications); omitted fields stay unchanged.");
         me.MapPost("/password", ChangePasswordAsync).WithSummary("Changes the password and signs out other sessions.");
+        // Two-step sign-in (Phase 155). Passwords and codes are checked here, so these count as sign-in attempts.
+        me.MapGet("/two-step", GetTwoStepAsync).WithSummary("Whether two-step sign-in is on, and how many recovery codes are left.");
+        var twoStep = me.MapGroup("/two-step").RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
+        twoStep.MapPost("/setup", BeginTwoStepAsync).WithSummary("Starts switching on two-step sign-in after confirming the password: the key for the authenticator app. Nothing changes yet.");
+        twoStep.MapPost("/enable", EnableTwoStepAsync).WithSummary("Switches on two-step sign-in with the first code from the app, signs out other sessions and returns the recovery codes (shown once).");
+        twoStep.MapPost("/recovery-codes", ReplaceRecoveryCodesAsync).WithSummary("Replaces the recovery codes, after confirming the password and a code.");
+        twoStep.MapPost("/disable", DisableTwoStepAsync).WithSummary("Switches off two-step sign-in, after confirming the password and a code, and signs out other sessions.");
         // Profile photo and links (redesign 2026-11).
         me.MapPost("/photo", async (HttpContext http, ProfileMediaService media, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken ct) =>
         {
@@ -229,15 +237,75 @@ internal static class UserEndpoints
         await audit.RecordAsync(Application.Administration.AuditActions.PasswordChanged, userId, "user", userId.ToString(), cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        // The password change rotated the security stamp; keep this session signed in with a fresh cookie.
+        await KeepSessionAsync(userId, sessionId, sessions, users, signIn, cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>The password or two-step change rotated the security stamp; keep this session signed in with a fresh cookie.</summary>
+    private static async Task KeepSessionAsync(
+        Guid userId, Guid sessionId, SessionService sessions, UserManager<RuentisUser> users, SignInManager<RuentisUser> signIn, CancellationToken cancellationToken)
+    {
         var user = await users.FindByIdAsync(userId.ToString()).ConfigureAwait(false);
         var current = (await sessions.ListActiveAsync(userId, cancellationToken).ConfigureAwait(false)).FirstOrDefault(s => s.Id == sessionId);
         if (user is not null && current is not null)
         {
             await SessionSignIn.ReissueCookieAsync(signIn, user, sessionId, current.Persistent).ConfigureAwait(false);
         }
+    }
 
+    private static async Task<Ok<TwoStepStateResponse>> GetTwoStepAsync(HttpContext context, TwoStepService twoStep, CancellationToken cancellationToken)
+    {
+        var state = await twoStep.GetAsync(context.User.RequireUserId(), cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new TwoStepStateResponse(state.HasPassword, state.Enabled, state.RecoveryCodesLeft));
+    }
+
+    private static async Task<Ok<TwoStepSetupResponse>> BeginTwoStepAsync(
+        BeginTwoStepRequest request, HttpContext context, TwoStepService twoStep, CancellationToken cancellationToken)
+    {
+        var setup = await twoStep.BeginSetupAsync(context.User.RequireUserId(), request.Password, cancellationToken).ConfigureAwait(false);
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new TwoStepSetupResponse(setup.Key, setup.Address, setup.Ticket));
+    }
+
+    private static async Task<Ok<RecoveryCodesResponse>> EnableTwoStepAsync(
+        EnableTwoStepRequest request, HttpContext context, TwoStepService twoStep, SessionService sessions, UserManager<RuentisUser> users,
+        SignInManager<RuentisUser> signIn, RealtimeService realtime, Application.PrivateChats.PrivateChatService privateChats, CancellationToken cancellationToken)
+    {
+        var userId = context.User.RequireUserId();
+        var sessionId = context.User.RequireSessionId();
+        var codes = await twoStep.EnableAsync(userId, sessionId, request.Ticket, request.Code, cancellationToken).ConfigureAwait(false);
+        await FinishTwoStepAsync(userId, sessionId, sessions, users, signIn, realtime, privateChats, cancellationToken).ConfigureAwait(false);
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new RecoveryCodesResponse(codes));
+    }
+
+    private static async Task<Ok<RecoveryCodesResponse>> ReplaceRecoveryCodesAsync(
+        ConfirmTwoStepRequest request, HttpContext context, TwoStepService twoStep, CancellationToken cancellationToken)
+    {
+        var codes = await twoStep.ReplaceRecoveryCodesAsync(context.User.RequireUserId(), request.Password, request.Code, cancellationToken).ConfigureAwait(false);
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new RecoveryCodesResponse(codes));
+    }
+
+    private static async Task<NoContent> DisableTwoStepAsync(
+        ConfirmTwoStepRequest request, HttpContext context, TwoStepService twoStep, SessionService sessions, UserManager<RuentisUser> users,
+        SignInManager<RuentisUser> signIn, RealtimeService realtime, Application.PrivateChats.PrivateChatService privateChats, CancellationToken cancellationToken)
+    {
+        var userId = context.User.RequireUserId();
+        var sessionId = context.User.RequireSessionId();
+        await twoStep.DisableAsync(userId, sessionId, request.Password, request.Code, cancellationToken).ConfigureAwait(false);
+        await FinishTwoStepAsync(userId, sessionId, sessions, users, signIn, realtime, privateChats, cancellationToken).ConfigureAwait(false);
         return TypedResults.NoContent();
+    }
+
+    /// <summary>The other sessions ended: closes their connections and private chats, and keeps this one.</summary>
+    private static async Task FinishTwoStepAsync(
+        Guid userId, Guid sessionId, SessionService sessions, UserManager<RuentisUser> users, SignInManager<RuentisUser> signIn,
+        RealtimeService realtime, Application.PrivateChats.PrivateChatService privateChats, CancellationToken cancellationToken)
+    {
+        await KeepSessionAsync(userId, sessionId, sessions, users, signIn, cancellationToken).ConfigureAwait(false);
+        await privateChats.SweepAsync(cancellationToken).ConfigureAwait(false);
+        await realtime.CloseRevokedSessionsAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Ok<AccountDeletionCheckResponse>> CheckDeletionAsync(HttpContext context, AccountDeletionService deletion, CancellationToken cancellationToken)

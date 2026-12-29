@@ -5,10 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ruentis } from '@/api/ruentis';
 import { browserProviders, emailDomain, openServerPage } from '@/browserSignIn';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
-import { errorText, providerText, signInText, t } from '@/i18n';
+import { errorText, providerText, signInText, t, twoStepTexts } from '@/i18n';
 import { Logo } from '@/Logo';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
+import { afterFailure } from '@/twoStep';
 
 export default function SignInScreen() {
   const { api, server, user, config, signIn, signInWithBrowser, browserError, forgetServer, ended, brandingRemoved } = useSession();
@@ -17,6 +18,10 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'browser' | null>(null);
+  /** The password was right: now the code of two-step sign-in (Phase 155). */
+  const [askCode, setAskCode] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+  const [code, setCode] = useState('');
   const providers = browserProviders(config, Platform.OS);
   const shown = error ?? browserError;
 
@@ -37,10 +42,26 @@ export default function SignInScreen() {
     }
   };
 
+  const backToPassword = () => {
+    setAskCode(false);
+    setRecovery(false);
+    setCode('');
+    setPassword('');
+    setError(null);
+  };
+
   const submit = () =>
     run('password', async () => {
-      await signIn(email.trim(), password);
-      setPassword('');
+      try {
+        await signIn(email.trim(), password, askCode ? code : undefined);
+        backToPassword();
+      } catch (err) {
+        const next = afterFailure(err, askCode);
+        if (askCode && next.step === 'password') backToPassword();
+        setAskCode(next.step === 'code');
+        setCode('');
+        if (next.error) throw next.error;
+      }
     });
 
   const withOrganization = () => {
@@ -55,6 +76,47 @@ export default function SignInScreen() {
       await signInWithBrowser(`/api/v1/auth/organization-sso/${encodeURIComponent(organizationId)}`);
     });
   };
+
+  if (askCode) {
+    return (
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>
+        <Stack.Screen options={{ title: twoStepTexts.title }} />
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={layout.form}>
+          <Logo />
+          <Text style={{ color: palette.text }}>{recovery ? twoStepTexts.recoveryHint : twoStepTexts.hint}</Text>
+          <Field
+            key={String(recovery)}
+            label={recovery ? twoStepTexts.recoveryCode : twoStepTexts.code}
+            value={code}
+            onChangeText={setCode}
+            autoFocus
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={20}
+            keyboardType={recovery ? 'default' : 'number-pad'}
+            autoComplete={recovery ? 'off' : 'one-time-code'}
+            textContentType={recovery ? 'none' : 'oneTimeCode'}
+            returnKeyType="go"
+            onSubmitEditing={() => code.trim() && void submit()}
+          />
+          {error && <ErrorText>{error}</ErrorText>}
+          <PrimaryButton title={t.signIn} busy={busy === 'password'} disabled={!code.trim() || busy !== null} onPress={() => void submit()} />
+          <LinkButton
+            title={recovery ? twoStepTexts.useApp : twoStepTexts.useRecovery}
+            onPress={() => {
+              setRecovery(!recovery);
+              setCode('');
+              setError(null);
+            }}
+          />
+          <LinkButton title={twoStepTexts.back} onPress={backToPassword} />
+        </ScrollView>
+        <SafeAreaView edges={['bottom']}>
+          <CopyrightNotice hidden={brandingRemoved} />
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>

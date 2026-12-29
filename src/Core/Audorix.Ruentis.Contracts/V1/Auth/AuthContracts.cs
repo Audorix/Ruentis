@@ -41,7 +41,8 @@ public sealed record CsrfTokenResponse(string Token, string HeaderName);
 
 public sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? Language, string? CaptchaToken);
 
-public sealed record LoginRequest(string? Email, string? Password, bool RememberMe);
+/// <param name="Code">Two-step sign-in (Phase 155): a code from the authenticator app or a recovery code. Send it after the answer <c>two_step_required</c>.</param>
+public sealed record LoginRequest(string? Email, string? Password, bool RememberMe, string? Code = null);
 
 public sealed record EmailActionRequest(string? Email, string? CaptchaToken);
 

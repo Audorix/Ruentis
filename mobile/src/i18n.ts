@@ -625,6 +625,7 @@ export function deletionError(password: boolean, lang: Language = language): str
 /** The web app's texts about the account (Phase 143). */
 const web = language === 'es' ? webEs : webEn;
 export const accountTexts = web.account;
+export const twoStepTexts = web.auth.twoStep;
 export const profileTexts = web.profile;
 /** The web app's texts about scheduled messages, reminders and saved messages (Phase 145). */
 export const planningTexts = web.planning;

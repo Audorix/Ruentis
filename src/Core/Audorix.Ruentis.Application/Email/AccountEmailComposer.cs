@@ -36,6 +36,11 @@ public sealed class AccountEmailComposer
         Compose(language, "already-registered", to, "ExistingSubject", displayName,
             [Text("ExistingBody"), Format("ExistingReset", resetLink.AbsoluteUri)], (Text("ExistingAction"), signInLink), null);
 
+    /// <summary>Phase 155: two-step sign-in was switched on or off.</summary>
+    public EmailMessage TwoStepChanged(string to, string displayName, string language, bool enabled, Uri link) =>
+        Compose(language, enabled ? "two-step-on" : "two-step-off", to, enabled ? "TwoStepOnSubject" : "TwoStepOffSubject", displayName,
+            [Text(enabled ? "TwoStepOnBody" : "TwoStepOffBody"), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
+
     /// <summary>Phase 87. <paramref name="lastGood"/> is null when there never was a good backup.</summary>
     public EmailMessage BackupWarning(string to, string displayName, string language, Domain.Recovery.RecoveryReportKind kind, Recovery.BackupState state, DateTimeOffset? lastGood, Uri link)
     {

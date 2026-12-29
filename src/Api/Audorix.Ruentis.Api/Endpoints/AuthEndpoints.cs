@@ -43,7 +43,7 @@ internal static class AuthEndpoints
         limited.MapPost("/register", RegisterAsync).WithSummary("Creates a local account and sends a confirmation email.");
         limited.MapPost("/confirm-email", ConfirmEmailAsync).WithSummary("Confirms an email address from an emailed link.");
         limited.MapPost("/resend-confirmation", ResendConfirmationAsync).WithSummary("Sends a new confirmation link if the account is unconfirmed.");
-        limited.MapPost("/login", LoginAsync).WithSummary("Signs in with email and password; sets the session cookie.");
+        limited.MapPost("/login", LoginAsync).WithSummary("Signs in with email and password; sets the session cookie. With two-step sign-in the first answer is 401 two_step_required: repeat the request with the code.");
         limited.MapPost("/forgot-password", ForgotPasswordAsync).WithSummary("Emails a password reset link if the account exists.");
         limited.MapPost("/reset-password", ResetPasswordAsync).WithSummary("Sets a new password from an emailed link; signs out all sessions.");
         limited.MapGet("/external/{provider}", ExternalChallenge).WithSummary("Starts sign-in with an enabled external provider (google, microsoft).");
@@ -148,6 +148,7 @@ internal static class AuthEndpoints
         UserProfileService profiles,
         AuditService audit,
         OrganizationDomainEnrollmentService domainEnrollment,
+        ITwoStepCredentials twoStep,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim();
@@ -177,9 +178,28 @@ internal static class AuthEndpoints
             return Problem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials);
         }
 
+        IReadOnlyDictionary<string, object?>? details = null;
+        if (user.TwoFactorEnabled)
+        {
+            // Only reachable with the correct password.
+            if (string.IsNullOrWhiteSpace(request.Code))
+            {
+                return Problem(StatusCodes.Status401Unauthorized, ErrorCodes.TwoStepRequired);
+            }
+
+            var check = await twoStep.CheckCodeAsync(user.Id, request.Code.Length > 64 ? string.Empty : request.Code, cancellationToken).ConfigureAwait(false);
+            if (check is TwoStepCheck.Wrong or TwoStepCheck.Locked)
+            {
+                await AuditSignInAsync(audit, user.Id, false, "wrong_code", cancellationToken).ConfigureAwait(false);
+                return Problem(StatusCodes.Status401Unauthorized, check == TwoStepCheck.Locked ? ErrorCodes.TwoStepLocked : ErrorCodes.TwoStepCodeInvalid);
+            }
+
+            details = new Dictionary<string, object?> { ["second_step"] = check == TwoStepCheck.AcceptedRecoveryCode ? "recovery_code" : "app" };
+        }
+
         await SessionSignIn.SignInAsync(context, signIn, sessions, user, request.RememberMe, cancellationToken).ConfigureAwait(false);
         await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        await AuditSignInAsync(audit, user.Id, true, null, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(), details, cancellationToken: cancellationToken).ConfigureAwait(false);
         var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(UserEndpoints.ToResponse(current));
     }

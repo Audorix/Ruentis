@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<IProfileLinkStore, EfProfileLinkStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();
         services.AddScoped<IUserAccountManager, IdentityUserAccountManager>();
+        services.AddScoped<ITwoStepCredentials, IdentityTwoStepCredentials>();
         services.AddScoped<Application.Organizations.IOrganizationStore, EfOrganizationStore>();
         services.AddSingleton<Application.Organizations.IDomainTxtRecordLookup, SystemDnsTxtRecordLookup>();
         services.AddScoped<Application.Contacts.IContactStore, EfContactStore>();

@@ -75,7 +75,7 @@ standard ASP.NET Core culture cookie). Regional tags fall back to the language (
 | `Identity:RequireConfirmedEmail` | `true` | Password sign-in is refused (403 `email_not_confirmed`) until the emailed link is used. Turn off only for closed installs. |
 | `Identity:AutoConfirmEmail` | `false` | **Development mode** (set by the wizard together with `RequireConfirmedEmail=false`): registration creates confirmed accounts and sends no email at all. Logged as a startup warning. Never use it on an installation others can reach. |
 | `Identity:PasswordMinimumLength` | `10` | 8–128. No composition rules (NIST SP 800-63B); at least 4 distinct characters; 128 characters maximum. |
-| `Identity:MaxFailedAccessAttempts` | `5` | Failed password attempts before lock-out. Locked accounts get the same `invalid_credentials` response. |
+| `Identity:MaxFailedAccessAttempts` | `5` | Failed password and two-step code attempts before lock-out. Locked accounts get the same `invalid_credentials` response. |
 | `Identity:LockoutDuration` | `00:15:00` | |
 | `Identity:SessionLifetime` | `12:00:00` | Idle lifetime of a sign-in without "keep me signed in" (sliding). |
 | `Identity:PersistentSessionLifetime` | `14.00:00:00` | Idle lifetime with "keep me signed in" (sliding). |

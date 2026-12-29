@@ -256,7 +256,18 @@
       "titleTo": "para"
     },
     "showPassword": "Mostrar la contraseña",
-    "hidePassword": "Ocultar la contraseña"
+    "hidePassword": "Ocultar la contraseña",
+    "twoStep": {
+      "title": "Escriba su código",
+      "hint": "Abra su aplicación de autenticación y escriba el código de 6 dígitos de Ruentis.",
+      "code": "Código de 6 dígitos",
+      "recoveryCode": "Código de recuperación",
+      "recoveryHint": "Escriba uno de los códigos de recuperación que guardó. Funciona una sola vez.",
+      "codeOrRecovery": "Código de 6 dígitos o de recuperación",
+      "useRecovery": "No tengo mi teléfono: usar un código de recuperación",
+      "useApp": "Usar el código de la aplicación",
+      "back": "Volver a iniciar sesión"
+    }
   },
   "account": {
     "verified": "Correo verificado",
@@ -294,6 +305,38 @@
       "confirm": "Eliminar mi cuenta definitivamente",
       "cancel": "Cancelar",
       "done": "Su cuenta se eliminó."
+    },
+    "twoStep": {
+      "title": "Verificación en dos pasos",
+      "on": "Activada",
+      "off": "Desactivada",
+      "summary": "Proteja su cuenta si alguien averigua su contraseña. Al iniciar sesión se pide también un código de una aplicación de su teléfono.",
+      "summaryOn": "Al iniciar sesión con su contraseña se pide también un código de su aplicación de autenticación.",
+      "providerOnly": "Usted inicia sesión con otro servicio. Active allí la verificación en dos pasos.",
+      "needApp": "Necesita una aplicación de autenticación en su teléfono, como Google Authenticator, Microsoft Authenticator o 1Password. Primero confirme su contraseña.",
+      "next": "Siguiente",
+      "cancel": "Cancelar",
+      "turnOn": "Activar",
+      "turnOff": "Desactivar",
+      "scan": "Escanee este código QR con su aplicación de autenticación.",
+      "qrLabel": "Código QR para su aplicación de autenticación",
+      "orKey": "¿No puede escanearlo? Escriba esta clave en la aplicación:",
+      "openApp": "Abrir la aplicación de autenticación en este dispositivo",
+      "enableHint": "Escriba el código que la aplicación muestra ahora. Se cierra la sesión en sus otros dispositivos.",
+      "codesTitle": "Guarde sus códigos de recuperación",
+      "codesHint": "Si pierde el teléfono, cada uno de estos códigos le permite iniciar sesión una vez. Guárdelos en un lugar seguro, no en el teléfono. Solo se muestran ahora.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "download": "Descargar",
+      "saved": "Los he guardado",
+      "done": "La verificación en dos pasos está activada.",
+      "turnedOff": "La verificación en dos pasos está desactivada.",
+      "codesLeft_one": "Queda {{count}} código de recuperación.",
+      "codesLeft_other": "Quedan {{count}} códigos de recuperación.",
+      "newCodes": "Crear nuevos códigos de recuperación",
+      "newCodesHint": "Los códigos de recuperación anteriores dejan de funcionar.",
+      "turnOffHint": "Al iniciar sesión solo se pedirá su contraseña. Se cierra la sesión en sus otros dispositivos.",
+      "fileTitle": "Códigos de recuperación de Ruentis para {{address}}. Cada uno funciona una vez."
     }
   },
   "contacts": {

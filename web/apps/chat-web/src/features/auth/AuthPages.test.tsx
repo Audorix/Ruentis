@@ -82,6 +82,56 @@ describe('auth pages', () => {
     await vi.waitFor(() => expect(i18n.resolvedLanguage).toBe('es'));
   });
 
+  const signInWithPassword = async (u: ReturnType<typeof userEvent.setup>) => {
+    render(<AuthProvider><SignInPage /></AuthProvider>);
+    await u.type(screen.getByLabelText('Email address'), 'ada@example.org');
+    await u.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+  };
+
+  it('asks for the code of two-step sign-in, keeps asking after a wrong one, and takes a recovery code', async () => {
+    window.history.replaceState(null, '', '/sign-in?returnUrl=%2Faccount');
+    const sent: { password: string; code?: string }[] = [];
+    mockFetch({
+      ...base,
+      'POST /api/v1/auth/login': (init) => {
+        const body = JSON.parse(String(init?.body));
+        sent.push(body);
+        if (!body.code) return json(401, { code: 'two_step_required' });
+        return body.code === 'ABCDE-FGHJK' ? json(200, user) : json(401, { code: 'two_step_code_invalid' });
+      },
+    });
+    const u = userEvent.setup();
+    await signInWithPassword(u);
+
+    const code = await screen.findByLabelText('6-digit code');
+    expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await u.type(code, '000000');
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That code is not valid.');
+
+    await u.click(screen.getByRole('button', { name: /use a recovery code/ }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await u.type(screen.getByLabelText('Recovery code'), 'ABCDE-FGHJK{Enter}');
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/account'));
+    expect(sent.map((s) => [s.password, s.code])).toEqual([
+      ['correct horse battery', undefined], ['correct horse battery', '000000'], ['correct horse battery', 'ABCDE-FGHJK'],
+    ]);
+  });
+
+  it('goes back to the password when too many codes were wrong', async () => {
+    mockFetch({
+      ...base,
+      'POST /api/v1/auth/login': (init) => json(401, { code: JSON.parse(String(init?.body)).code ? 'two_step_locked' : 'two_step_required' }),
+    });
+    const u = userEvent.setup();
+    await signInWithPassword(u);
+    await u.type(await screen.findByLabelText('6-digit code'), '000000{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many wrong attempts.');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
   it('offers to resend the confirmation link when the email is not confirmed', async () => {
     mockFetch({ ...base, 'POST /api/v1/auth/login': () => json(403, { code: 'email_not_confirmed' }) });
     const u = userEvent.setup();

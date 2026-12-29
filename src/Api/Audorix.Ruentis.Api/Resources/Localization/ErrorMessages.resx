@@ -205,4 +205,11 @@
   <data name="not_a_support_conversation" xml:space="preserve"><value>This operation is only available for website conversations.</value></data>
   <data name="handle_invalid" xml:space="preserve"><value>That display ID is not valid. Use 3 to 30 letters, digits, dots or underscores.</value></data>
   <data name="handle_taken" xml:space="preserve"><value>That display ID is already taken.</value></data>
+  <data name="two_step_required" xml:space="preserve"><value>Enter the code from your authenticator app.</value></data>
+  <data name="two_step_code_invalid" xml:space="preserve"><value>That code is not valid. Each code works only once.</value></data>
+  <data name="two_step_locked" xml:space="preserve"><value>Too many wrong attempts. Please wait a while and try again.</value></data>
+  <data name="two_step_needs_password" xml:space="preserve"><value>Two-step sign-in is for accounts with a password.</value></data>
+  <data name="two_step_already_on" xml:space="preserve"><value>Two-step sign-in is already on.</value></data>
+  <data name="two_step_not_on" xml:space="preserve"><value>Two-step sign-in is not on.</value></data>
+  <data name="two_step_setup_expired" xml:space="preserve"><value>This setup took too long. Please start again.</value></data>
 </root>

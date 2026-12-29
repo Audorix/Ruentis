@@ -24,6 +24,11 @@ public static class ErrorCodes
     // Identity and authentication (Phase 2)
     public const string CsrfTokenInvalid = "csrf_token_invalid";
     public const string InvalidCredentials = "invalid_credentials";
+
+    /// <summary>The password is right; sign in again with the code from the authenticator app as well (Phase 155).</summary>
+    public const string TwoStepRequired = "two_step_required";
+    public const string TwoStepCodeInvalid = "two_step_code_invalid";
+    public const string TwoStepLocked = "two_step_locked";
     public const string EmailNotConfirmed = "email_not_confirmed";
     public const string InvalidOrExpiredToken = "invalid_or_expired_token";
     public const string RegistrationDisabled = "registration_disabled";

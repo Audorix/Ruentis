@@ -35,6 +35,12 @@
   <data name="BackupNeverGood" xml:space="preserve"><value>No good one has been reported so far.</value></data>
   <data name="BackupAction" xml:space="preserve"><value>Open the administration</value></data>
   <data name="BackupOnce" xml:space="preserve"><value>You get this email once. The administration shows the current state.</value></data>
+  <data name="TwoStepOnSubject" xml:space="preserve"><value>Two-step sign-in is on</value></data>
+  <data name="TwoStepOnBody" xml:space="preserve"><value>Two-step sign-in is now on for your account. Signing in with your password also asks for a code from your authenticator app. Your other devices were signed out.</value></data>
+  <data name="TwoStepOffSubject" xml:space="preserve"><value>Two-step sign-in is off</value></data>
+  <data name="TwoStepOffBody" xml:space="preserve"><value>Two-step sign-in is now off for your account. Signing in only asks for your password. Your other devices were signed out.</value></data>
+  <data name="TwoStepNotYou" xml:space="preserve"><value>If this was not you, change your password now and tell your administrator.</value></data>
+  <data name="TwoStepAction" xml:space="preserve"><value>Open security settings</value></data>
   <data name="IgnoreNotice" xml:space="preserve"><value>If you did not request this, you can safely ignore this email.</value></data>
   <data name="Signature" xml:space="preserve"><value>— Ruentis</value></data>
 </root>

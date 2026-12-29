@@ -16,6 +16,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<InstallationService>();
         services.AddScoped<AccountService>();
+        services.AddScoped<TwoStepService>();
         services.AddScoped<SessionService>();
         services.AddSingleton<SessionCheckCache>();
         services.AddScoped<UserProfileService>();

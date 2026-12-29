@@ -18,6 +18,25 @@ public sealed record CurrentUserResponse(
 /// <param name="Deleted">The account was deleted; show a localized "Deleted user" instead of <paramref name="DisplayName"/>.</param>
 public sealed record UserSummaryResponse(Guid Id, string DisplayName, AvatarResponse Avatar, bool Deleted = false);
 
+/// <summary>Two-step sign-in of the signed-in account (Phase 155).</summary>
+/// <param name="Available">False for accounts without a password: they use the second step of their sign-in provider.</param>
+public sealed record TwoStepStateResponse(bool Available, bool Enabled, int RecoveryCodesLeft);
+
+public sealed record BeginTwoStepRequest(string? Password);
+
+/// <param name="Key">For typing into the authenticator app.</param>
+/// <param name="Address">The <c>otpauth://</c> address to show as a QR code.</param>
+/// <param name="Ticket">Send it back with the first code, within 15 minutes.</param>
+public sealed record TwoStepSetupResponse(string Key, string Address, string Ticket);
+
+public sealed record EnableTwoStepRequest(string? Ticket, string? Code);
+
+/// <param name="Code">A code from the authenticator app or a recovery code.</param>
+public sealed record ConfirmTwoStepRequest(string? Password, string? Code);
+
+/// <summary>Shown once: each code signs in one time without the phone.</summary>
+public sealed record RecoveryCodesResponse(IReadOnlyList<string> Codes);
+
 /// <summary>What deleting the signed-in account involves (Phase 13).</summary>
 /// <param name="CanDelete">False while <paramref name="BlockingOrganizations"/> is not empty or the account is the last administrator.</param>
 /// <param name="BlockingOrganizations">Organizations the user is the only owner of: hand them over first.</param>

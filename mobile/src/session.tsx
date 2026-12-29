@@ -63,7 +63,8 @@ interface Session {
   reloadConfig: () => Promise<void>;
   chooseServer: (address: string) => Promise<void>;
   forgetServer: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** `code`: from the authenticator app, or a recovery code (Phase 155). */
+  signIn: (email: string, password: string, code?: string) => Promise<void>;
   /** Google, Microsoft, Apple or an organization, in the phone's browser (Phase 134). */
   signInWithBrowser: (path: string) => Promise<void>;
   /** What went wrong with the last sign-in in the browser. */
@@ -347,10 +348,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setServer(null);
   }, [forgetChats]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string, code?: string) => {
     if (!api || !server) return;
     setBrowserError(null);
-    const next = await ruentis.signIn(api, email, password);
+    const next = await ruentis.signIn(api, email, password, code);
     await SecureStore.deleteItemAsync(signOutKey);
     confirmed(server, next);
   }, [api, server, confirmed]);

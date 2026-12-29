@@ -125,8 +125,31 @@ export function SignInPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** The password was right: the code of two-step sign-in is missing (Phase 155). */
+  const [codeStep, setCodeStep] = useState(false);
   const externalError = query.get('error');
   const returnUrl = safeReturnUrl(query.get('returnUrl'));
+
+  const submitCode = async (code: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setUser(await api.login(email.trim(), password, rememberMe, code));
+      navigate(returnUrl, { replace: true });
+    } catch (err) {
+      const failure = err instanceof ApiError ? err.code : undefined;
+      if (failure === 'two_step_locked' || failure === 'invalid_credentials') {
+        // Locked meanwhile: the password was right a moment ago.
+        setCodeStep(false);
+        setPassword('');
+        setError(new ApiError('http', { status: 401, code: 'two_step_locked' }));
+      } else {
+        setError(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -136,12 +159,26 @@ export function SignInPage() {
       setUser(await api.login(email.trim(), password, rememberMe));
       navigate(returnUrl, { replace: true });
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'two_step_required') {
+        setCodeStep(true);
+        return;
+      }
       setError(err);
       setPassword('');
     } finally {
       setBusy(false);
     }
   };
+
+  if (codeStep) {
+    return (
+      <TwoStepCodeCard busy={busy} error={error} onSubmit={submitCode} onSwitch={() => setError(null)} onBack={() => {
+        setCodeStep(false);
+        setPassword('');
+        setError(null);
+      }} />
+    );
+  }
 
   const unconfirmed = error instanceof ApiError && error.code === 'email_not_confirmed';
 
@@ -196,6 +233,39 @@ export function SignInPage() {
           ))}
         </div>
       )}
+    </AuthCard>
+  );
+}
+
+/** The second step: a code from the authenticator app, or a recovery code. */
+function TwoStepCodeCard({ busy, error, onSubmit, onSwitch, onBack }: {
+  busy: boolean; error: unknown; onSubmit: (code: string) => Promise<void>; onSwitch: () => void; onBack: () => void;
+}) {
+  const { t } = useTranslation();
+  const [recovery, setRecovery] = useState(false);
+  const [code, setCode] = useState('');
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    await onSubmit(code);
+    setCode('');
+  };
+  return (
+    <AuthCard title={t('auth.twoStep.title')} subtitle={t(recovery ? 'auth.twoStep.recoveryHint' : 'auth.twoStep.hint')}>
+      {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
+      <form onSubmit={submit} noValidate>
+        <Field key={String(recovery)} label={t(recovery ? 'auth.twoStep.recoveryCode' : 'auth.twoStep.code')} autoFocus required value={code}
+          autoComplete={recovery ? 'off' : 'one-time-code'} inputMode={recovery ? 'text' : 'numeric'} autoCapitalize="characters" spellCheck={false} maxLength={20}
+          onChange={(e) => setCode(e.target.value)} />
+        <button type="submit" className="btn btn-primary btn-lg w-100" disabled={busy || !code.trim()}>{busy ? t('auth.working') : t('auth.signIn.submit')}</button>
+      </form>
+      <p className="text-center mt-3 mb-1">
+        <button type="button" className="btn btn-link p-0" onClick={() => {
+          setRecovery(!recovery);
+          setCode('');
+          onSwitch();
+        }}>{t(recovery ? 'auth.twoStep.useApp' : 'auth.twoStep.useRecovery')}</button>
+      </p>
+      <p className="text-center mb-0"><button type="button" className="btn btn-link p-0" onClick={onBack}>{t('auth.twoStep.back')}</button></p>
     </AuthCard>
   );
 }

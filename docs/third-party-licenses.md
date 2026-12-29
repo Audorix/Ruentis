@@ -81,9 +81,9 @@ Licenses: MIT (42), Apache-2.0 (15), PostgreSQL (2), see LICENSE.txt in the pack
 | System.Memory.Data | 10.0.9 | MIT |
 | System.Security.Cryptography.ProtectedData | 4.5.0 | see https://github.com/dotnet/corefx/blob/master/LICENSE.TXT |
 
-## npm packages in the web app and website chat (29)
+## npm packages in the web app and website chat (30)
 
-Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (1), BSD-2-Clause (1).
+Licenses: MIT (26), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (1), BSD-2-Clause (1).
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -112,6 +112,7 @@ Licenses: MIT (25), SEE LICENSE IN LICENSE.md (1), Unlicense (1), BSD-3-Clause (
 | tough-cookie | 4.1.4 | BSD-3-Clause |
 | tr46 | 0.0.3 | MIT |
 | universalify | 0.2.0 | MIT |
+| uqr | 0.1.3 | MIT |
 | url-parse | 1.5.10 | MIT |
 | webidl-conversions | 3.0.1 | BSD-2-Clause |
 | whatwg-url | 5.0.0 | MIT |

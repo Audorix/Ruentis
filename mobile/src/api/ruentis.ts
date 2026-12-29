@@ -75,8 +75,9 @@ export const ruentis = {
     }
   },
 
-  async signIn(api: ApiClient, email: string, password: string): Promise<CurrentUserResponse> {
-    const user = await api.send<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe: true });
+  /** `code`: the second step (Phase 155), after the answer `two_step_required`. */
+  async signIn(api: ApiClient, email: string, password: string, code?: string): Promise<CurrentUserResponse> {
+    const user = await api.send<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe: true, code });
     api.resetCsrf();
     return user!;
   },

@@ -16,6 +16,8 @@ import { currentSubscription, disablePush, enablePush, getPushConfiguration, pus
 import { ProfileLinksTab } from './ProfileLinks';
 import { useInstallPrompt } from '../../shared/installPrompt';
 
+/** Two-step sign-in, with the QR code, loads with the Security tab. */
+const TwoStepSection = lazy(() => import('./TwoStepSection').then((m) => ({ default: m.TwoStepSection })));
 /** The photo editor loads only when opened. */
 const ProfilePhotoDialog = lazy(() => import('./ProfilePhotoDialog').then((m) => ({ default: m.ProfilePhotoDialog })));
 
@@ -118,7 +120,10 @@ export function AccountPage() {
         {tab === 'notifications' && <NotificationsSection />}
         {tab === 'security' && (
           <div className="cx-profile-grid">
-            {user.hasPassword ? <PasswordSection /> : <ExternalOnlySection providers={user.externalProviders} />}
+            <div className="cx-profile-stack">
+              {user.hasPassword ? <PasswordSection /> : <ExternalOnlySection providers={user.externalProviders} />}
+              <Suspense fallback={null}><TwoStepSection /></Suspense>
+            </div>
             <DeleteAccountSection />
           </div>
         )}

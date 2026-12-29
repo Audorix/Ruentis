@@ -170,6 +170,17 @@ dotnet Audorix.Ruentis.Api.dll grant-role someone@example.org InstallationAdmini
 Use `Auditor` for read-only access to the administration. Afterwards roles are managed in the web
 app under **Admin → Users**.
 
+## Someone lost their phone and recovery codes
+
+With [two-step sign-in](releases/phase-155-codes-from-an-authenticator-app.md), a password is not enough to sign in. If the
+request really comes from that person, turn it off for them:
+
+```sh
+dotnet Audorix.Ruentis.Api.dll turn-off-two-step someone@example.org
+```
+
+Their sessions end, they get an email, and they sign in with the password alone.
+
 ## Deleting accounts and data retention
 
 - People delete their own account under **Account → Delete account** (password, or their email

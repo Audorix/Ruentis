@@ -584,11 +584,11 @@ they are, or the new name is accepted next to the old one. Docker volumes keep t
 ## Two-step sign-in
 
 Protect accounts when a password is stolen: signing in also needs something the person has, such as
-their phone. Ruentis has no second step today.
+their phone. Codes from an authenticator app work since Phase 155.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 155 | Codes from an authenticator app: set up with a QR code after confirming the password, then a code at sign-in on the web and in the mobile app; one-time recovery codes for a lost phone; limited attempts, and an email when it is switched on or off | Planned |
+| 155 | Codes from an authenticator app: set up with a QR code after confirming the password, then a code at sign-in on the web and in the mobile app; one-time recovery codes for a lost phone; limited attempts, and an email when it is switched on or off ([guide](docs/releases/phase-155-codes-from-an-authenticator-app.md)) | **Done** |
 | 156 | Rules and help for administrators: require it for installation administrators or for an organization's members, with time to set it up; see who uses it; reset it for someone who lost their phone, with an audit entry and an email to that person | Planned |
 | 157 | Remembered devices and alerts: skip the code for a limited time on a trusted device, forget devices from the account page, and an email about a sign-in from a new device | Planned |
 | 158 | Passkeys and security keys: sign in with a fingerprint, face or hardware key instead of a password and code; several per person, with a name for each | Planned |

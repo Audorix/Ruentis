@@ -5601,6 +5601,30 @@ button.cx-person:hover .cx-person-name {
   gap: 1rem;
 }
 
+.cx-two-step-qr {
+  display: block;
+  padding: .25rem;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.cx-two-step-key {
+  overflow-wrap: anywhere;
+}
+
+.cx-two-step-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: .35rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-two-step-codes code {
+  font-size: 1rem;
+}
+
 .cx-profile-stack {
   display: flex;
   flex-direction: column;

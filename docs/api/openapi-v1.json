@@ -759,7 +759,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Signs in with email and password; sets the session cookie.",
+        "summary": "Signs in with email and password; sets the session cookie. With two-step sign-in the first answer is 401 two_step_required: repeat the request with the code.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1139,6 +1139,26 @@
         }
       }
     },
+    "/api/v1/users/me/two-step": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Whether two-step sign-in is on, and how many recovery codes are left.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoStepStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me/photo": {
       "post": {
         "tags": [
@@ -1290,6 +1310,119 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/two-step/setup": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Starts switching on two-step sign-in after confirming the password: the key for the authenticator app. Nothing changes yet.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginTwoStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoStepSetupResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/two-step/enable": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Switches on two-step sign-in with the first code from the app, signs out other sessions and returns the recovery codes (shown once).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnableTwoStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/two-step/recovery-codes": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Replaces the recovery codes, after confirming the password and a code.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTwoStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/two-step/disable": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Switches off two-step sign-in, after confirming the password and a code, and signs out other sessions.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTwoStepRequest"
               }
             }
           },
@@ -16262,6 +16395,20 @@
           }
         }
       },
+      "BeginTwoStepRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CaptchaConfigurationResponse": {
         "required": [
           "provider",
@@ -16646,6 +16793,27 @@
             "format": "uuid"
           },
           "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConfirmTwoStepRequest": {
+        "required": [
+          "password",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
             "type": [
               "null",
               "string"
@@ -18633,6 +18801,27 @@
           }
         }
       },
+      "EnableTwoStepRequest": {
+        "required": [
+          "ticket",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ExternalTicketResponse": {
         "required": [
           "state",
@@ -19683,6 +19872,12 @@
           },
           "rememberMe": {
             "type": "boolean"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20830,6 +21025,20 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        }
+      },
+      "RecoveryCodesResponse": {
+        "required": [
+          "codes"
+        ],
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -24049,6 +24258,49 @@
                 "$ref": "#/components/schemas/SupportTranslationResponse"
               }
             ]
+          }
+        }
+      },
+      "TwoStepSetupResponse": {
+        "required": [
+          "key",
+          "address",
+          "ticket"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoStepStateResponse": {
+        "required": [
+          "available",
+          "enabled",
+          "recoveryCodesLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "recoveryCodesLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

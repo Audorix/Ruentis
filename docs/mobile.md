@@ -162,6 +162,8 @@ Signing in and accounts (Phase 134):
   [ADR-059](ADR.md#adr-059-signing-in-to-the-app-through-the-phones-browser).
 - The app shows the providers the server has. On iPhones and iPads, Google and Microsoft need a server that offers
   [Sign in with Apple](development/configuration.md#authentication-external-sign-in) too.
+- With [two-step sign-in](releases/phase-155-codes-from-an-authenticator-app.md) (Phase 155), the app asks for the code after the
+  password. Turn it on or off in the web app.
 - **Forgot your password?** and **Create an account** open the server's pages. **Delete my account…** is in the settings.
 
 App and server versions (Phase 135):

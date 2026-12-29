@@ -11,6 +11,7 @@ namespace Audorix.Ruentis.Api.Hosting;
 /// <item><c>migrate</c> — apply pending migrations and initialize installation metadata.</item>
 /// <item><c>grant-role &lt;email&gt; &lt;role&gt;</c> — add an existing account to an active role
 /// (for example the first <c>InstallationAdministrator</c>).</item>
+/// <item><c>turn-off-two-step &lt;email&gt;</c> — for someone who lost their phone and recovery codes (Phase 155).</item>
 /// <item><c>report-backup</c>, <c>verify-restore</c>, <c>report-restore</c> — backup status and restore checks (Phase 87).</item>
 /// </list>
 /// Configuration errors end the process with exit code 2 and a concise message that never
@@ -23,7 +24,7 @@ internal static class RuentisHost
     public const int UsageErrorExitCode = 64;
 
     public static bool IsCommand(string[] args) =>
-        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
+        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
 
     public static async Task<int> RunAsync(WebApplication app, string[] args)
     {
@@ -37,6 +38,8 @@ internal static class RuentisHost
                     return await MigrateAsync(app, logger).ConfigureAwait(false);
                 case "GRANT-ROLE":
                     return await GrantRoleAsync(app, logger, args).ConfigureAwait(false);
+                case "TURN-OFF-TWO-STEP":
+                    return await TurnOffTwoStepAsync(app, logger, args).ConfigureAwait(false);
                 case "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE":
                     return await Recovery.RecoveryCommands.RunAsync(app, command, args, logger).ConfigureAwait(false);
             }
@@ -120,6 +123,36 @@ internal static class RuentisHost
         }
 
         logger.LogInformation("Account {UserId} now has role {Role}. It applies at the user's next sign-in.", account.Id, args[2]);
+        return 0;
+    }
+
+    private static async Task<int> TurnOffTwoStepAsync(WebApplication app, ILogger logger, string[] args)
+    {
+        if (args.TakeWhile(a => !a.StartsWith("--", StringComparison.Ordinal)).Count() != 2)
+        {
+            logger.LogError("Usage: turn-off-two-step <email>.");
+            return UsageErrorExitCode;
+        }
+
+        _ = app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+        await using var scope = app.Services.CreateAsyncScope();
+        var account = await scope.ServiceProvider.GetRequiredService<IUserAccountManager>().FindByEmailAsync(args[1], CancellationToken.None).ConfigureAwait(false);
+        if (account is null)
+        {
+            logger.LogError("No account exists for the given email address.");
+            return CommandFailedExitCode;
+        }
+
+        var changed = await scope.ServiceProvider.GetRequiredService<TwoStepService>().TurnOffByOperatorAsync(account.Id, CancellationToken.None).ConfigureAwait(false);
+        if (changed)
+        {
+            logger.LogInformation("Two-step sign-in is off for account {UserId}, and its sessions ended.", account.Id);
+        }
+        else
+        {
+            logger.LogInformation("Two-step sign-in was not on for account {UserId}.", account.Id);
+        }
+
         return 0;
     }
 

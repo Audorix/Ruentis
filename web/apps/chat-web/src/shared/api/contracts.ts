@@ -230,6 +230,21 @@ export interface MessageContextResponse {
 }
 
 /** What deleting the signed-in account involves (Phase 13). */
+/** Two-step sign-in of the signed-in account (Phase 155). */
+export interface TwoStepStateResponse {
+  /** False for accounts without a password. */
+  available: boolean;
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface TwoStepSetupResponse {
+  key: string;
+  /** The otpauth:// address for the QR code. */
+  address: string;
+  ticket: string;
+}
+
 export interface AccountDeletionCheckResponse {
   canDelete: boolean;
   blockingOrganizations: { organizationId: string; name: string }[];

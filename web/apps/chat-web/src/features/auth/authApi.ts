@@ -3,6 +3,8 @@ import type {
   AuthConfigurationResponse,
   CurrentUserResponse,
   SessionResponse,
+  TwoStepSetupResponse,
+  TwoStepStateResponse,
   UserPreferences,
 } from '../../shared/api/contracts';
 import { ApiError, getJson, resetCsrfToken, sendJson, uploadFile } from '../../shared/api/httpClient';
@@ -23,8 +25,8 @@ export async function getCurrentUser(): Promise<CurrentUserResponse | null> {
   }
 }
 
-export async function login(email: string, password: string, rememberMe: boolean): Promise<CurrentUserResponse> {
-  const user = await sendJson<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe });
+export async function login(email: string, password: string, rememberMe: boolean, code?: string): Promise<CurrentUserResponse> {
+  const user = await sendJson<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe, code });
   resetCsrfToken();
   return user!;
 }
@@ -115,6 +117,28 @@ export async function getUserLinks(userId: string): Promise<ProfileLink[]> {
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await sendJson('POST', '/api/v1/users/me/password', { currentPassword, newPassword });
+}
+
+/** Two-step sign-in (Phase 155). */
+export async function getTwoStep(): Promise<TwoStepStateResponse> {
+  return (await getJson<TwoStepStateResponse>('/api/v1/users/me/two-step')).body!;
+}
+
+export async function beginTwoStep(password: string): Promise<TwoStepSetupResponse> {
+  return (await sendJson<TwoStepSetupResponse>('POST', '/api/v1/users/me/two-step/setup', { password }))!;
+}
+
+/** Switches it on; the answer holds the recovery codes. */
+export async function enableTwoStep(ticket: string, code: string): Promise<string[]> {
+  return (await sendJson<{ codes: string[] }>('POST', '/api/v1/users/me/two-step/enable', { ticket, code }))!.codes;
+}
+
+export async function replaceRecoveryCodes(password: string, code: string): Promise<string[]> {
+  return (await sendJson<{ codes: string[] }>('POST', '/api/v1/users/me/two-step/recovery-codes', { password, code }))!.codes;
+}
+
+export async function disableTwoStep(password: string, code: string): Promise<void> {
+  await sendJson('POST', '/api/v1/users/me/two-step/disable', { password, code });
 }
 
 export async function listSessions(): Promise<SessionResponse[]> {
