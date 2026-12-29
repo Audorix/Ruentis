@@ -40,7 +40,9 @@ if (-not $candidate) { $tags += 'latest' }
 foreach ($part in 'api', 'web') {
   $image = "audorix/ruentis-${part}:$Version"
   if ($Push) {
-    $built = "$(& docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' $image 2>$null)".Trim()
+    # Read as JSON: Windows PowerShell drops the quotes that a --format for this label needs.
+    $found = & docker image inspect $image 2>$null | Out-String | ConvertFrom-Json
+    $built = "$($found.Config.Labels.'org.opencontainers.image.revision')".Trim()
     if ($built -ne $commit) { throw "$image is missing or was not built from $commit. Run this script without -Push first." }
     continue
   }
