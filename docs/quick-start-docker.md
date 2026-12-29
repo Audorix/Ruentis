@@ -5,8 +5,8 @@
 # Quick start with Docker
 
 Try Ruentis on your own computer in a few minutes with the published Docker Hub images
-([`ikemyle/knocktwice-api`](https://hub.docker.com/r/ikemyle/knocktwice-api) and
-[`ikemyle/knocktwice-web`](https://hub.docker.com/r/ikemyle/knocktwice-web)). You need one file and
+([`audorix/ruentis-api`](https://hub.docker.com/r/audorix/ruentis-api) and
+[`audorix/ruentis-web`](https://hub.docker.com/r/audorix/ruentis-web)). You need one file and
 Docker; nothing is compiled, and there is no password or settings file to prepare.
 
 This setup is for trying Ruentis out: it uses SQLite and is reachable only from your own
@@ -59,9 +59,8 @@ docker compose -f compose.quickstart.yaml logs api
 
 Then:
 
-- **Database:** version 1.2.1 has already set it (SQLite); click *Continue*. From 2.0 you choose: SQLite needs nothing
-  else, or use your own PostgreSQL server. For a server on the same computer, enter `host.docker.internal` instead of
-  `localhost`.
+- **Database:** SQLite needs nothing else; keep it and click *Continue*. Or use your own PostgreSQL
+  server. For a server on the same computer, enter `host.docker.internal` instead of `localhost`.
 - **Email:** choose *SMTP server*, host `mailpit`, port `1025`, security *None*, and any sender
   address. The emails arrive in the inbox at <http://localhost:8025>.
 - **Administrator:** your name, email and a password.

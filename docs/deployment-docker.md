@@ -55,8 +55,8 @@ password from this file.
 Use the published images from Docker Hub (quickest), or build them yourself from the code.
 
 **Option A: published images.** The API and web images are published on Docker Hub as
-[`ikemyle/knocktwice-api`](https://hub.docker.com/r/ikemyle/knocktwice-api) and
-[`ikemyle/knocktwice-web`](https://hub.docker.com/r/ikemyle/knocktwice-web). The Compose file already names
+[`audorix/ruentis-api`](https://hub.docker.com/r/audorix/ruentis-api) and
+[`audorix/ruentis-web`](https://hub.docker.com/r/audorix/ruentis-web). The Compose file already names
 them; download them and start without building:
 
 ```sh
@@ -68,7 +68,7 @@ docker compose -f docker/compose.production.yaml --env-file docker/.env.producti
 Leave out `--build`, which would compile the images from the checked-out code instead. The
 default tags match the Compose file in the release you cloned. To run another version, set
 `RUENTIS_API_IMAGE` and `RUENTIS_WEB_IMAGE` in `docker/.env.production`, for example
-`RUENTIS_API_IMAGE=ikemyle/knocktwice-api:1.2.1`, and always use the same version for both images.
+`RUENTIS_API_IMAGE=audorix/ruentis-api:2.0.0`, and always use the same version for both images.
 
 **Option B: build from the code.**
 

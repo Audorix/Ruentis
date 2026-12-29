@@ -10,7 +10,7 @@ x-api-image: &api-image
   build:
     context: ..
     dockerfile: docker/api.Dockerfile
-  image: ${RUENTIS_API_IMAGE:-${CHATX_API_IMAGE:-ikemyle/knocktwice-api:1.2.1}}
+  image: ${RUENTIS_API_IMAGE:-${CHATX_API_IMAGE:-audorix/ruentis-api:2.0.0}}
 
 x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
@@ -68,7 +68,7 @@ services:
     build:
       context: ..
       dockerfile: docker/web.Dockerfile
-    image: ${RUENTIS_WEB_IMAGE:-${CHATX_WEB_IMAGE:-ikemyle/knocktwice-web:1.2.1}}
+    image: ${RUENTIS_WEB_IMAGE:-${CHATX_WEB_IMAGE:-audorix/ruentis-web:2.0.0}}
     ports:
       # Localhost only: terminate TLS in front of it and forward to this port.
       - "127.0.0.1:${RUENTIS_WEB_PORT:-${CHATX_WEB_PORT:-8080}}:8080"

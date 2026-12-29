@@ -4,8 +4,6 @@ The overview text shown on Docker Hub for the published images. Docker Hub does 
 files: after changing one, paste it into the repository's *Repository overview* on Docker Hub
 (or the other way round), so both stay the same.
 
-**These texts are for version 2.0.** Until it is released, Docker Hub shows the text for 1.2.1.
-
 | File | Docker Hub repository | Short description |
 | --- | --- | --- |
 | [ruentis-api.md](ruentis-api.md) | `audorix/ruentis-api` | Ruentis self-hosted chat API. Quick start: one Compose file, one command - see the overview. |
@@ -22,11 +20,8 @@ On each release, update the **Tags** list in all four files and on Docker Hub.
 ## Before the first release
 
 `audorix` and `ikemyle` are separate accounts, and Docker keeps only one sign-in for Docker Hub. The upload script needs one
-account that may upload under both names:
-
-1. As `ikemyle`, add `audorix` as a collaborator to `knocktwice-api` and `knocktwice-web` on Docker Hub.
-2. As `audorix`, create an access token with read and write permission. Use it as the password for `docker login`, and never
-   save it in this repository.
+account that may upload under both names. As `audorix`, open `ruentis-api` on Docker Hub, then **Collaborators**, and add
+`ikemyle`. Do the same for `ruentis-web`.
 
 ## Publish a release
 
@@ -44,7 +39,7 @@ account that may upload under both names:
    ./scripts/publish-images.ps1 -Version 2.0.0
    ```
 
-3. Sign in with `docker login -u audorix` and the access token, then upload:
+3. Sign in with `docker login -u ikemyle`, then upload:
 
    ```powershell
    ./scripts/publish-images.ps1 -Version 2.0.0 -Push
@@ -53,4 +48,4 @@ account that may upload under both names:
    This uploads the images of step 2 under the new and, until 3.0, the old names. A release candidate such as
    `2.0.0-rc.1` does not become `latest`.
 4. Push the commit of step 1 only now (a release candidate may be pushed earlier). People download the quick start from `master`, so the images it names have to
-   exist first.
+   exist first. Then push the tag, for example `v2.0.0`, and publish the release on GitHub.

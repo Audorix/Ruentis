@@ -45,7 +45,7 @@ Not checked: a real upload to Docker Hub, because the account did not exist yet.
       new repository called `KnockTwice` in the organization: that ends the forwarding.
 - [x] **Docker Hub:** the account `audorix` exists, with the public repositories `ruentis-api` and `ruentis-web`. They are empty.
       It is a free personal account, separate from `ikemyle`.
-- [ ] **Before the release candidate:** let `audorix` upload to the old repositories too, and create its access token
+- [ ] **Before the release:** let `ikemyle` upload to the new repositories too
       ([docker/hub](../../docker/hub/README.md#before-the-first-release)).
 - [ ] **Docker Hub pages:** paste the overview texts from `docker/hub`.
 - [ ] **At the release:** follow [docker/hub](../../docker/hub/README.md).

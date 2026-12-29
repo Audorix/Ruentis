@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hub.docker.com/r/ikemyle/knocktwice-api"><img src="https://img.shields.io/docker/v/ikemyle/knocktwice-api?sort=semver&amp;label=version&amp;logo=docker&amp;logoColor=white" alt="Current version on Docker Hub"></a>
+  <a href="https://hub.docker.com/r/audorix/ruentis-api"><img src="https://img.shields.io/docker/v/audorix/ruentis-api?sort=semver&amp;label=version&amp;logo=docker&amp;logoColor=white" alt="Current version on Docker Hub"></a>
 </p>
 
 ![A project channel in Ruentis, with reactions, a mention and a pinned message](docs/assets/team-chat.png)
@@ -33,7 +33,7 @@ every day. Your messages and files stay on a server you control.
 | :-: | :-: |
 | ![Website chat open on an example bike shop](docs/assets/website-chat.png) | ![The same conversation in the support inbox](docs/assets/support-inbox.png) |
 
-Pictures from the release candidate of version 2.0. The companies and people are invented.
+Pictures from version 2.0. The companies and people are invented.
 
 ## Try it in five minutes
 
@@ -59,8 +59,8 @@ Ready for a real server? Follow the [Docker deployment guide](docs/deployment-do
 - **Mobile app:** in development, not in the app stores yet. Today, use Ruentis in the phone's browser.
 - **License:** [MIT with one added condition](LICENSE): a small copyright notice stays visible. Version 1.2.1 and
   earlier are plain MIT.
-- **New name:** Ruentis was called Knock Twice. Version 1.2.1, the latest release, still shows the old
-  name and look; [version 2.0](ROADMAP.md#renaming-to-ruentis) brings the new ones you see in the pictures.
+- **New name:** Ruentis was called Knock Twice until version 1.2.1. If you run that version, read
+  [Upgrade to 2.0](docs/upgrade-to-2.0.md).
 
 If Ruentis is useful to you, a star helps other people find it. Questions and problems are welcome in the
 [issues](https://github.com/Audorix/Ruentis/issues).
@@ -111,7 +111,7 @@ If Ruentis is useful to you, a star helps other people find it. Questions and pr
 | --- | --- |
 | Try it on your machine with Docker | [Quick start](docs/quick-start-docker.md): download [`compose.quickstart.yaml`](docker/compose.quickstart.yaml), run `docker compose -f compose.quickstart.yaml up -d`, then open <http://localhost:8080> |
 | Run it on a server | [Docker deployment](docs/deployment-docker.md) (PostgreSQL + HTTPS) or [installation without Docker](docs/installation.md) |
-| Get the Docker images | [`ikemyle/knocktwice-api`](https://hub.docker.com/r/ikemyle/knocktwice-api) and [`ikemyle/knocktwice-web`](https://hub.docker.com/r/ikemyle/knocktwice-web) on Docker Hub; the [Docker deployment](docs/deployment-docker.md) guide uses them |
+| Get the Docker images | [`audorix/ruentis-api`](https://hub.docker.com/r/audorix/ruentis-api) and [`audorix/ruentis-web`](https://hub.docker.com/r/audorix/ruentis-web) on Docker Hub; the [Docker deployment](docs/deployment-docker.md) guide uses them |
 | Develop it | [Getting started](docs/development/getting-started.md), [Docker development profiles](docs/development/docker.md) and [contributing](CONTRIBUTING.md) |
 
 Every path starts with the **setup wizard** in the browser. It chooses the database, configures email

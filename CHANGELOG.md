@@ -6,7 +6,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 
 ## [Unreleased]
 
-This will be version 2.0, the first under the name Ruentis. **Coming from 1.2.1, read [Upgrade to 2.0](docs/upgrade-to-2.0.md)
+## [2.0.0] - 2026-12-29
+
+The first version under the name Ruentis. **Coming from 1.2.1, read [Upgrade to 2.0](docs/upgrade-to-2.0.md)
 first and make a backup.** In short: the new name, a mobile app for Android and iOS (not in the app stores yet), documents
 from OneDrive, SharePoint and Google Drive, import from Slack, export of conversations, webhooks and Zendesk tickets,
 partner rooms, translation and speech to text with your own AI provider, and reporting and blocking.
@@ -1162,7 +1164,8 @@ First public release. Delivery records for each phase are in [docs/releases](doc
 - **Data deletion:** account deletion and data-retention policies are still to be decided
   (delivered in Phase 13, see Unreleased).
 
-[Unreleased]: https://github.com/Audorix/Ruentis/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Audorix/Ruentis/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Audorix/Ruentis/compare/v1.2.1...v2.0.0
 [1.2.1]: https://github.com/Audorix/Ruentis/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Audorix/Ruentis/compare/v1.1.0...v1.2.0
 [1.2.0-rc.2]: https://github.com/Audorix/Ruentis/compare/v1.2.0-rc.1...v1.2.0-rc.2

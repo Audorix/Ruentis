@@ -3,9 +3,6 @@
 Version 2.0 is the first release under the name **Ruentis**. Until 1.2.1 the product was called Knock Twice. This guide
 is about what the new name means for an installation you already run.
 
-> 2.0 is not released yet. Until then the published images are version 1.2.1 at `ikemyle/knocktwice-api` and
-> `ikemyle/knocktwice-web`, and there is nothing to do.
-
 ## What changes for you
 
 | | Until 1.2.1 | From 2.0 | The old name |
@@ -48,7 +45,7 @@ For the same reason, do not add `-v` to `docker compose down`: it deletes the vo
 2. Make a [backup](backup-restore.md) of the database and the data volume. Version 2.0 changes the database, and 1.2.1
    is not made to work with it afterwards. The backup is the only way back.
 3. If you use the tag `latest`, or a program that updates containers by itself, note that `ikemyle/knocktwice-api:latest`
-   becomes 2.0 on the day of the release. Write `:1.2.1` instead if you want to choose the day yourself.
+   became 2.0 on the day of the release. Write `:1.2.1` instead if you want to choose the day yourself.
 
 ## Quick start
 
