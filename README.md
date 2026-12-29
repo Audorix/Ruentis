@@ -33,7 +33,7 @@ every day. Your messages and files stay on a server you control.
 | :-: | :-: |
 | ![Website chat open on an example bike shop](docs/assets/website-chat.png) | ![The same conversation in the support inbox](docs/assets/support-inbox.png) |
 
-Pictures from version 1.2.1. The companies and people are invented.
+Pictures from the release candidate of version 2.0. The companies and people are invented.
 
 ## Try it in five minutes
 
@@ -59,8 +59,8 @@ Ready for a real server? Follow the [Docker deployment guide](docs/deployment-do
 - **Mobile app:** in development, not in the app stores yet. Today, use Ruentis in the phone's browser.
 - **License:** [MIT with one added condition](LICENSE): a small copyright notice stays visible. Version 1.2.1 and
   earlier are plain MIT.
-- **New name:** Ruentis was called Knock Twice. Version 1.2.1, the latest release, and the pictures here still show the
-  old name; [version 2.0](ROADMAP.md#renaming-to-ruentis) brings the new one.
+- **New name:** Ruentis was called Knock Twice. Version 1.2.1, the latest release, still shows the old
+  name and look; [version 2.0](ROADMAP.md#renaming-to-ruentis) brings the new ones you see in the pictures.
 
 If Ruentis is useful to you, a star helps other people find it. Questions and problems are welcome in the
 [issues](https://github.com/Audorix/Ruentis/issues).

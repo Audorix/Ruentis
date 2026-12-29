@@ -20,6 +20,7 @@ partner rooms, translation and speech to text with your own AI provider, and rep
 
 ### Fixed
 
+- **Support chats side by side stay readable in a low window.** With three or four open, almost no messages were visible.
 - **SQLite: no more "database is locked" errors after some restores.** A database copied back with `VACUUM INTO`
   lost its write-ahead log, so a request could fail while something else was reading. The upgrade turns it on again.
 - **Tapping a notification on an iPhone opens the chat it is about.** It only opened the app. Updating the server is enough.

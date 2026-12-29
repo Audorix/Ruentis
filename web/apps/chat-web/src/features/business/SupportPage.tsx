@@ -560,6 +560,8 @@ function DesktopSupport() {
       return next;
     });
     focusConversation(id);
+    // In a low window the chat can be below the visible part of the grid.
+    requestAnimationFrame(() => document.getElementById(`support-chat-${id}`)?.scrollIntoView?.({ block: 'nearest' }));
   };
 
   const closeConversation = (id: string) => {
@@ -695,11 +697,11 @@ function DesktopSupport() {
             </div>
           </section>
 
-          <div className={`cx-support-chat-grid${stacked ? ' is-stacked' : ''}${preferredChatCount === 2 && !stacked ? ' is-two' : ''}${maximizedId ? ' has-maximized' : ''}`}>
+          <div className={`cx-support-chat-grid${stacked ? ' is-stacked' : ''}${maximizedId ? ' has-maximized' : ''}`}>
             {paneIds.slice(0, 4).map((id) => {
               const item = itemById[id];
               const visible = visibleIds.includes(id);
-              return <section key={id} className={`cx-support-chat-pane${visible ? ' is-visible' : ' is-parked'}${focusedId === id ? ' is-focused' : ''}${maximizedId === id ? ' is-maximized' : ''}`}
+              return <section key={id} id={`support-chat-${id}`} className={`cx-support-chat-pane${visible ? ' is-visible' : ' is-parked'}${focusedId === id ? ' is-focused' : ''}${maximizedId === id ? ' is-maximized' : ''}`}
                 aria-label={item ? t('support.desktop.chatWith', { name: item.conversation.visitorName }) : t('support.conversationLabel')}
                 aria-hidden={!visible} onFocusCapture={() => setFocusedId(id)} onPointerDownCapture={() => setFocusedId(id)}>
                 {item ? <SupportConversation organizationId={organizationId} item={item} agents={agents} memberIds={memberIds} isVisible={visible}

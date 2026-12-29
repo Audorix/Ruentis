@@ -1,7 +1,8 @@
 # Release candidate 2.0.0-rc.1
 
-Tested on 29 December 2026 with images built from commit `5759865`. The images are not on Docker Hub. The web image was
-then built once more with compressed files (see below) and tested in the quick start.
+Tested on 29 December 2026 with images built from commit `5759865`. The images are not on Docker Hub. They were
+built again from `f71dc35`, with the web app compressed (see below), and passed both quick start checks again. The change
+to the support chats came after that and is checked in the browser.
 
 ## Results
 
@@ -20,6 +21,9 @@ then built once more with compressed files (see below) and tested in the quick s
   compressed at the start instead of 214, with a limit of 180.
 - **The Docker image sent the web app uncompressed**, in 1.2.1 too. It now compresses the app's own files. Answers of the API
   stay uncompressed, because compressing answers with secrets can leak them.
+- **Support chats side by side stay readable in a low window.** With three or four open, almost no messages were visible in
+  a window 850 pixels high. The chats now keep a minimum height and the area scrolls.
+- **The README shows the candidate**, with new pictures.
 - **New installations keep 1.2.1 until 2.0 is released.** The release script no longer writes a candidate into the quick start.
 - **The API reference** describes the current server again: 410 operations instead of 232.
 
@@ -29,7 +33,6 @@ then built once more with compressed files (see below) and tested in the quick s
 - The legal review of the copyright notice.
 - The website online, with its privacy texts approved.
 - Docker Hub: permission to upload under both image names, and the first upload.
-- New pictures for the README. They still show 1.2.1.
 
 ## Good to know
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | `social-preview.png` | GitHub social preview (Settings > General > Social preview), 1280 × 640 |
 | `social-preview.html` | Source of the social preview image |
-| `team-chat.png`, `website-chat.png`, `support-inbox.png` | Pictures in the main README: version 1.2.1, still named Knock Twice, with invented people and companies |
+| `team-chat.png`, `website-chat.png`, `support-inbox.png` | Pictures in the main README: release candidate 2.0.0-rc.1, with invented people and companies |
 
 To regenerate the image after editing the HTML (Windows, Microsoft Edge):
 
