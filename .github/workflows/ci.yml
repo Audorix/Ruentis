@@ -18,9 +18,45 @@ concurrency:
 
 jobs:
   dotnet:
-    name: .NET build and tests
+    name: .NET build, unit and architecture tests
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build Audorix.Ruentis.slnx --configuration Release
+      - name: Test
+        shell: bash
+        run: |
+          set -o pipefail
+          for project in Unit Architecture; do
+            "tests/Audorix.Ruentis.${project}Tests/bin/Release/net10.0/Audorix.Ruentis.${project}Tests" 2>&1 | tee -a test-output.log
+          done
+      # Failing tests as annotations on the run page, readable without opening (or signing in to) the log.
+      - name: Report failing tests
+        if: failure()
+        shell: bash
+        run: |
+          # Colour codes stripped first: the output carries them before the test's name.
+          sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' test-output.log | grep -E -A 6 '\[FAIL\]|Long Running Test' | grep -v -E '^\s+at |^--$' | head -n 120 \
+            | sed -E 's/%/%25/g' | while IFS= read -r line; do echo "::error title=Failing .NET test::${line}"; done || true
+
+  # The integration tests take 25 to 65 minutes on one machine, depending on the machine. They run in parts, side by
+  # side; scripts/integration-tests-part.sh divides the test classes.
+  integration:
+    name: .NET integration tests (part ${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17
@@ -43,22 +79,19 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - name: Restore
-        run: dotnet restore Audorix.Ruentis.slnx
       - name: Build
-        run: dotnet build Audorix.Ruentis.slnx --no-restore --configuration Release
+        run: dotnet build tests/Audorix.Ruentis.IntegrationTests --configuration Release
       - name: Test
         shell: bash
         run: |
           set -o pipefail
-          dotnet test --solution Audorix.Ruentis.slnx --no-build --configuration Release 2>&1 | tee test-output.log
-      # Failing tests as annotations on the run page, readable without opening (or signing in to) the log.
-      - name: Report failing tests
-        if: failure()
+          bash scripts/integration-tests-part.sh ${{ matrix.part }} 4 2>&1 | tee test-output.log
+      - name: Report failing and hanging tests
+        if: failure() || cancelled()
         shell: bash
         run: |
-          # Colour codes stripped first: the runner's output can carry them before "failed".
-          sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' test-output.log | grep -E -A 6 '^\s*failed ' | grep -v -E '^\s+at |^--$' | head -n 120 \
+          # Colour codes stripped first: the output carries them before the test's name.
+          sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' test-output.log | grep -E -A 6 '\[FAIL\]|Long Running Test' | grep -v -E '^\s+at |^--$' | head -n 120 \
             | sed -E 's/%/%25/g' | while IFS= read -r line; do echo "::error title=Failing .NET test::${line}"; done || true
 
   web:

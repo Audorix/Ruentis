@@ -11,8 +11,7 @@
 ```
 
 This restores, builds (Release) and tests the .NET solution, then runs `npm ci`, type-check,
-frontend tests and the production build. No CI provider is configured in this repository yet;
-the script is the reproducible check to run locally or to call from CI later.
+frontend tests and the production build. GitHub runs the same checks after every push (see CI below).
 
 ## .NET test projects
 
@@ -116,7 +115,8 @@ counted across both instances. Unit tests check the scale-out settings. Redis it
 configured but unreachable and reports it in readiness.
 
 **CI** (`.github/workflows/ci.yml`) runs the same steps as `scripts/validate.ps1` on GitHub Actions, with a
-PostgreSQL service container.
+PostgreSQL service container. The integration tests run there in four parts side by side
+(`scripts/integration-tests-part.sh`), because together they came close to the time limit on a slow machine.
 
 ## Restore drill
 
@@ -187,7 +187,7 @@ npm run check:bundle
 
 `check:bundle` (Phase 22, also in CI) measures the built app: the first download (entry script and
 the chunks `index.html` preloads) must stay under 180 kB gzip and every chunk under 80 kB. Pages
-other than conversations, home and sign-in are loaded on demand; when the check fails, look for a
+other than conversations are loaded on demand, with the texts only they use (`locales/pages`); when the check fails, look for a
 page imported directly instead of through `lazy` in `AppShell.tsx`, or a small helper imported from
 a big page module.
 

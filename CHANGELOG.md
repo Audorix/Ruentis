@@ -46,6 +46,7 @@ partner rooms, translation and speech to text with your own AI provider, and rep
 
 ### Changed
 
+- **The web app loads faster from the Docker image.** Its files are now sent compressed, about a third of the size before.
 - **New technical names next to the old ones (Phase 153).** `RuentisWidget`, `X-Ruentis-*` headers, `RUENTIS_*` settings for Docker
   and the start file `Audorix.Ruentis.Api.dll`. The old names `ChatXWidget`, `X-ChatX-*`, `CHATX_*`, `KNOCKTWICE_*` and
   `Audorix.ChatX.Api.dll` work in every 2.x version and end with 3.0. The categories in the log now begin with `Audorix.Ruentis`:
