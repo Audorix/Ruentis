@@ -160,14 +160,14 @@ Testing tracks can start without these. The public stores cannot:
       and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) expect it where accounts can be
       created. The app has it since Phase 134.
 - [ ] Google also asks for a web address where people can request deletion without the app. The page is written:
-      enter `https://ruentis.com/en/delete-account` in the Data safety form once the website is online.
+      enter `https://ruentis.app/en/app/delete-account` in the Data safety form once the website is online.
 - [ ] The review server offers **Sign in with Apple** if it offers Google or Microsoft
       ([App Review 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)). The app hides those two
       on iPhones otherwise.
 - [ ] Somebody looks at the reports of the review server and of your own installation regularly:
       **Admin**, **Reports**, and the **Reports** tab of each organization. There is no email about them.
-- [ ] Privacy policy approved, published and linked in both stores: `https://ruentis.com/en/app-privacy`. Support address:
-      `https://ruentis.com/en/help`. Change the policy together with "What to tell the stores" above.
+- [ ] Privacy policy approved, published and linked in both stores: `https://ruentis.app/en/app/privacy`. Support address:
+      `https://ruentis.app/en/app/help`. Change the policy together with "What to tell the stores" above.
 - [ ] A review server with a test account and example conversations, kept running.
 
 ## Release checklist
