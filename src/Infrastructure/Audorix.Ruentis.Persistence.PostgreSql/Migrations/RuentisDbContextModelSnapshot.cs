@@ -2837,6 +2837,131 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.ToTable("channel_teams", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGrant", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.HasKey("OrganizationId", "UserId", "Kind", "TargetId")
+                        .HasName("pk_directory_grants");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_directory_grants_user_id");
+
+                    b.ToTable("directory_grants", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccessGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("access_group_id");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("external_id");
+
+                    b.Property<bool>("GivesAdministrator")
+                        .HasColumnType("boolean")
+                        .HasColumnName("gives_administrator");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<long>("UpdatedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_at_ticks");
+
+                    b.HasKey("Id")
+                        .HasName("pk_directory_groups");
+
+                    b.HasIndex("AccessGroupId")
+                        .HasDatabaseName("ix_directory_groups_access_group_id");
+
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_directory_groups_organization_id_normalized_name");
+
+                    b.ToTable("directory_groups", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroupMember", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.HasKey("GroupId", "PersonId")
+                        .HasName("pk_directory_group_members");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_directory_group_members_person_id");
+
+                    b.ToTable("directory_group_members", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroupWorkspace", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<bool>("IsAdministrator")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_administrator");
+
+                    b.HasKey("GroupId", "WorkspaceId")
+                        .HasName("pk_directory_group_workspaces");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_directory_group_workspaces_workspace_id");
+
+                    b.ToTable("directory_group_workspaces", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryPerson", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3216,6 +3341,11 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<long?>("LastUsedAtTicks")
                         .HasColumnType("bigint")
                         .HasColumnName("last_used_at_ticks");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
 
                     b.Property<string>("TokenEnding")
                         .IsRequired()
@@ -6046,6 +6176,73 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_channel_teams_teams_team_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGrant", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_grants_organizations_organization_id");
+
+                    b.HasOne("Audorix.Ruentis.Infrastructure.Identity.RuentisUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_grants_users_user_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroup", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Authorization.AccessGroup", null)
+                        .WithMany()
+                        .HasForeignKey("AccessGroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_directory_groups_access_groups_access_group_id");
+
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_groups_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroupMember", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.DirectoryGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_group_members_directory_groups_group_id");
+
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.DirectoryPerson", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_group_members_directory_people_person_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryGroupWorkspace", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.DirectoryGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_group_workspaces_directory_groups_group_id");
+
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_group_workspaces_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryPerson", b =>

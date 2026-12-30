@@ -64,6 +64,8 @@ public static class DependencyInjection
         services.AddScoped<Integrations.IntegrationService>();
         services.AddScoped<DirectorySync.DirectoryConnectionService>();
         services.AddScoped<DirectorySync.DirectoryPeopleService>();
+        services.AddScoped<DirectorySync.DirectoryGroupsService>();
+        services.AddScoped<DirectorySync.DirectoryAccessService>();
         services.AddScoped<Integrations.WebhookDispatcher>();
         services.AddScoped<Tickets.TicketService>();
         services.AddScoped<Recovery.RecoveryService>();

@@ -7863,6 +7863,137 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/directory/groups": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "The directory's groups and what each gives (owners).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryGroupsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/directory/groups/{groupId}/preview": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "What would change for whom if a group gave this. Changes nothing (owners).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryGroupRule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryGroupPreviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/directory/groups/{groupId}": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Saves what a group gives and applies it at once (owners). Needs the version of a preview; 409 directory_preview_outdated when that no longer holds.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDirectoryGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryGroupResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ticket-system": {
       "get": {
         "tags": [
@@ -19059,6 +19190,195 @@
           }
         }
       },
+      "DirectoryAccessChangeResponse": {
+        "required": [
+          "person",
+          "access",
+          "name",
+          "give"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "give": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DirectoryChoiceResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DirectoryGroupPreviewResponse": {
+        "required": [
+          "version",
+          "people",
+          "given",
+          "taken",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "people": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "given": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "taken": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryAccessChangeResponse"
+            }
+          }
+        }
+      },
+      "DirectoryGroupResponse": {
+        "required": [
+          "id",
+          "name",
+          "people",
+          "gives"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "people": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "gives": {
+            "$ref": "#/components/schemas/DirectoryGroupRule"
+          }
+        }
+      },
+      "DirectoryGroupRule": {
+        "required": [
+          "administrator",
+          "accessGroupId",
+          "workspaces"
+        ],
+        "type": "object",
+        "properties": {
+          "administrator": {
+            "type": "boolean"
+          },
+          "accessGroupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "workspaces": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DirectoryGroupRuleWorkspace"
+            }
+          }
+        }
+      },
+      "DirectoryGroupRuleWorkspace": {
+        "required": [
+          "workspaceId",
+          "administrator"
+        ],
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "administrator": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DirectoryGroupsResponse": {
+        "required": [
+          "groups",
+          "accessGroups",
+          "workspaces"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryGroupResponse"
+            }
+          },
+          "accessGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryChoiceResponse"
+            }
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryChoiceResponse"
+            }
+          }
+        }
+      },
       "DocumentReferenceRequest": {
         "required": [
           "provider",
@@ -22700,6 +23020,31 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SaveDirectoryGroupRequest": {
+        "required": [
+          "version",
+          "gives"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gives": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DirectoryGroupRule"
+              }
+            ]
           }
         }
       },

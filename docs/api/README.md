@@ -157,7 +157,9 @@ changes. Owners and administrators set up both at `/api/v1/organizations/{id}/se
 [Phase 85 record](../releases/phase-85-integrations.md) describes events, signatures and repetitions.
 
 An organization's directory, such as Microsoft Entra ID or Okta, manages its members with SCIM 2.0 below `/api/scim/v2` (Phase 164).
-Owners connect it at `/api/v1/organizations/{id}/directory`. The [guide](../directory-sync.md) lists what is supported.
+Owners connect it at `/api/v1/organizations/{id}/directory`. What its groups give is below `/directory/groups`
+(Phase 165): saving needs the `version` of a preview and answers 409 `directory_preview_outdated` when the changes would be different by then.
+The [guide](../directory-sync.md) lists what is supported.
 
 A support case can have a ticket in the organization's Zendesk (Phase 86):
 `/api/v1/support/conversations/{id}/ticket` shows, creates (`POST`), links (`PUT`) and unlinks it, and `/ticket/draft`

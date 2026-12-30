@@ -28,27 +28,23 @@ public sealed partial record ScimFilter(Guid? Id = null, string? NormalizedUserN
 
     public static ScimFilter Parse(string? text)
     {
-        var filter = new ScimFilter();
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return filter;
-        }
+        return Read(text, Clause(), "id, userName, externalId and emails").Aggregate(new ScimFilter(), (filter, c) => filter.With(c.Name, c.Value));
+    }
 
-        var position = 0;
-        while (true)
+    /// <summary>The comparisons of a filter, with the names in capital letters.</summary>
+    internal static IEnumerable<(string Name, string Value)> Read(string? text, Regex clause, string names)
+    {
+        for (var (position, more) = (0, !string.IsNullOrWhiteSpace(text)); more;)
         {
-            var match = text.Length <= 1000 ? Clause().Match(text, position) : Match.Empty;
+            var match = text!.Length <= 1000 ? clause.Match(text, position) : Match.Empty;
             if (!match.Success)
             {
-                throw new ScimException(400, "invalidFilter", "Only id, userName, externalId and emails can be searched, with \"eq\" and \"and\".");
+                throw new ScimException(400, "invalidFilter", $"Only {names} can be searched, with \"eq\" and \"and\".");
             }
 
-            filter = filter.With(match.Groups["name"].Value.ToUpperInvariant(), Read(match.Groups["value"].Value));
+            yield return (match.Groups["name"].Value.ToUpperInvariant(), Read(match.Groups["value"].Value));
             position = match.Index + match.Length;
-            if (match.Groups["more"].Value.Trim().Length == 0)
-            {
-                return filter;
-            }
+            more = match.Groups["more"].Value.Trim().Length > 0;
         }
     }
 
@@ -106,23 +102,10 @@ public static partial class ScimReader
     /// <summary>The changes of a PATCH, applied to what is known.</summary>
     public static ScimPerson ReadChanges(JsonElement body, DirectoryPersonValues current)
     {
-        var operations = body.ValueKind == JsonValueKind.Object ? Get(body, "Operations") : null;
-        if (operations is not { ValueKind: JsonValueKind.Array } list || list.GetArrayLength() is 0 or > MaxOperations)
-        {
-            throw ScimException.Syntax($"The request must contain 1 to {MaxOperations} operations.");
-        }
-
         var person = new ScimPerson(current, null);
-        foreach (var operation in list.EnumerateArray())
+        foreach (var (op, path, value) in ReadOperations(body, MaxOperations))
         {
-            if (operation.ValueKind != JsonValueKind.Object)
-            {
-                throw ScimException.Syntax("An operation must be an object.");
-            }
-
-            var path = Get(operation, "path") is { ValueKind: JsonValueKind.String } p ? p.GetString()!.Trim() : string.Empty;
-            var value = Get(operation, "value");
-            switch ((Get(operation, "op") is { ValueKind: JsonValueKind.String } op ? op.GetString()! : string.Empty).ToUpperInvariant())
+            switch (op)
             {
                 case "ADD" or "REPLACE" when path.Length == 0:
                     person = Merge(person, value is { ValueKind: JsonValueKind.Object } values ? values : throw ScimException.Value("Without a path, the value must be an object."));
@@ -135,12 +118,36 @@ public static partial class ScimReader
                 case "REMOVE":
                     person = Set(person, path, null);
                     break;
-                default:
-                    throw ScimException.Syntax("Operations are add, replace and remove.");
             }
         }
 
         return person;
+    }
+
+    /// <summary>The operations of a PATCH: ADD, REPLACE or REMOVE, the path (empty if there is none) and the value.</summary>
+    internal static IEnumerable<(string Op, string Path, JsonElement? Value)> ReadOperations(JsonElement body, int max)
+    {
+        var operations = body.ValueKind == JsonValueKind.Object ? Get(body, "Operations") : null;
+        if (operations is not { ValueKind: JsonValueKind.Array } list || list.GetArrayLength() is var length && (length == 0 || length > max))
+        {
+            throw ScimException.Syntax($"The request must contain 1 to {max} operations.");
+        }
+
+        foreach (var operation in list.EnumerateArray())
+        {
+            if (operation.ValueKind != JsonValueKind.Object)
+            {
+                throw ScimException.Syntax("An operation must be an object.");
+            }
+
+            var op = (Get(operation, "op") is { ValueKind: JsonValueKind.String } name ? name.GetString()! : string.Empty).ToUpperInvariant();
+            if (op is not ("ADD" or "REPLACE" or "REMOVE"))
+            {
+                throw ScimException.Syntax("Operations are add, replace and remove.");
+            }
+
+            yield return (op, Get(operation, "path") is { ValueKind: JsonValueKind.String } p ? p.GetString()!.Trim() : string.Empty, Get(operation, "value"));
+        }
     }
 
     private static ScimPerson Merge(ScimPerson person, JsonElement values)
@@ -228,7 +235,7 @@ public static partial class ScimReader
 
     private static bool IsNothing(JsonElement? value) => value is null or { ValueKind: JsonValueKind.Null };
 
-    private static string? Text(JsonElement? value) => value switch
+    internal static string? Text(JsonElement? value) => value switch
     {
         null or { ValueKind: JsonValueKind.Null } => null,
         { ValueKind: JsonValueKind.String } text => text.GetString() is { Length: > 0 } s ? s : null,
@@ -245,7 +252,7 @@ public static partial class ScimReader
         _ => throw ScimException.Value("active must be true or false."),
     };
 
-    private static JsonElement? Get(JsonElement element, string name)
+    internal static JsonElement? Get(JsonElement element, string name)
     {
         foreach (var property in element.EnumerateObject())
         {

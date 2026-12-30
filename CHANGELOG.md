@@ -42,6 +42,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Members from your directory (Phase 164).** Microsoft Entra ID, Okta or another directory with SCIM adds and removes the members of an
   organization. Whoever leaves loses access and is signed out everywhere. Owners connect it in the organization's settings; it needs a
   verified domain. Not tried with a real Entra ID or Okta tenant yet. See [the guide](docs/directory-sync.md).
+- **Groups from your directory (Phase 165).** A group in Microsoft Entra ID or Okta can make its people administrators, put them in a
+  group with roles and open workspaces. You see who gets or loses what before it happens. When someone leaves the group, they lose what
+  it gave them; what you gave by hand stays. See [the guide](docs/directory-sync.md#groups).
 
 ### Security
 

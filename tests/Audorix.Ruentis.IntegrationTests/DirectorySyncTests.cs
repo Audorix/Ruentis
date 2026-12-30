@@ -13,7 +13,7 @@ using static Audorix.Ruentis.IntegrationTests.Support.TestUsers;
 namespace Audorix.Ruentis.IntegrationTests;
 
 /// <summary>Phase 164: a directory such as Microsoft Entra ID or Okta manages the members of an organization.</summary>
-public sealed class DirectorySyncTests
+public sealed partial class DirectorySyncTests
 {
     private const string Users = "/api/scim/v2/Users";
 

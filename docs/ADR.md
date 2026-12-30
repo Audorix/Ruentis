@@ -1183,4 +1183,25 @@ on the same installation (Phase 164).
 - *Closed registration also applies here.* "Invitation only" lets the directory create accounts, like an invitation.
 - *The endpoints are outside `/api/v1`.* Their contract is the standard's. They take a token of their own, which opens nothing else.
 
-**Consequences:** The directory has the last word: someone removed by hand returns with its next change. Groups follow in Phase 165.
+**Consequences:** The directory has the last word: someone removed by hand returns with its next change. Groups: ADR-070.
+
+## ADR-070: Directory groups give access, and take back only what they gave
+
+**Context:** Companies already keep groups such as "Sales" in their directory. These should decide the role, the access group and the
+workspaces in Ruentis. Nobody should lose access that an administrator gave by hand, and a wrong choice for a large group should be seen
+before it happens (Phase 165).
+
+**Decision:**
+
+- *A group gives nothing until an owner says what.* The directory only says who is in it.
+- *What a group gave is written down per person.* Only that is taken back. What someone already had is not written down, so it stays.
+- *One plan, used twice.* The preview and the change are worked out by the same code. The preview has a version made of the rule and all its changes;
+  saving works out the plan again and refuses if the version differs.
+- *Everything of one request is saved together:* who is in the group, the access and its audit entries.
+- *Changes to one organization's groups come one after the other.* Directories send several at a time. A counter on the connection makes the
+  slower one start again with the new state.
+- *Never owners.* A group cannot make one, and cannot take anything from the role of one.
+- *A new access group for each directory group was not chosen.* Owners pick an existing one, so what its roles allow stays in one place.
+
+**Consequences:** Something taken away by hand returns with the next change to the person's groups. Disconnecting leaves access as it is,
+because ending a connection should not lock people out.

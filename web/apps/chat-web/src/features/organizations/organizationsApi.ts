@@ -83,6 +83,20 @@ export const createDirectoryToken = async (organizationId: string) =>
   (await sendJson<{ directory: OrganizationDirectory; token: string }>('POST', `${base(organizationId)}/directory/token`))!;
 export const disconnectDirectory = (organizationId: string) => sendJson('DELETE', `${base(organizationId)}/directory`);
 
+/** Phase 165: what the directory's groups give (owners). */
+export interface DirectoryGroupRule { administrator: boolean; accessGroupId: string | null; workspaces: { workspaceId: string; administrator: boolean }[] }
+export interface DirectoryGroup { id: string; name: string; people: number; gives: DirectoryGroupRule }
+export interface DirectoryGroups { groups: DirectoryGroup[]; accessGroups: { id: string; name: string }[]; workspaces: { id: string; name: string }[] }
+export interface DirectoryGroupPreview {
+  version: string; people: number; given: number; taken: number;
+  changes: { person: string; access: 'administrator' | 'access_group' | 'workspace' | 'workspace_administrator'; name: string | null; give: boolean }[];
+}
+export const getDirectoryGroups = async (organizationId: string) => (await getJson<DirectoryGroups>(`${base(organizationId)}/directory/groups`)).body!;
+export const previewDirectoryGroup = async (organizationId: string, groupId: string, gives: DirectoryGroupRule) =>
+  (await sendJson<DirectoryGroupPreview>('POST', `${base(organizationId)}/directory/groups/${groupId}/preview`, gives))!;
+export const saveDirectoryGroup = (organizationId: string, groupId: string, version: string, gives: DirectoryGroupRule) =>
+  sendJson<DirectoryGroup>('PUT', `${base(organizationId)}/directory/groups/${groupId}`, { version, gives });
+
 export const removeOrganizationDomain = (organizationId: string, domainId: string) =>
   sendJson('DELETE', `${base(organizationId)}/domains/${encodeURIComponent(domainId)}`);
 

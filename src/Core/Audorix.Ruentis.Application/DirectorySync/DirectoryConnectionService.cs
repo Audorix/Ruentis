@@ -5,6 +5,7 @@ using Audorix.Ruentis.Application.Administration;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Application.Organizations;
+using Audorix.Ruentis.Domain.Authorization;
 using Audorix.Ruentis.Domain.Organizations;
 using Microsoft.Extensions.Options;
 
@@ -45,6 +46,62 @@ public interface IDirectoryStore
     Task<(IReadOnlyList<DirectoryPersonView> People, int Total)> ListPeopleAsync(Guid organizationId, ScimFilter filter, int skip, int take, CancellationToken cancellationToken);
 
     Task<int> CountActiveAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    // ---- Groups (Phase 165) ----------------------------------------------------------------------
+
+    void Add(DirectoryGroup group);
+
+    void Remove(DirectoryGroup group);
+
+    void Add(DirectoryGroupMember member);
+
+    void Remove(DirectoryGroupMember member);
+
+    void Add(DirectoryGrant grant);
+
+    void Remove(DirectoryGrant grant);
+
+    void Add(AccessGroupMember member);
+
+    Task RemoveAccessGroupMemberAsync(Guid accessGroupId, Guid userId, CancellationToken cancellationToken);
+
+    Task<DirectoryGroup?> FindGroupAsync(Guid organizationId, Guid groupId, CancellationToken cancellationToken);
+
+    Task<bool> IsGroupNameTakenAsync(Guid organizationId, string normalizedName, Guid exceptGroupId, CancellationToken cancellationToken);
+
+    Task<(IReadOnlyList<DirectoryGroup> Groups, int Total)> ListGroupsAsync(Guid organizationId, ScimGroupFilter filter, int skip, int take, CancellationToken cancellationToken);
+
+    /// <summary>By name, with the number of active members in each.</summary>
+    Task<IReadOnlyList<(DirectoryGroup Group, int People)>> ListAllGroupsAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The people in each group.</summary>
+    Task<ILookup<Guid, Guid>> ListGroupPeopleAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken);
+
+    /// <summary>Rows of a group with the accounts, all or only those of some people.</summary>
+    Task<IReadOnlyList<(DirectoryGroupMember Member, Guid? UserId)>> FindGroupMembersAsync(Guid groupId, IReadOnlyCollection<Guid>? personIds, CancellationToken cancellationToken);
+
+    /// <summary>Those of the people the directory has here, with their account.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid?>> FindAccountsAsync(Guid organizationId, IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken);
+
+    /// <summary>What the groups give; only those that give something.</summary>
+    Task<IReadOnlyDictionary<Guid, DirectoryRule>> ListRulesAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    Task ReplaceGroupWorkspacesAsync(Guid groupId, IReadOnlyList<DirectoryRuleWorkspace> workspaces, CancellationToken cancellationToken);
+
+    /// <summary>Active members in a group, with changes to groups that are not saved yet left out.</summary>
+    Task<IReadOnlyList<DirectoryMemberAccess>> ListMemberAccessAsync(Guid organizationId, Guid groupId, CancellationToken cancellationToken);
+
+    /// <summary>Those of the accounts that are active members the directory manages. Changes to groups that are not saved yet count.</summary>
+    Task<IReadOnlyList<DirectoryMemberAccess>> ListMemberAccessAsync(Guid organizationId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
+
+    /// <summary>At once: forgets what the directory gave someone who is no longer a member.</summary>
+    Task RemoveGrantsAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>At once: a person the directory removed is in no group any more.</summary>
+    Task RemoveFromGroupsAsync(Guid personId, CancellationToken cancellationToken);
+
+    /// <summary>At once: all groups and what was given through them; the access itself stays.</summary>
+    Task RemoveGroupsAsync(Guid organizationId, CancellationToken cancellationToken);
 
     /// <summary>Saves; false (and nothing saved) when someone else saved the same at the same time.</summary>
     Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
@@ -92,7 +149,7 @@ public sealed class DirectoryConnectionService(
         return (await DescribeAsync(organizationId, cancellationToken).ConfigureAwait(false), token);
     }
 
-    /// <summary>The token stops working. Members stay as they are.</summary>
+    /// <summary>The token stops working. Members stay as they are, with what groups gave them; the groups are forgotten.</summary>
     public async Task DisconnectAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
         await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
@@ -101,6 +158,7 @@ public sealed class DirectoryConnectionService(
             return;
         }
 
+        await store.RemoveGroupsAsync(organizationId, cancellationToken).ConfigureAwait(false);
         store.Remove(directory);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.DirectoryDisconnected, userId, "organization", organizationId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);

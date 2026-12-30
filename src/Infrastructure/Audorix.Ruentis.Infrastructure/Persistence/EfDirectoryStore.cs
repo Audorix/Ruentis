@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Audorix.Ruentis.Infrastructure.Persistence;
 
 /// <summary>Phase 164: the organization's directory and the people it manages.</summary>
-internal sealed class EfDirectoryStore(RuentisDbContext db) : IDirectoryStore
+internal sealed partial class EfDirectoryStore(RuentisDbContext db) : IDirectoryStore
 {
     public void Add(OrganizationDirectory directory) => db.OrganizationDirectories.Add(directory);
 
@@ -101,6 +101,7 @@ internal sealed class OrganizationDirectoryConfiguration : IEntityTypeConfigurat
         builder.Property(d => d.OrganizationId).ValueGeneratedNever();
         builder.Property(d => d.TokenHash).HasMaxLength(64);
         builder.Property(d => d.TokenEnding).HasMaxLength(8);
+        builder.Property(d => d.Revision).IsConcurrencyToken();
         builder.HasIndex(d => d.TokenHash).IsUnique();
         builder.HasOne<Organization>().WithMany().HasForeignKey(d => d.OrganizationId).OnDelete(DeleteBehavior.Cascade);
     }

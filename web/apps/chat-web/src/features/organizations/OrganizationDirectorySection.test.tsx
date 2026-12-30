@@ -30,6 +30,7 @@ describe('Directory of an organization', () => {
       'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
       [`GET ${path}`]: () => json(200, state),
       [`POST ${path}/token`]: () => json(200, { directory: (state = connected), token: 'ktdr_secret-wxyz' }),
+      [`GET ${path}/groups`]: () => json(200, { groups: [], accessGroups: [], workspaces: [] }),
       [`DELETE ${path}`]: () => { state = none; return new Response(null, { status: 204 }); },
     });
     const user = userEvent.setup();
@@ -45,7 +46,7 @@ describe('Directory of an organization', () => {
     expect(screen.queryByLabelText('Secret token')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Disconnect' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Members stay as they are');
+    expect(dialog).toHaveTextContent('Members keep everything they have');
     await user.click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Disconnect')!);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Connect a directory' })).toBeEnabled());
   });

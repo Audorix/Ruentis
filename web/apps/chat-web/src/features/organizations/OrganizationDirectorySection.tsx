@@ -4,6 +4,7 @@ import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { FormAlert } from '../../shared/components/Field';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
+import { OrganizationDirectoryGroups } from './OrganizationDirectoryGroups';
 import * as api from './organizationsApi';
 
 /** Phase 164: owners connect the organization's directory (Microsoft Entra ID, Okta…), which then manages the members. */
@@ -90,6 +91,7 @@ export function OrganizationDirectorySection({ organizationId }: { organizationI
           {directory.connected && <button type="button" className="btn btn-outline-danger" disabled={busy} onClick={() => void disconnect()}>{t('orgDirectory.disconnect')}</button>}
         </div>
       )}
+      {directory?.connected && <OrganizationDirectoryGroups organizationId={organizationId} />}
     </section>
   );
 }

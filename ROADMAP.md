@@ -641,11 +641,11 @@ What larger companies ask for before they allow a messaging product.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 164 | Automatic account management (SCIM): the company's directory, such as Microsoft Entra ID or Okta, creates and updates members, and removes their access and ends their sign-ins when they leave ([guide](docs/directory-sync.md)). Not tried with a real Entra ID or Okta tenant yet | **Done** |
-| 165 | Directory groups: membership of a group in the directory gives the matching group, role and workspaces, with a preview before the first run and an audit entry for each change | Planned |
+| 165 | Directory groups: membership of a group in the directory gives the matching group, role and workspaces, with a preview before the first run and an audit entry for each change ([guide](docs/directory-sync.md#groups)). Not tried with a real Entra ID or Okta tenant yet | **Done** |
 | 166 | Personal data requests: give a person a copy of their data, and one guided place to answer and record requests to see or delete it | Candidate |
 | 167 | Legal hold: keep the messages and files of chosen people or conversations while a legal case needs them, even when they are deleted or their retention ends; who may set and see a hold, and an audit record | Candidate |
 
-Phase 165 comes next. Phases 166 and 167 need legal advice before they are built, because deleting on
+Phases 166 and 167 need legal advice before they are built, because deleting on
 request and keeping for a legal case can conflict.
 
 ## Imports, bots and desktop app

@@ -27,6 +27,11 @@ public sealed class OrganizationDirectory
 
     public long? LastUsedAtTicks { get; private set; }
 
+    /// <summary>Counts changes to groups and what they give (Phase 165); of two at the same time only one is saved.</summary>
+    public long Revision { get; private set; }
+
+    public void NextRevision() => Revision++;
+
     public static OrganizationDirectory Connect(Guid organizationId, Guid userId, DateTimeOffset nowUtc) =>
         new(Require.Id(organizationId), Require.Id(userId), Require.Utc(nowUtc).UtcTicks);
 

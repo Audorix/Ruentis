@@ -112,6 +112,10 @@ public static class AuditActions
     public const string DirectoryDisconnected = "organization.directory_disconnected";
     public const string DirectoryMemberAdded = "organization.directory_member_added";
     public const string DirectoryMemberRemoved = "organization.directory_member_removed";
+    public const string DirectoryGroupChanged = "organization.directory_group_changed";
+    public const string DirectoryGroupRemoved = "organization.directory_group_removed";
+    public const string DirectoryAccessGiven = "organization.directory_access_given";
+    public const string DirectoryAccessTaken = "organization.directory_access_taken";
     public const string WebhookCreated = "organization.webhook_created";
     public const string WebhookChanged = "organization.webhook_changed";
     public const string WebhookSecretReplaced = "organization.webhook_secret_replaced";
@@ -164,9 +168,16 @@ public sealed class AuditService(IAuditStore store, IAuditContext context, TimeP
         string action, Guid? actorUserId, string? targetType = null, string? targetId = null,
         IReadOnlyDictionary<string, object?>? details = null, bool succeeded = true, CancellationToken cancellationToken = default)
     {
+        Add(action, actorUserId, targetType, targetId, details, succeeded);
+        await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Saved together with the change it describes, by whoever saves that.</summary>
+    internal void Add(
+        string action, Guid? actorUserId, string? targetType, string? targetId, IReadOnlyDictionary<string, object?>? details = null, bool succeeded = true)
+    {
         var now = time.GetUtcNow();
         store.Add(AuditEntry.Create(Guid.CreateVersion7(now), now, action, succeeded, actorUserId, targetType, targetId, context.IpAddress, Serialize(details)));
-        await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task<IReadOnlyList<AuditEntry>> QueryAsync(AuditQuery query, CancellationToken cancellationToken)

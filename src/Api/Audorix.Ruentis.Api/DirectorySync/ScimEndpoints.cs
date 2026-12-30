@@ -30,7 +30,9 @@ internal static class ScimEndpoints
     private const string RateLimitPolicy = "scim";
     private const string UserSchema = "urn:ietf:params:scim:schemas:core:2.0:User";
     private const int DefaultPageSize = 100;
+    private const string GroupSchema = "urn:ietf:params:scim:schemas:core:2.0:Group";
     private const long MaxBodyBytes = 256 * 1024;
+    private const long MaxGroupBytes = 2 * 1024 * 1024;
 
     /// <summary>A directory sends many requests in a row when it is connected; Microsoft asks for 25 a second.</summary>
     private const int RequestsPerMinute = 3000;
@@ -65,8 +67,35 @@ internal static class ScimEndpoints
             await service.DisconnectAsync(http.User.RequireUserId(), organizationId, ct);
             return TypedResults.NoContent();
         }).WithSummary("Disconnects the directory (owners). Its token stops working at once; members stay as they are.");
+
+        directory.MapGet("/groups", async (Guid organizationId, HttpContext http, DirectoryAccessService service, CancellationToken ct) =>
+        {
+            var view = await service.ListAsync(http.User.RequireUserId(), organizationId, ct);
+            return TypedResults.Ok(new DirectoryGroupsResponse(
+                view.Groups.Select(ToResponse).ToList(),
+                view.AccessGroups.Select(g => new DirectoryChoiceResponse(g.Id, g.Name)).ToList(),
+                view.Workspaces.Select(w => new DirectoryChoiceResponse(w.Id, w.Name)).ToList()));
+        }).WithSummary("The directory's groups and what each gives (owners).");
+        directory.MapPost("/groups/{groupId:guid}/preview", async (
+            Guid organizationId, Guid groupId, DirectoryGroupRule request, HttpContext http, DirectoryAccessService service, CancellationToken ct) =>
+        {
+            var preview = await service.PreviewAsync(http.User.RequireUserId(), organizationId, groupId, ToRule(request), ct);
+            return TypedResults.Ok(new DirectoryGroupPreviewResponse(preview.Version, preview.People, preview.Given, preview.Taken,
+                preview.Changes.Select(c => new DirectoryAccessChangeResponse(c.User.DisplayName, DirectoryAccessService.NameOf(c.Kind), c.Name, c.Give)).ToList()));
+        }).WithSummary("What would change for whom if a group gave this. Changes nothing (owners).");
+        directory.MapPut("/groups/{groupId:guid}", async (
+            Guid organizationId, Guid groupId, SaveDirectoryGroupRequest request, HttpContext http, DirectoryAccessService service, CancellationToken ct) =>
+            TypedResults.Ok(ToResponse(await service.SaveAsync(http.User.RequireUserId(), organizationId, groupId, ToRule(request.Gives), request.Version, ct))))
+            .WithSummary("Saves what a group gives and applies it at once (owners). Needs the version of a preview; 409 directory_preview_outdated when that no longer holds.");
         return v1;
     }
+
+    private static DirectoryRule ToRule(DirectoryGroupRule? rule) => rule is null
+        ? throw new RequestValidationException("gives", "required")
+        : new DirectoryRule(rule.Administrator, rule.AccessGroupId, (rule.Workspaces ?? []).Select(w => new DirectoryRuleWorkspace(w.WorkspaceId, w.Administrator)).ToList());
+
+    private static DirectoryGroupResponse ToResponse(DirectoryGroupView view) => new(view.Group.Id, view.Group.DisplayName, view.People, new DirectoryGroupRule(
+        view.Rule.Administrator, view.Rule.AccessGroupId, view.Rule.Workspaces.Select(w => new DirectoryGroupRuleWorkspace(w.WorkspaceId, w.Administrator)).ToList()));
 
     /// <summary>Outside <c>/api/v1</c>: the contract is the standard's, and there is no browser that needs an antiforgery token.</summary>
     public static void MapRuentisScim(this WebApplication app)
@@ -133,9 +162,41 @@ internal static class ScimEndpoints
             return Results.NoContent();
         });
 
-        // Groups come with Phase 165. Directories ask for them while testing the connection, so the list is empty rather than missing.
-        scim.MapGet("/Groups", () => List([], 0, 1));
-        scim.MapPost("/Groups", () => Error(StatusCodes.Status501NotImplemented, null, "Groups are not supported. Switch them off in the directory."));
+        // A group can be sent with everyone in it, so it may be larger.
+        var groups = scim.MapGroup("/Groups").WithMetadata(new RequestSizeLimitAttribute(MaxGroupBytes));
+        groups.MapGet("", async (string? filter, string? startIndex, string? count, string? excludedAttributes, HttpContext http, DirectoryGroupsService service,
+            IOptions<PublicUrlSettings> urls, CancellationToken ct) =>
+        {
+            var start = Math.Max(Number(startIndex, 1), 1);
+            var (page, total) = await service.ListAsync(Organization(http), filter, start, Number(count, DefaultPageSize), WithMembers(excludedAttributes), ct);
+            return List(page.Select(g => (JsonNode)ToGroup(g, urls.Value)), total, start);
+        });
+        groups.MapGet("/{id}", async (string id, string? excludedAttributes, HttpContext http, DirectoryGroupsService service, IOptions<PublicUrlSettings> urls, CancellationToken ct) =>
+            Json(ToGroup(await service.GetAsync(Organization(http), Id(id), WithMembers(excludedAttributes), ct), urls.Value)));
+        groups.MapPost("", async (HttpContext http, DirectoryGroupsService service, IOptions<PublicUrlSettings> urls, CancellationToken ct) =>
+        {
+            using var body = await ReadAsync(http, ct);
+            var group = ToGroup(await service.CreateAsync(Organization(http), ScimGroupReader.ReadGroup(body.RootElement), ct), urls.Value);
+            http.Response.Headers.Location = group["meta"]!["location"]!.GetValue<string>();
+            return Json(group, StatusCodes.Status201Created);
+        });
+        groups.MapPut("/{id}", async (string id, HttpContext http, DirectoryGroupsService service, IOptions<PublicUrlSettings> urls, CancellationToken ct) =>
+        {
+            using var body = await ReadAsync(http, ct);
+            await service.ChangeAsync(Organization(http), Id(id), ScimGroupReader.ReadGroup(body.RootElement), ct);
+            return Json(ToGroup(await service.GetAsync(Organization(http), Id(id), true, ct), urls.Value));
+        });
+        groups.MapPatch("/{id}", async (string id, HttpContext http, DirectoryGroupsService service, CancellationToken ct) =>
+        {
+            using var body = await ReadAsync(http, ct);
+            await service.ChangeAsync(Organization(http), Id(id), ScimGroupReader.ReadChanges(body.RootElement), ct);
+            return Results.NoContent();
+        });
+        groups.MapDelete("/{id}", async (string id, HttpContext http, DirectoryGroupsService service, CancellationToken ct) =>
+        {
+            await service.RemoveAsync(Organization(http), Id(id), ct);
+            return Results.NoContent();
+        });
 
         scim.MapGet("/ServiceProviderConfig", (IOptions<PublicUrlSettings> urls) => Json(new JsonObject
         {
@@ -152,10 +213,12 @@ internal static class ScimEndpoints
             }),
             ["meta"] = new JsonObject { ["resourceType"] = "ServiceProviderConfig", ["location"] = Address(urls.Value, "/ServiceProviderConfig") },
         }));
-        scim.MapGet("/ResourceTypes", (IOptions<PublicUrlSettings> urls) => List([UserType(urls.Value)], 1, 1));
+        scim.MapGet("/ResourceTypes", (IOptions<PublicUrlSettings> urls) => List([UserType(urls.Value), GroupType(urls.Value)], 2, 1));
         scim.MapGet("/ResourceTypes/User", (IOptions<PublicUrlSettings> urls) => Json(UserType(urls.Value)));
-        scim.MapGet("/Schemas", (IOptions<PublicUrlSettings> urls) => List([UserAttributes(urls.Value)], 1, 1));
+        scim.MapGet("/ResourceTypes/Group", (IOptions<PublicUrlSettings> urls) => Json(GroupType(urls.Value)));
+        scim.MapGet("/Schemas", (IOptions<PublicUrlSettings> urls) => List([UserAttributes(urls.Value), GroupAttributes(urls.Value)], 2, 1));
         scim.MapGet("/Schemas/" + UserSchema, (IOptions<PublicUrlSettings> urls) => Json(UserAttributes(urls.Value)));
+        scim.MapGet("/Schemas/" + GroupSchema, (IOptions<PublicUrlSettings> urls) => Json(GroupAttributes(urls.Value)));
         scim.MapFallback(() => Error(StatusCodes.Status404NotFound, null, "There is nothing at this address."));
     }
 
@@ -213,6 +276,28 @@ internal static class ScimEndpoints
         return user;
     }
 
+    private static bool WithMembers(string? excludedAttributes) =>
+        excludedAttributes?.Split(',', StringSplitOptions.TrimEntries).Any(a => a.Equals("members", StringComparison.OrdinalIgnoreCase)
+            || a.Equals(GroupSchema + ":members", StringComparison.OrdinalIgnoreCase)) != true;
+
+    private static JsonObject ToGroup(ScimGroupView view, PublicUrlSettings urls)
+    {
+        var group = new JsonObject { ["schemas"] = new JsonArray(GroupSchema), ["id"] = view.Group.Id.ToString() };
+        Add(group, "externalId", view.Group.ExternalId);
+        group["displayName"] = view.Group.DisplayName;
+        if (view.Members is { } members)
+        {
+            group["members"] = new JsonArray(members.Select(id => (JsonNode)new JsonObject { ["value"] = id.ToString() }).ToArray());
+        }
+
+        group["meta"] = new JsonObject
+        {
+            ["resourceType"] = "Group", ["created"] = Time(view.Group.CreatedAtTicks), ["lastModified"] = Time(view.Group.UpdatedAtTicks),
+            ["location"] = Address(urls, "/Groups/" + view.Group.Id),
+        };
+        return group;
+    }
+
     private static void Add(JsonObject target, string name, string? value)
     {
         if (value is not null)
@@ -226,6 +311,24 @@ internal static class ScimEndpoints
         ["schemas"] = new JsonArray("urn:ietf:params:scim:schemas:core:2.0:ResourceType"),
         ["id"] = "User", ["name"] = "User", ["endpoint"] = "/Users", ["schema"] = UserSchema,
         ["meta"] = new JsonObject { ["resourceType"] = "ResourceType", ["location"] = Address(urls, "/ResourceTypes/User") },
+    };
+
+    private static JsonObject GroupType(PublicUrlSettings urls) => new()
+    {
+        ["schemas"] = new JsonArray("urn:ietf:params:scim:schemas:core:2.0:ResourceType"),
+        ["id"] = "Group", ["name"] = "Group", ["endpoint"] = "/Groups", ["schema"] = GroupSchema,
+        ["meta"] = new JsonObject { ["resourceType"] = "ResourceType", ["location"] = Address(urls, "/ResourceTypes/Group") },
+    };
+
+    private static JsonObject GroupAttributes(PublicUrlSettings urls) => new()
+    {
+        ["schemas"] = new JsonArray("urn:ietf:params:scim:schemas:core:2.0:Schema"),
+        ["id"] = GroupSchema, ["name"] = "Group", ["description"] = "A group of members. An owner chooses what it gives.",
+        ["attributes"] = new JsonArray(
+            Attribute("displayName", required: true, uniqueness: "server"),
+            Attribute("externalId", caseExact: true),
+            Attribute("members", "complex", multiValued: true, parts: [Attribute("value", caseExact: true)])),
+        ["meta"] = new JsonObject { ["resourceType"] = "Schema", ["location"] = Address(urls, "/Schemas/" + GroupSchema) },
     };
 
     private static JsonObject UserAttributes(PublicUrlSettings urls) => new()
@@ -277,7 +380,7 @@ internal static class ScimEndpoints
 
     private static Guid Organization(HttpContext http) => Guid.Parse(http.User.FindFirstValue(DirectoryAuthenticationHandler.OrganizationClaim)!);
 
-    private static Guid Id(string id) => Guid.TryParse(id, out var value) ? value : throw new ScimException(StatusCodes.Status404NotFound, null, "There is no such person.");
+    private static Guid Id(string id) => Guid.TryParse(id, out var value) ? value : throw new ScimException(StatusCodes.Status404NotFound, null, "There is nobody and nothing with this id.");
 
     private static int Number(string? value, int otherwise) =>
         string.IsNullOrEmpty(value) ? otherwise

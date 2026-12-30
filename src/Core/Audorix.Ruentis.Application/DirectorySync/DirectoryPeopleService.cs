@@ -29,6 +29,7 @@ public sealed class DirectoryPeopleService(
     ConversationService conversations,
     PrivateChatService privateChats,
     SessionService sessions,
+    DirectoryAccessService access,
     AuditService audit,
     IOptionsSnapshot<AccountSettings> accountSettings,
     IOptionsSnapshot<LocalizationSettings> localization,
@@ -113,6 +114,7 @@ public sealed class DirectoryPeopleService(
             person.Remove(time.GetUtcNow());
         }
 
+        await store.RemoveFromGroupsAsync(personId, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -162,7 +164,12 @@ public sealed class DirectoryPeopleService(
         }
 
         var enable = person.CreatedAccount && person.DisabledAccountAtMs is { } disabled && account.DisabledAtUtc?.ToUnixTimeMilliseconds() == disabled;
-        await JoinAsync(person.OrganizationId, account.Id, cancellationToken).ConfigureAwait(false);
+        if (await JoinAsync(person.OrganizationId, account.Id, cancellationToken).ConfigureAwait(false))
+        {
+            // What groups gave before went with the earlier membership.
+            await store.RemoveGrantsAsync(person.OrganizationId, account.Id, cancellationToken).ConfigureAwait(false);
+        }
+
         person.Activate(account.Id, createdAccount, time.GetUtcNow());
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         if (enable)
@@ -176,6 +183,7 @@ public sealed class DirectoryPeopleService(
         }
 
         await RecordAsync(AuditActions.DirectoryMemberAdded, person, "account", createdAccount ? "created" : enable ? "enabled" : "existing", cancellationToken).ConfigureAwait(false);
+        await access.UpdateMemberAsync(person.OrganizationId, account.Id, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task DeactivateAsync(DirectoryPerson person, CancellationToken cancellationToken)
@@ -212,6 +220,7 @@ public sealed class DirectoryPeopleService(
             disabledAt = (await accounts.FindByIdAsync(userId, cancellationToken).ConfigureAwait(false))?.DisabledAtUtc;
         }
 
+        await store.RemoveGrantsAsync(organizationId, userId, cancellationToken).ConfigureAwait(false);
         person.Deactivate(disabledAt, time.GetUtcNow());
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.DirectoryMemberRemoved, person, "account", disabledAt is null ? "kept" : "disabled", cancellationToken).ConfigureAwait(false);
@@ -246,13 +255,14 @@ public sealed class DirectoryPeopleService(
     }
 
     /// <summary>As a member, in the first workspace, like people who join by their address.</summary>
-    private async Task JoinAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken)
+    /// <returns>Whether they were no active member before.</returns>
+    private async Task<bool> JoinAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var member = await organizations.FindMemberAsync(organizationId, userId, cancellationToken).ConfigureAwait(false);
         if (member is { IsActive: true })
         {
-            return; // Invited before: keeps their role.
+            return false; // Invited before: keeps their role.
         }
 
         if (member is null)
@@ -267,7 +277,7 @@ public sealed class DirectoryPeopleService(
 
         if ((await organizations.ListWorkspacesAsync(organizationId, cancellationToken).ConfigureAwait(false)).OrderBy(w => w.CreatedAtUtc).ThenBy(w => w.Id).FirstOrDefault() is not { } workspace)
         {
-            return;
+            return true;
         }
 
         var workspaceMember = await organizations.FindWorkspaceMemberAsync(workspace.Id, userId, cancellationToken).ConfigureAwait(false);
@@ -279,6 +289,8 @@ public sealed class DirectoryPeopleService(
         {
             workspaceMember.Reactivate(member, WorkspaceRole.Member, now);
         }
+
+        return true;
     }
 
     private async Task RenameAsync(DirectoryPerson person, string name, CancellationToken cancellationToken)
