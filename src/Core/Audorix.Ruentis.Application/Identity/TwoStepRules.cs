@@ -7,9 +7,10 @@ using Microsoft.Extensions.Options;
 namespace Audorix.Ruentis.Application.Identity;
 
 /// <summary>What the rules need to know about a person and the session they use.</summary>
+/// <param name="HasPasskey">The person has at least one passkey or security key (Phase 158).</param>
 /// <param name="Organizations">The person's organizations that have a rule, whatever its date.</param>
 public sealed record TwoStepSubject(
-    bool HasPassword, bool Enabled, SessionSignInMethod Method, IReadOnlyList<string> Roles, IReadOnlyList<TwoStepOrganizationRule> Organizations);
+    bool HasPassword, bool Enabled, SessionSignInMethod Method, IReadOnlyList<string> Roles, IReadOnlyList<TwoStepOrganizationRule> Organizations, bool HasPasskey);
 
 public sealed record TwoStepOrganizationRule(Guid OrganizationId, string Name, DateOnly From, bool ProviderAccepted);
 
@@ -22,7 +23,11 @@ public static class TwoStepUse
     /// <summary>The account has no password: it uses the second step of its sign-in service.</summary>
     public const string Provider = "provider";
 
-    public static string Describe(bool enabled, bool hasPassword) => enabled ? On : hasPassword ? Off : Provider;
+    /// <summary>No codes, but at least one passkey (Phase 158).</summary>
+    public const string Passkey = "passkey";
+
+    public static string Describe(bool enabled, bool hasPassword, bool hasPasskey) =>
+        enabled ? On : hasPasskey ? Passkey : hasPassword ? Off : Provider;
 }
 
 public interface ITwoStepRuleStore
@@ -40,7 +45,7 @@ public enum TwoStepAction
     /// <summary>Switch on two-step sign-in.</summary>
     SetUp,
 
-    /// <summary>It is on (or their sign-in service is enough), but this session was not started that way.</summary>
+    /// <summary>It is on, they have a passkey or their sign-in service is enough, but this session was not started that way.</summary>
     SignInAgain,
 
     /// <summary>The account has no password yet, and their sign-in service is not enough.</summary>
@@ -90,7 +95,7 @@ public sealed class TwoStepRuleCache(TimeProvider time)
 /// <summary>
 /// Who must use two-step sign-in (Phase 156): administrators of the installation, and members of
 /// organizations that ask for it, each from a date. A session meets a rule when it was started with a
-/// password and a code, or through Google, Microsoft, Apple or an organization's own sign-in where the
+/// password and a code, with a passkey (Phase 158), or through Google, Microsoft, Apple or an organization's own sign-in where the
 /// rule accepts that. From the date on, a session that does not is held back until the person set it up.
 /// </summary>
 public sealed class TwoStepRuleService(
@@ -109,7 +114,7 @@ public sealed class TwoStepRuleService(
         }
 
         var unmet = (await ListRulesAsync(userId, subject, cancellationToken).ConfigureAwait(false))
-            .Where(r => !Meets(subject.Enabled, subject.Method, r.ProviderAccepted)).ToList();
+            .Where(r => !Meets(subject, r.ProviderAccepted)).ToList();
         return unmet.Count == 0 ? null : new UnmetTwoStepRules(NextAction(subject, unmet), unmet);
     }
 
@@ -134,8 +139,28 @@ public sealed class TwoStepRuleService(
     public async Task<bool> IsAppBlockedAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) =>
         await FindBlockingAsync(userId, sessionId, cancellationToken).ConfigureAwait(false) is { AppBlocked: true };
 
+    /// <summary>
+    /// A rule holds this session back, and the person has a passkey but no codes: whoever knows only the
+    /// password must not get past the rule by setting up a second step of their own.
+    /// </summary>
+    public async Task RequireNotHeldBackByPasskeyAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    {
+        if (await store.FindAsync(userId, sessionId, cancellationToken).ConfigureAwait(false) is { HasPasskey: true, Enabled: false }
+            && await FindBlockingAsync(userId, sessionId, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            throw new Common.ConflictException("passkey_sign_in_first");
+        }
+    }
+
     /// <summary>Whether a rule in force would hold this session back without two-step sign-in: then it cannot be switched off.</summary>
-    public async Task<bool> IsNeededAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    public Task<bool> IsNeededAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) =>
+        IsHeldBackAsync(userId, sessionId, s => s with { Enabled = false }, cancellationToken);
+
+    /// <summary>The same for the last passkey. With codes switched on, those are enough.</summary>
+    public Task<bool> IsPasskeyNeededAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) =>
+        IsHeldBackAsync(userId, sessionId, s => s with { HasPasskey = false, Method = s.Enabled ? SessionSignInMethod.TwoStep : s.Method }, cancellationToken);
+
+    private async Task<bool> IsHeldBackAsync(Guid userId, Guid sessionId, Func<TwoStepSubject, TwoStepSubject> change, CancellationToken cancellationToken)
     {
         if (await store.FindAsync(userId, sessionId, cancellationToken).ConfigureAwait(false) is not { } subject)
         {
@@ -143,7 +168,7 @@ public sealed class TwoStepRuleService(
         }
 
         return (await ListRulesAsync(userId, subject, cancellationToken).ConfigureAwait(false))
-            .Any(r => r.Due && !Meets(enabled: false, subject.Method, r.ProviderAccepted));
+            .Any(r => r.Due && !Meets(change(subject), r.ProviderAccepted));
     }
 
     /// <summary>
@@ -152,7 +177,7 @@ public sealed class TwoStepRuleService(
     public async Task RequireMeetsAsync(Guid userId, Guid sessionId, bool providerAccepted, CancellationToken cancellationToken)
     {
         if (await store.FindAsync(userId, sessionId, cancellationToken).ConfigureAwait(false) is not { } subject
-            || !Meets(subject.Enabled, subject.Method, providerAccepted))
+            || !Meets(subject, providerAccepted))
         {
             throw new Common.ConflictException("two_step_yourself_first");
         }
@@ -160,12 +185,17 @@ public sealed class TwoStepRuleService(
 
     public void RulesChanged() => cache.Clear();
 
-    private static bool Meets(bool enabled, SessionSignInMethod method, bool providerAccepted) =>
-        (enabled && method == SessionSignInMethod.TwoStep) || (providerAccepted && method == SessionSignInMethod.Provider);
+    private static bool Meets(TwoStepSubject subject, bool providerAccepted) => subject.Method switch
+    {
+        SessionSignInMethod.TwoStep => subject.Enabled,
+        SessionSignInMethod.Passkey => subject.HasPasskey,
+        SessionSignInMethod.Provider => providerAccepted,
+        _ => false,
+    };
 
     private static TwoStepAction NextAction(TwoStepSubject subject, IReadOnlyList<UnmetTwoStepRule> unmet) => subject switch
     {
-        { Enabled: true } => TwoStepAction.SignInAgain,
+        { Enabled: true } or { HasPasskey: true } => TwoStepAction.SignInAgain,
         { HasPassword: true } => TwoStepAction.SetUp,
         _ => unmet.All(r => r.ProviderAccepted) ? TwoStepAction.SignInAgain : TwoStepAction.AddPassword,
     };

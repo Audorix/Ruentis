@@ -228,8 +228,9 @@
         "provider": "Inicia sesión con otro servicio",
         "reset": "Restablecer la verificación en dos pasos",
         "resetTitle": "¿Restablecer la verificación en dos pasos de {{name}}?",
-        "resetText": "Para quien ha perdido el teléfono y los códigos de recuperación. Asegúrese de que es esa persona quien lo pide. Se cerrará su sesión en todas partes, recibirá un correo y podrá iniciar sesión solo con su contraseña.",
-        "resetDone": "La verificación en dos pasos de {{name}} está desactivada. Le hemos enviado un correo."
+        "resetText": "Para quien ha perdido el teléfono y los códigos de recuperación, o sus llaves de acceso. Asegúrese de que es esa persona quien lo pide. Se quitarán los códigos y las llaves de acceso, se cerrará su sesión en todas partes, recibirá un correo y podrá iniciar sesión solo con su contraseña.",
+        "resetDone": "La verificación en dos pasos de {{name}} está desactivada y sus llaves de acceso se han quitado. Le hemos enviado un correo.",
+        "passkey": "Con una llave de acceso"
       }
     },
     "organizations": {
@@ -825,7 +826,9 @@
         "organization_webhook_removed": "Webhook quitado",
         "organization_webhook_replayed": "Envíos de webhook repetidos",
         "organization_ai_set": "Proveedor de IA configurado",
-        "organization_ai_switched_off": "IA desactivada"
+        "organization_ai_switched_off": "IA desactivada",
+        "auth_passkey_added": "Llave de acceso añadida",
+        "auth_passkey_removed": "Llave de acceso quitada"
       }
     },
     "searchIndex": {

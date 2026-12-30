@@ -7,7 +7,7 @@ import { ruentis } from './api/ruentis';
 
 /**
  * Signing in through the phone's browser (Phase 134): Google, Microsoft, Apple or an organization's
- * own sign-in. The app keeps a secret and sends only its SHA-256 along. The browser comes back with
+ * own sign-in, and passkeys. The app keeps a secret and sends only its SHA-256 along. The browser comes back with
  * a code that is worth something only together with that secret.
  */
 
@@ -38,6 +38,13 @@ export function browserProviders(config: AuthConfigurationResponse | null, platf
   if (platform !== 'ios') return [...offered];
   return offered.includes('apple') ? ['apple', ...offered.filter((p) => p !== 'apple')] : [];
 }
+
+/**
+ * Passkeys belong to the server's domain, not to the app, which works with many servers: its own page
+ * in the phone's browser asks for them (Phase 158).
+ */
+export const passkeyPath = '/api/v1/auth/passkey/app';
+export const offersPasskeys = (config: AuthConfigurationResponse | null): boolean => !!config?.appSignIn && !!config.passkeyDomain;
 
 /** The part after the @, or null when this is not an email address. */
 export function emailDomain(email: string): string | null {

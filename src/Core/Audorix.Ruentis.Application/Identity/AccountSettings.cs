@@ -128,6 +128,15 @@ public sealed class PublicUrlSettings
 
     public Uri BaseUri => new(PublicBaseUrl!.TrimEnd('/') + "/", UriKind.Absolute);
 
+    /// <summary>
+    /// The domain passkeys belong to (Phase 158); null where browsers offer none: they need a name, not
+    /// an IP address, and https except on the same computer.
+    /// </summary>
+    public string? PasskeyDomain => BaseUri is { HostNameType: UriHostNameType.Dns } uri
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.IdnHost == "localhost" || uri.IdnHost.EndsWith(".localhost", StringComparison.Ordinal))
+            ? uri.IdnHost
+            : null;
+
     public IReadOnlyList<string> Validate()
     {
         if (!Uri.TryCreate(PublicBaseUrl, UriKind.Absolute, out var uri)

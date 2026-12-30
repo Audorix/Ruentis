@@ -9,6 +9,7 @@ import { Captcha } from '../captcha/Captcha';
 import { useAuth } from './AuthContext';
 import * as api from './authApi';
 import { errorMessage, fieldErrors } from './errors';
+import { passkeyMessage, passkeysWork, signInForApp, signInWithPasskey } from './passkeys';
 
 /** Sign-in, registration, recovery and verification screens. */
 
@@ -170,6 +171,19 @@ export function SignInPage() {
     }
   };
 
+  const withPasskey = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setUser(await signInWithPasskey(rememberMe));
+      navigate(returnUrl, { replace: true });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (codeStep) {
     return (
       <TwoStepCodeCard days={config?.rememberedDeviceDays ?? 0} busy={busy} error={error} onSubmit={submitCode} onSwitch={() => setError(null)} onBack={() => {
@@ -196,7 +210,7 @@ export function SignInPage() {
     >
       {query.get('accountDeleted') === '1' && !error && <FormAlert tone="success">{t('account.deletion.done')}</FormAlert>}
       {externalError && !error && <FormAlert tone="danger">{t(`errors.${externalError}`, { defaultValue: t('errors.unexpected') })}</FormAlert>}
-      {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
+      {error !== null && <FormAlert tone="danger">{passkeyMessage(error, t)}</FormAlert>}
       {unconfirmed && (
         <p>
           <Link to="/resend-confirmation">{t('auth.signIn.resend')}</Link>
@@ -221,11 +235,16 @@ export function SignInPage() {
           <Link to="/forgot-password">{t('auth.signIn.forgot')}</Link>
         </p>
       </form>
-      {config && config.externalProviders.length > 0 && (
+      {config && (passkeysWork(config) || config.externalProviders.length > 0) && (
         <div className="cx-external">
           <p className="cx-divider">
             <span>{t('auth.signIn.or')}</span>
           </p>
+          {passkeysWork(config) && (
+            <button type="button" className="btn btn-outline-secondary w-100 mb-2" disabled={busy} onClick={() => void withPasskey()}>
+              {t('passkeys.signIn')}
+            </button>
+          )}
           {config.externalProviders.map((provider) => (
             <a key={provider} className="btn btn-outline-secondary w-100 mb-2" href={api.externalSignInUrl(provider, returnUrl)}>
               {t(`auth.external.${provider}`)}
@@ -233,6 +252,44 @@ export function SignInPage() {
           ))}
         </div>
       )}
+    </AuthCard>
+  );
+}
+
+/**
+ * Opened by the mobile app in the phone's browser (Phase 158): a passkey belongs to this address, not
+ * to the app. The browser gets no session; it goes back to the app with a code for one.
+ */
+export function PasskeyForAppPage() {
+  const { t } = useTranslation();
+  const { query } = useLocation();
+  const { config, status } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [address, setAddress] = useState<string | null>(null);
+  const app = query.get('app') ?? '';
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await signInForApp(app);
+      setAddress(next);
+      window.location.assign(next);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthCard title={t('passkeys.app.title')} subtitle={t(address ? 'passkeys.app.done' : 'passkeys.app.text')} footer={address ? undefined : <a href="ruentis://sign-in">{t('auth.backToApp')}</a>}>
+      {error !== null && <FormAlert tone="danger">{passkeyMessage(error, t)}</FormAlert>}
+      {status === 'ready' && !passkeysWork(config) && <FormAlert tone="danger">{t('passkeys.errors.passkeys_unavailable')}</FormAlert>}
+      {address
+        ? <a className="btn btn-primary btn-lg w-100" href={address}>{t('passkeys.app.open')}</a>
+        : <button type="button" className="btn btn-primary btn-lg w-100" disabled={busy || !passkeysWork(config)} onClick={() => void submit()}>{t(busy ? 'auth.working' : 'passkeys.signIn')}</button>}
     </AuthCard>
   );
 }

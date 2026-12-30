@@ -52,6 +52,8 @@ export interface AuthConfigurationResponse {
   app?: AppCompatibilityResponse | null;
   /** How long a device can skip the code of two-step sign-in (Phase 157); 0 or absent: it is always asked. */
   rememberedDeviceDays?: number;
+  /** The domain passkeys belong to (Phase 158); null or absent: this server offers none. */
+  passkeyDomain?: string | null;
 }
 
 /** What the mobile app checks before it offers something (Phase 135). */
@@ -179,8 +181,8 @@ export interface TwoStepRuleResponse {
   organizations: { id: string; name: string; from: string; due: boolean }[];
 }
 
-/** Whether an account uses two-step sign-in; `provider`: it has no password and uses that of its sign-in service. */
-export type TwoStepUse = 'on' | 'off' | 'provider';
+/** Whether an account uses two-step sign-in; `passkey`: no codes, but at least one passkey; `provider`: it has no password and uses that of its sign-in service. */
+export type TwoStepUse = 'on' | 'off' | 'provider' | 'passkey';
 
 /** A contact's drawer details (2026-11-24): the email only when they share it. */
 export interface ContactDetailsResponse {
@@ -263,6 +265,21 @@ export interface RememberedDeviceResponse {
   lastSignInAtUtc: string;
   untilUtc: string;
   current: boolean;
+}
+
+/** A passkey or security key (Phase 158). */
+export interface PasskeyResponse {
+  id: string;
+  name: string;
+  createdAtUtc: string;
+  /** Kept by a password manager or cloud account, so it works on the person's other devices too. */
+  synced: boolean;
+}
+
+/** What the browser needs to create or use a passkey, as WebAuthn JSON. */
+export interface PasskeyRequestResponse {
+  options: Record<string, unknown>;
+  ticket: string;
 }
 
 export interface TwoStepSetupResponse {

@@ -17,6 +17,7 @@ using Audorix.Ruentis.Domain.Organizations;
 using Audorix.Ruentis.Domain.Sessions;
 using Audorix.Ruentis.Infrastructure.Identity;
 using Microsoft.AspNetCore.Antiforgery;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -54,6 +55,12 @@ internal static class AuthEndpoints
         limited.MapGet("/organization-sso/complete/{organizationId:guid}", OrganizationSsoCompleteAsync)
             .WithSummary("Completes an organization SSO sign-in.").ExcludeFromDescription();
 
+        // Phase 158: passkeys and security keys.
+        limited.MapPost("/passkey/options", BeginPasskeySignInAsync).WithSummary("Starts signing in with a passkey: what the browser's navigator.credentials.get needs, and a ticket that works once, for five minutes.");
+        limited.MapPost("/passkey", PasskeySignInAsync).WithSummary("Signs in with the browser's answer; sets the session cookie. Counts as two-step sign-in.");
+        limited.MapGet("/passkey/app", OpenPasskeyPageForApp).WithSummary("Where the mobile app sends the phone's browser: redirects to the web page that asks for the passkey.");
+        limited.MapPost("/passkey/app", PasskeySignInForAppAsync).WithSummary("Checks the browser's answer for the mobile app: the address that opens the app with a code for POST /auth/app/session. The browser gets no session.");
+
         // Phase 134: the mobile app signs in through the phone's browser.
         limited.MapGet("/organization-sso", FindOrganizationSsoAsync)
             .WithSummary("The organization whose identity provider signs in addresses of an email domain (domain=example.org); 404 without one.");
@@ -73,6 +80,7 @@ internal static class AuthEndpoints
     private static Ok<AuthConfigurationResponse> GetConfiguration(
         IOptionsSnapshot<AccountSettings> account,
         IOptions<ExternalAuthenticationSettings> external,
+        IOptions<PublicUrlSettings> urls,
         IOptions<Application.Demo.DemoDataSettings> demo,
         ICaptchaVerifier captcha,
         Administration.BrandingLicense branding)
@@ -90,7 +98,8 @@ internal static class AuthEndpoints
             branding.Evaluate().Removed,
             AppSignIn: true,
             App: AppCompatibility.Describe(),
-            RememberedDeviceDays: settings.RememberedDeviceDays));
+            RememberedDeviceDays: settings.RememberedDeviceDays,
+            PasskeyDomain: urls.Value.PasskeyDomain));
     }
 
     private static Ok<CsrfTokenResponse> GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
@@ -215,6 +224,82 @@ internal static class AuthEndpoints
         return TypedResults.Ok(await UserEndpoints.DescribeAsync(context, current, sessionId, cancellationToken).ConfigureAwait(false));
     }
 
+    private const string PasskeyProvider = "passkey";
+
+    private static async Task<Ok<PasskeyRequestResponse>> BeginPasskeySignInAsync(HttpContext context, PasskeyService passkeys, CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(PasskeyEndpoints.ToResponse(await passkeys.BeginSignInAsync(cancellationToken).ConfigureAwait(false)));
+    }
+
+    private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> PasskeySignInAsync(
+        PasskeySignInRequest request, HttpContext context, PasskeyService passkeys, UserManager<RuentisUser> users, SignInManager<RuentisUser> signIn,
+        SessionService sessions, UserProfileService profiles, AuditService audit, OrganizationDomainEnrollmentService domainEnrollment, CancellationToken cancellationToken)
+    {
+        var (user, problem) = await CheckPasskeyAsync(request.Ticket, request.Credential, passkeys, users, signIn, audit, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return problem!;
+        }
+
+        var sessionId = await SessionSignIn.SignInAsync(context, signIn, sessions, user, request.RememberMe, SessionSignInMethod.Passkey, cancellationToken).ConfigureAwait(false);
+        await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(),
+            new Dictionary<string, object?> { ["provider"] = PasskeyProvider }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(await UserEndpoints.DescribeAsync(context, current, sessionId, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static Results<RedirectHttpResult, ProblemHttpResult> OpenPasskeyPageForApp(string? app, IOptions<PublicUrlSettings> urls) =>
+        AppSignIn.IsChallenge(app)
+            ? TypedResults.Redirect(urls.Value.Link("sign-in/passkey", ("app", app!)).AbsoluteUri)
+            : Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
+
+    private static async Task<Results<Ok<PasskeyAppSignInResponse>, ProblemHttpResult>> PasskeySignInForAppAsync(
+        PasskeyAppSignInRequest request, PasskeyService passkeys, UserManager<RuentisUser> users, SignInManager<RuentisUser> signIn,
+        AppSignIn appSignIn, AuditService audit, OrganizationDomainEnrollmentService domainEnrollment, CancellationToken cancellationToken)
+    {
+        if (!AppSignIn.IsChallenge(request.App))
+        {
+            return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
+        }
+
+        var (user, problem) = await CheckPasskeyAsync(request.Ticket, request.Credential, passkeys, users, signIn, audit, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return problem!;
+        }
+
+        await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new PasskeyAppSignInResponse(appSignIn.SuccessAddress(user.Id, PasskeyProvider, request.App!)));
+    }
+
+    /// <summary>The account behind a valid passkey that may sign in now, or what to answer instead.</summary>
+    private static async Task<(RuentisUser? User, ProblemHttpResult? Problem)> CheckPasskeyAsync(
+        string? ticket, JsonElement? credential, PasskeyService passkeys, UserManager<RuentisUser> users, SignInManager<RuentisUser> signIn,
+        AuditService audit, CancellationToken cancellationToken)
+    {
+        var userId = await passkeys.CheckSignInAsync(ticket, credential?.GetRawText(), cancellationToken).ConfigureAwait(false);
+        var user = userId is { } id ? await users.FindByIdAsync(id.ToString()).ConfigureAwait(false) : null;
+        var refused = user switch
+        {
+            null => "passkey_not_accepted",
+            { DisabledAtUtc: not null } => "disabled",
+            _ when await users.IsLockedOutAsync(user).ConfigureAwait(false) => "locked_out",
+            _ when !await signIn.CanSignInAsync(user).ConfigureAwait(false) => "email_not_confirmed",
+            _ => null,
+        };
+        if (refused is null)
+        {
+            return (user, null);
+        }
+
+        await AuditSignInAsync(audit, user?.Id, false, refused, cancellationToken).ConfigureAwait(false);
+        return (null, refused == "email_not_confirmed"
+            ? Problem(StatusCodes.Status403Forbidden, ErrorCodes.EmailNotConfirmed)
+            : Problem(StatusCodes.Status401Unauthorized, ErrorCodes.PasskeyNotAccepted));
+    }
+
     private static async Task<NoContent> LogoutAsync(
         HttpContext context, SignInManager<RuentisUser> signIn, SessionService sessions, RealtimeService realtime,
         Application.PrivateChats.PrivateChatService privateChats, AuditService audit, CancellationToken cancellationToken)
@@ -290,9 +375,10 @@ internal static class AuthEndpoints
             return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
         }
 
-        var sessionId = await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
+        var sessionId = await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true,
+            ticket!.Provider == PasskeyProvider ? SessionSignInMethod.Passkey : SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(),
-            new Dictionary<string, object?> { ["provider"] = ticket!.Provider, ["app"] = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            new Dictionary<string, object?> { ["provider"] = ticket.Provider, ["app"] = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(await UserEndpoints.DescribeAsync(context, current, sessionId, cancellationToken).ConfigureAwait(false));
     }

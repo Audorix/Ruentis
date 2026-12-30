@@ -169,7 +169,7 @@ function userMenu(u: api.AdminUser, canManage: boolean, currentUserId: string, t
   const items: RowMenuItem[] = [{ icon: 'eye', label: t('admin.users.viewDetails'), onSelect: open }];
   if (!canManage) return items;
   if (u.activeSessions > 0) items.push({ icon: 'leave', label: t('admin.users.signOut'), onSelect: () => on.signOut(u) });
-  if (u.twoStep === 'on' && u.id !== currentUserId) items.push({ icon: 'shield', label: t('admin.users.twoStep.reset'), onSelect: () => on.resetTwoStep(u) });
+  if ((u.twoStep === 'on' || u.twoStep === 'passkey') && u.id !== currentUserId) items.push({ icon: 'shield', label: t('admin.users.twoStep.reset'), onSelect: () => on.resetTwoStep(u) });
   if (!u.emailConfirmed) items.push({ icon: 'check', label: t('admin.users.confirm'), onSelect: () => on.confirm(u) });
   if (u.disabled) items.push({ icon: 'check', label: t('admin.users.enableAccount'), onSelect: () => on.enable(u), separated: true });
   else if (u.id !== currentUserId) items.push({ icon: 'block', label: t('admin.users.disableAccount'), onSelect: () => on.disable(u), separated: true });
@@ -273,7 +273,7 @@ function UserPanel({ user, canManage, canReadPermissions, self, actions, onClose
       {canManage && (
         <div className="cx-drawer-actions">
           {user.activeSessions > 0 && <button type="button" className="btn btn-outline-secondary" onClick={() => actions.signOut(user)}>{t('admin.users.signOut')}</button>}
-          {user.twoStep === 'on' && !self && <button type="button" className="btn btn-outline-secondary" onClick={() => actions.resetTwoStep(user)}>{t('admin.users.twoStep.reset')}</button>}
+          {(user.twoStep === 'on' || user.twoStep === 'passkey') && !self && <button type="button" className="btn btn-outline-secondary" onClick={() => actions.resetTwoStep(user)}>{t('admin.users.twoStep.reset')}</button>}
           {!user.emailConfirmed && (
             <>
               <button type="button" className="btn btn-outline-secondary" onClick={() => actions.confirm(user)}>{t('admin.users.confirm')}</button>

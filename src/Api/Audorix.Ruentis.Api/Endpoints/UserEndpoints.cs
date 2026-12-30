@@ -88,6 +88,7 @@ internal static class UserEndpoints
             TypedResults.Ok((await media.ListVisibleLinksAsync(http.User.RequireUserId(), userId, ct)).Select(ToLink).ToList()))
             .WithSummary("The person's links you may see: those for contacts when you are their contact; none otherwise.");
 
+        me.MapPasskeyEndpoints();
         me.MapGet("/deletion", CheckDeletionAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether the account can be deleted now, and what stands in the way (organizations you are the only owner of).");
         me.MapPost("/deletion", DeleteAccountAsync).WithMetadata(new AllowedWithoutTwoStep())
             .WithSummary("Deletes the signed-in account after confirming the password (or, without one, the email address). Personal data is erased; messages stay as \"Deleted user\". Signs out everywhere.");
@@ -317,7 +318,7 @@ internal static class UserEndpoints
     private static async Task<Ok<TwoStepSetupResponse>> BeginTwoStepAsync(
         BeginTwoStepRequest request, HttpContext context, TwoStepService twoStep, CancellationToken cancellationToken)
     {
-        var setup = await twoStep.BeginSetupAsync(context.User.RequireUserId(), request.Password, cancellationToken).ConfigureAwait(false);
+        var setup = await twoStep.BeginSetupAsync(context.User.RequireUserId(), context.User.RequireSessionId(), request.Password, cancellationToken).ConfigureAwait(false);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new TwoStepSetupResponse(setup.Key, setup.Address, setup.Ticket));
     }

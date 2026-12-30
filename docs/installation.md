@@ -180,7 +180,7 @@ turn it off on the server:
 dotnet Audorix.Ruentis.Api.dll turn-off-two-step someone@example.org
 ```
 
-Their sessions end, they get an email, and they sign in with the password alone. If two-step sign-in is
+Their [passkeys](releases/phase-158-passkeys.md) are removed too. Their sessions end, they get an email, and they sign in with the password alone. If two-step sign-in is
 [required](releases/phase-156-two-step-rules.md) for them, they set it up again right after signing in.
 
 ## Deleting accounts and data retention

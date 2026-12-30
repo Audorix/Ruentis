@@ -206,6 +206,15 @@
   <data name="not_a_support_conversation" xml:space="preserve"><value>This operation is only available for website conversations.</value></data>
   <data name="handle_invalid" xml:space="preserve"><value>That display ID is not valid. Use 3 to 30 letters, digits, dots or underscores.</value></data>
   <data name="handle_taken" xml:space="preserve"><value>That display ID is already taken.</value></data>
+  <data name="passkey_not_accepted" xml:space="preserve"><value>This passkey was not accepted. Try again, or sign in with your password.</value></data>
+  <data name="passkey_not_added" xml:space="preserve"><value>The passkey could not be added. Please try again.</value></data>
+  <data name="passkey_not_found" xml:space="preserve"><value>This passkey no longer exists.</value></data>
+  <data name="passkey_name_invalid" xml:space="preserve"><value>Enter a name of up to 60 characters.</value></data>
+  <data name="passkey_limit" xml:space="preserve"><value>You have the maximum of 20 passkeys. Remove one first.</value></data>
+  <data name="passkey_needs_password" xml:space="preserve"><value>Passkeys are for accounts with a password.</value></data>
+  <data name="passkey_needed" xml:space="preserve"><value>You cannot remove your last passkey: your organization or this installation requires it. Add another one or turn on two-step sign-in first.</value></data>
+  <data name="passkey_sign_in_first" xml:space="preserve"><value>Sign in with your passkey first.</value></data>
+  <data name="passkeys_unavailable" xml:space="preserve"><value>Passkeys do not work at this address.</value></data>
   <data name="two_step_required" xml:space="preserve"><value>Enter the code from your authenticator app.</value></data>
   <data name="two_step_code_invalid" xml:space="preserve"><value>That code is not valid. Each code works only once.</value></data>
   <data name="two_step_setup_required" xml:space="preserve"><value>Two-step sign-in is needed to go on. Sign in on the web and set it up.</value></data>

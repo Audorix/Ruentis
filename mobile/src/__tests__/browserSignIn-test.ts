@@ -1,7 +1,7 @@
 import type { AuthConfigurationResponse } from '@contracts';
 import { ApiClient } from '../api/client';
 import { redirectSystemPath } from '../app/+native-intent';
-import { browserProviders, emailDomain, finishSignIn, onArrived, openServerPage, openSignIn, returnValue, takeArrived } from '../browserSignIn';
+import { browserProviders, emailDomain, finishSignIn, offersPasskeys, onArrived, openServerPage, openSignIn, returnValue, takeArrived } from '../browserSignIn';
 
 const mockStored = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
@@ -52,6 +52,15 @@ describe('browserProviders', () => {
   it('offers nothing on a server that cannot hand the sign-in to the app', () => {
     expect(browserProviders({ ...config(['google']), appSignIn: undefined } as AuthConfigurationResponse, 'android')).toEqual([]);
     expect(browserProviders(null, 'android')).toEqual([]);
+  });
+});
+
+describe('offersPasskeys', () => {
+  it('needs a server with a passkey domain that can hand the sign-in to the app', () => {
+    expect(offersPasskeys({ ...config([]), passkeyDomain: 'chat.test' })).toBe(true);
+    expect(offersPasskeys({ ...config([]), passkeyDomain: null })).toBe(false);
+    expect(offersPasskeys(config([]))).toBe(false); // A server before 2.1.
+    expect(offersPasskeys(null)).toBe(false);
   });
 });
 

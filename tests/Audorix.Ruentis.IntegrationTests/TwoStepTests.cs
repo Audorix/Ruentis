@@ -231,7 +231,7 @@ public sealed class TwoStepTests
     private static async Task<JsonElement> StateAsync(ApiSession session) =>
         await JsonAsync(await session.Client.GetAsync(new Uri(Path, UriKind.Relative), Ct));
 
-    private static byte[] FromBase32(string text)
+    internal static byte[] FromBase32(string text)
     {
         var bits = string.Concat(text.Select(c => Convert.ToString("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".IndexOf(c, StringComparison.Ordinal), 2).PadLeft(5, '0')));
         return Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();

@@ -26,6 +26,7 @@ const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 const HomePage = page(() => import('../features/foundation/HomePage'), 'HomePage');
 const authPages = () => import('../features/auth/AuthPages');
 const SignInPage = page(authPages, 'SignInPage');
+const PasskeyForAppPage = page(authPages, 'PasskeyForAppPage');
 const RegisterPage = page(authPages, 'RegisterPage');
 const ForgotPasswordPage = page(authPages, 'ForgotPasswordPage');
 const ResendConfirmationPage = page(authPages, 'ResendConfirmationPage');
@@ -52,6 +53,7 @@ const MentionsPage = page(() => import('../features/mentions/MentionsPage'), 'Me
 const routes: Record<string, ComponentType> = {
   '/': HomePage,
   '/sign-in': SignInPage,
+  '/sign-in/passkey': PasskeyForAppPage,
   '/register': RegisterPage,
   '/forgot-password': ForgotPasswordPage,
   '/resend-confirmation': ResendConfirmationPage,

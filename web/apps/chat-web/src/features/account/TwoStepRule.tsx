@@ -9,6 +9,7 @@ import { formatDay } from '../../shared/format';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
 import { removeMember } from '../organizations/organizationsApi';
+import { PasskeySection } from './PasskeySection';
 import { TwoStepSection } from './TwoStepSection';
 
 const listNames = (names: string[], language: string) => new Intl.ListFormat(language, { type: 'conjunction' }).format(names);
@@ -58,6 +59,7 @@ export function TwoStepRuleGate({ scope }: { scope: 'app' | 'administration' }) 
         )}
       </section>
       {rule.action === 'setUp' && <TwoStepSection onChanged={refreshUser} />}
+      {rule.action === 'setUp' && <PasskeySection onChanged={refreshUser} />}
       {scope === 'app' && (
         <div className="d-flex flex-wrap gap-2">
           <button type="button" className="btn btn-outline-secondary" onClick={() => leaveTo('/')}>{t('nav.signOut')}</button>

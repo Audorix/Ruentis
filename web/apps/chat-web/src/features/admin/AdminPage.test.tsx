@@ -70,7 +70,7 @@ describe('AdminPage', () => {
     await user.click(within(panel).getByRole('button', { name: 'Reset two-step sign-in' }));
     const question = screen.getByRole('alertdialog', { name: 'Reset two-step sign-in for Ana?' });
     await user.click(within(question).getByRole('button', { name: 'Reset two-step sign-in' }));
-    expect(await screen.findByText('Two-step sign-in is off for Ana. We sent them an email.')).toBeInTheDocument();
+    expect(await screen.findByText('Two-step sign-in is off for Ana and their passkeys are removed. We sent them an email.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset two-step sign-in' })).not.toBeInTheDocument();
     unmount();
 

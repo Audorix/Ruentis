@@ -146,11 +146,11 @@ internal static class RuentisHost
         var changed = await scope.ServiceProvider.GetRequiredService<TwoStepService>().TurnOffByOperatorAsync(account.Id, CancellationToken.None).ConfigureAwait(false);
         if (changed)
         {
-            logger.LogInformation("Two-step sign-in is off for account {UserId}, and its sessions ended.", account.Id);
+            logger.LogInformation("Two-step sign-in is off for account {UserId}, its passkeys are removed and its sessions ended.", account.Id);
         }
         else
         {
-            logger.LogInformation("Two-step sign-in was not on for account {UserId}.", account.Id);
+            logger.LogInformation("Account {UserId} has neither two-step sign-in nor passkeys.", account.Id);
         }
 
         return 0;

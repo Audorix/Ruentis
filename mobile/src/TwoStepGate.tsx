@@ -20,7 +20,8 @@ export function TwoStepGate({ children }: { children: ReactNode }) {
   const held = user?.twoStepRule?.appBlocked === true;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }} accessibilityElementsHidden={held} importantForAccessibility={held ? 'no-hide-descendants' : 'auto'}>
+      {/* Not collapsable: Android would move the screens to another parent whenever this page comes or goes, and can crash. */}
+      <View collapsable={false} style={{ flex: 1 }} accessibilityElementsHidden={held} importantForAccessibility={held ? 'no-hide-descendants' : 'auto'}>
         {children}
       </View>
       {held && <Held />}

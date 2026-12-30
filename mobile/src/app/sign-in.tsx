@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ruentis } from '@/api/ruentis';
-import { browserProviders, emailDomain, openServerPage } from '@/browserSignIn';
+import { browserProviders, emailDomain, offersPasskeys, openServerPage, passkeyPath } from '@/browserSignIn';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SwitchRow } from '@/components';
-import { errorText, providerText, rememberDeviceText, signInText, t, twoStepTexts } from '@/i18n';
+import { errorText, passkeySignInText, providerText, rememberDeviceText, signInText, t, twoStepTexts } from '@/i18n';
 import { Logo } from '@/Logo';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
@@ -159,6 +159,9 @@ export default function SignInScreen() {
         {config?.appSignIn && (
           <>
             <Text style={{ color: palette.muted, textAlign: 'center' }}>{t.or}</Text>
+            {offersPasskeys(config) && (
+              <OutlineButton title={passkeySignInText()} disabled={busy !== null} onPress={() => void run('browser', () => signInWithBrowser(passkeyPath))} />
+            )}
             {providers.map((provider) => (
               <OutlineButton
                 key={provider}

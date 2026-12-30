@@ -14,6 +14,9 @@ public enum SessionSignInMethod
 
     /// <summary>Through Google, Microsoft, Apple or an organization's own sign-in.</summary>
     Provider = 3,
+
+    /// <summary>With a passkey or security key (Phase 158): the key itself and the finger, face or PIN that opens it.</summary>
+    Passkey = 4,
 }
 
 /// <summary>

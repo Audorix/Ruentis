@@ -26,6 +26,7 @@ public static class ErrorCodes
     public const string InvalidCredentials = "invalid_credentials";
 
     /// <summary>The password is right; sign in again with the code from the authenticator app as well (Phase 155).</summary>
+    public const string PasskeyNotAccepted = "passkey_not_accepted";
     public const string TwoStepRequired = "two_step_required";
     public const string TwoStepCodeInvalid = "two_step_code_invalid";
     /// <summary>403: a rule asks for two-step sign-in, and this session does not have it (Phase 156).</summary>

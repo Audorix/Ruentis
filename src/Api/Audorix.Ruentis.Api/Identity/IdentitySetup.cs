@@ -138,6 +138,11 @@ internal static class IdentitySetup
             authentication.AddOpenIdConnect(ExternalProviders.Apple.Scheme, options => AppleSignIn.Configure(options, external.Apple));
         }
 
+        // Phase 158: AddSignInManager registered the framework's passkey handler.
+        services.AddHttpContextAccessor();
+        services.AddOptions<IdentityPasskeyOptions>().Configure<IOptions<PublicUrlSettings>>((passkeys, urls) => IdentityPasskeys.Configure(passkeys, urls.Value));
+        services.AddScoped<IPasskeyCredentials, IdentityPasskeys>();
+
         services.AddSingleton<AppSignIn>();
         services.AddHttpClient(AppleAccessRevoker.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<IExternalAccessRevoker, AppleAccessRevoker>();

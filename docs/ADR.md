@@ -1045,3 +1045,23 @@ browser may still have an older `widget.js`.
 
 **Consequences:** `Audorix.ChatX.Api.dll` is a small program of its own (`Audorix.Ruentis.FormerName`) that starts the server. In 3.0 it is
 deleted together with the other names marked "until 3.0" in the code.
+
+## ADR-063: Passkeys with ASP.NET Core Identity, and tickets instead of cookies
+
+**Context:** People sign in with passkeys (Phase 158). Checking WebAuthn answers is easy to get wrong, one server is reached by a web app
+and a mobile app, and an installation can run several API servers.
+
+**Decision:**
+
+- *Checking* is done by ASP.NET Core Identity (`IPasskeyHandler`), not by our own code or another package. We require user verification
+  and a discoverable credential, and accept only the origin of `App:PublicBaseUrl`.
+- *The challenge* travels in a ticket that Data Protection encrypts, not in Identity's cookie. It is bound to its purpose and person, and
+  works once within five minutes, on any API server.
+- *The table* `user_passkeys` is mapped by hand. Identity's own schema version 3 would also change other tables.
+- *A passkey counts as two steps*, because it needs the device and a fingerprint, face or PIN. The password still works beside it.
+- *The mobile app* uses the phone's browser as in ADR-059. A passkey inside the app would need an app built for each server's domain.
+- *Accounts without a password* get no passkeys. They would go around the person's sign-in service, where an organization removes people
+  who leave.
+
+**Consequences:** A new domain makes all passkeys useless, which the guides say. The maker of a security key is not checked, so an
+organization cannot allow only certain models.

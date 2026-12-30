@@ -5,7 +5,7 @@ import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { authConfig, json, mockFetch } from '../../test/fetchRoutes';
 import { AuthProvider } from './AuthContext';
-import { ForgotPasswordPage, RegisterPage, SignInPage, safeReturnUrl } from './AuthPages';
+import { ForgotPasswordPage, PasskeyForAppPage, RegisterPage, SignInPage, safeReturnUrl } from './AuthPages';
 
 const user = {
   id: '0193a1b2-0000-7000-8000-000000000001',
@@ -118,6 +118,75 @@ describe('auth pages', () => {
     expect(sent.map((s) => [s.password, s.code])).toEqual([
       ['correct horse battery', undefined], ['correct horse battery', '000000'], ['correct horse battery', 'ABCDE-FGHJK'],
     ]);
+  });
+
+  describe('with a passkey', () => {
+    const buffer = (text: string) => new TextEncoder().encode(text).buffer;
+    const get = vi.fn();
+    const withPasskeys = async (domain: string) => {
+      const config = await base['GET /api/v1/auth/config']().json();
+      return { ...base, 'GET /api/v1/auth/config': () => json(200, { ...config, passkeyDomain: domain }) };
+    };
+    beforeEach(() => {
+      get.mockReset();
+      get.mockResolvedValue({
+        id: 'aWQx', rawId: buffer('id1'), type: 'public-key', authenticatorAttachment: null,
+        response: { clientDataJSON: buffer('c'), authenticatorData: buffer('a'), signature: buffer('s'), userHandle: buffer('u') },
+      });
+      vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
+      Object.defineProperty(navigator, 'credentials', { configurable: true, value: { get } });
+    });
+
+    it('signs in without email and password', async () => {
+      window.history.replaceState(null, '', '/sign-in?returnUrl=%2Faccount');
+      const sent: unknown[] = [];
+      mockFetch({
+        ...(await withPasskeys('localhost')),
+        'POST /api/v1/auth/passkey/options': () => json(200, { ticket: 'ticket', options: { challenge: 'AQID', rpId: 'localhost' } }),
+        'POST /api/v1/auth/passkey': (init) => {
+          sent.push(JSON.parse(String(init?.body)));
+          return sent.length === 1 ? json(401, { code: 'passkey_not_accepted' }) : json(200, user);
+        },
+      });
+      const u = userEvent.setup();
+      render(<AuthProvider><SignInPage /></AuthProvider>);
+      const button = await screen.findByRole('button', { name: 'Sign in with a passkey' });
+      get.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'));
+      await u.click(button);
+      expect(await screen.findByRole('alert')).toHaveTextContent('No passkey was used.');
+      await u.click(button);
+      await vi.waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This passkey was not accepted.'));
+      await u.click(button);
+      await vi.waitFor(() => expect(window.location.pathname).toBe('/account'));
+      expect(sent[1]).toMatchObject({ ticket: 'ticket', rememberMe: false, credential: { rawId: 'aWQx', response: { signature: 'cw', userHandle: 'dQ' } } });
+    });
+
+    it('is not offered where the browser would refuse it', async () => {
+      mockFetch(await withPasskeys('chat.example.org'));
+      render(<AuthProvider><SignInPage /></AuthProvider>);
+      await screen.findByLabelText('Email address');
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: 'Sign in with a passkey' })).not.toBeInTheDocument();
+    });
+
+    it('leads back to the mobile app that opened the page', async () => {
+      window.history.replaceState(null, '', '/sign-in/passkey?app=challenge');
+      const sent: unknown[] = [];
+      mockFetch({
+        ...(await withPasskeys('localhost')),
+        'POST /api/v1/auth/passkey/options': () => json(200, { ticket: 'ticket', options: { challenge: 'AQID', rpId: 'localhost' } }),
+        'POST /api/v1/auth/passkey/app': (init) => {
+          sent.push(JSON.parse(String(init?.body)));
+          return json(200, { address: 'ruentis://signed-in?code=x' });
+        },
+      });
+      const u = userEvent.setup();
+      render(<AuthProvider><PasskeyForAppPage /></AuthProvider>);
+      await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Sign in with a passkey' })).toBeEnabled());
+      await u.click(screen.getByRole('button', { name: 'Sign in with a passkey' }));
+      expect(await screen.findByRole('link', { name: 'Open the app' })).toHaveAttribute('href', 'ruentis://signed-in?code=x');
+      expect(sent[0]).toMatchObject({ app: 'challenge', ticket: 'ticket' });
+    });
   });
 
   it('offers not to ask for a code on this device again, when the server allows it', async () => {

@@ -614,6 +614,8 @@ export const requestsTab = (language === 'es' ? webEs : webEn).contacts.tabs.req
 export function signInText(key: 'forgot' | 'createAccount', lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).auth.signIn[key];
 }
+/** Signing in with a passkey in the phone's browser (Phase 158). */
+export const passkeySignInText = (lang: Language = language): string => (lang === 'es' ? webEs : webEn).passkeys.signIn;
 export function providerText(provider: keyof typeof webEn.auth.external, lang: Language = language): string {
   return (lang === 'es' ? webEs : webEn).auth.external[provider];
 }

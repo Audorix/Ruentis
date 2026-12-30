@@ -51,12 +51,44 @@ public interface ITwoStepCredentials
     Task DisableAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>The password or a code before a change to how someone signs in.</summary>
+internal static class TwoStepProof
+{
+    private const int MaxInputLength = 64;
+
+    public static async Task RequirePasswordAsync(this ITwoStepCredentials credentials, Guid userId, string? password, CancellationToken cancellationToken)
+    {
+        var given = password is null || password.Length > AccountService.PasswordMaxLength ? string.Empty : password;
+        switch (await credentials.CheckPasswordAsync(userId, given, cancellationToken).ConfigureAwait(false))
+        {
+            case TwoStepCheck.Locked:
+                throw new ConflictException("two_step_locked");
+            case TwoStepCheck.Wrong:
+                throw new RequestValidationException("password", "password_incorrect");
+        }
+    }
+
+    public static async Task RequireCodeAsync(this ITwoStepCredentials credentials, Guid userId, string? code, CancellationToken cancellationToken)
+    {
+        switch (await credentials.CheckCodeAsync(userId, Shorten(code), cancellationToken).ConfigureAwait(false))
+        {
+            case TwoStepCheck.Locked:
+                throw new ConflictException("two_step_locked");
+            case TwoStepCheck.Wrong:
+                throw new RequestValidationException("code", "two_step_code_invalid");
+        }
+    }
+
+    public static string Shorten(string? code) => code is null || code.Length > MaxInputLength ? string.Empty : code;
+}
+
 /// <summary>
 /// Two-step sign-in with an authenticator app (Phase 155): switching it on and off and new recovery
 /// codes. Switching ends the person's other sessions and tells them by email.
 /// </summary>
 public sealed class TwoStepService(
     ITwoStepCredentials credentials,
+    IPasskeyCredentials passkeys,
     IUserAccountManager accounts,
     IUserProfileStore profiles,
     SessionService sessions,
@@ -67,14 +99,13 @@ public sealed class TwoStepService(
     IOptions<PublicUrlSettings> urls,
     AuditService audit)
 {
-    private const int MaxInputLength = 64;
-
     public Task<TwoStepState> GetAsync(Guid userId, CancellationToken cancellationToken) => credentials.GetAsync(userId, cancellationToken);
 
-    public async Task<TwoStepSetup> BeginSetupAsync(Guid userId, string? password, CancellationToken cancellationToken)
+    public async Task<TwoStepSetup> BeginSetupAsync(Guid userId, Guid currentSessionId, string? password, CancellationToken cancellationToken)
     {
         await RequireOffAsync(userId, cancellationToken).ConfigureAwait(false);
-        await RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
+        await rules.RequireNotHeldBackByPasskeyAsync(userId, currentSessionId, cancellationToken).ConfigureAwait(false);
+        await credentials.RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
         var account = await accounts.FindByIdAsync(userId, cancellationToken).ConfigureAwait(false);
         return credentials.BeginSetup(userId, account!.Email);
     }
@@ -82,9 +113,9 @@ public sealed class TwoStepService(
     public async Task<IReadOnlyList<string>> EnableAsync(Guid userId, Guid currentSessionId, string? ticket, string? code, CancellationToken cancellationToken)
     {
         await RequireOffAsync(userId, cancellationToken).ConfigureAwait(false);
-        var codes = await credentials.EnableAsync(userId, ticket ?? string.Empty, Shorten(code), cancellationToken).ConfigureAwait(false)
+        var codes = await credentials.EnableAsync(userId, ticket ?? string.Empty, TwoStepProof.Shorten(code), cancellationToken).ConfigureAwait(false)
             ?? throw new RequestValidationException("code", "two_step_code_invalid");
-        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.TwoStep, cancellationToken).ConfigureAwait(false);
+        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.TwoStep, cancellationToken, keepPasskey: true).ConfigureAwait(false);
         await sessions.RevokeAllAsync(userId, currentSessionId, cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.TwoStepEnabled, userId, userId, cancellationToken).ConfigureAwait(false);
         await TellAsync(userId, TwoStepChange.On, cancellationToken).ConfigureAwait(false);
@@ -108,36 +139,50 @@ public sealed class TwoStepService(
 
         await RequireBothAsync(userId, password, code, cancellationToken).ConfigureAwait(false);
         await TurnOffAsync(userId, currentSessionId, userId, AuditActions.TwoStepDisabled, cancellationToken).ConfigureAwait(false);
-        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.Password, cancellationToken).ConfigureAwait(false);
+        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.Password, cancellationToken, keepPasskey: true).ConfigureAwait(false);
     }
 
     /// <summary>
     /// For the operator of the server (<c>turn-off-two-step</c>): someone lost their phone and their
-    /// recovery codes. False when it was not on.
+    /// recovery codes. Removes their passkeys too. False when there was neither.
     /// </summary>
     public async Task<bool> TurnOffByOperatorAsync(Guid userId, CancellationToken cancellationToken)
     {
-        if (!(await credentials.GetAsync(userId, cancellationToken).ConfigureAwait(false)).Enabled)
+        if (!await HasSecondStepAsync(userId, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
 
+        await RemovePasskeysAsync(userId, cancellationToken).ConfigureAwait(false);
         await TurnOffAsync(userId, null, null, AuditActions.TwoStepDisabled, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
     /// <summary>
-    /// For an administrator helping someone who lost their phone (Phase 156). A rule still applies: the
-    /// person sets it up again after signing in with their password.
+    /// For an administrator helping someone who lost their phone (Phase 156) or passkeys (Phase 158): both
+    /// are removed. A rule still applies: the person sets it up again after signing in with their password.
     /// </summary>
     public async Task ResetByAdministratorAsync(Guid actorId, Guid userId, CancellationToken cancellationToken)
     {
-        if (!(await credentials.GetAsync(userId, cancellationToken).ConfigureAwait(false)).Enabled)
+        if (!await HasSecondStepAsync(userId, cancellationToken).ConfigureAwait(false))
         {
             throw new ConflictException("two_step_not_on");
         }
 
+        await RemovePasskeysAsync(userId, cancellationToken).ConfigureAwait(false);
         await TurnOffAsync(userId, null, actorId, AuditActions.UserTwoStepReset, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> HasSecondStepAsync(Guid userId, CancellationToken cancellationToken) =>
+        (await credentials.GetAsync(userId, cancellationToken).ConfigureAwait(false)).Enabled
+        || (await passkeys.ListAsync(userId, cancellationToken).ConfigureAwait(false)).Count > 0;
+
+    private async Task RemovePasskeysAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (var passkey in await passkeys.ListAsync(userId, cancellationToken).ConfigureAwait(false))
+        {
+            await passkeys.RemoveAsync(userId, passkey.Id, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task TurnOffAsync(Guid userId, Guid? keepSessionId, Guid? actorId, string action, CancellationToken cancellationToken)
@@ -171,29 +216,9 @@ public sealed class TwoStepService(
             throw new ConflictException("two_step_not_on");
         }
 
-        await RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
-        switch (await credentials.CheckCodeAsync(userId, Shorten(code), cancellationToken).ConfigureAwait(false))
-        {
-            case TwoStepCheck.Locked:
-                throw new ConflictException("two_step_locked");
-            case TwoStepCheck.Wrong:
-                throw new RequestValidationException("code", "two_step_code_invalid");
-        }
+        await credentials.RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
+        await credentials.RequireCodeAsync(userId, code, cancellationToken).ConfigureAwait(false);
     }
-
-    private async Task RequirePasswordAsync(Guid userId, string? password, CancellationToken cancellationToken)
-    {
-        var given = password is null || password.Length > AccountService.PasswordMaxLength ? string.Empty : password;
-        switch (await credentials.CheckPasswordAsync(userId, given, cancellationToken).ConfigureAwait(false))
-        {
-            case TwoStepCheck.Locked:
-                throw new ConflictException("two_step_locked");
-            case TwoStepCheck.Wrong:
-                throw new RequestValidationException("password", "password_incorrect");
-        }
-    }
-
-    private static string Shorten(string? code) => code is null || code.Length > MaxInputLength ? string.Empty : code;
 
     private Task RecordAsync(string action, Guid? actorId, Guid userId, CancellationToken cancellationToken) =>
         audit.RecordAsync(action, actorId, "user", userId.ToString(), cancellationToken: cancellationToken);

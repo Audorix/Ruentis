@@ -37,6 +37,10 @@ Repeat the request with `"code"` added: the 6 digits from the authenticator app,
 in `GET /api/v1/auth/config` (`rememberedDeviceDays`). Keep the `chatx.device.…` cookie, also after signing out.
 See [the guide](../releases/phase-157-remembered-devices.md).
 
+**Passkeys (Phase 158).** `POST /api/v1/auth/passkey/options` answers `{ options, ticket }`. Give `options` to the browser's
+`navigator.credentials.get`, then send `{ ticket, credential, rememberMe }` to `POST /api/v1/auth/passkey`, which answers like step 2. A ticket
+works once, for five minutes. They are managed under `/api/v1/users/me/passkeys`. See [the guide](../releases/phase-158-passkeys.md).
+
 **When two-step sign-in is required (Phase 156).** Any request can answer 403 `two_step_setup_required` when a rule of the person's
 organization, or the one for administrators, is in force and their session does not meet it. `GET /api/v1/users/me` still works, and its
 `twoStepRule` says what the person has to do.

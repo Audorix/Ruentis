@@ -4,6 +4,7 @@ namespace Audorix.Ruentis.Contracts.V1.Auth;
 /// <param name="AutoConfirmEmail">Development mode: registration creates a confirmed account and sends no email.</param>
 /// <param name="BrandingRemoved">A branding removal key covers this installation: hide the copyright notice.</param>
 /// <param name="AppSignIn">The server can hand a sign-in made in the phone's browser to the mobile app (Phase 134).</param>
+/// <param name="PasskeyDomain">The domain passkeys belong to (Phase 158); null where browsers offer none. On any other address they do not work.</param>
 /// <param name="App">Which versions of the mobile app work with this server (Phase 135).</param>
 public sealed record AuthConfigurationResponse(
     bool RegistrationEnabled,
@@ -17,7 +18,8 @@ public sealed record AuthConfigurationResponse(
     bool BrandingRemoved = false,
     bool AppSignIn = false,
     AppCompatibilityResponse? App = null,
-    int RememberedDeviceDays = 0);
+    int RememberedDeviceDays = 0,
+    string? PasskeyDomain = null);
 
 /// <summary>What the mobile app checks before it offers something (Phase 135).</summary>
 /// <param name="ApiLevel">Rises with each release that adds something the app depends on.</param>
@@ -45,6 +47,9 @@ public sealed record RegisterRequest(string? Email, string? Password, string? Di
 /// <param name="Code">Two-step sign-in (Phase 155): a code from the authenticator app or a recovery code. Send it after the answer <c>two_step_required</c>.</param>
 /// <param name="RememberDevice">With a code: do not ask for one on this device for the days in the configuration (Phase 157).</param>
 public sealed record LoginRequest(string? Email, string? Password, bool RememberMe, string? Code = null, bool RememberDevice = false);
+
+/// <param name="Address">Opens the mobile app, with a code that works once, for two minutes.</param>
+public sealed record PasskeyAppSignInResponse(string Address);
 
 public sealed record EmailActionRequest(string? Email, string? CaptchaToken);
 

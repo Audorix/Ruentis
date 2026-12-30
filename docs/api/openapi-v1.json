@@ -912,6 +912,106 @@
         }
       }
     },
+    "/api/v1/auth/passkey/options": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Starts signing in with a passkey: what the browser's navigator.credentials.get needs, and a ticket that works once, for five minutes.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkey": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Signs in with the browser's answer; sets the session cookie. Counts as two-step sign-in.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeySignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkey/app": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Where the mobile app sends the phone's browser: redirects to the web page that asks for the passkey.",
+        "parameters": [
+          {
+            "name": "app",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Checks the browser's answer for the mobile app: the address that opens the app with a code for POST /auth/app/session. The browser gets no session.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyAppSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAppSignInResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/organization-sso": {
       "get": {
         "tags": [
@@ -1481,6 +1581,153 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ConfirmTwoStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/passkeys": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "The caller's passkeys and security keys.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Adds the passkey the browser created and tells the person by email. At most 20 per person.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasskeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/passkeys/{id}": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Renames a passkey.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenamePasskeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/passkeys/options": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Starts adding a passkey after confirming the password, and a code with two-step sign-in: what the browser's navigator.credentials.create needs. Nothing changes yet.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasskeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/passkeys/{id}/remove": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Removes a passkey after confirming the password, and a code with two-step sign-in. Sessions go on.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasskeyRequest"
               }
             }
           },
@@ -14946,6 +15193,38 @@
           }
         }
       },
+      "AddPasskeyRequest": {
+        "required": [
+          "ticket",
+          "credential",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "credential": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AddTeamMemberRequest": {
         "required": [
           "userId",
@@ -16421,6 +16700,12 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "passkeyDomain": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16936,6 +17221,26 @@
             "format": "uuid"
           },
           "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConfirmPasskeyRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
             "type": [
               "null",
               "string"
@@ -19949,6 +20254,7 @@
           }
         }
       },
+      "JsonElement": {},
       "LinkedDocumentResponse": {
         "required": [
           "provider",
@@ -20688,6 +20994,117 @@
           }
         }
       },
+      "PasskeyAppSignInRequest": {
+        "required": [
+          "ticket",
+          "credential",
+          "app"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "credential": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "app": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PasskeyAppSignInResponse": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          }
+        }
+      },
+      "PasskeyRequestResponse": {
+        "required": [
+          "options",
+          "ticket"
+        ],
+        "type": "object",
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        }
+      },
+      "PasskeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "createdAtUtc",
+          "synced"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "synced": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PasskeySignInRequest": {
+        "required": [
+          "ticket",
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "credential": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "rememberMe": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "PinnedFileResponse": {
         "required": [
           "file",
@@ -21420,6 +21837,20 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "RenamePasskeyRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

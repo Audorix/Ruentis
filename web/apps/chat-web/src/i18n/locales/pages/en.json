@@ -2210,8 +2210,8 @@
     "byOrganization_one": "{{names}} requires two-step sign-in from its members.",
     "byOrganization_other": "{{names}} require two-step sign-in from their members.",
     "byInstallation": "Administrators need two-step sign-in to open the administration.",
-    "setUp": "Set it up now to continue. You need your password and an authenticator app on your phone.",
-    "signInAgain": "Sign in again to continue. If you use a password, have your authenticator app ready.",
+    "setUp": "Set it up now to continue. You need your password and an authenticator app on your phone, or a passkey.",
+    "signInAgain": "Sign in again to continue. Have your passkey or, if you use a password, your authenticator app ready.",
     "addPassword": "Your account has no password yet. Create one with the link we send you by email, sign in with it and set up two-step sign-in.",
     "signInAgainAction": "Sign in again",
     "addPasswordAction": "Sign out and create a password",
@@ -2225,7 +2225,8 @@
     "use": {
       "on": "Two-step sign-in is on",
       "off": "No two-step sign-in",
-      "provider": "Signs in with another service"
+      "provider": "Signs in with another service",
+      "passkey": "Signs in with a passkey"
     },
     "org": {
       "title": "Two-step sign-in",
@@ -2239,6 +2240,47 @@
       "without_other": "{{count}} members still have to set it up.",
       "withoutNone": "All members are ready.",
       "saved": "Saved."
+    }
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "summary": "Sign in with your fingerprint, face, PIN or a security key instead of your password and a code.",
+    "providerOnly": "You sign in with another service. Passkeys are for accounts with a password.",
+    "add": "Add a passkey",
+    "addHint": "Your browser then asks where to keep the passkey: on this device, on your phone, in your password manager or on a security key.",
+    "name": "Name",
+    "nameHint": "For example “Work laptop” or “Blue security key”. Optional.",
+    "added": "Added {{date}}",
+    "addedSynced": "Added {{date}} · also works on your other devices",
+    "rename": "Rename",
+    "renameNamed": "Rename {{name}}",
+    "save": "Save",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "removeTitle": "Remove “{{name}}”?",
+    "removeHint": "It no longer signs you in here. Did you lose the device? Then also sign it out under Sessions. The passkey may still show up on your device; you can delete it there.",
+    "addedNotice": "The passkey “{{name}}” was added.",
+    "removedNotice": "The passkey “{{name}}” was removed.",
+    "passwordStillWorks": "Your password still signs you in by itself. Turn on two-step sign-in too, so a stolen password is not enough.",
+    "notHere": "To add a passkey, open {{address}} in a current browser.",
+    "signIn": "Sign in with a passkey",
+    "app": {
+      "title": "Sign in to the app",
+      "text": "Use your passkey here. Then you return to the app.",
+      "done": "You are signed in. If the app did not open by itself, open it here.",
+      "open": "Open the app"
+    },
+    "errors": {
+      "passkey_cancelled": "No passkey was used. Try again, or sign in another way.",
+      "passkey_exists": "This device or security key already has a passkey for your account.",
+      "passkey_not_accepted": "This passkey was not accepted. Try again, or sign in with your password.",
+      "passkey_not_added": "The passkey could not be added. Please try again.",
+      "passkey_not_found": "This passkey no longer exists.",
+      "passkey_limit": "You have the maximum of 20 passkeys. Remove one first.",
+      "passkey_needs_password": "Passkeys are for accounts with a password.",
+      "passkey_needed": "You cannot remove your last passkey: your organization or this installation requires it. Add another one or turn on two-step sign-in first.",
+      "passkey_sign_in_first": "Sign in with your passkey first.",
+      "passkeys_unavailable": "Passkeys do not work at this address or in this browser."
     }
   }
 }

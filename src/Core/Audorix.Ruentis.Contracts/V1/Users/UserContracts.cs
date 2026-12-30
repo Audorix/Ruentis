@@ -52,6 +52,15 @@ public sealed record EnableTwoStepRequest(string? Ticket, string? Code);
 /// <param name="Code">A code from the authenticator app or a recovery code.</param>
 public sealed record ConfirmTwoStepRequest(string? Password, string? Code);
 
+/// <summary>A passkey or security key of the signed-in person (Phase 158).</summary>
+/// <param name="Synced">A password manager or cloud account keeps it, so it works on the person's other devices too.</param>
+public sealed record PasskeyResponse(string Id, string Name, DateTimeOffset CreatedAtUtc, bool Synced);
+
+/// <param name="Code">With two-step sign-in: a code from the authenticator app or a recovery code.</param>
+public sealed record ConfirmPasskeyRequest(string? Password, string? Code = null);
+
+public sealed record RenamePasskeyRequest(string? Name);
+
 /// <summary>Shown once: each code signs in one time without the phone.</summary>
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> Codes);
 

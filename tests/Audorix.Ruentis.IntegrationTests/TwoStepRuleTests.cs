@@ -226,6 +226,7 @@ public sealed class TwoStepRuleTests
             "GET /api/v1/auth/sessions",
             "GET /api/v1/users/me",
             "GET /api/v1/users/me/deletion",
+            "GET /api/v1/users/me/passkeys",
             "GET /api/v1/users/me/two-step",
             "GET /api/v1/users/me/two-step/devices",
             "POST /api/v1/auth/logout",
@@ -233,11 +234,15 @@ public sealed class TwoStepRuleTests
             "POST /api/v1/notifications/devices/remove",
             "POST /api/v1/notifications/push/subscriptions/remove",
             "POST /api/v1/users/me/deletion",
+            "POST /api/v1/users/me/passkeys",
+            "POST /api/v1/users/me/passkeys/options",
+            "POST /api/v1/users/me/passkeys/{id}/remove",
             "POST /api/v1/users/me/password",
             "POST /api/v1/users/me/two-step/disable",
             "POST /api/v1/users/me/two-step/enable",
             "POST /api/v1/users/me/two-step/recovery-codes",
             "POST /api/v1/users/me/two-step/setup",
+            "PUT /api/v1/users/me/passkeys/{id}",
             "PUT /api/v1/users/me/preferences",
         }.Order(StringComparer.Ordinal), open);
     }

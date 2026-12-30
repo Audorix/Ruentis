@@ -55,6 +55,8 @@ public static class AuditActions
     public const string EmailConfirmed = "auth.email_confirmed";
     public const string PasswordChanged = "auth.password_changed";
     public const string PasswordReset = "auth.password_reset";
+    public const string PasskeyAdded = "auth.passkey_added";
+    public const string PasskeyRemoved = "auth.passkey_removed";
     public const string TwoStepEnabled = "auth.two_step_enabled";
     public const string TwoStepDisabled = "auth.two_step_disabled";
     public const string TwoStepRecoveryCodesReplaced = "auth.two_step_recovery_codes_replaced";

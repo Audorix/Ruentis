@@ -40,11 +40,16 @@
   <data name="BackupNeverGood" xml:space="preserve"><value>No good one has been reported so far.</value></data>
   <data name="BackupAction" xml:space="preserve"><value>Open the administration</value></data>
   <data name="BackupOnce" xml:space="preserve"><value>You get this email once. The administration shows the current state.</value></data>
+  <data name="PasskeyAddedSubject" xml:space="preserve"><value>A passkey was added to your account</value></data>
+  <data name="PasskeyAddedBody" xml:space="preserve"><value>The passkey “{0}” was added to your account. It signs you in with a fingerprint, face, PIN or security key instead of your password.</value></data>
+  <data name="PasskeyAddedNotYou" xml:space="preserve"><value>If this was not you, change your password now, remove this passkey, sign out your other devices and tell your administrator.</value></data>
+  <data name="PasskeyRemovedSubject" xml:space="preserve"><value>A passkey was removed from your account</value></data>
+  <data name="PasskeyRemovedBody" xml:space="preserve"><value>The passkey “{0}” was removed from your account and no longer signs you in.</value></data>
   <data name="TwoStepOnSubject" xml:space="preserve"><value>Two-step sign-in is on</value></data>
   <data name="TwoStepOnBody" xml:space="preserve"><value>Two-step sign-in is now on for your account. Signing in with your password also asks for a code from your authenticator app. Your other devices were signed out.</value></data>
   <data name="TwoStepOffSubject" xml:space="preserve"><value>Two-step sign-in is off</value></data>
   <data name="TwoStepOffBody" xml:space="preserve"><value>Two-step sign-in is now off for your account. Signing in only asks for your password. Your other devices were signed out.</value></data>
-  <data name="TwoStepResetBody" xml:space="preserve"><value>An administrator switched off two-step sign-in for your account, for example because you lost your phone. You were signed out everywhere, and signing in only asks for your password. Turn it on again as soon as you can.</value></data>
+  <data name="TwoStepResetBody" xml:space="preserve"><value>An administrator switched off two-step sign-in for your account, for example because you lost your phone. If you had passkeys, they were removed. You were signed out everywhere, and signing in only asks for your password. Turn it on again as soon as you can.</value></data>
   <data name="TwoStepNotYou" xml:space="preserve"><value>If this was not you, change your password now and tell your administrator.</value></data>
   <data name="TwoStepAction" xml:space="preserve"><value>Open security settings</value></data>
   <data name="IgnoreNotice" xml:space="preserve"><value>If you did not request this, you can safely ignore this email.</value></data>

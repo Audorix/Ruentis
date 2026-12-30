@@ -65,7 +65,7 @@ standard ASP.NET Core culture cookie). Regional tags fall back to the language (
 
 | Key | Required | Notes |
 | --- | --- | --- |
-| `App:PublicBaseUrl` | yes | Absolute http(s) URL where users open the web app (for example `https://chat.example.org`). Used for email links (`/verify-email`, `/reset-password`, `/sign-in`) and OAuth return redirects. Development: `http://localhost:5173`. |
+| `App:PublicBaseUrl` | yes | Absolute http(s) URL where users open the web app (for example `https://chat.example.org`). Used for email links (`/verify-email`, `/reset-password`, `/sign-in`) and OAuth return redirects. Its domain is also the one [passkeys](../releases/phase-158-passkeys.md) belong to: they need HTTPS, and stop working when the domain changes. Development: `http://localhost:5173`. |
 
 ## `Identity` (accounts and sessions)
 

@@ -461,6 +461,15 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().ToTable("user_logins");
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("user_tokens");
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityRoleClaim<Guid>>().ToTable("role_claims");
+        // Phase 158. The framework only maps passkeys itself from "schema version 3", which also changes other tables.
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserPasskey<Guid>>(passkey =>
+        {
+            passkey.ToTable("user_passkeys");
+            passkey.HasKey(p => p.CredentialId);
+            passkey.Property(p => p.CredentialId).HasMaxLength(1024);
+            passkey.OwnsOne(p => p.Data).ToJson("data");
+            passkey.HasOne<RuentisUser>().WithMany().HasForeignKey(p => p.UserId).IsRequired();
+        });
         builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
 
         builder.ApplyConfigurationsFromAssembly(typeof(RuentisDbContext).Assembly);
@@ -469,7 +478,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     private static void ApplySnakeCaseNames(ModelBuilder builder)
     {
-        foreach (var entity in builder.Model.GetEntityTypes())
+        // What is kept as JSON inside a column (passkeys) has no table or columns of its own.
+        foreach (var entity in builder.Model.GetEntityTypes().Where(e => !e.IsMappedToJson()))
         {
             if (entity.GetTableName() is { } table)
             {

@@ -20,9 +20,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   can forget it again under **My profile → Security**. Everyone gets an email about a sign-in on a new device; after the upgrade
   that is one email per device. Administrators can change both. The mobile app needs a new build.
   See [Phase 157](docs/releases/phase-157-remembered-devices.md).
+- **Passkeys and security keys (Phase 158).** Sign in with a fingerprint, face, PIN or hardware key instead of a password and a code.
+  Add them under **My profile → Security**, up to 20 with a name each. They need the server's own domain with HTTPS, and stop working
+  when that domain changes. The mobile app needs a new build. See [Phase 158](docs/releases/phase-158-passkeys.md).
 
 ### Fixed
 
+- **Mobile app on Android:** signing out from the page about required two-step sign-in, or about an old version, no longer closes the app
+  now and then.
 - **Links to a tab of My profile** open that tab after signing in.
 - **Light theme on a dark computer:** scroll bars and the calendar icon of date fields are light too. The icon could not be seen.
 

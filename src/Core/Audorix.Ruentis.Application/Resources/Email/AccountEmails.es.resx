@@ -40,11 +40,16 @@
   <data name="BackupNeverGood" xml:space="preserve"><value>Hasta ahora no se ha comunicado ninguna correcta.</value></data>
   <data name="BackupAction" xml:space="preserve"><value>Abrir la administración</value></data>
   <data name="BackupOnce" xml:space="preserve"><value>Recibe este correo una sola vez. La administración muestra el estado actual.</value></data>
+  <data name="PasskeyAddedSubject" xml:space="preserve"><value>Se ha añadido una llave de acceso a su cuenta</value></data>
+  <data name="PasskeyAddedBody" xml:space="preserve"><value>Se ha añadido la llave de acceso «{0}» a su cuenta. Con ella inicia sesión con su huella, su cara, un PIN o una llave de seguridad en lugar de su contraseña.</value></data>
+  <data name="PasskeyAddedNotYou" xml:space="preserve"><value>Si no ha sido usted, cambie su contraseña ahora, quite esta llave de acceso, cierre la sesión en sus otros dispositivos y avise a su administrador.</value></data>
+  <data name="PasskeyRemovedSubject" xml:space="preserve"><value>Se ha quitado una llave de acceso de su cuenta</value></data>
+  <data name="PasskeyRemovedBody" xml:space="preserve"><value>Se ha quitado la llave de acceso «{0}» de su cuenta y ya no sirve para iniciar sesión.</value></data>
   <data name="TwoStepOnSubject" xml:space="preserve"><value>La verificación en dos pasos está activada</value></data>
   <data name="TwoStepOnBody" xml:space="preserve"><value>La verificación en dos pasos ya está activada en su cuenta. Al iniciar sesión con su contraseña también se pide un código de su aplicación de autenticación. Se cerró la sesión en sus otros dispositivos.</value></data>
   <data name="TwoStepOffSubject" xml:space="preserve"><value>La verificación en dos pasos está desactivada</value></data>
   <data name="TwoStepOffBody" xml:space="preserve"><value>La verificación en dos pasos ya no está activada en su cuenta. Al iniciar sesión solo se pide su contraseña. Se cerró la sesión en sus otros dispositivos.</value></data>
-  <data name="TwoStepResetBody" xml:space="preserve"><value>Un administrador ha desactivado la verificación en dos pasos de su cuenta, por ejemplo porque perdió su teléfono. Se cerró la sesión en todos sus dispositivos y al iniciar sesión solo se pide su contraseña. Vuelva a activarla lo antes posible.</value></data>
+  <data name="TwoStepResetBody" xml:space="preserve"><value>Un administrador ha desactivado la verificación en dos pasos de su cuenta, por ejemplo porque perdió su teléfono. Si tenía llaves de acceso, se han quitado. Se cerró la sesión en todos sus dispositivos y al iniciar sesión solo se pide su contraseña. Vuelva a activarla lo antes posible.</value></data>
   <data name="TwoStepNotYou" xml:space="preserve"><value>Si no ha sido usted, cambie su contraseña ahora y avise a su administrador.</value></data>
   <data name="TwoStepAction" xml:space="preserve"><value>Abrir los ajustes de seguridad</value></data>
   <data name="IgnoreNotice" xml:space="preserve"><value>Si no lo ha solicitado, puede ignorar este correo.</value></data>

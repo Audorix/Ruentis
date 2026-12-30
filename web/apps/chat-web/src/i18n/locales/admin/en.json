@@ -228,8 +228,9 @@
         "provider": "Signs in with another service",
         "reset": "Reset two-step sign-in",
         "resetTitle": "Reset two-step sign-in for {{name}}?",
-        "resetText": "For someone who lost their phone and recovery codes. Make sure it is really them who asks. They are signed out everywhere, get an email and then sign in with their password only.",
-        "resetDone": "Two-step sign-in is off for {{name}}. We sent them an email."
+        "resetText": "For someone who lost their phone and recovery codes, or their passkeys. Make sure it is really them who asks. Codes and passkeys are removed, they are signed out everywhere, get an email and then sign in with their password only.",
+        "resetDone": "Two-step sign-in is off for {{name}} and their passkeys are removed. We sent them an email.",
+        "passkey": "With a passkey"
       }
     },
     "organizations": {
@@ -825,7 +826,9 @@
         "organization_webhook_removed": "Webhook removed",
         "organization_webhook_replayed": "Webhook deliveries sent again",
         "organization_ai_set": "AI provider set",
-        "organization_ai_switched_off": "AI switched off"
+        "organization_ai_switched_off": "AI switched off",
+        "auth_passkey_added": "Passkey added",
+        "auth_passkey_removed": "Passkey removed"
       }
     },
     "searchIndex": {

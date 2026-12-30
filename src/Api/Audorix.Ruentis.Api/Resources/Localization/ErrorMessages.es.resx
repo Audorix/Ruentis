@@ -206,6 +206,15 @@
   <data name="not_a_support_conversation" xml:space="preserve"><value>Esta operación solo está disponible para conversaciones del sitio web.</value></data>
   <data name="handle_invalid" xml:space="preserve"><value>Ese ID visible no es válido. Use de 3 a 30 letras, dígitos, puntos o guiones bajos.</value></data>
   <data name="handle_taken" xml:space="preserve"><value>Ese ID visible ya está en uso.</value></data>
+  <data name="passkey_not_accepted" xml:space="preserve"><value>No se ha aceptado esta llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.</value></data>
+  <data name="passkey_not_added" xml:space="preserve"><value>No se ha podido añadir la llave de acceso. Inténtelo de nuevo.</value></data>
+  <data name="passkey_not_found" xml:space="preserve"><value>Esta llave de acceso ya no existe.</value></data>
+  <data name="passkey_name_invalid" xml:space="preserve"><value>Escriba un nombre de 60 caracteres como máximo.</value></data>
+  <data name="passkey_limit" xml:space="preserve"><value>Ya tiene el máximo de 20 llaves de acceso. Quite una primero.</value></data>
+  <data name="passkey_needs_password" xml:space="preserve"><value>Las llaves de acceso son para cuentas con contraseña.</value></data>
+  <data name="passkey_needed" xml:space="preserve"><value>No puede quitar su última llave de acceso: su organización o esta instalación la exige. Primero añada otra o active la verificación en dos pasos.</value></data>
+  <data name="passkey_sign_in_first" xml:space="preserve"><value>Primero inicie sesión con su llave de acceso.</value></data>
+  <data name="passkeys_unavailable" xml:space="preserve"><value>Las llaves de acceso no funcionan en esta dirección.</value></data>
   <data name="two_step_required" xml:space="preserve"><value>Escriba el código de su aplicación de autenticación.</value></data>
   <data name="two_step_code_invalid" xml:space="preserve"><value>Ese código no es válido. Cada código funciona una sola vez.</value></data>
   <data name="two_step_setup_required" xml:space="preserve"><value>Necesita la verificación en dos pasos para continuar. Inicie sesión en la web y configúrela.</value></data>

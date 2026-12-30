@@ -6,7 +6,8 @@ import { ApiError } from '../../shared/api/httpClient';
 import { Field, FormAlert } from '../../shared/components/Field';
 import { NavIcon } from '../../shared/components/NavIcon';
 import * as api from '../auth/authApi';
-import { errorMessage, fieldErrors } from '../auth/errors';
+import { fieldErrors } from '../auth/errors';
+import { passkeyMessage } from '../auth/passkeys';
 import { useAuth } from '../auth/AuthContext';
 
 type Step =
@@ -83,7 +84,7 @@ export function TwoStepSection({ onChanged }: { onChanged?: () => Promise<void> 
         )}
       </div>
       {notice && <FormAlert tone="success">{notice}</FormAlert>}
-      {error !== null && !isValidation && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
+      {error !== null && !isValidation && <FormAlert tone="danger">{passkeyMessage(error, t)}</FormAlert>}
       {state && !state.available && <p className="cx-muted mb-0">{t('account.twoStep.providerOnly')}</p>}
 
       {step.name === 'closed' && state?.available && !state.enabled && (
@@ -184,7 +185,7 @@ function RememberedDevices() {
   return (
     <div className="mt-4">
       <h3 className="h6">{t('account.twoStep.devices.title')}</h3>
-      {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
+      {error !== null && <FormAlert tone="danger">{passkeyMessage(error, t)}</FormAlert>}
       {devices && <p className="cx-muted">{t(devices.length > 0 ? 'account.twoStep.devices.hint' : 'account.twoStep.devices.none')}</p>}
       {devices && devices.length > 0 && (
         <>

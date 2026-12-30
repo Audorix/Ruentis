@@ -168,10 +168,10 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
                 users = users.Where(x => !x.User.EmailConfirmed);
                 break;
             case "twostepon":
-                users = users.Where(x => x.User.TwoFactorEnabled);
+                users = users.Where(x => x.User.TwoFactorEnabled || db.UserPasskeys.Any(p => p.UserId == x.User.Id));
                 break;
             case "twostepoff":
-                users = users.Where(x => !x.User.TwoFactorEnabled && x.User.PasswordHash != null);
+                users = users.Where(x => !x.User.TwoFactorEnabled && x.User.PasswordHash != null && !db.UserPasskeys.Any(p => p.UserId == x.User.Id));
                 break;
             default:
                 var filterRole = Domain.Authorization.Roles.Active.FirstOrDefault(r => string.Equals(r, filter, StringComparison.OrdinalIgnoreCase)) ?? filter;
@@ -297,6 +297,9 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
         var memberships = await db.OrganizationMembers.AsNoTracking().Where(m => ids.Contains(m.UserId) && m.Status == MembershipStatus.Active)
             .Select(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+        var withPasskey = await db.UserPasskeys.AsNoTracking().Where(p => ids.Contains(p.UserId))
+            .Select(p => p.UserId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+
         var now = time.GetUtcNow();
         var byId = rows.ToDictionary(r => r.User.Id);
         return ids.Where(byId.ContainsKey).Select(id =>
@@ -317,7 +320,7 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
                 mine.Count(s => s.RevokedAtUtc is null && s.ExpiresAtUtc > now),
                 memberships.Count(m => m == id),
                 row.Profile.HasPhoto ? row.Profile.PhotoVersion : 0,
-                Application.Identity.TwoStepUse.Describe(row.User.TwoFactorEnabled, row.User.PasswordHash is not null));
+                Application.Identity.TwoStepUse.Describe(row.User.TwoFactorEnabled, row.User.PasswordHash is not null, withPasskey.Contains(id)));
         }).ToList();
     }
 }

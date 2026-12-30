@@ -18,6 +18,7 @@ import { useInstallPrompt } from '../../shared/installPrompt';
 
 /** Two-step sign-in, with the QR code, loads with the Security tab. */
 const TwoStepSection = lazy(() => import('./TwoStepSection').then((m) => ({ default: m.TwoStepSection })));
+const PasskeySection = lazy(() => import('./PasskeySection').then((m) => ({ default: m.PasskeySection })));
 /** The photo editor loads only when opened. */
 const ProfilePhotoDialog = lazy(() => import('./ProfilePhotoDialog').then((m) => ({ default: m.ProfilePhotoDialog })));
 
@@ -123,6 +124,7 @@ export function AccountPage() {
             <div className="cx-profile-stack">
               {user.hasPassword ? <PasswordSection /> : <ExternalOnlySection providers={user.externalProviders} />}
               <Suspense fallback={null}><TwoStepSection onChanged={refreshUser} /></Suspense>
+              <Suspense fallback={null}><PasskeySection onChanged={refreshUser} /></Suspense>
             </div>
             <DeleteAccountSection />
           </div>

@@ -2210,8 +2210,8 @@
     "byOrganization_one": "{{names}} exige la verificación en dos pasos a sus miembros.",
     "byOrganization_other": "{{names}} exigen la verificación en dos pasos a sus miembros.",
     "byInstallation": "Los administradores necesitan la verificación en dos pasos para abrir la administración.",
-    "setUp": "Configúrela ahora para continuar. Necesita su contraseña y una aplicación de autenticación en el teléfono.",
-    "signInAgain": "Inicie sesión de nuevo para continuar. Si usa una contraseña, tenga a mano su aplicación de autenticación.",
+    "setUp": "Configúrela ahora para continuar. Necesita su contraseña y una aplicación de autenticación en el teléfono, o una llave de acceso.",
+    "signInAgain": "Inicie sesión de nuevo para continuar. Tenga a mano su llave de acceso o, si usa una contraseña, su aplicación de autenticación.",
     "addPassword": "Su cuenta aún no tiene contraseña. Cree una con el enlace que le enviaremos por correo, inicie sesión con ella y configure la verificación en dos pasos.",
     "signInAgainAction": "Iniciar sesión de nuevo",
     "addPasswordAction": "Cerrar sesión y crear una contraseña",
@@ -2225,7 +2225,8 @@
     "use": {
       "on": "Verificación en dos pasos activada",
       "off": "Sin verificación en dos pasos",
-      "provider": "Inicia sesión con otro servicio"
+      "provider": "Inicia sesión con otro servicio",
+      "passkey": "Usa una llave de acceso"
     },
     "org": {
       "title": "Verificación en dos pasos",
@@ -2239,6 +2240,47 @@
       "without_other": "{{count}} miembros aún tienen que configurarla.",
       "withoutNone": "Todos los miembros están listos.",
       "saved": "Guardado."
+    }
+  },
+  "passkeys": {
+    "title": "Llaves de acceso",
+    "summary": "Inicie sesión con su huella, su cara, un PIN o una llave de seguridad en lugar de su contraseña y un código.",
+    "providerOnly": "Usted inicia sesión con otro servicio. Las llaves de acceso son para cuentas con contraseña.",
+    "add": "Añadir una llave de acceso",
+    "addHint": "Después, su navegador le pregunta dónde guardar la llave de acceso: en este dispositivo, en su teléfono, en su gestor de contraseñas o en una llave de seguridad.",
+    "name": "Nombre",
+    "nameHint": "Por ejemplo, «Portátil del trabajo» o «Llave de seguridad azul». Opcional.",
+    "added": "Añadida el {{date}}",
+    "addedSynced": "Añadida el {{date}} · también funciona en sus otros dispositivos",
+    "rename": "Cambiar nombre",
+    "renameNamed": "Cambiar el nombre de {{name}}",
+    "save": "Guardar",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {{name}}",
+    "removeTitle": "¿Quitar «{{name}}»?",
+    "removeHint": "Ya no servirá para iniciar sesión aquí. ¿Ha perdido el dispositivo? Entonces cierre también su sesión en Sesiones. Es posible que la llave de acceso siga apareciendo en su dispositivo; puede borrarla allí.",
+    "addedNotice": "Se ha añadido la llave de acceso «{{name}}».",
+    "removedNotice": "Se ha quitado la llave de acceso «{{name}}».",
+    "passwordStillWorks": "Su contraseña sigue bastando para iniciar sesión. Active también la verificación en dos pasos para que una contraseña robada no sea suficiente.",
+    "notHere": "Para añadir una llave de acceso, abra {{address}} en un navegador actual.",
+    "signIn": "Iniciar sesión con una llave de acceso",
+    "app": {
+      "title": "Iniciar sesión en la aplicación",
+      "text": "Use aquí su llave de acceso. Después volverá a la aplicación.",
+      "done": "Ha iniciado sesión. Si la aplicación no se ha abierto sola, ábrala aquí.",
+      "open": "Abrir la aplicación"
+    },
+    "errors": {
+      "passkey_cancelled": "No se ha usado ninguna llave de acceso. Inténtelo de nuevo o inicie sesión de otra forma.",
+      "passkey_exists": "Este dispositivo o esta llave de seguridad ya tiene una llave de acceso para su cuenta.",
+      "passkey_not_accepted": "No se ha aceptado esta llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.",
+      "passkey_not_added": "No se ha podido añadir la llave de acceso. Inténtelo de nuevo.",
+      "passkey_not_found": "Esta llave de acceso ya no existe.",
+      "passkey_limit": "Ya tiene el máximo de 20 llaves de acceso. Quite una primero.",
+      "passkey_needs_password": "Las llaves de acceso son para cuentas con contraseña.",
+      "passkey_needed": "No puede quitar su última llave de acceso: su organización o esta instalación la exige. Primero añada otra o active la verificación en dos pasos.",
+      "passkey_sign_in_first": "Primero inicie sesión con su llave de acceso.",
+      "passkeys_unavailable": "Las llaves de acceso no funcionan en esta dirección o en este navegador."
     }
   }
 }

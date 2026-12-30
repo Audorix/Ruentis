@@ -50,6 +50,12 @@ public sealed class AccountEmailComposer
             change == TwoStepChange.On ? "TwoStepOnSubject" : "TwoStepOffSubject", displayName,
             [Text(change switch { TwoStepChange.On => "TwoStepOnBody", TwoStepChange.Off => "TwoStepOffBody", _ => "TwoStepResetBody" }), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
 
+    /// <summary>Phase 158: a passkey was added or removed.</summary>
+    public EmailMessage PasskeyChanged(string to, string displayName, string language, string name, bool added, Uri link) =>
+        Compose(language, added ? "passkey-added" : "passkey-removed", to, added ? "PasskeyAddedSubject" : "PasskeyRemovedSubject", displayName,
+            [Format(added ? "PasskeyAddedBody" : "PasskeyRemovedBody", name), Text(added ? "PasskeyAddedNotYou" : "TwoStepNotYou")],
+            (Text("TwoStepAction"), link), null, requested: false);
+
     /// <summary>Phase 157: a sign-in on a device the person did not use before.</summary>
     public EmailMessage NewDevice(string to, string displayName, string language, string device, DateTimeOffset signedInAt, Uri link) =>
         Compose(language, "new-device", to, "NewDeviceSubject", displayName,

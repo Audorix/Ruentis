@@ -42,9 +42,10 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
     }
 
     /// <summary>Records that two-step sign-in was switched on or off in this session.</summary>
-    public async Task ChangeSignInMethodAsync(Guid sessionId, SessionSignInMethod method, CancellationToken cancellationToken)
+    public async Task ChangeSignInMethodAsync(Guid sessionId, SessionSignInMethod method, CancellationToken cancellationToken, bool keepPasskey = false)
     {
-        if (await store.FindAsync(sessionId, cancellationToken).ConfigureAwait(false) is { } session)
+        if (await store.FindAsync(sessionId, cancellationToken).ConfigureAwait(false) is { } session
+            && !(keepPasskey && session.SignInMethod == SessionSignInMethod.Passkey))
         {
             session.ChangeSignInMethod(method);
             await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
