@@ -136,6 +136,7 @@ A complete example with server-signed identities is in
 | Quick start on your computer (Docker) | [quick-start-docker.md](docs/quick-start-docker.md) |
 | Docker deployment | [deployment-docker.md](docs/deployment-docker.md) |
 | Backup and restore (with a restore drill) | [backup-restore.md](docs/backup-restore.md) |
+| Encrypted backups (with a script and a drill) | [encrypted-backups.md](docs/encrypted-backups.md) |
 | Server key: protect the saved secrets in the database | [server-key.md](docs/server-key.md) |
 | Database migrations | [database-migrations.md](docs/database-migrations.md) |
 | Configuration reference | [development/configuration.md](docs/development/configuration.md) |

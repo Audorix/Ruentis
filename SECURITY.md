@@ -100,6 +100,7 @@ Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ADR.md](do
 - Keep the settings file (`App_Data/chatx.settings.json` or the Docker data volume) and database
   backups private: they contain provider secrets and the Data Protection keys.
 - Set up a [server key](docs/server-key.md), and keep its file apart from the backups.
+- [Encrypt the backups](docs/encrypted-backups.md), and keep the private key off the server.
 - Set `Network:TrustedProxies` only to proxies that all traffic passes through.
 - Configure human verification or restrict registration.
 - Keep dependencies and base images up to date.

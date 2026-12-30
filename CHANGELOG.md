@@ -27,6 +27,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   backup no longer reveals them. Optional and recommended; existing installations keep all sign-ins and secrets. Keep a second copy of
   the file: without it the server does not start. Backups made before still open without it.
   See [the server key](docs/server-key.md).
+- **Encrypted backups (Phase 160).** `scripts/backup.sh` backs up the database, files and settings of a Linux server and encrypts them
+  with the tool `age`. The key that opens them is not on the server. A guide covers restoring and checking.
+  See [encrypted backups](docs/encrypted-backups.md).
 
 ### Fixed
 

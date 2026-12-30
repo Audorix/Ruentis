@@ -1,5 +1,8 @@
 # Backup and restore
 
+**Recommended: [encrypted backups](encrypted-backups.md)** with the ready-made script `scripts/backup.sh`. This page explains what
+belongs to a backup and how to make one with your own tools.
+
 An installation keeps its state in three places. Back them up **together**, from the same moment:
 
 | What | Where (defaults) | Contains |

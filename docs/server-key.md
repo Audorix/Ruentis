@@ -82,7 +82,7 @@ When changing the key, set both files on every server before the first restart.
 
 ## Backup and restore
 
-- Back up the key file **separately** from the database, once each time it changes.
+- Back up the key file **separately** from the database, once each time it changes. [Encrypted backups](encrypted-backups.md) leave it out.
 - To restore, put back the database and the key file that was in use then, and set `KeyProtection:KeyFile`.
 - [`verify-restore`](backup-restore.md#checking-a-restored-copy) checks that the key fits. Without it, it reports
   `server_key_missing` with the identifier of the key that is needed. The log shows that identifier at setup too; it reveals

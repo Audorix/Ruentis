@@ -1083,3 +1083,21 @@ saved secret (Phase 159).
 
 **Consequences:** Losing the file loses the saved secrets, so the guide asks for a second copy and there is a command for starting over. The
 name of the decryptor type is part of the stored data.
+
+## ADR-065: Backups encrypted with age to a public key
+
+**Context:** Backups hold everything an installation has (Phase 160). Ruentis does not make backups itself (ADR-051); operators use their own
+tools.
+
+**Decision:**
+
+- *An established tool*, `age`, does the encryption. It works on streams of any size, runs on every system, and is in the common Linux
+  distributions. We write no encryption format of our own. OpenSSL's CMS cannot check large files while reading, and GnuPG needs a key ring.
+- *A public key on the server.* Whoever takes over the server gets the present data, but not older backups with deleted messages.
+- *Not the server key.* It is on the server, and one lost key would then open both the database and the backups.
+- *A script, not a server feature.* The server would need access to `pg_dump`, volumes and other storage. The script tells the server how it
+  went.
+- *The server key is never in the backup*, and the script says so.
+
+**Consequences:** The server cannot test whether its backups open, because it lacks the private key. The guide asks people to do that, and
+`scripts/backup-drill.sh` proves the procedure.

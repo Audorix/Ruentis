@@ -120,6 +120,9 @@ PostgreSQL service container. The integration tests run there in four parts side
 
 ## Restore drill
 
+`scripts/backup-drill.sh` does the same for [encrypted backups](../encrypted-backups.md) with Docker, `age` and a server key. It needs
+Linux and an API image: `IMAGE=audorix/ruentis-api:dev bash scripts/backup-drill.sh`.
+
 `scripts/restore-drill.ps1` backs up and restores a throwaway installation (SQLite, or PostgreSQL
 with `RUENTIS_TEST_POSTGRES` and the PostgreSQL client tools) and checks sign-in, contacts, history
 and attachment content after the restore. See [backup-restore.md](../backup-restore.md#practising-a-restore).

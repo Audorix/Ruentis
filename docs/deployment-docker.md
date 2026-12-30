@@ -205,7 +205,8 @@ does not change the password in a database that has already been initialized. On
 is running from the new image, future deployments can continue using that external configuration
 or perform a planned move to wizard-managed settings.
 
-**Backups.** Back up both volumes together: the database and the API data (settings file with
+**Backups.** `sudo bash scripts/backup.sh docker` makes an encrypted backup of everything ([guide](encrypted-backups.md)). To do it by
+hand, without encryption, back up both volumes together: the database and the API data (settings file with
 provider secrets, and attachment files).
 
 ```sh
