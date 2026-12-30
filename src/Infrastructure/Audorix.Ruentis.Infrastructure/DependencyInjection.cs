@@ -92,15 +92,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Integrations.IWebhookSender, Integrations.WebhookSender>();
         services.AddHttpClient(Integrations.WebhookSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
             .RemoveAllLoggers() // Addresses can contain tokens.
-            .ConfigurePrimaryHttpMessageHandler(sp => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                UseProxy = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-                ConnectCallback = (context, ct) => Integrations.PublicAddresses.ConnectAsync(
-                    context.DnsEndPoint, sp.GetRequiredService<IOptions<Application.Integrations.IntegrationSettings>>().Value.AllowPrivateNetworks, ct),
-            });
+            .ConfigurePrimaryHttpMessageHandler(PublicHandler);
         services.AddScoped<Application.Recovery.IRecoveryStore, EfRecoveryStore>();
         services.AddScoped<Application.Diagnostics.IAppCrashStore, EfAppCrashStore>();
         services.AddScoped<Application.Moderation.IReportStore, EfReportStore>();
@@ -135,7 +127,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Demo.IDemoDataStore, EfDemoDataStore>();
         services.AddScoped<Application.Notifications.INotificationStore, Notifications.EfNotificationStore>();
         services.AddScoped<Application.Notifications.IWebPushSender, Notifications.WebPushSender>();
-        services.AddHttpClient(Notifications.WebPushSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(Notifications.WebPushSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15))
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(PublicHandler); // The browser names the address (Phase 163).
         // Phase 74: push to the mobile app (FCM for Android, APNs over HTTP/2 for iOS).
         services.AddSingleton<Application.Notifications.INativePushSender, Notifications.NativePushSender>();
         services.AddHttpClient(Notifications.NativePushSender.FcmClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -300,4 +294,7 @@ public static class DependencyInjection
                 ? sp.GetRequiredService<DisabledCaptchaVerifier>()
                 : sp.GetRequiredService<TurnstileCaptchaVerifier>());
     }
+
+    private static HttpMessageHandler PublicHandler(IServiceProvider services) => Integrations.PublicHttp.CreateHandler(
+        services.GetRequiredService<IOptions<Application.Integrations.IntegrationSettings>>().Value.AllowPrivateNetworks);
 }

@@ -1,11 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { authConfig, json, mockFetch } from '../../test/fetchRoutes';
+import { useLocation } from '../../app/router';
 import { AuthProvider } from './AuthContext';
-import { ForgotPasswordPage, PasskeyForAppPage, RegisterPage, SignInPage, safeReturnUrl } from './AuthPages';
+import { ConnectSignInPage, ForgotPasswordPage, PasskeyForAppPage, RegisterPage, SignInPage, VerifyEmailPage, safeReturnUrl } from './AuthPages';
 
 const user = {
   id: '0193a1b2-0000-7000-8000-000000000001',
@@ -271,6 +272,101 @@ describe('auth pages', () => {
     mockFetch({ ...base, 'GET /api/v1/auth/config': () => json(200, { ...authConfig, externalProviders: ['google', 'apple'] }) });
     render(<AuthProvider><SignInPage /></AuthProvider>);
     expect(await screen.findByRole('link', { name: 'Continue with Apple' })).toHaveAttribute('href', '/api/v1/auth/external/apple?returnUrl=%2Faccount');
+  });
+
+  describe('confirming an email address', () => {
+    beforeEach(() => window.history.replaceState(null, '', '/verify-email?user=u1&token=t1'));
+    const refuse = (code: string) => json(400, { code: 'validation_failed', errors: { password: [code] } });
+
+    it('needs only the link for an account without a password', async () => {
+      mockFetch({ ...base, 'POST /api/v1/auth/confirm-email': () => new Response(null, { status: 204 }) });
+      render(<AuthProvider><VerifyEmailPage /></AuthProvider>);
+      expect(await screen.findByText(/Your email address is confirmed/)).toBeInTheDocument();
+    });
+
+    it('asks for the password of the account, and offers a new one to whoever does not know it', async () => {
+      const sent: { password?: string }[] = [];
+      mockFetch({
+        ...base,
+        'POST /api/v1/auth/confirm-email': (init) => {
+          const body = JSON.parse(String(init?.body)) as { password?: string };
+          sent.push(body);
+          return !body.password ? refuse('password_required') : body.password === 'right one' ? new Response(null, { status: 204 }) : refuse('password_incorrect');
+        },
+      });
+      const u = userEvent.setup();
+      render(<AuthProvider><VerifyEmailPage /></AuthProvider>);
+
+      await u.type(await screen.findByLabelText('Password'), 'wrong one');
+      expect(screen.getByRole('link', { name: 'Choose a new password' })).toHaveAttribute('href', '/forgot-password');
+      await u.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('That is not the password of this account.');
+      await u.type(screen.getByLabelText('Password'), 'right one');
+      await u.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(await screen.findByText(/Your email address is confirmed/)).toBeInTheDocument();
+      expect(sent.map((s) => s.password)).toEqual([undefined, 'wrong one', 'right one']);
+    });
+
+    it('says so when the link no longer works', async () => {
+      mockFetch({ ...base, 'POST /api/v1/auth/confirm-email': () => json(400, { code: 'invalid_or_expired_token' }) });
+      render(<AuthProvider><VerifyEmailPage /></AuthProvider>);
+      expect(await screen.findByRole('link', { name: 'Send a new confirmation link' })).toBeInTheDocument();
+    });
+  });
+
+  describe('connecting the sign-in of an organization', () => {
+    beforeEach(() => window.history.replaceState(null, '', '/connect-sign-in?ticket=a%2Bb'));
+
+    it('is done only after the signed-in person agreed', async () => {
+      const connected: string[] = [];
+      mockFetch({
+        ...base,
+        'GET /api/v1/users/me': () => json(200, user),
+        'GET /api/v1/auth/organization-sso/connect?ticket=a%2Bb': () => json(200, { organizationName: 'Acme' }),
+        'POST /api/v1/auth/organization-sso/connect': (init) => {
+          connected.push((JSON.parse(String(init?.body)) as { ticket: string }).ticket);
+          return new Response(null, { status: 204 });
+        },
+      });
+      const u = userEvent.setup();
+      render(<AuthProvider><ConnectSignInPage /></AuthProvider>);
+
+      expect(await screen.findByText(/the people who run the sign-in of “Acme” can open your account/)).toBeInTheDocument();
+      expect(connected).toEqual([]);
+      await u.click(screen.getByRole('button', { name: 'Connect' }));
+      expect(await screen.findByText('Connected. From now on you can sign in through “Acme”.')).toBeInTheDocument();
+      expect(connected).toEqual(['a+b']);
+    });
+
+    it('leads back to the app that opened the page', async () => {
+      window.history.replaceState(null, '', '/connect-sign-in?ticket=a%2Bb&app=1');
+      mockFetch({
+        ...base,
+        'GET /api/v1/users/me': () => json(200, user),
+        'GET /api/v1/auth/organization-sso/connect?ticket=a%2Bb': () => json(200, { organizationName: 'Acme' }),
+      });
+      render(<AuthProvider><ConnectSignInPage /></AuthProvider>);
+      expect(await screen.findByRole('link', { name: 'Back to the app' })).toHaveAttribute('href', 'ruentis://sign-in');
+    });
+
+    it('asks a signed-out person to sign in first and comes back', async () => {
+      mockFetch(base);
+      const Pages = () => (useLocation().pathname === '/connect-sign-in' ? <ConnectSignInPage /> : <SignInPage />);
+      render(<AuthProvider><Pages /></AuthProvider>);
+      await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+      expect(safeReturnUrl(new URLSearchParams(window.location.search).get('returnUrl'))).toBe('/connect-sign-in?ticket=a%2Bb');
+    });
+
+    it('explains a connection that belongs to someone else', async () => {
+      mockFetch({
+        ...base,
+        'GET /api/v1/users/me': () => json(200, user),
+        'GET /api/v1/auth/organization-sso/connect?ticket=a%2Bb': () => json(400, { code: 'organization_sso_connect_invalid' }),
+      });
+      render(<AuthProvider><ConnectSignInPage /></AuthProvider>);
+      expect(await screen.findByRole('alert')).toHaveTextContent('You are signed in as ada@example.org');
+      expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+    });
   });
 
   it('accepts only same-app return paths', () => {

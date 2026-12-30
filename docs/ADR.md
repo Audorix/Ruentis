@@ -1143,3 +1143,22 @@ moment the other one replaces it could bring it back; the moment is a rename lon
 
 **Consequences:** Another program on the same domain name that has no HTTPS becomes unreachable for browsers. The guide and the release notes
 say so, and it is not sent for addresses with a port of their own.
+
+## ADR-068: Other people's sign-in services do not open existing accounts
+
+**Context:** An organization can bring its own sign-in service. Whoever runs one can claim any email address in it. Linking by address gave
+that person every account with such an address, with everything in it. Unconfirmed accounts had the reverse problem: someone could create an
+account with another person's address and wait for them to click the confirmation link (Phase 163).
+
+**Decision:**
+
+- *An organization's sign-in is connected by the person*, once, while signed in the usual way. The page says that the people who run it can
+  open the account from then on. The connection is a protected ticket for 30 minutes and one account, and the person gets an email.
+- *Google and Apple vouch for an address, Microsoft does not.* Microsoft accounts can carry addresses nobody checked. Without that, the
+  address is confirmed by email like any other.
+- *A confirmation link needs the password too*, if the account has one. Someone who does not know it sets a new one, which also removes the
+  ways to sign in that were added before.
+- *Every new account follows the registration rules*, however it is created.
+
+**Consequences:** People who joined before their organization set up its sign-in take one more step. Accounts that were linked before stay
+linked.

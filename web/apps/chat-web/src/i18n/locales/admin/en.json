@@ -919,7 +919,8 @@
         "organization_ai_set": "AI provider set",
         "organization_ai_switched_off": "AI switched off",
         "auth_passkey_added": "Passkey added",
-        "auth_passkey_removed": "Passkey removed"
+        "auth_passkey_removed": "Passkey removed",
+        "auth_organization_sso_connected": "Organization sign-in connected"
       }
     },
     "searchIndex": {

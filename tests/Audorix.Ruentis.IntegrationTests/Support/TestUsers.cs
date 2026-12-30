@@ -44,7 +44,7 @@ internal static class TestUsers
             new { email, password = Password, displayName, captchaToken = "t" });
         AssertStatus(HttpStatusCode.Accepted, response, await response.Content.ReadAsStringAsync(Ct));
         var (userId, token) = api.Emails.LatestLink(email, "email-confirmation", "verify-email");
-        AssertStatus(HttpStatusCode.NoContent, await session.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+        AssertStatus(HttpStatusCode.NoContent, await session.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password = Password }));
         AssertStatus(HttpStatusCode.OK, await session.LoginAsync(email, Password));
         return (session, userId);
     }

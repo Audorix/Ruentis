@@ -166,6 +166,7 @@ public sealed class UserAdministrationService(
     {
         var name = RequireRole(role);
         await GetAsync(userId, cancellationToken).ConfigureAwait(false);
+        await RequireMayChangeRoleAsync(actorId, name, cancellationToken).ConfigureAwait(false);
         var result = await accounts.AddToRoleAsync(userId, name, cancellationToken).ConfigureAwait(false);
         if (!result.Succeeded)
         {
@@ -186,6 +187,7 @@ public sealed class UserAdministrationService(
             return target;
         }
 
+        await RequireMayChangeRoleAsync(actorId, name, cancellationToken).ConfigureAwait(false);
         if (name == Roles.InstallationAdministrator && !target.Disabled)
         {
             await RequireAnotherAdministratorAsync(cancellationToken).ConfigureAwait(false);
@@ -195,6 +197,16 @@ public sealed class UserAdministrationService(
         await audit.RecordAsync(AuditActions.RoleRevoked, actorId, "user", userId.ToString(), new Dictionary<string, object?> { ["role"] = name },
             cancellationToken: cancellationToken).ConfigureAwait(false);
         return await GetAsync(userId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Who may manage accounts through a custom role does not make administrators, or themselves one (Phase 163).</summary>
+    private async Task RequireMayChangeRoleAsync(Guid actorId, string role, CancellationToken cancellationToken)
+    {
+        if (role == Roles.InstallationAdministrator
+            && (await accounts.FindByIdAsync(actorId, cancellationToken).ConfigureAwait(false))?.Roles.Contains(Roles.InstallationAdministrator) != true)
+        {
+            throw new ForbiddenException();
+        }
     }
 
     private static string RequireRole(string? role) =>

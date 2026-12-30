@@ -726,7 +726,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Confirms an email address from an emailed link.",
+        "summary": "Confirms an email address from an emailed link. An account with a password needs it too (password_required without it), so nobody confirms an account that someone else created with their address.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -928,6 +928,56 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/organization-sso/connect": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Whose sign-in is about to be connected to the caller's account (the ticket comes from a first sign-in through that organization).",
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationSsoConnectResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Connects an organization's sign-in to the caller's existing account. It is never connected by email address alone.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectOrganizationSsoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -17245,6 +17295,12 @@
               "null",
               "string"
             ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17282,6 +17338,20 @@
             ]
           },
           "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConnectOrganizationSsoRequest": {
+        "required": [
+          "ticket"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
             "type": [
               "null",
               "string"
@@ -20926,6 +20996,17 @@
           "twoStepByProvider": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "OrganizationSsoConnectResponse": {
+        "required": [
+          "organizationName"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string"
           }
         }
       },

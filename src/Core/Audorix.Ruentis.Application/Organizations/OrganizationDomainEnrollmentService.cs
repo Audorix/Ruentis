@@ -32,13 +32,10 @@ public sealed class OrganizationDomainEnrollmentService(
         {
             var now = time.GetUtcNow();
             var member = await store.FindMemberAsync(organization.Id, userId, cancellationToken).ConfigureAwait(false);
-            if (member is { IsActive: true }) continue;
-            if (member is null)
-            {
-                member = OrganizationMember.Join(Guid.CreateVersion7(now), organization.Id, userId, OrganizationRole.Member, now);
-                store.Add(member);
-            }
-            else member.Reactivate(OrganizationRole.Member, now);
+            // Someone who was removed, or left, does not come back by signing in; an invitation brings them back (Phase 163).
+            if (member is not null) continue;
+            member = OrganizationMember.Join(Guid.CreateVersion7(now), organization.Id, userId, OrganizationRole.Member, now);
+            store.Add(member);
 
             // Automatic enrollment grants access only to the first (default) workspace.
             var workspace = (await store.ListWorkspacesAsync(organization.Id, cancellationToken).ConfigureAwait(false))

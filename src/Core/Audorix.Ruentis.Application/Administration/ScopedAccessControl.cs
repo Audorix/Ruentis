@@ -1,3 +1,4 @@
+using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Domain.Authorization;
 using Audorix.Ruentis.Application.Common;
 
@@ -45,7 +46,7 @@ public interface IEffectivePermissionReader
 }
 
 /// <summary>Admin operations for installation-level custom roles and groups. Every change is audited.</summary>
-public sealed class ScopedAccessControlService(IScopedAccessStore store, AuditService audit, TimeProvider time)
+public sealed class ScopedAccessControlService(IScopedAccessStore store, IUserAccountManager accounts, AuditService audit, TimeProvider time)
 {
     public Task<IReadOnlyList<AccessRoleView>> ListRolesAsync(CancellationToken ct) => store.ListRolesAsync(PermissionScopes.Installation, null, null, ct);
     public Task<IReadOnlyList<AccessGroupView>> ListGroupsAsync(CancellationToken ct) => store.ListGroupsAsync(PermissionScopes.Installation, null, null, ct);
@@ -144,6 +145,11 @@ public sealed class ScopedAccessControlService(IScopedAccessStore store, AuditSe
         if (!await store.UserExistsAsync(userId, ct).ConfigureAwait(false)) throw new ResourceNotFoundException("user_not_found");
         if (!await store.IsGroupMemberAsync(groupId, userId, ct).ConfigureAwait(false))
         {
+            if (group.Scope == PermissionScopes.Installation)
+            {
+                await RequireOwnPermissionsAsync(actorId, groupId, ct).ConfigureAwait(false);
+            }
+
             await store.AddGroupMemberAsync(groupId, userId, actorId, time.GetUtcNow(), ct).ConfigureAwait(false);
             await audit.RecordAsync(AuditActions.AccessGroupMemberAdded, actorId, "access_group", groupId.ToString(),
                 Scoped(group, new Dictionary<string, object?> { ["user"] = userId.ToString() }), cancellationToken: ct).ConfigureAwait(false);
@@ -212,6 +218,32 @@ public sealed class ScopedAccessControlService(IScopedAccessStore store, AuditSe
     }
 
     public Task<EffectivePermissionSet> GetEffectivePermissionsAsync(Guid userId, CancellationToken ct) => store.GetEffectivePermissionsAsync(userId, ct);
+
+    /// <summary>Who manages groups hands out only what they may do themselves, also to themselves (Phase 163).</summary>
+    private async Task RequireOwnPermissionsAsync(Guid actorId, Guid groupId, CancellationToken ct)
+    {
+        var roleIds = (await RequireGroupAsync(groupId, ct).ConfigureAwait(false)).RoleIds;
+        if (roleIds.Count == 0)
+        {
+            return;
+        }
+
+        var roles = (await accounts.FindByIdAsync(actorId, ct).ConfigureAwait(false))?.Roles ?? [];
+        if (roles.Contains(Roles.InstallationAdministrator))
+        {
+            return; // They define the permissions.
+        }
+
+        var mine = await store.GetEffectivePermissionsAsync(actorId, ct).ConfigureAwait(false);
+        foreach (var roleId in roleIds)
+        {
+            if ((await RequireRoleAsync(roleId, ct).ConfigureAwait(false)).Permissions.Any(p => p.Effect == PermissionEffect.Allow
+                && !Permissions.IsEffectivelyGranted(roles, p.Key, mine.Allowed, mine.Denied, mine.Configured ?? [])))
+            {
+                throw new ForbiddenException();
+            }
+        }
+    }
 
     private async Task<AccessRoleView> RequireRoleAsync(Guid id, CancellationToken ct) =>
         await store.FindRoleAsync(id, ct).ConfigureAwait(false) ?? throw new ResourceNotFoundException("access_role_not_found");

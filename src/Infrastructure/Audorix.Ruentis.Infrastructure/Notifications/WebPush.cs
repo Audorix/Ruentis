@@ -165,7 +165,7 @@ internal sealed class WebPushSender(
         request.Headers.Add("Urgency", "normal");
         try
         {
-            using var response = await clients.CreateClient(HttpClientName).SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await clients.CreateClient(HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             return response.StatusCode switch
             {
                 _ when response.IsSuccessStatusCode => PushOutcome.Delivered,

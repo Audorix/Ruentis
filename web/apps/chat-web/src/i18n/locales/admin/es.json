@@ -919,7 +919,8 @@
         "organization_ai_set": "Proveedor de IA configurado",
         "organization_ai_switched_off": "IA desactivada",
         "auth_passkey_added": "Llave de acceso añadida",
-        "auth_passkey_removed": "Llave de acceso quitada"
+        "auth_passkey_removed": "Llave de acceso quitada",
+        "auth_organization_sso_connected": "Inicio de sesión de la organización conectado"
       }
     },
     "searchIndex": {

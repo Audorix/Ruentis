@@ -37,6 +37,24 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   Browsers are now told to open the public address only with HTTPS; set `Network:HttpsOnlyDays` to `0` if another program on the same
   domain name needs `http://`. The setup wizard can check the certificate of a PostgreSQL server. New guides cover that and disk
   encryption. See [what is protected](docs/protection.md).
+- **Brief and test installation for an outside security test (Phase 163).** The test itself has not taken place yet.
+  See [the brief](docs/security-test.md).
+
+### Security
+
+Found in our own review before the outside test. **Please update.** What changes for you is in
+[Phase 163](docs/releases/phase-163-outside-security-test.md#upgrading).
+
+- **Sign-in:** an organization's own sign-in, or a Microsoft account with an unchecked address, no longer opens an existing account with
+  the same email address. Members connect their organization's sign-in once themselves. Confirmation links ask for the password.
+  Closed or invitation-only registration also applies to Google, Microsoft, Apple and organization sign-in.
+- **After leaving:** removed people no longer get notifications and emails about new messages, do not join again by signing in, and
+  lose the rights of access groups.
+- **Roles:** nobody can give a role or group with more rights than their own.
+- **Requests and files:** organization sign-in services and browser notifications cannot point into the server's own network; prepared Slack
+  exports, office files and emails no longer keep the server busy. An identity provider in your own network needs
+  `Integrations:AllowPrivateNetworks`.
+- **Web pages** have a Content-Security-Policy. Take over the new lines if you have your own nginx settings.
 
 ### Fixed
 

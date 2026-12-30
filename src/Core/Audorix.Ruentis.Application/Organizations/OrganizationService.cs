@@ -96,6 +96,9 @@ public interface IOrganizationStore
     /// <summary>Forgets the person's sign-in to the organization's drive (Phase 81), at once.</summary>
     Task RemoveDriveConnectionsAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Takes someone out of the organization's and its workspaces' permission groups, so an invitation later does not bring the rights back.</summary>
+    Task RemoveFromAccessGroupsAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken);
+
     /// <summary>The user's team rows in a workspace (removed when they leave it).</summary>
     Task<IReadOnlyList<TeamMember>> ListTeamMembershipsAsync(Guid workspaceId, Guid userId, CancellationToken cancellationToken);
 
@@ -324,6 +327,12 @@ public sealed class OrganizationService(
     {
         var (_, membership) = await RequireMembershipAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         await RequirePermissionAsync(userId, organizationId, membership, "organization.members.manage", OrganizationPermission.ManageMembers, cancellationToken).ConfigureAwait(false);
+        if (role > membership.Role)
+        {
+            // Nobody hands out more than they have, except those who manage roles (Phase 163).
+            await RequirePermissionAsync(userId, organizationId, membership, "organization.roles.manage", OrganizationPermission.ManageRoles, cancellationToken).ConfigureAwait(false);
+        }
+
         var address = email?.Trim() ?? string.Empty;
         if (!MailAddress.TryCreate(address, out var parsed) || parsed.Address != address || !address.Contains('.', StringComparison.Ordinal))
         {
@@ -479,6 +488,7 @@ public sealed class OrganizationService(
         var now = time.GetUtcNow();
         target.Revoke(now);
         await store.RemoveDriveConnectionsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false);
+        await store.RemoveFromAccessGroupsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false);
         foreach (var workspaceMembership in await store.ListWorkspaceMembershipsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false))
         {
             workspaceMembership.Revoke(now);
@@ -524,6 +534,7 @@ public sealed class OrganizationService(
         var now = time.GetUtcNow();
         target.Revoke(now);
         await store.RemoveDriveConnectionsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false);
+        await store.RemoveFromAccessGroupsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false);
         foreach (var workspaceMembership in await store.ListWorkspaceMembershipsAsync(organizationId, targetUserId, cancellationToken).ConfigureAwait(false))
         {
             workspaceMembership.Revoke(now);

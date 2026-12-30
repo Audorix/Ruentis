@@ -44,6 +44,7 @@ internal sealed partial class MimeInboundEmailParser : IInboundEmailParser
             var text = message.TextBody;
             if (string.IsNullOrWhiteSpace(text) && message.HtmlBody is { } html)
             {
+                html = html.Length > MaxHtmlLength ? html[..MaxHtmlLength] : html;
                 text = System.Net.WebUtility.HtmlDecode(Tags().Replace(LineBreaks().Replace(html, "\n"), string.Empty));
             }
 
@@ -57,9 +58,11 @@ internal sealed partial class MimeInboundEmailParser : IInboundEmailParser
         }
     }
 
+    private const int MaxHtmlLength = 2_000_000;
+
     private static string Bracket(string id) => id.StartsWith('<') ? id : $"<{id}>";
 
-    [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("<[^<>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex Tags();
 
     [GeneratedRegex(@"<\s*(br|/p|/div|/li)\s*/?>", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]

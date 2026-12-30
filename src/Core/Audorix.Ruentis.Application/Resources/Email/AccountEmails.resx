@@ -40,6 +40,8 @@
   <data name="BackupNeverGood" xml:space="preserve"><value>No good one has been reported so far.</value></data>
   <data name="BackupAction" xml:space="preserve"><value>Open the administration</value></data>
   <data name="BackupOnce" xml:space="preserve"><value>You get this email once. The administration shows the current state.</value></data>
+  <data name="SsoConnectedSubject" xml:space="preserve"><value>Your organization’s sign-in is connected to your account</value></data>
+  <data name="SsoConnectedBody" xml:space="preserve"><value>From now on you can also sign in to Ruentis with the sign-in of “{0}”. The people who run that sign-in can open your account.</value></data>
   <data name="PasskeyAddedSubject" xml:space="preserve"><value>A passkey was added to your account</value></data>
   <data name="PasskeyAddedBody" xml:space="preserve"><value>The passkey “{0}” was added to your account. It signs you in with a fingerprint, face, PIN or security key instead of your password.</value></data>
   <data name="PasskeyAddedNotYou" xml:space="preserve"><value>If this was not you, change your password now, remove this passkey, sign out your other devices and tell your administrator.</value></data>

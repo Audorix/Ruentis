@@ -281,7 +281,7 @@ public sealed class VisitorService(
                 throw new UnauthorizedVisitorException("widget_identity_required");
             }
 
-            if (!limiter.TryAcquire($"session:{remoteAddress}", options.AnonymousSessionsPerHourPerAddress, TimeSpan.FromHours(1)))
+            if (!limiter.TryAcquire($"session:{ClientAddress.Key(remoteAddress)}", options.AnonymousSessionsPerHourPerAddress, TimeSpan.FromHours(1)))
             {
                 throw new TooManyRequestsException();
             }

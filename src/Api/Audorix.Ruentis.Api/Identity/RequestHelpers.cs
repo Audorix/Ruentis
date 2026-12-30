@@ -35,6 +35,13 @@ internal static class LocalReturnUrl
 
         return value;
     }
+
+    /// <summary>The address to go to after signing in; always on this installation ("/https://evil.example" is not).</summary>
+    public static string Resolve(Uri baseUri, string? value) =>
+        Uri.TryCreate(baseUri, Normalize(value).TrimStart('/'), out var target)
+            && target.Scheme == baseUri.Scheme && target.Authority == baseUri.Authority && target.UserInfo.Length == 0
+                ? target.AbsoluteUri
+                : baseUri.AbsoluteUri;
 }
 
 internal static class ClientDescription

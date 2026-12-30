@@ -85,6 +85,11 @@ internal sealed class IdentityUserAccountManager(
     public async Task<string> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken) =>
         await users.GenerateEmailConfirmationTokenAsync(await RequireAsync(userId).ConfigureAwait(false)).ConfigureAwait(false);
 
+    public async Task<bool> CheckEmailConfirmationTokenAsync(Guid userId, string token, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync(userId.ToString()).ConfigureAwait(false) is { } user
+        && await users.VerifyUserTokenAsync(user, users.Options.Tokens.EmailConfirmationTokenProvider, UserManager<RuentisUser>.ConfirmEmailTokenPurpose, token)
+            .ConfigureAwait(false);
+
     public async Task<bool> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString()).ConfigureAwait(false);
@@ -105,7 +110,13 @@ internal sealed class IdentityUserAccountManager(
         var result = Translate(await users.ResetPasswordAsync(user, token, newPassword).ConfigureAwait(false), "newPassword");
         if (result.Succeeded && !user.EmailConfirmed)
         {
-            // Completing a reset proves control of the mailbox.
+            // Completing a reset proves control of the mailbox. Whoever created the account may have been someone else:
+            // their sign-in with another service goes (Phase 163).
+            foreach (var login in await users.GetLoginsAsync(user).ConfigureAwait(false))
+            {
+                await users.RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey).ConfigureAwait(false);
+            }
+
             user.EmailConfirmed = true;
             await users.UpdateAsync(user).ConfigureAwait(false);
         }

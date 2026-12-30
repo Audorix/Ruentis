@@ -1,4 +1,5 @@
 using Audorix.Ruentis.Api.Identity;
+using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Infrastructure.Persistence;
 
@@ -18,6 +19,26 @@ public sealed class AuthHelperTests
     [InlineData("account", "/")]
     public void Return_urls_are_restricted_to_local_paths(string? input, string expected) =>
         Assert.Equal(expected, LocalReturnUrl.Normalize(input));
+
+    [Theory]
+    [InlineData("/account?tab=security", "https://chat.test/account?tab=security")]
+    [InlineData("/https://evil.example/x", "https://chat.test/")]
+    [InlineData("/https:evil.example", "https://chat.test/evil.example")]
+    [InlineData("/javascript:alert(1)", "https://chat.test/")]
+    [InlineData("/https://chat.test@evil.example/", "https://chat.test/")]
+    [InlineData("/http://chat.test/account", "https://chat.test/")]
+    public void After_signing_in_the_browser_stays_on_this_installation(string input, string expected) =>
+        Assert.Equal(expected, LocalReturnUrl.Resolve(new Uri("https://chat.test/"), input));
+
+    [Theory]
+    [InlineData("203.0.113.7", "203.0.113.7")]
+    [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
+    [InlineData("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64")]
+    [InlineData("2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64")]
+    [InlineData("2001:db8:1:3::1", "2001:db8:1:3::/64")]
+    [InlineData(null, null)]
+    public void Limits_count_an_IPv6_network_as_one(string? address, string? expected) =>
+        Assert.Equal(expected, ClientAddress.Key(address));
 
     [Theory]
     [InlineData("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0", "Edge on Windows")]

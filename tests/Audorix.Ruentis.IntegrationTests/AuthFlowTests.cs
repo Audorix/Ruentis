@@ -47,7 +47,16 @@ public sealed class AuthFlowTests
         var (userId, token) = api.Emails.LatestLink("ada@example.org", "email-confirmation", "verify-email");
 
         AssertStatus(HttpStatusCode.BadRequest, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token = token + "x" }));
-        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+
+        // Phase 163: the link alone does not confirm an account that someone else may have created with this address.
+        foreach (var (password, code) in new[] { ((string?)null, "password_required"), ("not the password", "password_incorrect") })
+        {
+            var refused = await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password });
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Contains(code, await refused.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        }
+
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password = Password }));
 
         var login = await browser.LoginAsync("ada@example.org", Password, rememberMe: true);
         AssertStatus(HttpStatusCode.OK, login, await login.Content.ReadAsStringAsync(Ct));
@@ -350,7 +359,7 @@ public sealed class AuthFlowTests
             new { email, password = Password, displayName = email.Split('@')[0], captchaToken = "t" });
         AssertStatus(HttpStatusCode.Accepted, response, await response.Content.ReadAsStringAsync(Ct));
         var (userId, token) = api.Emails.LatestLink(email, "email-confirmation", "verify-email");
-        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password = Password }));
         return userId;
     }
 }

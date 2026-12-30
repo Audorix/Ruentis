@@ -56,6 +56,7 @@ public static class AuditActions
     public const string PasswordChanged = "auth.password_changed";
     public const string PasswordReset = "auth.password_reset";
     public const string PasskeyAdded = "auth.passkey_added";
+    public const string OrganizationSsoConnected = "auth.organization_sso_connected";
     public const string PasskeyRemoved = "auth.passkey_removed";
     public const string TwoStepEnabled = "auth.two_step_enabled";
     public const string TwoStepDisabled = "auth.two_step_disabled";

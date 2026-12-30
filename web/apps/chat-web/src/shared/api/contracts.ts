@@ -73,6 +73,11 @@ export interface OrganizationSsoSignInResponse {
   name: string;
 }
 
+/** The organization whose sign-in is about to be connected to the caller's account (Phase 163). */
+export interface OrganizationSsoConnectResponse {
+  organizationName: string;
+}
+
 // ---- Setup wizard (/api/v1/setup) ---------------------------------------------------------
 
 export interface SetupStatusResponse {

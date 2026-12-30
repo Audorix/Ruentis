@@ -149,7 +149,9 @@ internal static class OrganizationEndpoints
             var actorId = http.User.RequireUserId();
             var current = await service.GetSsoAsync(actorId, organizationId, ct);
             var protectedSecret = string.IsNullOrWhiteSpace(request.ClientSecret)
-                ? current.ProtectedSsoClientSecret
+                // Kept only for the same identity provider: it would be sent to the new one.
+                ? string.Equals(current.SsoIssuer, request.Issuer?.Trim().TrimEnd('/'), StringComparison.Ordinal)
+                    && string.Equals(current.SsoClientId, request.ClientId?.Trim(), StringComparison.Ordinal) ? current.ProtectedSsoClientSecret : null
                 : protection.CreateProtector("Audorix.KnockTwice.OrganizationSso.ClientSecret.v1").Protect(request.ClientSecret);
             var organization = await service.SetSsoAsync(actorId, organizationId, request.Issuer,
                 request.ClientId, protectedSecret, ct);

@@ -168,8 +168,16 @@ public static class FileTypes
         }
     }
 
+    /// <summary>Parts of an office file: one for each sheet, slide and picture.</summary>
+    private const int MaxOfficeEntries = 50_000;
+
     private static bool IsZip(Stream content, string? requiredEntry)
     {
+        if (requiredEntry is not null && !ZipLimits.HasAtMost(content, MaxOfficeEntries))
+        {
+            return false;
+        }
+
         content.Position = 0;
         try
         {

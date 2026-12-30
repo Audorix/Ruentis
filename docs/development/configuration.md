@@ -427,7 +427,7 @@ settings.
 | `AI:Speech:Provider` | `None` | The installation's provider for speech to text: `None` or `OpenAICompatible` (Phase 91), with `Endpoint`, `Model` and, if needed, `ApiKey`. Used by organizations when `AI:OfferToOrganizations` is on. Also in the administration. |
 | `AI:JobsAtOnce` | `2` | Jobs one server sends to AI providers at the same time, 1 to 16 (Phase 91). Use 1 for a small AI server of your own. |
 | `AI:JobPollInterval` | `00:00:02` | How often to look for waiting jobs and for cancelled ones, at most 20 seconds. |
-| `Integrations:AllowPrivateNetworks` | `false` | Phase 85: lets webhooks, and since Phase 88 AI providers entered by organizations, reach private and local addresses, also with plain http. Only for installations whose organizations are all trusted with the server's internal network. |
+| `Integrations:AllowPrivateNetworks` | `false` | Phase 85: lets webhooks, and since Phase 88 AI providers entered by organizations, reach private and local addresses, also with plain http. Since Phase 163 also browser notifications and the sign-in services of organizations; without it those need HTTPS and a public address. Only for installations whose organizations are all trusted with the server's internal network. |
 | `Integrations:RetryWindow` | `3.00:00:00` | Phase 85: how long a failed webhook delivery is repeated (1 minute to 14 days). |
 | `Integrations:HistoryRetention` | `30.00:00:00` | Phase 85: how long webhook deliveries stay in the history, at least `RetryWindow`. |
 | `Integrations:RequestsPerMinute` | `300` | Phase 85: requests per minute and address to the API for service accounts. |

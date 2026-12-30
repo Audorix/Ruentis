@@ -8,6 +8,7 @@ using Audorix.Ruentis.Infrastructure.Persistence;
 using Audorix.Ruentis.IntegrationTests.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
@@ -244,23 +245,7 @@ public sealed class AppSignInTests
         await using var api = await StartAsync(db, idp);
         using var browser = new ApiSession(api.CreateHttpsClient());
         using var app = new ApiSession(api.CreateHttpsClient());
-        var owner = await RegisterAsync(api, "owner@acme.example");
-        var organizationId = Guid.CreateVersion7();
-        await using (var scope = api.Services.CreateAsyncScope())
-        {
-            var now = DateTimeOffset.UtcNow;
-            var data = scope.ServiceProvider.GetRequiredService<RuentisDbContext>();
-            var secret = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
-                .CreateProtector("Audorix.KnockTwice.OrganizationSso.ClientSecret.v1").Protect("sso-secret");
-            var organization = Organization.Create(organizationId, "Acme", owner, now);
-            organization.ConfigureSso("https://idp.test", "acme-client", secret, hasVerifiedDomain: true, now);
-            organization.ConfigureAutomaticEnrollment(true, hasVerifiedDomain: true, now);
-            var verified = VerifiedOrganizationDomain.Create(Guid.CreateVersion7(), organizationId, "acme.example", "token", now);
-            verified.MarkVerified(now);
-            data.AddRange(organization, verified,
-                VerifiedOrganizationDomain.Create(Guid.CreateVersion7(), organizationId, "claimed.example", "token", now));
-            await data.SaveChangesAsync(Ct);
-        }
+        var organizationId = await CreateAcmeAsync(api);
 
         var found = await app.Client.GetAsync(Uri("/api/v1/auth/organization-sso?domain=ACME.example"), Ct);
         AssertStatus(HttpStatusCode.OK, found);
@@ -288,6 +273,117 @@ public sealed class AppSignInTests
         Assert.Equal(AppReturn + "?error=external_sign_in_failed", missing.Headers.Location!.OriginalString);
     }
 
+    [Fact]
+    public async Task An_organizations_sign_in_opens_an_existing_account_only_after_its_owner_agreed()
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider();
+        await using var api = await StartAsync(db, idp);
+        var organizationId = await CreateAcmeAsync(api);
+        var ada = await RegisterAsync(api, "ada@acme.example");
+        await RegisterAsync(api, "mallory@acme.example");
+        using var browser = new ApiSession(api.CreateHttpsClient());
+        const string Connect = "/api/v1/auth/organization-sso/connect";
+        async Task<string> SignInAsync(string query = "", string subject = "ada") => await OidcAsync(
+            idp, browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/organization-sso/{organizationId}{query}"), Ct),
+            $"/api/v1/auth/organization-sso/callback/{organizationId}",
+            new() { ["sub"] = subject, ["email"] = "ada@acme.example", ["email_verified"] = "true" });
+
+        // Whoever runs the identity provider names Ada's address: no session, in the browser or the app.
+        var target = await SignInAsync();
+        Assert.StartsWith("https://chat.test/connect-sign-in?ticket=", target, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct)).StatusCode);
+        Assert.EndsWith("&app=1", await SignInAsync($"?app={Challenge}"), StringComparison.Ordinal);
+
+        // The ticket alone is worth nothing, and nothing to anybody but Ada.
+        var ticket = Query(new Uri(target))["ticket"];
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsync(Connect, new { ticket })).StatusCode);
+        using (var mallory = new ApiSession(api.CreateHttpsClient()))
+        {
+            AssertStatus(HttpStatusCode.OK, await mallory.LoginAsync("mallory@acme.example", "correct horse battery"));
+            Assert.Equal("organization_sso_connect_invalid", await ErrorCodeAsync(await mallory.PostAsync(Connect, new { ticket })));
+        }
+
+        AssertStatus(HttpStatusCode.OK, await browser.LoginAsync("ada@acme.example", "correct horse battery"));
+        Assert.Equal("Acme", (await JsonAsync(await browser.Client.GetAsync(Uri($"{Connect}?ticket={Uri_(ticket)}"), Ct))).GetProperty("organizationName").GetString());
+        Assert.Equal("organization_sso_connect_invalid", await ErrorCodeAsync(await browser.PostAsync(Connect, new { ticket = ticket + "x" })));
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync(Connect, new { ticket }));
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync(Connect, new { ticket }));
+        Assert.Contains("Acme", Assert.Single(api.Emails.To("ada@acme.example", "organization-sso-connected")).TextBody, StringComparison.Ordinal);
+
+        // From now on it signs Ada in; another person at the provider with the same address still does not.
+        await browser.PostAsync("/api/v1/auth/logout");
+        Assert.Equal("https://chat.test/", await SignInAsync());
+        Assert.Equal(ada, (await JsonAsync(await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct))).GetProperty("id").GetGuid());
+        await browser.RefreshCsrfAsync();
+        await browser.PostAsync("/api/v1/auth/logout");
+        Assert.StartsWith("https://chat.test/connect-sign-in?ticket=", await SignInAsync(subject: "someone else"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("microsoft", "joan@example.org")]
+    [InlineData("google", "grace@example.org")]
+    public async Task An_address_the_provider_does_not_vouch_for_is_confirmed_by_email_first(string provider, string email)
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider { GoogleVerified = false };
+        await using var api = await StartAsync(db, idp);
+        using var browser = new ApiSession(api.CreateHttpsClient());
+        async Task<string> SignInAsync(string query = "") => await ReturnAsync(
+            browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/external/{provider}{query}"), Ct), provider);
+
+        Assert.Equal("https://chat.test/sign-in?error=email_not_confirmed", await SignInAsync());
+        Assert.Equal(AppReturn + "?error=email_not_confirmed", await SignInAsync($"?app={Challenge}"));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct)).StatusCode);
+
+        // An account without a password needs nothing but the link.
+        var (userId, token) = api.Emails.LatestLink(email, "email-confirmation", "verify-email");
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+        Assert.Equal("https://chat.test/", await SignInAsync());
+        Assert.Equal(email, (await JsonAsync(await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct))).GetProperty("email").GetString());
+    }
+
+    [Fact]
+    public async Task Resetting_the_password_of_an_unconfirmed_account_drops_the_sign_in_someone_else_added()
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider();
+        await using var api = await StartAsync(db, idp);
+        using var browser = new ApiSession(api.CreateHttpsClient());
+        async Task<string> SignInAsync() => await ReturnAsync(
+            browser, await browser.Client.GetAsync(Uri("/api/v1/auth/external/microsoft"), Ct), "microsoft");
+        Assert.EndsWith("email_not_confirmed", await SignInAsync(), StringComparison.Ordinal);
+
+        AssertStatus(HttpStatusCode.Accepted, await browser.PostAsync("/api/v1/auth/forgot-password", new { email = "joan@example.org", captchaToken = "t" }));
+        var (userId, token) = api.Emails.LatestLink("joan@example.org", "password-reset", "reset-password");
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/reset-password", new { userId, token, newPassword = "a much better password" }));
+        Assert.EndsWith("external_account_exists", await SignInAsync(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("closed", "registration_disabled")]
+    [InlineData("invitation", "registration_invitation_required")]
+    public async Task Closed_registration_and_invitations_also_hold_for_other_ways_to_sign_in(string mode, string error)
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider();
+        await using var api = await StartAsync(db, idp, settings: new() { ["Identity:RegistrationMode"] = mode });
+        using var browser = new ApiSession(api.CreateHttpsClient());
+        Assert.Equal($"https://chat.test/sign-in?error={error}",
+            await GoogleAsync(browser, await browser.Client.GetAsync(Uri("/api/v1/auth/external/google"), Ct)));
+    }
+
+    [Fact]
+    public async Task After_an_external_sign_in_the_browser_stays_on_this_installation()
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider();
+        await using var api = await StartAsync(db, idp);
+        using var browser = new ApiSession(api.CreateHttpsClient());
+        Assert.Equal("https://chat.test/", await GoogleAsync(
+            browser, await browser.Client.GetAsync(Uri("/api/v1/auth/external/google?returnUrl=/https://evil.example/x"), Ct)));
+    }
+
     [Theory]
     [InlineData("", "must be set together")]
     [InlineData("not a key", "not a usable key")]
@@ -311,10 +407,12 @@ public sealed class AppSignInTests
         Assert.Equal((HttpStatusCode.BadRequest, "app_sign_in_invalid"), (response.StatusCode, await ErrorCodeAsync(response)));
 
     /// <summary>Google sends the browser back; follows the server's redirects to where the sign-in ends.</summary>
-    private static async Task<string> GoogleAsync(ApiSession browser, HttpResponseMessage challenge)
+    private static Task<string> GoogleAsync(ApiSession browser, HttpResponseMessage challenge) => ReturnAsync(browser, challenge, "google");
+
+    private static async Task<string> ReturnAsync(ApiSession browser, HttpResponseMessage challenge, string provider)
     {
         var state = Uri_(Query(challenge.Headers.Location!)["state"]);
-        return await FollowAsync(browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/external/signin-google?code=c&state={state}"), Ct));
+        return await FollowAsync(browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/external/signin-{provider}?code=c&state={state}"), Ct));
     }
 
     internal static async Task<string> OidcAsync(
@@ -356,13 +454,37 @@ public sealed class AppSignInTests
         Assert.True(FakeProvider.AppleKey.VerifyData(signed, WebEncoders.Base64UrlDecode(token.EncodedSignature), HashAlgorithmName.SHA256));
     }
 
+    /// <summary>An organization with a verified domain, its own sign-in and automatic membership.</summary>
+    private static async Task<Guid> CreateAcmeAsync(RuentisApiFactory api)
+    {
+        var owner = await RegisterAsync(api, "owner@acme.example");
+        var organizationId = Guid.CreateVersion7();
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var now = DateTimeOffset.UtcNow;
+            var data = scope.ServiceProvider.GetRequiredService<RuentisDbContext>();
+            var secret = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
+                .CreateProtector("Audorix.KnockTwice.OrganizationSso.ClientSecret.v1").Protect("sso-secret");
+            var organization = Organization.Create(organizationId, "Acme", owner, now);
+            organization.ConfigureSso("https://idp.test", "acme-client", secret, hasVerifiedDomain: true, now);
+            organization.ConfigureAutomaticEnrollment(true, hasVerifiedDomain: true, now);
+            var verified = VerifiedOrganizationDomain.Create(Guid.CreateVersion7(), organizationId, "acme.example", "token", now);
+            verified.MarkVerified(now);
+            data.AddRange(organization, verified,
+                VerifiedOrganizationDomain.Create(Guid.CreateVersion7(), organizationId, "claimed.example", "token", now));
+            await data.SaveChangesAsync(Ct);
+        }
+
+        return organizationId;
+    }
+
     private static async Task<Guid> RegisterAsync(RuentisApiFactory api, string email)
     {
         using var browser = new ApiSession(api.CreateHttpsClient());
         AssertStatus(HttpStatusCode.Accepted, await browser.PostAsync("/api/v1/auth/register",
             new { email, password = "correct horse battery", displayName = "Someone", captchaToken = "t" }));
         var (userId, token) = api.Emails.LatestLink(email, "email-confirmation", "verify-email");
-        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password = "correct horse battery" }));
         return userId;
     }
 
@@ -375,6 +497,8 @@ public sealed class AppSignInTests
             ["Database:ConnectionString"] = db.ConnectionString,
             ["Authentication:Google:ClientId"] = "google-client",
             ["Authentication:Google:ClientSecret"] = "google-secret",
+            ["Authentication:Microsoft:ClientId"] = "microsoft-client",
+            ["Authentication:Microsoft:ClientSecret"] = "microsoft-secret",
             ["Authentication:Apple:ClientId"] = "org.example.chat",
             ["Authentication:Apple:TeamId"] = "TEAM123456",
             ["Authentication:Apple:KeyId"] = "KEY1234567",
@@ -397,6 +521,7 @@ public sealed class AppSignInTests
             ExtraServices = services =>
             {
                 services.Configure<GoogleOptions>("Google", o => o.BackchannelHttpHandler = idp);
+                services.Configure<MicrosoftAccountOptions>("Microsoft", o => o.BackchannelHttpHandler = idp);
                 services.ConfigureAll<OpenIdConnectOptions>(o =>
                 {
                     o.BackchannelHttpHandler = idp;
@@ -436,6 +561,8 @@ public sealed class AppSignInTests
 
         public List<(string Path, Dictionary<string, string> Values)> Forms { get; } = [];
 
+        public bool GoogleVerified { get; set; } = true;
+
         public HttpStatusCode RevokeStatus { get; set; } = HttpStatusCode.OK;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -444,7 +571,7 @@ public sealed class AppSignInTests
             if (request.Content is not null)
             {
                 var form = QueryHelpers.ParseQuery(await request.Content.ReadAsStringAsync(cancellationToken));
-                if (request.RequestUri.Host != "oauth2.googleapis.com")
+                if (request.RequestUri.Host is not ("oauth2.googleapis.com" or "login.microsoftonline.com"))
                 {
                     Forms.Add((path, form.ToDictionary(p => p.Key, p => p.Value.ToString())));
                 }
@@ -453,7 +580,9 @@ public sealed class AppSignInTests
             return (request.RequestUri.Host, path) switch
             {
                 ("oauth2.googleapis.com", _) => Json(new { access_token = "a", token_type = "Bearer" }),
-                ("www.googleapis.com", _) => Json(new { sub = "google-1", id = "google-1", name = "Grace Hopper", email = "grace@example.org" }),
+                ("www.googleapis.com", _) => Json(new { sub = "google-1", id = "google-1", name = "Grace Hopper", email = "grace@example.org", email_verified = GoogleVerified }),
+                ("login.microsoftonline.com", _) => Json(new { access_token = "a", token_type = "Bearer" }),
+                ("graph.microsoft.com", _) => Json(new { id = "microsoft-1", displayName = "Not Joan", mail = "joan@example.org", userPrincipalName = "x@tenant.example" }),
                 ("idp.test", "/token") => Json(new { access_token = "a", token_type = "Bearer", id_token = IdToken(), refresh_token = $"refresh-{++_tokens}" }),
                 ("idp.test", "/userinfo") => Json(Next.Claims),
                 ("appleid.apple.com", "/auth/revoke") => new HttpResponseMessage(RevokeStatus),

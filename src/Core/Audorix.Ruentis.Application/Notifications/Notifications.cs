@@ -434,6 +434,13 @@ public sealed class NotificationService(
             }
 
             var participants = await conversations.ListActiveParticipantsAsync(conversation.Id, cancellationToken).ConfigureAwait(false);
+            if (conversation.OrganizationId is not null)
+            {
+                // Phase 163: only who may still open it. People who left the organization stay participants.
+                var allowed = (await conversations.ListRecipientsAsync(conversation.Id, long.MaxValue, cancellationToken).ConfigureAwait(false)).ToHashSet();
+                participants = participants.Where(p => allowed.Contains(p.UserId)).ToList();
+            }
+
             foreach (var entry in group)
             {
                 // Thread replies that stay in the thread (Phase 16) go only to the thread's followers;
@@ -913,6 +920,9 @@ public sealed class NotificationService(
     public async Task<string?> GetPublicKeyAsync(CancellationToken cancellationToken) =>
         settings.Value.PushEnabled ? await push.GetPublicKeyAsync(cancellationToken).ConfigureAwait(false) : null;
 
+    /// <summary>Browsers of one person that get notifications.</summary>
+    public const int MaxBrowsers = 20;
+
     /// <summary>Registers this browser for the signed-in person (the same browser re-subscribing replaces its keys and owner).</summary>
     public async Task SubscribeAsync(Guid userId, Guid sessionId, string? endpoint, string? p256dh, string? auth, CancellationToken cancellationToken)
     {
@@ -926,6 +936,13 @@ public sealed class NotificationService(
         {
             if (existing is null)
             {
+                // Every notification goes to all of them: new ones replace the oldest.
+                foreach (var old in (await store.ListSubscriptionsAsync([userId], cancellationToken).ConfigureAwait(false))
+                    .OrderByDescending(s => s.CreatedAtUtc).Skip(MaxBrowsers - 1))
+                {
+                    store.Remove(old);
+                }
+
                 store.Add(PushSubscription.Create(Guid.CreateVersion7(time.GetUtcNow()), userId, sessionId, endpoint?.Trim() ?? string.Empty, p256dh ?? string.Empty,
                     auth ?? string.Empty, time.GetUtcNow()));
             }

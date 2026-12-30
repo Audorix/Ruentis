@@ -242,7 +242,12 @@
     "verify": {
       "title": "Email confirmation",
       "verifying": "Confirming your email address…",
-      "done": "Your email address is confirmed. You can now sign in."
+      "done": "Your email address is confirmed. You can now sign in.",
+      "password": "Enter the password you chose for this account to confirm the address.",
+      "submit": "Confirm",
+      "wrong": "That is not the password of this account.",
+      "notMine": "You don’t know it, or did not create this account?",
+      "choose": "Choose a new password"
     },
     "panel": {
       "title1": "A better place",
@@ -269,6 +274,16 @@
       "back": "Back to sign-in",
       "remember_one": "Don't ask for a code on this device for {{count}} day",
       "remember_other": "Don't ask for a code on this device for {{count}} days"
+    },
+    "connect": {
+      "title": "Connect your organization’s sign-in",
+      "text": "“{{organization}}” signs in its people itself. You can connect that sign-in to your account {{email}}.",
+      "warning": "From then on, the people who run the sign-in of “{{organization}}” can open your account, with all its conversations. If you did not start this yourself, cancel.",
+      "submit": "Connect",
+      "cancel": "Cancel",
+      "done": "Connected. From now on you can sign in through “{{organization}}”.",
+      "continue": "Continue",
+      "invalid": "This connection is no longer valid, or belongs to another account. You are signed in as {{email}}. Sign in through your organization again."
     }
   },
   "account": {

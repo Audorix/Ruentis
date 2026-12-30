@@ -21,6 +21,7 @@ namespace Audorix.Ruentis.Application.Identity;
 /// </summary>
 public sealed class AccountService(
     IUserAccountManager accounts,
+    ITwoStepCredentials credentials,
     IUserProfileStore profiles,
     ICaptchaVerifier captcha,
     IEmailSender email,
@@ -59,9 +60,10 @@ public sealed class AccountService(
         {
             errors["password"] = ["password_required"];
         }
-        else if (command.Password.Length > PasswordMaxLength)
+        else if (PasswordProblem(command.Password, settings.Value.PasswordMinimumLength) is { } problem)
         {
-            errors["password"] = ["password_too_long"];
+            // Before looking for an account, so the answer is the same for addresses that have one.
+            errors["password"] = [problem];
         }
 
         if (errors.Count > 0)
@@ -131,21 +133,19 @@ public sealed class AccountService(
         {
             errors["password"] = ["password_required"];
         }
-        else if (password.Length > PasswordMaxLength)
+        else if (PasswordProblem(password, passwordMinimumLength) is { } problem)
         {
-            errors["password"] = ["password_too_long"];
-        }
-        else if (password.Length < passwordMinimumLength)
-        {
-            errors["password"] = ["password_too_short"];
-        }
-        else if (password.Distinct().Count() < 4)
-        {
-            errors["password"] = ["password_requires_unique_chars"];
+            errors["password"] = [problem];
         }
 
         return errors;
     }
+
+    private static string? PasswordProblem(string password, int minimumLength) =>
+        password.Length > PasswordMaxLength ? "password_too_long"
+        : password.Length < minimumLength ? "password_too_short"
+        : password.Distinct().Count() < 4 ? "password_requires_unique_chars"
+        : null;
 
     /// <summary>
     /// Creates the first installation administrator with a confirmed email address. Refused
@@ -219,9 +219,25 @@ public sealed class AccountService(
         }
     }
 
-    public async Task ConfirmEmailAsync(Guid userId, string encodedToken, CancellationToken cancellationToken)
+    /// <summary>
+    /// Confirms an address from an emailed link. Someone else may have created the account with this address: the
+    /// password shows that the person with the mailbox is the one who chose it (Phase 163). Who does not know it
+    /// chooses a new one through "forgot password", which confirms the address too.
+    /// </summary>
+    public async Task ConfirmEmailAsync(Guid userId, string encodedToken, string? password, CancellationToken cancellationToken)
     {
         var token = DecodeToken(encodedToken);
+        if (token is not null && await accounts.CheckEmailConfirmationTokenAsync(userId, token, cancellationToken).ConfigureAwait(false)
+            && await accounts.FindByIdAsync(userId, cancellationToken).ConfigureAwait(false) is { HasPassword: true, EmailConfirmed: false })
+        {
+            if (string.IsNullOrEmpty(password))
+            {
+                throw new RequestValidationException("password", "password_required");
+            }
+
+            await credentials.RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
+        }
+
         if (token is null || !await accounts.ConfirmEmailAsync(userId, token, cancellationToken).ConfigureAwait(false))
         {
             throw new InvalidTokenException();
@@ -269,6 +285,7 @@ public sealed class AccountService(
         }
 
         await sessions.RevokeAllAsync(userId, keepSessionId: null, cancellationToken).ConfigureAwait(false);
+        await domainEnrollment.EnrollIfEligibleAsync(userId, cancellationToken).ConfigureAwait(false); // The address may be confirmed now.
     }
 
     /// <summary>Changes the password of a signed-in user and revokes their other sessions.</summary>
@@ -278,6 +295,12 @@ public sealed class AccountService(
         if (string.IsNullOrEmpty(currentPassword))
         {
             throw new RequestValidationException("currentPassword", "password_required");
+        }
+
+        if (await accounts.FindByIdAsync(userId, cancellationToken).ConfigureAwait(false) is { HasPassword: true })
+        {
+            // Wrong ones count towards locking the account: a stolen session must not be a way to guess the password.
+            await credentials.RequirePasswordAsync(userId, currentPassword, cancellationToken, "currentPassword").ConfigureAwait(false);
         }
 
         var result = await accounts.ChangePasswordAsync(userId, currentPassword, newPassword, cancellationToken).ConfigureAwait(false);
@@ -290,15 +313,17 @@ public sealed class AccountService(
     }
 
     /// <summary>
-    /// Creates an account for a first-time external sign-in. The provider has authenticated the
-    /// address, so it is stored as confirmed. Existing local accounts are never linked
+    /// Creates an account for a first-time external sign-in. Existing local accounts are never linked
     /// automatically by email address, which prevents account takeover through a provider.
     /// </summary>
+    /// <param name="emailVerified">The provider vouches for the address; otherwise the person confirms it by email first.</param>
+    /// <param name="invitationRequired">Where people need an invitation, this sign-in needs one too. An organization's own sign-in is one.</param>
     public async Task<ExternalProvisioningResult> ProvisionExternalAccountAsync(
-        ExternalLoginReference login, string? emailAddress, string? language, CancellationToken cancellationToken)
+        ExternalLoginReference login, string? emailAddress, bool emailVerified, bool invitationRequired, string? language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(login);
-        if (!settings.Value.AllowRegistration)
+        var mode = settings.Value.EffectiveRegistrationMode;
+        if (mode == RegistrationModes.Closed)
         {
             return ExternalProvisioningResult.Failed("registration_disabled");
         }
@@ -315,6 +340,12 @@ public sealed class AccountService(
             return ExternalProvisioningResult.Failed("external_account_exists");
         }
 
+        if (mode == RegistrationModes.Invitation && invitationRequired
+            && !await invitations.HasOpenInvitationAsync(address, cancellationToken).ConfigureAwait(false))
+        {
+            return ExternalProvisioningResult.Failed("registration_invitation_required");
+        }
+
         var now = time.GetUtcNow();
         var id = Guid.CreateVersion7(now);
         string displayName;
@@ -328,10 +359,16 @@ public sealed class AccountService(
         }
 
         var profile = UserProfile.Create(id, displayName, ResolveLanguage(language), now);
-        var result = await accounts.CreateAsync(new NewAccount(id, address, EmailConfirmed: true), profile, null, login, cancellationToken)
+        var result = await accounts.CreateAsync(new NewAccount(id, address, EmailConfirmed: emailVerified || settings.Value.AutoConfirmEmail), profile, null, login, cancellationToken)
             .ConfigureAwait(false);
         if (!result.Succeeded)
             return ExternalProvisioningResult.Failed(result.HasError("duplicate_email") ? "external_account_exists" : "external_sign_in_failed");
+        if (!emailVerified && !settings.Value.AutoConfirmEmail)
+        {
+            await SendConfirmationAsync(id, address, profile, cancellationToken).ConfigureAwait(false);
+            return ExternalProvisioningResult.Created(id);
+        }
+
         await domainEnrollment.EnrollIfEligibleAsync(id, cancellationToken).ConfigureAwait(false);
         return ExternalProvisioningResult.Created(id);
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
+using Audorix.Ruentis.Application.Common;
 
 namespace Audorix.Ruentis.Application.Importing;
 
@@ -37,6 +38,11 @@ public sealed class SlackExport : IDisposable
     public const int MaxMessageLength = 20000;
     private const long MaxFileLength = 128L * 1024 * 1024;
     private const int MaxEntries = 500_000;
+
+    /// <summary>Of one file, which is one day of a channel, or a list of people or channels.</summary>
+    private const int MaxItems = 500_000;
+
+    private const int MaxTokens = 10_000_000;
     private const long MaxTotalLength = 20L * 1024 * 1024 * 1024;
 
     private static readonly JsonDocumentOptions Options = new() { MaxDepth = 128, AllowTrailingCommas = true };
@@ -65,8 +71,14 @@ public sealed class SlackExport : IDisposable
         ZipArchive? zip = null;
         try
         {
+            if (!ZipLimits.HasAtMost(file, MaxEntries))
+            {
+                throw new ImportFileException("import_too_many_files");
+            }
+
+            file.Position = 0;
             zip = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
-            if (zip.Entries.Count > MaxEntries || zip.Entries.Sum(e => (decimal)e.Length) > MaxTotalLength)
+            if (zip.Entries.Sum(e => (decimal)e.Length) > MaxTotalLength)
             {
                 throw new ImportFileException("import_too_many_files");
             }
@@ -265,6 +277,11 @@ public sealed class SlackExport : IDisposable
                 content.Write(buffer, 0, read);
             }
 
+            if (!IsSmallEnough(content.GetBuffer().AsSpan(0, (int)content.Length)))
+            {
+                throw new ImportFileException("import_file_unreadable");
+            }
+
             content.Position = 0;
             using var document = JsonDocument.Parse(content, Options);
             return document.RootElement.ValueKind == JsonValueKind.Array
@@ -275,6 +292,22 @@ public sealed class SlackExport : IDisposable
         {
             throw new ImportFileException("import_file_unreadable");
         }
+    }
+
+    /// <summary>Every value takes far more memory than its text, so they are counted before they are read (Phase 163).</summary>
+    private static bool IsSmallEnough(ReadOnlySpan<byte> json)
+    {
+        var reader = new Utf8JsonReader(json, new JsonReaderOptions { MaxDepth = Options.MaxDepth, AllowTrailingCommas = Options.AllowTrailingCommas });
+        int tokens = 0, items = 0;
+        while (reader.Read())
+        {
+            if (++tokens > MaxTokens || (reader is { TokenType: JsonTokenType.StartObject, CurrentDepth: 1 } && ++items > MaxItems))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>"1616161616.000200" in microseconds; exact, unlike a floating point number.</summary>

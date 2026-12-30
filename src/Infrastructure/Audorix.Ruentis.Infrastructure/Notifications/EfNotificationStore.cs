@@ -16,6 +16,7 @@ internal sealed class EfNotificationStore(RuentisDbContext db, TimeProvider time
         var after = createdAfter.UtcTicks;
         var before = createdBefore.UtcTicks;
         var now = time.GetUtcNow();
+        var refused = Persistence.SupportReaders.Refused(db);
         var rows = await (
             from e in db.ConversationEvents.AsNoTracking()
             where e.Kind == ConversationEventKind.Message && e.DeletedAtUtc == null
@@ -38,13 +39,19 @@ internal sealed class EfNotificationStore(RuentisDbContext db, TimeProvider time
                 && db.OrganizationGuests.Any(g => g.OrganizationId == c.OrganizationId && g.UserId == p.UserId
                     && g.Status == Domain.Organizations.MembershipStatus.Active && g.AccessExpiresAtUtc > now)
                 && db.Organizations.Any(o => o.Id == c.OrganizationId && o.GuestsEnabled))
+            // Phase 163: nobody else who left the organization or workspace, or may no longer open website cases.
+            where p.IsGuest || c.OrganizationId == null
+                || (db.OrganizationMembers.Any(m => m.OrganizationId == c.OrganizationId && m.UserId == p.UserId && m.Status == Domain.Organizations.MembershipStatus.Active)
+                    && (c.WorkspaceId == null
+                        || db.WorkspaceMembers.Any(w => w.WorkspaceId == c.WorkspaceId && w.UserId == p.UserId && w.Status == Domain.Organizations.MembershipStatus.Active))
+                    && (c.Type != ConversationType.Website || !refused.Any(r => r.OrganizationId == c.OrganizationId && r.UserId == p.UserId)))
             where !c.IsDemo && (c.Type != ConversationType.Website || c.AssignedToUserId == null || c.AssignedToUserId == p.UserId)
             // Phase 131: people you blocked send you no notifications.
             where c.Type == ConversationType.Website || !db.UserBlocks.Any(b => b.BlockerId == p.UserId && b.BlockedId == e.ActorUserId)
             join profile in db.UserProfiles.AsNoTracking() on p.UserId equals profile.UserId
             where profile.EmailNotifications != UserProfile.EmailOff && profile.DeletedAtUtc == null
             join u in db.Users.AsNoTracking() on p.UserId equals u.Id
-            where u.EmailConfirmed && !u.IsVisitor && !u.IsDemo && u.DeletedAtUtc == null
+            where u.EmailConfirmed && !u.IsVisitor && !u.IsDemo && u.DeletedAtUtc == null && u.DisabledAtUtc == null
             orderby EF.Property<long>(e, RuentisDbContext.CreatedAtTicks)
             select new { p.UserId, e.ConversationId, e.Id, e.Sequence, e.ActorUserId, e.Body, e.CreatedAtUtc })
             .Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);

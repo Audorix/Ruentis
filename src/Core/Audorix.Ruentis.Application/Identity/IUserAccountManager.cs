@@ -25,6 +25,9 @@ public interface IUserAccountManager
 
     Task<string> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Whether a confirmation link is still good, without using it.</summary>
+    Task<bool> CheckEmailConfirmationTokenAsync(Guid userId, string token, CancellationToken cancellationToken);
+
     Task<bool> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken);
 
     Task<string> CreatePasswordResetTokenAsync(Guid userId, CancellationToken cancellationToken);

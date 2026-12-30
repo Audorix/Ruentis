@@ -74,7 +74,9 @@ Serve `/opt/chatx/web` as static files and forward the API paths to the API. Sta
 - forwarding of `/api`, `/health`, `/openapi`, `/swagger`;
 - WebSocket forwarding for `/hubs/`;
 - the frame policy for `/embed.html` (website chat), checked through `auth_request`;
-- security headers.
+- security headers, since Phase 163 with a `Content-Security-Policy`.
+
+If you have your own copy of that file, take over the new `Content-Security-Policy` lines when you update.
 
 Then add your TLS `server` block. Keep `client_max_body_size` in line with
 `Attachments:MaxFileSize` (25 MB by default). Slack imports have their own `location` with a larger

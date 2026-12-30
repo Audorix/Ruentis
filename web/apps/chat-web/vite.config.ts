@@ -1,9 +1,16 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The page policy (Phase 163) has one source: the web server's configuration. */
+function nginxPagePolicy(): string {
+  const config = readFileSync(fileURLToPath(new URL('../../../docker/nginx/default.conf', import.meta.url)), 'utf8');
+  return /set \$ruentis_page_policy "([^"]+)"/.exec(config)![1]!;
+}
 
 /**
  * The embedded chat page may only be framed by the widget's allowed origins (ADR-024). nginx does
@@ -12,19 +19,22 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * disabled or unreachable widgets get `frame-ancestors 'none'`.
  */
 function widgetFramePolicy(apiTarget: string): Plugin {
-  const middleware: Connect.NextHandleFunction = (req, res, next) => {
+  const middleware = (pagePolicy: string): Connect.NextHandleFunction => (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    if (url.pathname !== '/embed.html' && url.pathname !== '/embed') return next();
+    if (url.pathname !== '/embed.html' && url.pathname !== '/embed') {
+      if (pagePolicy) res.setHeader('Content-Security-Policy', `${pagePolicy}frame-ancestors 'none'`);
+      return next();
+    }
     const widget = url.searchParams.get('widget') ?? '';
     const deny = () => {
-      res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+      res.setHeader('Content-Security-Policy', `${pagePolicy}frame-ancestors 'none'`);
       next();
     };
     if (!GUID.test(widget)) return deny();
     fetch(`${apiTarget}/api/v1/widget/${widget}/frame-policy`, { signal: AbortSignal.timeout(3000) })
       .then((response) => {
         const ancestors = response.ok ? response.headers.get('x-ruentis-frame-ancestors') : null;
-        res.setHeader('Content-Security-Policy', `frame-ancestors ${ancestors || "'none'"}`);
+        res.setHeader('Content-Security-Policy', `${pagePolicy}frame-ancestors ${ancestors || "'none'"}`);
         res.setHeader('Cache-Control', 'no-store');
         next();
       })
@@ -32,8 +42,9 @@ function widgetFramePolicy(apiTarget: string): Plugin {
   };
   return {
     name: 'ruentis-widget-frame-policy',
-    configureServer: (server) => void server.middlewares.use(middleware),
-    configurePreviewServer: (server) => void server.middlewares.use(middleware),
+    configureServer: (server) => void server.middlewares.use(middleware('')),
+    // The built pages get the same policy as in Docker. In development Vite needs inline scripts.
+    configurePreviewServer: (server) => void server.middlewares.use(middleware(`${nginxPagePolicy()}; `)),
   };
 }
 

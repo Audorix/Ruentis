@@ -10,6 +10,7 @@ import { useAuth } from './AuthContext';
 import * as api from './authApi';
 import { errorMessage, fieldErrors } from './errors';
 import { passkeyMessage, passkeysWork, signInForApp, signInWithPasskey } from './passkeys';
+import { RequireUser } from './RequireUser';
 
 /** Sign-in, registration, recovery and verification screens. */
 
@@ -194,7 +195,7 @@ export function SignInPage() {
     );
   }
 
-  const unconfirmed = error instanceof ApiError && error.code === 'email_not_confirmed';
+  const unconfirmed = (error instanceof ApiError ? error.code : externalError) === 'email_not_confirmed';
 
   return (
     <AuthCard
@@ -585,7 +586,10 @@ export function VerifyEmailPage() {
   const { query } = useLocation();
   const userId = query.get('user') ?? '';
   const token = query.get('token') ?? '';
-  const [state, setState] = useState<'verifying' | 'done' | 'failed'>(userId && token ? 'verifying' : 'failed');
+  const [state, setState] = useState<'verifying' | 'password' | 'done' | 'failed'>(userId && token ? 'verifying' : 'failed');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const started = useRef(false);
 
   useEffect(() => {
@@ -594,9 +598,26 @@ export function VerifyEmailPage() {
     started.current = true;
     api.confirmEmail(userId, token).then(
       () => setState('done'),
-      () => setState('failed'),
+      (err: unknown) => setState(err instanceof ApiError && err.fieldErrors.password ? 'password' : 'failed'),
     );
   }, [userId, token]);
+
+  // Someone else may have created the account with this address: only who chose its password confirms it (Phase 163).
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.confirmEmail(userId, token, password);
+      setState('done');
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'invalid_or_expired_token') setState('failed');
+      else setError(err);
+      setPassword('');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <AuthCard title={t('auth.verify.title')}>
@@ -605,6 +626,17 @@ export function VerifyEmailPage() {
           <p className="cx-status-line">
             <span className="spinner-border spinner-border-sm text-primary" aria-hidden="true" /> {t('auth.verify.verifying')}
           </p>
+        )}
+        {state === 'password' && (
+          <>
+            <p className="cx-muted">{t('auth.verify.password')}</p>
+            {error !== null && <FormAlert tone="danger">{fieldErrors(error, 'password', t).length ? t('auth.verify.wrong') : errorMessage(error, t)}</FormAlert>}
+            <form onSubmit={submit} noValidate>
+              <PasswordField label={t('auth.fields.password')} autoComplete="current-password" value={password} onChange={setPassword} />
+              <button type="submit" className="btn btn-primary btn-lg w-100" disabled={busy || !password}>{t(busy ? 'auth.working' : 'auth.verify.submit')}</button>
+            </form>
+            <p className="mt-3 mb-0">{t('auth.verify.notMine')} <Link to="/forgot-password">{t('auth.verify.choose')}</Link></p>
+          </>
         )}
         {state === 'done' && (
           <>
@@ -623,6 +655,63 @@ export function VerifyEmailPage() {
       </div>
     </AuthCard>
   );
+}
+
+/**
+ * Connecting an organization's sign-in to an account that exists already (Phase 163). The person is signed in the way
+ * they used until now: whoever runs that sign-in could otherwise open any account with an address of the organization.
+ */
+function ConnectSignInCard({ ticket, app }: { ticket: string; app: boolean }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [organization, setOrganization] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    let current = true;
+    api.describeSignInConnection(ticket).then(
+      (found) => current && setOrganization(found.organizationName),
+      (err: unknown) => current && setError(err),
+    );
+    return () => { current = false; };
+  }, [ticket]);
+
+  const connect = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.connectOrganizationSignIn(ticket);
+      setDone(true);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const invalid = error instanceof ApiError && error.code === 'organization_sso_connect_invalid';
+  return (
+    <AuthCard title={t('auth.connect.title')} footer={app ? <a href="ruentis://sign-in">{t('auth.backToApp')}</a> : <Link to="/">{t(done ? 'auth.connect.continue' : 'auth.connect.cancel')}</Link>}>
+      {error !== null && <FormAlert tone="danger">{invalid ? t('auth.connect.invalid', { email: user?.email }) : errorMessage(error, t)}</FormAlert>}
+      {done && <FormAlert tone="success">{t('auth.connect.done', { organization })}</FormAlert>}
+      {!done && !invalid && organization && (
+        <>
+          <p>{t('auth.connect.text', { organization, email: user?.email })}</p>
+          <p>{t('auth.connect.warning', { organization })}</p>
+          <button type="button" className="btn btn-primary btn-lg w-100" disabled={busy} onClick={() => void connect()}>
+            {t(busy ? 'auth.working' : 'auth.connect.submit')}
+          </button>
+        </>
+      )}
+    </AuthCard>
+  );
+}
+
+export function ConnectSignInPage() {
+  const { query } = useLocation();
+  return <RequireUser><ConnectSignInCard ticket={query.get('ticket') ?? ''} app={query.get('app') === '1'} /></RequireUser>;
 }
 
 /** Only same-app paths are accepted as post-sign-in destinations. */

@@ -62,7 +62,22 @@ public sealed class OAuthProviderSettings
     internal bool IsPartiallyConfigured => string.IsNullOrWhiteSpace(ClientId) != string.IsNullOrWhiteSpace(ClientSecret);
 }
 
-public sealed record ExternalProvider(string Name, string Scheme, string CallbackPath);
+public sealed record ExternalProvider(string Name, string Scheme, string CallbackPath)
+{
+    /// <summary>
+    /// Whether the provider says that the address belongs to the person (Phase 163). Microsoft does not: whoever
+    /// runs a Microsoft organization can enter any address for its people, so they confirm it by email first.
+    /// Apple's unconfirmed addresses never get this far.
+    /// </summary>
+    internal bool VouchesForEmail(System.Security.Claims.ClaimsPrincipal principal) => Name switch
+    {
+        "google" => string.Equals(principal.FindFirst(EmailVerifiedClaim)?.Value, "true", StringComparison.OrdinalIgnoreCase),
+        "apple" => true,
+        _ => false,
+    };
+
+    internal const string EmailVerifiedClaim = "email_verified";
+}
 
 public static class ExternalProviders
 {

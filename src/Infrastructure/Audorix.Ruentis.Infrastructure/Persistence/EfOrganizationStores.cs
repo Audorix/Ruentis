@@ -44,6 +44,10 @@ internal sealed class EfOrganizationStore(RuentisDbContext db, TimeProvider time
     public Task RemoveDriveConnectionsAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken) =>
         db.DriveConnections.Where(c => c.OrganizationId == organizationId && c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
+    public Task RemoveFromAccessGroupsAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken) =>
+        db.AccessGroupMembers.Where(m => m.UserId == userId && db.AccessGroups.Any(g => g.Id == m.GroupId && g.OrganizationId == organizationId))
+            .ExecuteDeleteAsync(cancellationToken);
+
     public void Add(Organization organization) => db.Organizations.Add(organization);
 
     public void Add(VerifiedOrganizationDomain domain) => db.OrganizationDomains.Add(domain);

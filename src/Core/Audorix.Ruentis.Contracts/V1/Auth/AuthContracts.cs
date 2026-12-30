@@ -31,6 +31,11 @@ public sealed record AppCompatibilityResponse(int ApiLevel, string MinimumVersio
 /// <summary>The organization that signs in the addresses of an email domain (Phase 134).</summary>
 public sealed record OrganizationSsoSignInResponse(Guid OrganizationId, string Name);
 
+/// <summary>The organization whose sign-in is about to be connected to the caller's account (Phase 163).</summary>
+public sealed record OrganizationSsoConnectResponse(string OrganizationName);
+
+public sealed record ConnectOrganizationSsoRequest(string? Ticket);
+
 /// <summary>Exchanges the code the phone's browser brought back to the app for a session (Phase 134).</summary>
 /// <param name="Verifier">The secret whose SHA-256 (base64url) started the sign-in.</param>
 public sealed record AppSignInRequest(string? Code, string? Verifier);
@@ -53,7 +58,8 @@ public sealed record PasskeyAppSignInResponse(string Address);
 
 public sealed record EmailActionRequest(string? Email, string? CaptchaToken);
 
-public sealed record ConfirmEmailRequest(Guid UserId, string? Token);
+/// <param name="Password">The account's password, chosen when it was created; accounts without one need none (Phase 163).</param>
+public sealed record ConfirmEmailRequest(Guid UserId, string? Token, string? Password = null);
 
 public sealed record ResetPasswordRequest(Guid UserId, string? Token, string? NewPassword);
 

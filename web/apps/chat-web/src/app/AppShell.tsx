@@ -32,6 +32,7 @@ const ForgotPasswordPage = page(authPages, 'ForgotPasswordPage');
 const ResendConfirmationPage = page(authPages, 'ResendConfirmationPage');
 const ResetPasswordPage = page(authPages, 'ResetPasswordPage');
 const VerifyEmailPage = page(authPages, 'VerifyEmailPage');
+const ConnectSignInPage = page(authPages, 'ConnectSignInPage');
 const AccountPage = page(() => import('../features/account/AccountPage'), 'AccountPage');
 const ContactsPage = page(() => import('../features/contacts/ContactsPage'), 'ContactsPage');
 const OrganizationsPage = page(() => import('../features/organizations/OrganizationsPage'), 'OrganizationsPage');
@@ -59,6 +60,7 @@ const routes: Record<string, ComponentType> = {
   '/resend-confirmation': ResendConfirmationPage,
   '/reset-password': ResetPasswordPage,
   '/verify-email': VerifyEmailPage,
+  '/connect-sign-in': ConnectSignInPage,
   '/account': AccountPage,
   '/contacts': ContactsPage,
   '/person': PersonPage,

@@ -24,7 +24,7 @@ internal static class UserEndpoints
         me.MapGet(string.Empty, GetMeAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("The signed-in user's account, profile and preferences.");
         me.MapPut(string.Empty, UpdateProfileAsync).WithSummary("Updates the display name and, when given, the Display ID (handle; 400 handle_invalid or handle_taken).");
         me.MapPut("/preferences", UpdatePreferencesAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Updates user preferences (language, theme, desktop notifications); omitted fields stay unchanged.");
-        me.MapPost("/password", ChangePasswordAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Changes the password and signs out other sessions.");
+        me.MapPost("/password", ChangePasswordAsync).WithMetadata(new AllowedWithoutTwoStep()).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy).WithSummary("Changes the password and signs out other sessions.");
         // Two-step sign-in (Phase 155). Passwords and codes are checked here, so these count as sign-in attempts.
         me.MapGet("/two-step", GetTwoStepAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether two-step sign-in is on, and how many recovery codes are left.");
         // Devices that are not asked for a code (Phase 157).
@@ -90,7 +90,7 @@ internal static class UserEndpoints
 
         me.MapPasskeyEndpoints();
         me.MapGet("/deletion", CheckDeletionAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether the account can be deleted now, and what stands in the way (organizations you are the only owner of).");
-        me.MapPost("/deletion", DeleteAccountAsync).WithMetadata(new AllowedWithoutTwoStep())
+        me.MapPost("/deletion", DeleteAccountAsync).WithMetadata(new AllowedWithoutTwoStep()).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy)
             .WithSummary("Deletes the signed-in account after confirming the password (or, without one, the email address). Personal data is erased; messages stay as \"Deleted user\". Signs out everywhere.");
 
         v1.MapGet("/admin/installation", GetInstallationAsync)

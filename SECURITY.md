@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.0.x | Yes |
-| 0.1.x | No (preview; upgrade to 1.0) |
+| 2.0.x | Yes |
+| 1.x | No ([upgrade to 2.0](docs/upgrade-to-2.0.md)) |
 
 Security fixes are released as new patch versions. Please upgrade to the latest patch release.
 
@@ -39,7 +39,7 @@ people's data, disrupt installations you do not operate, or use social engineeri
 In scope:
 
 - this repository: the API, web app, embedded chat, widget loader, React package, Docker files and
-  nginx configuration;
+  nginx configuration, and the mobile app in `mobile/`;
 - its documented default configuration.
 
 Out of scope:
@@ -49,6 +49,8 @@ Out of scope:
 - installations that deviate from the documentation (for example running Development settings in
   production, or exposing the API without HTTPS);
 - missing best-practice headers without a concrete attack.
+
+No outside security test has taken place yet. The [brief for one](docs/security-test.md) lists what we know already.
 
 ## Security model in brief
 

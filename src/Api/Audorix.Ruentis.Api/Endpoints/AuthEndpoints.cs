@@ -43,7 +43,7 @@ internal static class AuthEndpoints
 
         var limited = auth.MapGroup(string.Empty).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
         limited.MapPost("/register", RegisterAsync).WithSummary("Creates a local account and sends a confirmation email.");
-        limited.MapPost("/confirm-email", ConfirmEmailAsync).WithSummary("Confirms an email address from an emailed link.");
+        limited.MapPost("/confirm-email", ConfirmEmailAsync).WithSummary("Confirms an email address from an emailed link. An account with a password needs it too (password_required without it), so nobody confirms an account that someone else created with their address.");
         limited.MapPost("/resend-confirmation", ResendConfirmationAsync).WithSummary("Sends a new confirmation link if the account is unconfirmed.");
         limited.MapPost("/login", LoginAsync).WithSummary("Signs in with email and password; sets the session cookie. With two-step sign-in the first answer is 401 two_step_required: repeat the request with the code.");
         limited.MapPost("/forgot-password", ForgotPasswordAsync).WithSummary("Emails a password reset link if the account exists.");
@@ -54,6 +54,11 @@ internal static class AuthEndpoints
             .WithSummary("Starts sign-in through an organization's configured identity provider.");
         limited.MapGet("/organization-sso/complete/{organizationId:guid}", OrganizationSsoCompleteAsync)
             .WithSummary("Completes an organization SSO sign-in.").ExcludeFromDescription();
+
+        limited.MapGet("/organization-sso/connect", DescribeOrganizationSsoConnectionAsync).RequireAuthorization()
+            .WithSummary("Whose sign-in is about to be connected to the caller's account (the ticket comes from a first sign-in through that organization).");
+        limited.MapPost("/organization-sso/connect", ConnectOrganizationSsoAsync).RequireAuthorization()
+            .WithSummary("Connects an organization's sign-in to the caller's existing account. It is never connected by email address alone.");
 
         // Phase 158: passkeys and security keys.
         limited.MapPost("/passkey/options", BeginPasskeySignInAsync).WithSummary("Starts signing in with a passkey: what the browser's navigator.credentials.get needs, and a ticket that works once, for five minutes.");
@@ -123,7 +128,7 @@ internal static class AuthEndpoints
 
     private static async Task<NoContent> ConfirmEmailAsync(ConfirmEmailRequest request, AccountService accounts, AuditService audit, CancellationToken cancellationToken)
     {
-        await accounts.ConfirmEmailAsync(request.UserId, request.Token ?? string.Empty, cancellationToken).ConfigureAwait(false);
+        await accounts.ConfirmEmailAsync(request.UserId, request.Token ?? string.Empty, request.Password, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.EmailConfirmed, request.UserId, "user", request.UserId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
         return TypedResults.NoContent();
     }
@@ -169,6 +174,9 @@ internal static class AuthEndpoints
             : await users.FindByEmailAsync(email).ConfigureAwait(false);
         if (user is null)
         {
+            // As much work as for an account, so the time taken does not tell whether there is one.
+            _ = users.PasswordHasher.VerifyHashedPassword(NoAccount, NoAccountHash.Value, request.Password is { Length: <= AccountService.PasswordMaxLength } given ? given : "-");
+
             // The attempted address is not recorded: it may be personal data of someone without an account.
             await AuditSignInAsync(audit, null, false, "unknown_account", cancellationToken).ConfigureAwait(false);
             return Problem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials);
@@ -225,6 +233,9 @@ internal static class AuthEndpoints
     }
 
     private const string PasskeyProvider = "passkey";
+
+    private static readonly RuentisUser NoAccount = new();
+    private static readonly Lazy<string> NoAccountHash = new(() => new PasswordHasher<RuentisUser>().HashPassword(NoAccount, Guid.NewGuid().ToString()));
 
     private static async Task<Ok<PasskeyRequestResponse>> BeginPasskeySignInAsync(HttpContext context, PasskeyService passkeys, CancellationToken cancellationToken)
     {
@@ -420,6 +431,8 @@ internal static class AuthEndpoints
                 var provisioned = await accounts.ProvisionExternalAccountAsync(
                     new ExternalLoginReference(info.LoginProvider, info.ProviderKey, info.Principal.FindFirstValue(ClaimTypes.Name) ?? string.Empty),
                     info.Principal.FindFirstValue(ClaimTypes.Email),
+                    provider.VouchesForEmail(info.Principal),
+                    invitationRequired: true,
                     context.Request.Headers.AcceptLanguage.ToString().Split(',', 2)[0].Split('-', 2)[0],
                     cancellationToken).ConfigureAwait(false);
                 if (!provisioned.Succeeded)
@@ -435,6 +448,11 @@ internal static class AuthEndpoints
                 return Fail("external_sign_in_failed");
             }
 
+            if (!user.EmailConfirmed && users.Options.SignIn.RequireConfirmedEmail)
+            {
+                return Fail(ErrorCodes.EmailNotConfirmed);
+            }
+
             await AppleSignIn.KeepRefreshTokenAsync(users, user, info, protection).ConfigureAwait(false);
             await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
             if (app is not null)
@@ -444,7 +462,7 @@ internal static class AuthEndpoints
             }
 
             await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
-            return TypedResults.Redirect(new Uri(urls.Value.BaseUri, LocalReturnUrl.Normalize(returnUrl).TrimStart('/')).AbsoluteUri);
+            return TypedResults.Redirect(LocalReturnUrl.Resolve(urls.Value.BaseUri, returnUrl));
         }
         finally
         {
@@ -455,7 +473,7 @@ internal static class AuthEndpoints
     private static async Task<Results<ChallengeHttpResult, RedirectHttpResult, ProblemHttpResult>> OrganizationSsoChallengeAsync(
         Guid organizationId, string? returnUrl, string? app, OrganizationDomainService organizations,
         IDataProtectionProvider protection, OrganizationOidcSchemeManager schemes, SignInManager<RuentisUser> signIn, IOptions<PublicUrlSettings> urls,
-        CancellationToken cancellationToken)
+        ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         if (app is not null && !AppSignIn.IsChallenge(app)) return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
         var settings = await organizations.GetSsoForSignInAsync(organizationId, cancellationToken).ConfigureAwait(false);
@@ -466,6 +484,10 @@ internal static class AuthEndpoints
             var secret = protection.CreateProtector("Audorix.KnockTwice.OrganizationSso.ClientSecret.v1")
                 .Unprotect(settings.ProtectedClientSecret);
             await schemes.EnsureRegisteredAsync(settings, secret).ConfigureAwait(false);
+            if (!await schemes.CanReachAsync(organizationId, loggers.CreateLogger<OrganizationOidcSchemeManager>(), cancellationToken).ConfigureAwait(false))
+            {
+                return SignInFailed(urls.Value, app, "external_sign_in_failed");
+            }
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
@@ -485,7 +507,7 @@ internal static class AuthEndpoints
         Guid organizationId, string? returnUrl, string? app, HttpContext context, UserManager<RuentisUser> users,
         SignInManager<RuentisUser> signIn, AccountService accounts, SessionService sessions,
         OrganizationDomainService organizations, OrganizationDomainEnrollmentService enrollment,
-        AuditService audit, IOptions<PublicUrlSettings> urls, AppSignIn appSignIn, CancellationToken cancellationToken)
+        AuditService audit, IOptions<PublicUrlSettings> urls, AppSignIn appSignIn, OrganizationSsoConnection connection, CancellationToken cancellationToken)
     {
         app = AppSignIn.IsChallenge(app) ? app : null;
         RedirectHttpResult Fail() => SignInFailed(urls.Value, app, "external_sign_in_failed");
@@ -505,7 +527,7 @@ internal static class AuthEndpoints
                 || !EmailMatchesOrganizationDomain(email, settings.VerifiedDomains))
                 return Fail();
 
-            var loginProvider = $"orgsso-{organizationId:N}";
+            var loginProvider = OrganizationSsoConnection.LoginProvider(organizationId);
             var providerKey = Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(settings.Issuer + "\n" + subject)));
             var user = await users.FindByLoginAsync(loginProvider, providerKey).ConfigureAwait(false);
             if (user is null)
@@ -514,15 +536,20 @@ internal static class AuthEndpoints
                 if (user is not null)
                 {
                     if (!user.EmailConfirmed || !string.Equals(user.Email, email.Trim(), StringComparison.OrdinalIgnoreCase)) return Fail();
-                    var linked = await users.AddLoginAsync(user, new UserLoginInfo(loginProvider, providerKey, settings.OrganizationName)).ConfigureAwait(false);
-                    if (!linked.Succeeded) return Fail();
+
+                    // Whoever runs the identity provider can name any address of the domain. The person connects their
+                    // account themselves, signed in the way they used until now (Phase 163).
+                    var ticket = ("ticket", connection.CreateTicket(user.Id, organizationId, providerKey));
+                    return TypedResults.Redirect((app is null
+                        ? urls.Value.Link("connect-sign-in", ticket)
+                        : urls.Value.Link("connect-sign-in", ticket, ("app", "1"))).AbsoluteUri);
                 }
                 else
                 {
                     if (!settings.AutomaticEnrollmentEnabled) return Fail();
                     var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? info.Principal.FindFirstValue("name") ?? string.Empty;
                     var provisioned = await accounts.ProvisionExternalAccountAsync(
-                        new ExternalLoginReference(loginProvider, providerKey, displayName), email,
+                        new ExternalLoginReference(loginProvider, providerKey, displayName), email, emailVerified: true, invitationRequired: false,
                         context.Request.Headers.AcceptLanguage.ToString().Split(',', 2)[0].Split('-', 2)[0], cancellationToken).ConfigureAwait(false);
                     if (!provisioned.Succeeded) return Fail();
                     user = await users.FindByIdAsync(provisioned.UserId!.Value.ToString()).ConfigureAwait(false);
@@ -539,13 +566,25 @@ internal static class AuthEndpoints
             await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
             await audit.RecordAsync(AuditActions.SignIn, user.Id, "organization", organizationId.ToString(),
                 new Dictionary<string, object?> { ["provider"] = "organization_sso" }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return TypedResults.Redirect(new Uri(urls.Value.BaseUri, LocalReturnUrl.Normalize(returnUrl).TrimStart('/')).AbsoluteUri);
+            return TypedResults.Redirect(LocalReturnUrl.Resolve(urls.Value.BaseUri, returnUrl));
         }
         finally
         {
             await context.SignOutAsync(IdentityConstants.ExternalScheme).ConfigureAwait(false);
         }
     }
+
+    private static async Task<Results<Ok<OrganizationSsoConnectResponse>, ProblemHttpResult>> DescribeOrganizationSsoConnectionAsync(
+        string? ticket, HttpContext context, OrganizationSsoConnection connection, CancellationToken cancellationToken) =>
+        await connection.FindOrganizationAsync(context.User.RequireUserId(), ticket, cancellationToken).ConfigureAwait(false) is { } organization
+            ? TypedResults.Ok(new OrganizationSsoConnectResponse(organization.OrganizationName))
+            : Problem(StatusCodes.Status400BadRequest, ErrorCodes.OrganizationSsoConnectInvalid);
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ConnectOrganizationSsoAsync(
+        ConnectOrganizationSsoRequest request, HttpContext context, OrganizationSsoConnection connection, CancellationToken cancellationToken) =>
+        await connection.ConnectAsync(context.User.RequireUserId(), request.Ticket, cancellationToken).ConfigureAwait(false)
+            ? TypedResults.NoContent()
+            : Problem(StatusCodes.Status400BadRequest, ErrorCodes.OrganizationSsoConnectInvalid);
 
     private static bool EmailMatchesOrganizationDomain(string email, IReadOnlyList<string> verifiedDomains)
     {

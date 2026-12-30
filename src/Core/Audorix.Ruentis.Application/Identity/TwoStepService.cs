@@ -56,7 +56,8 @@ internal static class TwoStepProof
 {
     private const int MaxInputLength = 64;
 
-    public static async Task RequirePasswordAsync(this ITwoStepCredentials credentials, Guid userId, string? password, CancellationToken cancellationToken)
+    public static async Task RequirePasswordAsync(
+        this ITwoStepCredentials credentials, Guid userId, string? password, CancellationToken cancellationToken, string field = "password")
     {
         var given = password is null || password.Length > AccountService.PasswordMaxLength ? string.Empty : password;
         switch (await credentials.CheckPasswordAsync(userId, given, cancellationToken).ConfigureAwait(false))
@@ -64,7 +65,7 @@ internal static class TwoStepProof
             case TwoStepCheck.Locked:
                 throw new ConflictException("two_step_locked");
             case TwoStepCheck.Wrong:
-                throw new RequestValidationException("password", "password_incorrect");
+                throw new RequestValidationException(field, "password_incorrect");
         }
     }
 

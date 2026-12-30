@@ -50,6 +50,9 @@ or stale token answers 400 `csrf_token_invalid`; fetch a new one and retry once.
 confirmation, password reset and external sign-in (Google, Microsoft, Apple) are under
 `/api/v1/auth/*`; `GET /api/v1/auth/config` tells a client which are enabled.
 
+**Confirming an address (Phase 163).** `POST /api/v1/auth/confirm-email` with `{ userId, token }` answers 400 with the field error
+`password: password_required` when the account has a password. Repeat it with `password`; the token stays valid until it succeeds.
+
 **Mobile app (Phase 134).** The app signs in through the phone's browser when `auth/config` has `appSignIn: true`:
 
 1. Make a random secret and open `GET /api/v1/auth/external/{provider}?app=<challenge>` or
@@ -330,8 +333,11 @@ The client secret is protected with the installation's shared Data Protection ke
 
 Configured organizations can start sign-in at
 `GET /api/v1/auth/organization-sso/{organizationId}`. The OIDC callback requires a verified email
-whose domain exactly matches a verified organization domain. Existing confirmed accounts are
-linked by exact email; creating a new account requires the organization's separate automatic-
+whose domain exactly matches a verified organization domain. It never opens an existing account by its
+email address (Phase 163): the browser goes to `/connect-sign-in?ticket=…`, where the person signs in the
+usual way and connects it once. `GET /api/v1/auth/organization-sso/connect?ticket=…` answers
+`{ organizationName }` and `POST` with `{ ticket }` connects (204, or 400 `organization_sso_connect_invalid`).
+Creating a new account requires the organization's separate automatic-
 enrollment opt-in. A successful login must still have active membership in the organization.
 SSO is an available sign-in method and does not disable password or other configured sign-in
 methods.

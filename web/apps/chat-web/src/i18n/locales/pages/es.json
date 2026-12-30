@@ -242,7 +242,12 @@
     "verify": {
       "title": "Confirmación del correo",
       "verifying": "Confirmando su dirección de correo…",
-      "done": "Su dirección de correo está confirmada. Ya puede iniciar sesión."
+      "done": "Su dirección de correo está confirmada. Ya puede iniciar sesión.",
+      "password": "Escriba la contraseña que eligió para esta cuenta para confirmar la dirección.",
+      "submit": "Confirmar",
+      "wrong": "Esa no es la contraseña de esta cuenta.",
+      "notMine": "¿No la sabe o no creó usted esta cuenta?",
+      "choose": "Elegir una contraseña nueva"
     },
     "panel": {
       "title1": "Un lugar mejor",
@@ -269,6 +274,16 @@
       "back": "Volver a iniciar sesión",
       "remember_one": "No pedir un código en este dispositivo durante {{count}} día",
       "remember_other": "No pedir un código en este dispositivo durante {{count}} días"
+    },
+    "connect": {
+      "title": "Conectar el inicio de sesión de su organización",
+      "text": "«{{organization}}» tiene su propio inicio de sesión. Puede conectarlo a su cuenta {{email}}.",
+      "warning": "Desde ese momento, quienes administran el inicio de sesión de «{{organization}}» pueden abrir su cuenta, con todas sus conversaciones. Si no ha iniciado esto usted, cancele.",
+      "submit": "Conectar",
+      "cancel": "Cancelar",
+      "done": "Conectado. Desde ahora puede iniciar sesión a través de «{{organization}}».",
+      "continue": "Continuar",
+      "invalid": "Esta conexión ya no es válida o es de otra cuenta. Ha iniciado sesión como {{email}}. Vuelva a iniciar sesión a través de su organización."
     }
   },
   "account": {

@@ -2,6 +2,7 @@ import type {
   AccountDeletionCheckResponse,
   AuthConfigurationResponse,
   CurrentUserResponse,
+  OrganizationSsoConnectResponse,
   RememberedDeviceResponse,
   SessionResponse,
   TwoStepSetupResponse,
@@ -52,8 +53,20 @@ export async function register(input: RegistrationInput): Promise<void> {
   await sendJson('POST', '/api/v1/auth/register', input);
 }
 
-export async function confirmEmail(userId: string, token: string): Promise<void> {
-  await sendJson('POST', '/api/v1/auth/confirm-email', { userId, token });
+/** An account with a password needs it too: without it, the link answers `password_required`. */
+export async function confirmEmail(userId: string, token: string, password?: string): Promise<void> {
+  await sendJson('POST', '/api/v1/auth/confirm-email', { userId, token, password });
+}
+
+const connect = '/api/v1/auth/organization-sso/connect';
+
+/** The organization whose sign-in is about to be connected to the signed-in account. */
+export async function describeSignInConnection(ticket: string): Promise<OrganizationSsoConnectResponse> {
+  return (await getJson<OrganizationSsoConnectResponse>(`${connect}?ticket=${encodeURIComponent(ticket)}`)).body!;
+}
+
+export async function connectOrganizationSignIn(ticket: string): Promise<void> {
+  await sendJson('POST', connect, { ticket });
 }
 
 export async function resendConfirmation(email: string, captchaToken: string | null): Promise<void> {

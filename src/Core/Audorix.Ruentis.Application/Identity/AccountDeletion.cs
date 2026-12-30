@@ -51,6 +51,7 @@ public sealed record AccountDeletionCheck(IReadOnlyList<Organization> SoleOwnerO
 /// </summary>
 public sealed class AccountDeletionService(
     IUserAccountManager accounts,
+    ITwoStepCredentials credentials,
     IOrganizationStore organizations,
     OrganizationService organizationService,
     ConversationService conversations,
@@ -87,10 +88,7 @@ public sealed class AccountDeletionService(
         var account = await RequireAccountAsync(userId, cancellationToken).ConfigureAwait(false);
         if (account.HasPassword)
         {
-            if (!await accounts.CheckPasswordAsync(userId, password ?? string.Empty, cancellationToken).ConfigureAwait(false))
-            {
-                throw new RequestValidationException("password", "password_incorrect");
-            }
+            await credentials.RequirePasswordAsync(userId, password, cancellationToken).ConfigureAwait(false);
         }
         else if (!string.Equals(confirmEmail?.Trim(), account.Email, StringComparison.OrdinalIgnoreCase))
         {

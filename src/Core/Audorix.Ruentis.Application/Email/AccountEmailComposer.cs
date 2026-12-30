@@ -56,6 +56,11 @@ public sealed class AccountEmailComposer
             [Format(added ? "PasskeyAddedBody" : "PasskeyRemovedBody", name), Text(added ? "PasskeyAddedNotYou" : "TwoStepNotYou")],
             (Text("TwoStepAction"), link), null, requested: false);
 
+    /// <summary>Phase 163: an organization's sign-in now opens this account.</summary>
+    public EmailMessage OrganizationSsoConnected(string to, string displayName, string language, string organizationName, Uri link) =>
+        Compose(language, "organization-sso-connected", to, "SsoConnectedSubject", displayName,
+            [Format("SsoConnectedBody", organizationName), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
+
     /// <summary>Phase 157: a sign-in on a device the person did not use before.</summary>
     public EmailMessage NewDevice(string to, string displayName, string language, string device, DateTimeOffset signedInAt, Uri link) =>
         Compose(language, "new-device", to, "NewDeviceSubject", displayName,

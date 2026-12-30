@@ -114,6 +114,7 @@ internal static class IdentitySetup
                 options.ClientId = external.Google.ClientId!;
                 options.ClientSecret = external.Google.ClientSecret!;
                 options.CallbackPath = ExternalProviders.Google.CallbackPath;
+                options.ClaimActions.MapJsonKey(ExternalProvider.EmailVerifiedClaim, "email_verified");
                 options.SignInScheme = IdentityConstants.ExternalScheme;
                 options.Events.OnRemoteFailure = ExternalSignInFailure.HandleAsync;
                 options.Events.OnAccessDenied = ExternalSignInFailure.HandleDeniedAsync;
@@ -144,6 +145,7 @@ internal static class IdentitySetup
         services.AddScoped<IPasskeyCredentials, IdentityPasskeys>();
 
         services.AddSingleton<AppSignIn>();
+        services.AddScoped<OrganizationSsoConnection>();
         services.AddHttpClient(AppleAccessRevoker.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<IExternalAccessRevoker, AppleAccessRevoker>();
 
@@ -182,7 +184,7 @@ internal static class IdentitySetup
             options.AddPolicy(AuthRateLimitPolicy, context =>
             {
                 var settings = context.RequestServices.GetRequiredService<IOptions<RateLimitingSettings>>().Value;
-                var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var address = Application.Common.ClientAddress.Key(context.Connection.RemoteIpAddress) ?? "unknown";
 
                 // Phase 21: counted through IRateCounter, so the limit is shared by every API
                 // instance when scale-out (Redis) is configured, and per instance otherwise.

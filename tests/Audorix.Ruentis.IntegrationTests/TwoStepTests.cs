@@ -202,7 +202,7 @@ public sealed class TwoStepTests
         using var browser = new ApiSession(api.CreateHttpsClient());
         AssertStatus(HttpStatusCode.Accepted, await browser.PostAsync("/api/v1/auth/register", new { email, password = Password, displayName = "Ada", captchaToken = "t" }));
         var (userId, token) = api.Emails.LatestLink(email, "email-confirmation", "verify-email");
-        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token }));
+        AssertStatus(HttpStatusCode.NoContent, await browser.PostAsync("/api/v1/auth/confirm-email", new { userId, token, password = Password }));
         return userId;
     }
 

@@ -619,7 +619,7 @@ Since Phase 159 a server key outside the database can protect the keys that unlo
 | 160 | Encrypted backups: a documented way to encrypt database, file and settings backups, the outside key backed up separately, and the check of a restored copy works with both ([guide](docs/encrypted-backups.md)) | **Done** |
 | 161 | Encrypted files: files on the server's own disk are encrypted by Ruentis, existing ones in the background; with S3 and Azure, the storage service's encryption is used and checked ([guide](docs/encrypted-files.md)) | **Done** |
 | 162 | Database and connections: a guide to disk encryption for PostgreSQL and SQLite, certificate checks on the database connection, browsers told to use only HTTPS, and a page in Administration that shows what is protected and what is not ([guide](docs/protection.md)) | **Done** |
-| 163 | Outside security test: independent testers examine the server, web app, website chat and mobile app; serious findings are fixed before a summary is published | Planned |
+| 163 | Outside security test: independent testers examine the server, web app, website chat and mobile app; serious findings are fixed before a summary is published. Prepared: our own review with fixes, the [brief](docs/security-test.md) and a test installation. Still open: choosing the testers and the test itself | **In progress** |
 
 **Order.** Phase 159 comes first. Phases 159 and 163 should be done before the public store release.
 Backups made before a server key was set up still contain the unprotected keys, so the

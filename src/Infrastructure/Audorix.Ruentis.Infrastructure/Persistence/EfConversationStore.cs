@@ -468,16 +468,24 @@ internal sealed class EfConversationStore(RuentisDbContext db, TimeProvider time
     public async Task<IReadOnlyList<Guid>> ListRecipientsAsync(Guid conversationId, long sequence, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var organizationId = await db.Conversations.AsNoTracking().Where(c => c.Id == conversationId).Select(c => c.OrganizationId)
+        var conversation = await db.Conversations.AsNoTracking().Where(c => c.Id == conversationId).Select(c => new { c.OrganizationId, c.Type })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var organizationId = conversation?.OrganizationId;
         var activeGuestIds = organizationId is { } orgId
             ? await db.OrganizationGuests.AsNoTracking().Where(g => g.OrganizationId == orgId && g.Status == MembershipStatus.Active && g.AccessExpiresAtUtc > now)
                 .Select(g => g.UserId).ToListAsync(cancellationToken).ConfigureAwait(false)
             : [];
         var guestsEnabled = organizationId is { } guestOrgId
             && await db.Organizations.AsNoTracking().AnyAsync(o => o.Id == guestOrgId && o.GuestsEnabled, cancellationToken).ConfigureAwait(false);
+        var participants = db.ConversationParticipants.AsQueryable();
+        if (conversation is { Type: ConversationType.Website, OrganizationId: { } supportOrg })
+        {
+            var refused = SupportReaders.Refused(db).Where(r => r.OrganizationId == supportOrg);
+            participants = participants.Where(p => p.IsVisitor || !refused.Any(r => r.UserId == p.UserId));
+        }
+
         return await (
-            from p in db.ConversationParticipants
+            from p in participants
             where p.ConversationId == conversationId && p.Status == ParticipantStatus.Active && p.VisibleFromSequence <= sequence
             join c in db.Conversations on p.ConversationId equals c.Id
             where c.OrganizationId == null || p.IsVisitor

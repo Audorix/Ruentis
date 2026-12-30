@@ -55,6 +55,26 @@ internal sealed class OrganizationOidcSchemeManager(
         }
     }
 
+    /// <summary>Whether the identity provider answers and may be reached (its address is chosen by the organization).</summary>
+    public async Task<bool> CanReachAsync(Guid organizationId, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (options.Get(OrganizationOidcSchemeRegistry.SchemeName(organizationId)).ConfigurationManager is not { } configuration)
+        {
+            return true;
+        }
+
+        try
+        {
+            _ = await configuration.GetConfigurationAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or IOException)
+        {
+            OrganizationSsoLog.ProviderNotReached(logger, organizationId, ex);
+            return false;
+        }
+    }
+
     public void Remove(Guid organizationId)
     {
         var name = OrganizationOidcSchemeRegistry.SchemeName(organizationId);
@@ -64,9 +84,13 @@ internal sealed class OrganizationOidcSchemeManager(
     }
 }
 
-internal sealed class ConfigureOrganizationOidcOptions(OrganizationOidcSchemeRegistry registry) : IConfigureNamedOptions<OpenIdConnectOptions>
+internal sealed class ConfigureOrganizationOidcOptions(
+    OrganizationOidcSchemeRegistry registry, IOptions<Application.Integrations.IntegrationSettings> integrations) : IConfigureNamedOptions<OpenIdConnectOptions>
 {
     private const string SchemePrefix = "OrganizationSso-";
+
+    // The organization names the identity provider: the server must not reach into its own network for it (Phase 163).
+    private readonly Lazy<HttpMessageHandler> _handler = new(() => Infrastructure.Integrations.PublicHttp.CreateHandler(integrations.Value.AllowPrivateNetworks));
 
     public void Configure(string? name, OpenIdConnectOptions options)
     {
@@ -84,6 +108,8 @@ internal sealed class ConfigureOrganizationOidcOptions(OrganizationOidcSchemeReg
         options.GetClaimsFromUserInfoEndpoint = true;
         options.MapInboundClaims = false;
         options.RequireHttpsMetadata = true;
+        options.BackchannelHttpHandler = _handler.Value;
+        options.BackchannelTimeout = TimeSpan.FromSeconds(15);
         options.Scope.Clear();
         options.Scope.Add("openid");
         options.Scope.Add("profile");
@@ -136,4 +162,10 @@ internal static class OrganizationOidcCallbackRegistration
 
         await next(context).ConfigureAwait(false);
     });
+}
+
+internal static partial class OrganizationSsoLog
+{
+    [LoggerMessage(EventId = 1630, Level = LogLevel.Warning, Message = "The identity provider of organization {OrganizationId} was not reached. An address in the own network needs Integrations:AllowPrivateNetworks.")]
+    public static partial void ProviderNotReached(ILogger logger, Guid organizationId, Exception exception);
 }
