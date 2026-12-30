@@ -1065,3 +1065,21 @@ and a mobile app, and an installation can run several API servers.
 
 **Consequences:** A new domain makes all passkeys useless, which the guides say. The maker of a security key is not checked, so an
 organization cannot allow only certain models.
+
+## ADR-064: A server key file for the Data Protection keys
+
+**Context:** Data Protection keeps its keys in the database, so all servers share them (§17.7). A copy of the database then also opens every
+saved secret (Phase 159).
+
+**Decision:**
+
+- *A key file* of 32 random bytes encrypts them with AES-256-GCM, through Data Protection's own extension point (`IXmlEncryptor`). A
+  certificate would also work, but it expires, needs a password, and is harder to make and to replace. Later phases can derive other
+  keys from the same file.
+- *Only a file*, not a setting with the key itself: settings end up in the settings file, in backups and in container metadata.
+- *Optional.* Making it required would stop existing installations at an upgrade, and a key made silently would be lost silently.
+- *The start does the move*, not a separate command: nothing can be forgotten, and it is safe to repeat.
+- *No key, no start.* Data Protection answers unreadable keys by making new ones, which signs everyone out.
+
+**Consequences:** Losing the file loses the saved secrets, so the guide asks for a second copy and there is a command for starting over. The
+name of the decryptor type is part of the stored data.

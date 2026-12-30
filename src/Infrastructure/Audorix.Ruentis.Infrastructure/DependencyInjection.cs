@@ -7,14 +7,17 @@ using Audorix.Ruentis.Infrastructure.Captcha;
 using Audorix.Ruentis.Infrastructure.AI;
 using Audorix.Ruentis.Infrastructure.Email;
 using Audorix.Ruentis.Infrastructure.Identity;
+using Audorix.Ruentis.Infrastructure.KeyProtection;
 using Audorix.Ruentis.Infrastructure.Persistence;
 using Audorix.Ruentis.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Audorix.Ruentis.Infrastructure;
@@ -191,6 +194,16 @@ public static class DependencyInjection
         services.AddDataProtection()
             .SetApplicationName(DataProtectionApplicationName)
             .PersistKeysToDbContext<RuentisDbContext>();
+
+        // They are encrypted with a server key from outside the database, when there is one (Phase 159).
+        services.AddOptions<KeyProtectionOptions>().BindConfiguration(KeyProtectionOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<KeyProtectionOptions>, KeyProtectionOptionsValidator>();
+        services.AddSingleton<ServerKeys>();
+        services.AddOptions<KeyManagementOptions>().Configure<ServerKeys>((options, keys) =>
+            options.XmlEncryptor = keys.Current is { } key ? new ServerKeyXmlEncryptor(key) : null);
+        services.AddScoped(sp => new DataKeyGuard(
+            sp.GetRequiredService<RuentisDbContext>(), sp.GetRequiredService<ServerKeys>(), sp.GetRequiredService<IKeyManager>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<DataKeyGuard>>()));
 
         services.AddHealthChecks()
             .AddCheck<DatabaseReadinessHealthCheck>(

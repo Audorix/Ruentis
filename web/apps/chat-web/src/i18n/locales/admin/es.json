@@ -133,6 +133,7 @@
         "workspace_access_without_membership": "Acceso a espacios sin pertenecer a la organización",
         "organizations_without_owner": "Organizaciones sin propietario",
         "secrets_unreadable": "Secretos guardados que ya no se pueden leer",
+        "server_key_missing": "Claves que necesitan la clave del servidor, que no estaba",
         "files_missing": "Archivos que faltan",
         "files_changed": "Archivos con otro contenido",
         "files_unavailable": "Archivos que no se pudieron leer"

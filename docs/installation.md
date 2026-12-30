@@ -127,6 +127,8 @@ file. See [Deploying with Docker](deployment-docker.md) for examples.
 
 All keys are described in [the configuration reference](development/configuration.md).
 
+**Next, set up the [server key](server-key.md).** It protects the saved secrets when someone gets a copy of the database or a backup.
+
 ### Finding the setup code
 
 In setup mode the API prints a new code at every start, in three places:

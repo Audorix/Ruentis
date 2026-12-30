@@ -1,3 +1,4 @@
+using Audorix.Ruentis.Api.KeyProtection;
 using Audorix.Ruentis.Api.Setup;
 
 namespace Audorix.Ruentis.Api.Hosting;
@@ -12,6 +13,11 @@ internal static class RuentisProgram
 {
     public static async Task<int> RunAsync(string[] args)
     {
+        if (args.Length > 0 && string.Equals(args[0], KeyCommands.Create, StringComparison.OrdinalIgnoreCase))
+        {
+            return await KeyCommands.CreateAsync(args).ConfigureAwait(false); // Needs no configuration.
+        }
+
         while (true)
         {
             var builder = WebApplication.CreateBuilder(args);

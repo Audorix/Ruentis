@@ -23,6 +23,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Passkeys and security keys (Phase 158).** Sign in with a fingerprint, face, PIN or hardware key instead of a password and a code.
   Add them under **My profile → Security**, up to 20 with a name each. They need the server's own domain with HTTPS, and stop working
   when that domain changes. The mobile app needs a new build. See [Phase 158](docs/releases/phase-158-passkeys.md).
+- **Server key (Phase 159).** A small file outside the database protects the keys that open saved secrets, so a copied database or
+  backup no longer reveals them. Optional and recommended; existing installations keep all sign-ins and secrets. Keep a second copy of
+  the file: without it the server does not start. Backups made before still open without it.
+  See [the server key](docs/server-key.md).
 
 ### Fixed
 

@@ -90,7 +90,8 @@ Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ADR.md](do
 **Secrets**
 
 - Provider secrets are write-only in the administration and never logged.
-- Widget secrets are protected with the installation's Data Protection keys.
+- Saved secrets are protected with the installation's Data Protection keys. A [server key](docs/server-key.md) outside the
+  database protects those keys.
 
 ## Hardening checklist for operators
 
@@ -98,6 +99,7 @@ Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ADR.md](do
 - Run with `ASPNETCORE_ENVIRONMENT=Production` and development mode off in the setup wizard.
 - Keep the settings file (`App_Data/chatx.settings.json` or the Docker data volume) and database
   backups private: they contain provider secrets and the Data Protection keys.
+- Set up a [server key](docs/server-key.md), and keep its file apart from the backups.
 - Set `Network:TrustedProxies` only to proxies that all traffic passes through.
 - Configure human verification or restrict registration.
 - Keep dependencies and base images up to date.

@@ -13,7 +13,7 @@
        database, and a new attachment folder), runs "migrate" as after any restore, and starts the
        API on the restored copy.
     5. Runs "verify-restore" on the copy, records the result in the original with "report-restore", and
-       checks that a missing file is noticed.
+       checks that a missing file and a missing server key are noticed.
     6. Checks that members have the access they had, that the accounts sign in with their passwords, the contact and the history are
        there, and the attachment downloads with the same SHA-256 as the uploaded file.
 
@@ -50,6 +50,7 @@ $restored = Join-Path $work 'restored'
 New-Item -ItemType Directory -Force $live, $backup, $restored | Out-Null
 $password = 'drill horse battery ' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $baseUrl = "http://localhost:$Port"
+$serverKey = Join-Path $work 'server.key' # outside the data folders, as docs/server-key.md says
 $checks = New-Object System.Collections.Generic.List[string]
 
 # ---- PostgreSQL helpers ------------------------------------------------------------------------
@@ -97,7 +98,7 @@ function Get-ApiArguments([string] $where) {
         '--environment', 'Development', '--urls', $baseUrl,
         "--Database:Provider=$Provider", '--Database:MigrateOnStartup=false',
         '--Setup:Completed=true', "--Setup:SettingsPath=$(Join-Path $where 'chatx.settings.json')",
-        "--Storage:Local:Path=$(Join-Path $where 'attachments')",
+        "--Storage:Local:Path=$(Join-Path $where 'attachments')", "--KeyProtection:KeyFile=$serverKey",
         '--Identity:AutoConfirmEmail=true', '--Captcha:Provider=None', '--DemoData:Enabled=false', "--App:PublicBaseUrl=$baseUrl",
         '--Email:Provider=Smtp', '--Email:Smtp:Host=localhost')
 }
@@ -194,6 +195,8 @@ try {
     if ($pg) { & (Get-PgTool 'psql') -h $pg.host -p $pg.port -U $pg.user -d postgres -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE $($pg.live);" | Out-Null }
 
     # 1-2. A live installation with some data.
+    $create = Start-Process dotnet -ArgumentList ('"' + (Join-Path $apiDir 'Audorix.Ruentis.Api.dll') + '"'), 'create-server-key', ('"' + $serverKey + '"') -NoNewWindow -PassThru -Wait
+    if ($create.ExitCode -ne 0) { throw 'create-server-key failed' }
     Invoke-Api $live @('migrate')
     $apiProcess = Start-Api $live
     foreach ($person in @(@('ana@drill.test', 'Ana Drill'), @('ben@drill.test', 'Ben Drill'))) {
@@ -257,6 +260,10 @@ try {
     Rename-Item $stored.FullName "$($stored.Name).away"
     Assert-That (Test-ApiFails $restored @('verify-restore')) 'verify-restore notices a missing file'
     Rename-Item "$($stored.FullName).away" $stored.Name
+    $rightKey = $serverKey
+    $serverKey = ''
+    Assert-That (Test-ApiFails $restored @('verify-restore')) 'verify-restore notices that the server key is missing'
+    $serverKey = $rightKey
     $apiProcess = Start-Api $restored
     Write-Host '  restored; checking'
 

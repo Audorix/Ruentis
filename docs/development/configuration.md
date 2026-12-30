@@ -51,6 +51,13 @@ Database__ConnectionString=Host=db.internal;Port=5432;Database=chatx;Username=ch
 PostgreSQL is the production-oriented provider. SQLite is the lightweight single-instance
 provider; do not run several API instances against one SQLite file.
 
+## `KeyProtection` (Phase 159)
+
+| Key | Required | Notes |
+| --- | --- | --- |
+| `KeyProtection:KeyFile` | no | Path of the [server key](../server-key.md), which protects the keys in the database. Relative paths start at the server's folder. Empty: not protected, with a warning in the log. A missing or wrong file stops the start (exit code 2). |
+| `KeyProtection:PreviousKeyFile` | no | The old key while changing to another one. Without `KeyFile`, the protection is taken off. |
+
 ## `Localization`
 
 | Key | Default | Notes |

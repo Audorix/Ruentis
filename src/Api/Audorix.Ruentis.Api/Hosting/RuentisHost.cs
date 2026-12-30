@@ -1,3 +1,4 @@
+using Audorix.Ruentis.Api.KeyProtection;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Infrastructure.Captcha;
 using Audorix.Ruentis.Infrastructure.Persistence;
@@ -12,6 +13,8 @@ namespace Audorix.Ruentis.Api.Hosting;
 /// <item><c>grant-role &lt;email&gt; &lt;role&gt;</c> — add an existing account to an active role
 /// (for example the first <c>InstallationAdministrator</c>).</item>
 /// <item><c>turn-off-two-step &lt;email&gt;</c> — for someone who lost their phone and recovery codes (Phase 155).</item>
+/// <item><c>delete-unreadable-keys yes</c> — when the server key is lost for good (Phase 159).
+/// <c>create-server-key</c> makes a key file and needs no host.</item>
 /// <item><c>report-backup</c>, <c>verify-restore</c>, <c>report-restore</c> — backup status and restore checks (Phase 87).</item>
 /// </list>
 /// Configuration errors end the process with exit code 2 and a concise message that never
@@ -24,7 +27,7 @@ internal static class RuentisHost
     public const int UsageErrorExitCode = 64;
 
     public static bool IsCommand(string[] args) =>
-        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
+        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "DELETE-UNREADABLE-KEYS" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
 
     public static async Task<int> RunAsync(WebApplication app, string[] args)
     {
@@ -40,11 +43,17 @@ internal static class RuentisHost
                     return await GrantRoleAsync(app, logger, args).ConfigureAwait(false);
                 case "TURN-OFF-TWO-STEP":
                     return await TurnOffTwoStepAsync(app, logger, args).ConfigureAwait(false);
+                case "DELETE-UNREADABLE-KEYS":
+                    return await KeyCommands.DeleteUnreadableAsync(app, logger, args).ConfigureAwait(false);
                 case "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE":
                     return await Recovery.RecoveryCommands.RunAsync(app, command, args, logger).ConfigureAwait(false);
             }
 
             await PrepareSchemaAsync(app, logger).ConfigureAwait(false);
+            if (!await KeyCommands.ProtectAsync(app.Services, logger, CancellationToken.None).ConfigureAwait(false))
+            {
+                return ConfigurationErrorExitCode;
+            }
 
             // Start and wait explicitly (rather than RunAsync) so the host, and its loggers,
             // are only disposed after a startup failure has been reported.
@@ -86,7 +95,7 @@ internal static class RuentisHost
                 "Migration completed: {Count} migration(s) applied; installation {State}.",
                 result.AppliedMigrations.Count,
                 result.InstallationCreated ? "initialized" : "unchanged");
-            return 0;
+            return await KeyCommands.ProtectAsync(app.Services, logger, lifetime.ApplicationStopping).ConfigureAwait(false) ? 0 : ConfigurationErrorExitCode;
         }
         catch (Exception ex) when (ex is not OptionsValidationException)
         {
@@ -106,6 +115,11 @@ internal static class RuentisHost
         }
 
         _ = app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+        if (!await KeyCommands.ProtectAsync(app.Services, logger, CancellationToken.None).ConfigureAwait(false))
+        {
+            return ConfigurationErrorExitCode;
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
         var accounts = scope.ServiceProvider.GetRequiredService<IUserAccountManager>();
         var account = await accounts.FindByEmailAsync(args[1], CancellationToken.None).ConfigureAwait(false);
@@ -135,6 +149,11 @@ internal static class RuentisHost
         }
 
         _ = app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+        if (!await KeyCommands.ProtectAsync(app.Services, logger, CancellationToken.None).ConfigureAwait(false))
+        {
+            return ConfigurationErrorExitCode;
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
         var account = await scope.ServiceProvider.GetRequiredService<IUserAccountManager>().FindByEmailAsync(args[1], CancellationToken.None).ConfigureAwait(false);
         if (account is null)
@@ -206,6 +225,8 @@ internal static class RuentisHost
         {
             logger.LogWarning("Development mode (Identity:AutoConfirmEmail): new accounts are confirmed without email verification. Do not use this on a shared installation.");
         }
+
+        KeyCommands.WarnAboutLocation(app, logger);
 
         // The setup wizard's development mode also allows demo data, whose accounts share a published
         // password. Fine on a test machine; dangerous anywhere others can sign in.

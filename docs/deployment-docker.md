@@ -50,6 +50,17 @@ password is not included in the API image or Compose environment. The setup wiza
 database connection; use host `postgres`, port `5432`, database `chatx`, username `chatx`, and the
 password from this file.
 
+Make the [server key](server-key.md), which protects the saved secrets in the database and its backups:
+
+```sh
+mkdir -p docker/server-key
+sudo sh -c 'umask 077; openssl rand -base64 32 > docker/server-key/server.key'
+sudo chown 1654 docker/server-key/server.key    # the account inside the container
+```
+
+**Keep a second copy of this file** in a safe place, apart from the backups. Without it the server does not start and the saved
+secrets are lost.
+
 ## 2. Start
 
 Use the published images from Docker Hub (quickest), or build them yourself from the code.
@@ -204,7 +215,8 @@ docker run --rm -v chatx_api-data:/data -v "$PWD":/backup alpine tar czf /backup
 ```
 
 The Data Protection keys (they protect sign-in cookies and widget secrets) are stored in the
-database, so the database backup includes them.
+database, so the database backup includes them. With a [server key](server-key.md) they only open together with
+`docker/server-key/server.key`, which is in neither backup: keep its copy elsewhere.
 
 Report the result, so that administrators are warned when backups fail or stop
 ([how it works](backup-restore.md#reporting-backups)):

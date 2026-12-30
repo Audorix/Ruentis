@@ -1,4 +1,3 @@
-using System.Buffers.Text;
 using System.Data.Common;
 using System.Security.Cryptography;
 using Audorix.Ruentis.Application.Attachments;
@@ -6,6 +5,7 @@ using Audorix.Ruentis.Application.Recovery;
 using Audorix.Ruentis.Domain.Attachments;
 using Audorix.Ruentis.Domain.Authorization;
 using Audorix.Ruentis.Domain.Organizations;
+using Audorix.Ruentis.Infrastructure.KeyProtection;
 using Audorix.Ruentis.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -16,7 +16,7 @@ namespace Audorix.Ruentis.Infrastructure.Recovery;
 /// Checks a restored copy (Phase 87): the database's structure and content, who has access, whether stored
 /// secrets can be read, and every file's size and SHA-256. It reads only, and never contacts organizations' own drives.
 /// </summary>
-internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStorageProviderRegistry storages, TimeProvider time) : IRestoreVerifier
+internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStorageProviderRegistry storages, ServerKeys serverKeys, TimeProvider time) : IRestoreVerifier
 {
     private const int MaxExamples = 20;
     private const int ParallelFiles = 4;
@@ -126,27 +126,15 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
     /// </summary>
     private async Task CheckSecretsAsync(List<ITable> tables, CancellationToken cancellationToken)
     {
-        var keys = (await db.DataProtectionKeys.Select(k => k.FriendlyName).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Select(n => n?.StartsWith("key-", StringComparison.Ordinal) == true && Guid.TryParse(n.AsSpan(4), out var id) ? id : Guid.Empty).ToHashSet();
+        var stored = await db.DataProtectionKeys.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var closed = stored.Select(k => StoredKey.Read(k.Xml, serverKeys)).Where(k => k.State == StoredKeyState.Unreadable).ToList();
+        Add(RestoreProblems.ServerKeyMissing, closed.Count, closed.Select(k => k.ServerKeyId ?? "?").Distinct());
+        var keys = stored.Select(k => ProtectedValue.KeyOfName(k.FriendlyName)).ToHashSet();
         foreach (var (table, column) in tables.SelectMany(t => t.Columns.Where(c => c.PropertyMappings.Any(m => m.Property.Name.StartsWith("Protected", StringComparison.Ordinal))).Select(c => (t, c))))
         {
             var values = await ReadModelSql<string>($"SELECT {Quote(column.Name)} AS \"Value\" FROM {Quote(table.Name)} WHERE {Quote(column.Name)} <> ''")
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
-            Add(RestoreProblems.SecretsUnreadable, values.Count(v => KeyOf(v) is not { } key || !keys.Contains(key)), [$"{table.Name}.{column.Name}"]);
-        }
-    }
-
-    /// <summary>Data Protection's format: four fixed bytes, then the key's identifier.</summary>
-    private static Guid? KeyOf(string value)
-    {
-        try
-        {
-            var bytes = Base64Url.DecodeFromChars(value);
-            return bytes.Length > 20 && bytes.AsSpan(0, 4).SequenceEqual<byte>([0x09, 0xF0, 0xC9, 0xF0]) ? new Guid(bytes.AsSpan(4, 16)) : null;
-        }
-        catch (FormatException)
-        {
-            return null;
+            Add(RestoreProblems.SecretsUnreadable, values.Count(v => ProtectedValue.KeyOf(v) is not { } key || !keys.Contains(key)), [$"{table.Name}.{column.Name}"]);
         }
     }
 

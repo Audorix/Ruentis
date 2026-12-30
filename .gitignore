@@ -37,6 +37,8 @@ dist/
 !.env.production.example
 docker/.env
 docker/secrets/
+docker/server-key/
+*.key
 # Exported Docker image archives (large local build artifacts)
 docker/dist/
 # Local Compose overrides with secrets (docs/deployment-docker.md)

@@ -25,7 +25,7 @@ They end with 0 when all is well, 3 when something failed or the copy is not com
 | --- | --- |
 | Database | Every table can be read and no migration is missing. SQLite: its own integrity and reference checks. PostgreSQL: every constraint and index exists and is valid |
 | Access | There is an active installation administrator, every account has a profile, and nobody has access to a workspace without belonging to its organization. An organization without an owner is reported, but does not fail the check |
-| Stored secrets | The key each one was protected with is in the backup |
+| Stored secrets | The key each one was protected with is in the backup, and the [server key](../server-key.md) that opens it is configured (Phase 159) |
 | Files | Every attachment is read completely and compared by size and SHA-256 |
 
 - **It changes nothing** in the copy and sends nothing. The result holds counts and identifiers, without names or

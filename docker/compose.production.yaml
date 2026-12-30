@@ -17,6 +17,9 @@ x-api-environment: &api-environment
   # The setup wizard writes the database, email, captcha and public web address here.
   Setup__SettingsPath: /app/data/chatx.settings.json
   Storage__Local__Path: /app/data/attachments
+  # The server key protects the saved secrets in the database (docs/server-key.md). Empty: not protected.
+  KeyProtection__KeyFile: ${RUENTIS_SERVER_KEY_FILE:-}
+  KeyProtection__PreviousKeyFile: ${RUENTIS_PREVIOUS_SERVER_KEY_FILE:-}
   # Only nginx (on the fixed network below) talks to the API, so its forwarded headers can be
   # believed; the TLS proxy on the host reaches nginx through the network gateway (also in range).
   Network__TrustedProxies__0: 172.30.0.0/24
@@ -46,6 +49,7 @@ services:
     environment: *api-environment
     volumes:
       - api-data:/app/data
+      - ./server-key:/app/server-key:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +61,7 @@ services:
     environment: *api-environment
     volumes:
       - api-data:/app/data
+      - ./server-key:/app/server-key:ro
     depends_on:
       postgres:
         condition: service_healthy

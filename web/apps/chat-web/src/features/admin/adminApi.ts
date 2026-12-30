@@ -210,7 +210,7 @@ export interface BackupStatus {
 }
 
 export type RestoreProblemCode = 'database_unreadable' | 'database_damaged' | 'migrations_pending' | 'schema_incomplete' | 'broken_references' | 'no_administrator'
-  | 'accounts_without_profile' | 'workspace_access_without_membership' | 'organizations_without_owner' | 'secrets_unreadable' | 'files_missing' | 'files_changed' | 'files_unavailable';
+  | 'accounts_without_profile' | 'workspace_access_without_membership' | 'organizations_without_owner' | 'secrets_unreadable' | 'server_key_missing' | 'files_missing' | 'files_changed' | 'files_unavailable';
 
 export interface RecoveryStatus {
   maxAgeHours: number;

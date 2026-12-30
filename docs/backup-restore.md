@@ -8,6 +8,9 @@ An installation keeps its state in three places. Back them up **together**, from
 | Attachment files | `App_Data/attachments` (`Storage:Local:Path`), or your S3 bucket | File contents; the database only holds their records |
 | Settings file | `App_Data/chatx.settings.json` (`Setup:SettingsPath`) | What the setup wizard and **Admin → Providers** saved, including database and email passwords. Keep this backup private |
 
+**With a [server key](server-key.md)** the backup of the database only opens together with the key file. Keep a copy of that file
+**apart** from these backups. Without the server key, anyone who gets the database backup can read the saved secrets in it.
+
 Files referenced by messages that are missing after a restore stay listed but cannot be
 downloaded; records for files that are not in the database are ignored. Restoring both from the
 same backup keeps them consistent.
@@ -130,7 +133,8 @@ good backup may be, 2 days by default. The command needs the same configuration 
 1. Restore the backup to a separate place, never over the live installation: another folder or machine, an **empty
    database** and, with S3 or Azure, a copy of the bucket or container.
 2. Point the configuration there to the copy. **The settings file from the backup still names the live database and
-   storage.** Change it, or set `Database__ConnectionString` and `Storage__…`, before you run anything.
+   storage.** Change it, or set `Database__ConnectionString` and `Storage__…`, before you run anything. With a
+   [server key](server-key.md#backup-and-restore), also set `KeyProtection__KeyFile`.
 3. Run `migrate` if the backup is from an older version, then the check. Do not start the API: it would send waiting
    emails and webhooks a second time.
 4. Take the result to the live installation and record it there.

@@ -201,6 +201,15 @@ public static class RuentisApiComposition
             }
         });
 
+        services.PostConfigure<Infrastructure.KeyProtection.KeyProtectionOptions>(options =>
+        {
+            options.KeyFile = Absolute(options.KeyFile);
+            options.PreviousKeyFile = Absolute(options.PreviousKeyFile);
+            string? Absolute(string? path) => string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path.Trim(), contentRoot);
+        });
+        services.AddSingleton<KeyProtection.DataKeyState>();
+        services.AddHostedService<KeyProtection.DataKeyWorker>();
+
         // Both adapters ship in the host; Database:Provider selects exactly one at runtime.
         services.AddRuentisDatabaseProviders(contentRoot);
         services.AddLocalization(options => options.ResourcesPath = "Resources");

@@ -34,6 +34,9 @@ public static class RestoreProblems
     public const string WorkspaceAccessWithoutMembership = "workspace_access_without_membership";
     public const string OrganizationsWithoutOwner = "organizations_without_owner";
     public const string SecretsUnreadable = "secrets_unreadable";
+
+    /// <summary>The copy needs the server key it was made with, which is not in the backup (Phase 159).</summary>
+    public const string ServerKeyMissing = "server_key_missing";
     public const string FilesMissing = "files_missing";
     public const string FilesChanged = "files_changed";
     public const string FilesUnavailable = "files_unavailable";
