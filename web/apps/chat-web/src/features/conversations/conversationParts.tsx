@@ -201,6 +201,9 @@ export function messageHref(conversationId: string, entry: Pick<ConversationEntr
 }
 
 /** One readable line per history entry. Names come from the API; missing accounts show as "someone". */
+/** The product something was imported from (Phases 80 and 168). */
+export const importSource = (source: string | null | undefined) => (source === 'teams' ? 'Microsoft Teams' : 'Slack');
+
 export function describeEntry(entry: ConversationEntryResponse, type: 'direct' | 'group' | 'website' | 'channel', t: TFunction): string {
   const actor = entry.actor?.displayName ?? t('conversations.someone');
   const subject = entry.subject?.displayName ?? t('conversations.someone');
@@ -239,7 +242,7 @@ export function describeEntry(entry: ConversationEntryResponse, type: 'direct' |
     case 'exported':
       return t('conversations.entries.exported', { actor });
     case 'imported':
-      return t('conversations.entries.imported', { actor });
+      return t('conversations.entries.imported', { actor, source: importSource(entry.text) });
     case 'renamed':
       return t('conversations.entries.renamed', { actor, title: entry.text ?? '' });
     case 'description_changed':

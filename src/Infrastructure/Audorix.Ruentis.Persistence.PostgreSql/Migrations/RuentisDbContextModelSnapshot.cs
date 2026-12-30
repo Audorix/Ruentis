@@ -1543,8 +1543,8 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
 
                     b.Property<string>("SourceKey")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
                         .HasColumnName("source_key");
 
                     b.HasKey("Id")
@@ -2162,6 +2162,14 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<long>("Size")
                         .HasColumnType("bigint")
                         .HasColumnName("size");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("slack")
+                        .HasColumnName("source");
 
                     b.Property<string>("Status")
                         .IsRequired()

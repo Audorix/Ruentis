@@ -128,7 +128,7 @@ server {
         proxy_read_timeout 120s;
     }
 
-    # Slack imports (Phase 80): larger uploads, in line with Imports:MaxFileBytes (1 GB by default).
+    # Imports from Slack and Teams (Phase 80): larger uploads, in line with Imports:MaxFileBytes (1 GB by default).
     location ~ ^/api/v1/organizations/[^/]+/imports$ {
         client_max_body_size 1025m;
         proxy_request_buffering off;

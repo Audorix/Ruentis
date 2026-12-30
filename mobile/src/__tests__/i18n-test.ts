@@ -25,5 +25,6 @@ describe('describeEntry', () => {
     expect(describeEntry({ kind: 'host_changed', actor: ana, subject: { id: 'u2', displayName: 'Ben' } as never, text: null, replyTo: null }, 'channel', 'en')).toBe('Ana made Ben the host of this room');
     expect(describeEntry({ kind: 'exported', actor: ana, subject: null, text: null, replyTo: null }, 'group', 'es')).toBe('Ana exportó esta conversación');
     expect(describeEntry({ kind: 'imported', actor: ana, subject: null, text: 'slack', replyTo: null }, 'channel', 'en')).toBe('Ana imported this channel from Slack');
+    expect(describeEntry({ kind: 'imported', actor: ana, subject: null, text: 'teams', replyTo: null }, 'channel', 'en')).toBe('Ana imported this channel from Microsoft Teams');
   });
 });

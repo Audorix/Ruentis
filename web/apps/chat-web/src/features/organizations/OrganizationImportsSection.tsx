@@ -12,7 +12,7 @@ import * as api from './organizationsApi';
 const pollMs = 2000;
 const running = (item: ImportResponse) => item.status === 'checking' || item.status === 'importing';
 
-/** Phase 80 (ADR-044): owners bring in a Slack export: upload, read the report, choose channels, start. */
+/** Phases 80 and 168 (ADR-044, ADR-071): owners bring in an export from Slack or Teams: upload, read the report, choose channels, start. */
 export function OrganizationImportsSection({ organizationId, workspaces }: { organizationId: string; workspaces: WorkspaceResponse[] }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<ImportsResponse | null>(null);
@@ -72,6 +72,8 @@ export function OrganizationImportsSection({ organizationId, workspaces }: { org
       {data?.maxFileBytes === 0 && <p className="cx-muted mb-0">{t('errors.imports_disabled')}</p>}
       {data && data.maxFileBytes > 0 && !unfinished && (
         <div>
+          <p className="mb-1">{t('imports.slack')}</p>
+          <p>{t('imports.teams')} <a href="/export-teams.ps1" download>{t('imports.teamsScript')}</a></p>
           <label className="form-label" htmlFor="org-import-file">{t('imports.file', { size: formatBytes(data.maxFileBytes, i18n.language) })}</label>
           <input id="org-import-file" type="file" accept=".zip,application/zip" className="form-control" disabled={busy} onChange={upload} />
           <p className="cx-meta mt-1 mb-0">{t('imports.checkFirst')}</p>
@@ -192,7 +194,7 @@ function ImportDetails({ organizationId, item, workspaces, retentionDays, busy, 
                         onChange={() => toggle(c.id)} />
                       <label className="form-check-label text-break" htmlFor={`import-${item.id}-${c.id}`}>{c.name}</label>
                     </div>
-                  ) : c.conversationId ? <Link to={`/conversations?id=${encodeURIComponent(c.conversationId)}`}>{c.name}</Link> : <span className="text-break">{c.name}</span>}
+                  ) : c.conversationId ? <Link to={`/conversations?id=${encodeURIComponent(c.conversationId)}`}>{c.name}</Link> : <span className="text-break">{c.name}</span>}{' '}
                   <span className="cx-meta">
                     {[c.private && t('imports.private'), c.archived && t('imports.archived'), choosing && c.state === 'imported' && t('imports.already'), c.state === 'partial' && t('imports.partial')]
                       .filter(Boolean).join(' · ')}

@@ -19,7 +19,10 @@ const channel = {
 const report = {
   people: 3, matchedPeople: 2, unmatched: ['Eve S'], directConversations: 1,
   channels: [channel, { ...channel, id: 'C2', name: 'done-before', state: 'imported', conversationId: 'c-2' }, { ...channel, id: 'C3', name: 'random', skipped: {} }],
-  skipped: [{ channel: 'general', at: '2020-01-02T10:00:00Z', reason: 'file', detail: 'plan.pdf' }],
+  skipped: [
+    { channel: 'Sales – Locked', at: null, reason: 'not_exported', detail: null },
+    { channel: 'general', at: '2020-01-02T10:00:00Z', reason: 'file', detail: 'plan.pdf' },
+  ],
 };
 
 describe('OrganizationImportsSection (Phase 80)', () => {
@@ -48,13 +51,15 @@ describe('OrganizationImportsSection (Phase 80)', () => {
     });
     const user = userEvent.setup();
     render(<OrganizationImportsSection organizationId="o1" workspaces={workspaces} />);
-    await user.upload(await screen.findByLabelText('Slack export (ZIP, up to 1 MB)'), new File(['x'], 'slack.zip', { type: 'application/zip' }));
+    expect(await screen.findByRole('link', { name: 'Download the script for Teams' })).toHaveAttribute('href', '/export-teams.ps1');
+    await user.upload(await screen.findByLabelText('Export file (ZIP, up to 1 MB)'), new File(['x'], 'slack.zip', { type: 'application/zip' }));
 
     expect(await screen.findByText('2 of 3 authors are members here, matched by email address.')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Slack export/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Export file/)).not.toBeInTheDocument();
     expect(screen.getByText('Eve S')).toBeInTheDocument();
     expect(within(screen.getByRole('row', { name: /general/ })).getByText('1 file, 3 system notes')).toBeInTheDocument();
     expect(screen.getByText(/plan\.pdf/)).toBeInTheDocument();
+    expect(screen.getByText(/Sales – Locked/)).toHaveTextContent('whole channel missing');
     expect(screen.getByText(/deletes messages after 30 days/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'done-before' })).toBeDisabled();
     await user.click(screen.getByRole('checkbox', { name: 'random' }));
@@ -63,7 +68,7 @@ describe('OrganizationImportsSection (Phase 80)', () => {
     expect(await screen.findByRole('link', { name: 'general' })).toHaveAttribute('href', '/conversations?id=c-1');
     expect(started).toHaveBeenCalledWith({ workspaceId: 'w1', channelIds: ['C1'] });
     expect(screen.getByText(/12 of 12 messages/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Slack export/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Export file/)).toBeInTheDocument();
   });
 
   it('offers to continue a stopped import', async () => {

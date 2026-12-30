@@ -48,7 +48,7 @@ import { useRealtime } from '../realtime/RealtimeContext';
 import { ReplyCheck, replyLanguage } from './supportReply';
 import { canTranslate, languageName, MessageText, TranslationBar, useTranslations, type Translations } from './translation';
 import * as api from './conversationsApi';
-import { describeEntry, GroupDetails, messageHref } from './conversationParts';
+import { describeEntry, GroupDetails, importSource, messageHref } from './conversationParts';
 import { isRetryable, readLocalDraft, readOutbox, writeLocalDraft, writeOutbox } from '../../shared/localDrafts';
 import { ReactionBar, ReactionPicker, ThreadPanel, ThreadSummary, upsertEntry, withReactions } from './reactionsAndThreads';
 import * as business from '../business/businessApi';
@@ -1603,7 +1603,7 @@ function MessageItem({
             {new Date(entry.createdAtUtc).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}
           </time>
           {entry.editedAtUtc && !deleted && <span>· {t('messages.edited')}</span>}
-          {entry.importedFrom && !deleted && <span title={t('messages.importedHint')}>· {t('messages.imported')}</span>}
+          {entry.importedFrom && !deleted && <span title={t('messages.importedHint')}>· {t('messages.imported', { source: importSource(entry.importedFrom) })}</span>}
           {entry.pinned && !deleted && <span>· {t('tools.pinnedLabel')}</span>}
           {entry.saved && !deleted && <span>· {t('tools.savedLabel')}</span>}
         </div>

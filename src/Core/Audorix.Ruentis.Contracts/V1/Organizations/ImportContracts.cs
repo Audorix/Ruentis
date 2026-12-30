@@ -4,6 +4,7 @@ namespace Audorix.Ruentis.Contracts.V1.Organizations;
 /// <param name="MessageRetentionDays">Messages older than this are deleted by the installation's retention (0 = kept); older imported ones too.</param>
 public sealed record ImportsResponse(long MaxFileBytes, int MessageRetentionDays, IReadOnlyList<ImportResponse> Items);
 
+/// <param name="Source"><c>slack</c> or <c>teams</c>, recognized from the file.</param>
 /// <param name="Status"><c>checking</c>, <c>checked</c>, <c>importing</c>, <c>completed</c> or <c>failed</c>.</param>
 /// <param name="CanRetry">A failed import that can continue where it stopped.</param>
 /// <param name="ExpiresAtUtc">When an import that is not started or failed is erased.</param>
@@ -12,7 +13,10 @@ public sealed record ImportResponse(
     DateTimeOffset CreatedAtUtc, DateTimeOffset? CompletedAtUtc, DateTimeOffset? ExpiresAtUtc, ImportReportResponse? Report);
 
 /// <param name="Unmatched">Names of authors who are not members here (at most 1,000).</param>
-/// <param name="Skipped">Records left out, except joins and similar (at most 1,000; the counts per channel are complete).</param>
+/// <param name="Skipped">
+/// Records left out, except joins and similar (at most 1,000; the counts per channel are complete), and whole channels
+/// the export could not read (reason <c>not_exported</c>).
+/// </param>
 public sealed record ImportReportResponse(
     int People, int MatchedPeople, IReadOnlyList<string> Unmatched, int DirectConversations, IReadOnlyList<ImportChannelResponse> Channels,
     IReadOnlyList<ImportSkippedResponse> Skipped);

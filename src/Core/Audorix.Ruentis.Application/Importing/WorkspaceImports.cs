@@ -177,10 +177,12 @@ public sealed class WorkspaceImportService(
         await RequireUploadAllowedAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         var file = await WorkspaceImporter.BufferAsync(content, settings.Value.MaxFileBytes, cancellationToken).ConfigureAwait(false);
         await using var _ = file.ConfigureAwait(false);
+        string source;
         try
         {
             // Not an export at all: say so now instead of after the queue.
-            (await SlackExport.OpenAsync(file, cancellationToken).ConfigureAwait(false)).Dispose();
+            using var export = await ImportSource.OpenAsync(file, cancellationToken).ConfigureAwait(false);
+            source = export.Name;
         }
         catch (ImportFileException ex)
         {
@@ -190,7 +192,7 @@ public sealed class WorkspaceImportService(
         file.Position = 0;
         var now = time.GetUtcNow();
         var name = Path.GetFileName(fileName.Replace('\\', '/'));
-        var import = WorkspaceImport.Upload(Guid.CreateVersion7(now), organizationId, userId, name.Length == 0 ? "export.zip" : name,
+        var import = WorkspaceImport.Upload(Guid.CreateVersion7(now), organizationId, userId, source, name.Length == 0 ? "export.zip" : name,
             string.Create(CultureInfo.InvariantCulture, $"imports/{now:yyyy}/{now:MM}/{Guid.NewGuid():N}"), storage.DefaultProvider, file.Length, now);
         var target = storage.Resolve(import.StorageProvider);
         await target.PutAsync(import.StorageKey!, file, file.Length, "application/zip", cancellationToken).ConfigureAwait(false);
@@ -226,7 +228,7 @@ public sealed class WorkspaceImportService(
         var channels = await store.ListChannelsAsync(organizationId, cancellationToken).ConfigureAwait(false);
         var done = channels.Where(c => c.Completed).Select(c => c.SourceKey).ToHashSet(StringComparer.Ordinal);
         var wanted = (channelIds ?? []).ToHashSet(StringComparer.Ordinal);
-        var chosen = (ReadReport(import)?.Channels ?? []).Where(c => wanted.Contains(c.Id) && !done.Contains(WorkspaceImporter.Key(c.Id))).ToList();
+        var chosen = (ReadReport(import)?.Channels ?? []).Where(c => wanted.Contains(c.Id) && !done.Contains(WorkspaceImporter.Key(import.Source, c.Id))).ToList();
         if (chosen.Count == 0 || chosen.Count != wanted.Count)
         {
             throw new RequestValidationException("channelIds", "import_channels_invalid");
@@ -319,7 +321,7 @@ public sealed class WorkspaceImportService(
 
     private Task RecordAsync(string action, Guid userId, WorkspaceImport import, Dictionary<string, object?> details, CancellationToken cancellationToken)
     {
-        details["source"] = WorkspaceImport.Slack;
+        details["source"] = import.Source;
         return audit.RecordAsync(action, userId, "organization", import.OrganizationId.ToString(), details, cancellationToken: cancellationToken);
     }
 

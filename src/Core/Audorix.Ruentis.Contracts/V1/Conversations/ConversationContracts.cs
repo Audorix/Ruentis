@@ -81,7 +81,7 @@ public sealed record ConversationDetailResponse(
 /// <param name="ReplyTo">The quoted message of a reply.</param>
 /// <param name="ClientMessageId">The sender's idempotency key (lets the sender match its pending message).</param>
 /// <param name="Version">Increases with every edit or deletion; keep the highest.</param>
-/// <param name="ImportedFrom">The product the message was imported from, for example <c>slack</c> (Phase 80); null for messages written here.</param>
+/// <param name="ImportedFrom">The product the message was imported from, <c>slack</c> or <c>teams</c> (Phases 80 and 168); null for messages written here.</param>
 /// <param name="TranslatedTo">A support reply that was translated into this language before it was sent (Phase 90). The team reads the original at <c>/conversations/{id}/originals</c>.</param>
 public sealed record ConversationEntryResponse(
     Guid Id,

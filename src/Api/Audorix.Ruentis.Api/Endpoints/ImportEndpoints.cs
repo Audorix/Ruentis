@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Audorix.Ruentis.Api.Endpoints;
 
-/// <summary><c>/api/v1/organizations/{id}/imports</c>: bringing in a Slack export, for organization owners (Phase 80).</summary>
+/// <summary><c>/api/v1/organizations/{id}/imports</c>: bringing in a Slack or Teams export, for organization owners (Phases 80 and 168).</summary>
 internal static class ImportEndpoints
 {
     public static RouteGroupBuilder MapImportEndpoints(this RouteGroupBuilder v1)
@@ -27,7 +27,7 @@ internal static class ImportEndpoints
             var view = await MultipartUpload.ReadFileAsync(http, settings.Value.MaxFileBytes,
                 (name, _, stream) => service.UploadAsync(userId, organizationId, name, stream, ct), ct, "import_too_large");
             return TypedResults.Accepted($"/api/v1/organizations/{organizationId}/imports/{view.Import.Id}", ToResponse(view));
-        }).WithSummary("Uploads a Slack export (multipart/form-data, field 'file') and checks it. Nothing is imported until it is started.");
+        }).WithSummary("Uploads a Slack or Microsoft Teams export (multipart/form-data, field 'file') and checks it. Nothing is imported until it is started.");
 
         imports.MapGet("/{importId:guid}", async (Guid organizationId, Guid importId, HttpContext http, WorkspaceImportService service, CancellationToken ct) =>
             TypedResults.Ok(ToResponse(await service.GetAsync(http.User.RequireUserId(), organizationId, importId, ct))))
@@ -58,7 +58,7 @@ internal static class ImportEndpoints
     {
         var i = view.Import;
         var created = new DateTimeOffset(i.CreatedTicks, TimeSpan.Zero);
-        return new(i.Id, WorkspaceImport.Slack, i.FileName, i.Size, i.Status switch
+        return new(i.Id, i.Source, i.FileName, i.Size, i.Status switch
         {
             WorkspaceImportStatus.Checking => "checking",
             WorkspaceImportStatus.Checked => "checked",
@@ -76,7 +76,7 @@ internal static class ImportEndpoints
         var channels = view.Channels.ToDictionary(c => c.SourceKey, StringComparer.Ordinal);
         return new(report.People, report.MatchedPeople, report.Unmatched, report.DirectConversations, report.Channels.Select(c =>
         {
-            var here = channels.GetValueOrDefault(WorkspaceImporter.Key(c.Id));
+            var here = channels.GetValueOrDefault(WorkspaceImporter.Key(view.Import.Source, c.Id));
             return new ImportChannelResponse(c.Id, c.Name, c.Private, c.Archived, c.Messages, c.From, c.To, c.Reactions, c.Skipped, view.Selection.Contains(c.Id),
                 here is null ? "new" : here.Completed ? "imported" : "partial", here is { Completed: true } ? here.ConversationId : null);
         }).ToList(), report.Skipped.Select(s => new ImportSkippedResponse(s.Channel, s.At, s.Reason, s.Detail)).ToList());

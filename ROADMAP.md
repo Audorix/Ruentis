@@ -41,7 +41,7 @@ page, not the order of the work; each section says what comes first.
 | **155-158** | [Two-step sign-in](#two-step-sign-in) | Protect accounts with codes from an app, recovery codes and passkeys. |
 | **159-163** | [Encryption and security review](#encryption-and-security-review) | Protect stored secrets, files and backups, and have outside experts test the product. |
 | **164-167** | [Company accounts and compliance](#company-accounts-and-compliance) | Access that ends when someone leaves the company, personal data requests and legal hold. |
-| **168-171** | [Imports, bots and desktop app](#imports-bots-and-desktop-app) | Bots in chosen conversations are planned. Moving from Microsoft Teams, messages from other systems, and an app for Windows and Mac are candidates, not scheduled yet. |
+| **168-171** | [Imports, bots and desktop app](#imports-bots-and-desktop-app) | Moving from Microsoft Teams is done. Bots in chosen conversations are planned. Messages from other systems and an app for Windows and Mac are candidates, not scheduled yet. |
 | **172** | [Standby chat](#standby-chat) | Keep a company talking on its own server when its usual chat service is down. |
 | **173-178** | [AI Agent Studio](#ai-agent-studio-separate-commercial-product) | Public groundwork for optional modules, and a separate commercial product for AI agents. |
 | | [Branding removal](#branding-removal) | A paid key that hides the copyright notice the license requires. |
@@ -650,12 +650,12 @@ request and keeping for a legal case can conflict.
 
 ## Imports, bots and desktop app
 
-Slack exports can already be imported (Phase 80), and other systems can read support cases and receive
-events (Phase 85). These would extend both.
+Channels from Slack (Phase 80) and Microsoft Teams (Phase 168) can already be imported, and other systems can read support cases and receive
+events (Phase 85). The rest would extend this.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 168 | Import from Microsoft Teams, with the same dry run, report and safe retries as the Slack import; first find out what Microsoft lets a company export | Candidate |
+| 168 | Import from Microsoft Teams, with the same dry run, report and safe retries as the Slack import. Microsoft has no export to download, so a script the company runs makes the file ([guide](docs/teams-import.md), [record](docs/releases/phase-168-microsoft-teams-import.md)). Not tried with a real Microsoft 365 tenant yet | **Done** |
 | 169 | Incoming messages: a secret web address per channel, so that another system can post there without programming; limits, a clear sender name, and a way to replace or remove the address | Candidate |
 | 170 | Bots: an account marked as a bot that is added to chosen conversations, reads and answers only there, and is approved by an administrator ([scope](#what-bots-will-include)) | Planned |
 | 171 | Desktop app for Windows and Mac: start with the computer, notifications and an unread count, several servers, and automatic updates. The installable web app covers much of this today | Candidate |

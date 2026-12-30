@@ -45,6 +45,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Groups from your directory (Phase 165).** A group in Microsoft Entra ID or Okta can make its people administrators, put them in a
   group with roles and open workspaces. You see who gets or loses what before it happens. When someone leaves the group, they lose what
   it gave them; what you gave by hand stays. See [the guide](docs/directory-sync.md#groups).
+- **Import from Microsoft Teams (Phase 168).** Bring in channels with their messages, threads and dates, next to the import from Slack.
+  Microsoft has no export to download, so you run a script on your own computer that only reads and makes the ZIP file. Files stay in
+  SharePoint, and chats between people are not read. Not tried with a real Microsoft 365 tenant yet. The mobile app needs a new build
+  to name Teams. See [the guide](docs/teams-import.md).
 
 ### Security
 

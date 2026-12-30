@@ -103,7 +103,7 @@ they create no second ticket.
 
 Deleting an account, an organization or old messages (retention), and the end of the restore window
 for deleted messages (Phase 78, 30 days by default) and of conversation exports (Phase 79, 7 days
-by default) and of uploaded Slack files (Phase 80, 7 days at most), removes them from the live
+by default) and of uploaded Slack and Teams exports (Phase 80, 7 days at most), removes them from the live
 installation only. Older backups still contain them until they expire, so keep backups only as
 long as you need them and include their lifetime in your privacy notice.
 

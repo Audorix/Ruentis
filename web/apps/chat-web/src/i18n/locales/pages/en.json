@@ -547,9 +547,12 @@
     "olderFiles": "Older files"
   },
   "imports": {
-    "title": "Import from Slack",
-    "hint": "Bring in the channels of a Slack workspace. Each one becomes a new channel here; existing channels are never changed.",
-    "file": "Slack export (ZIP, up to {{size}})",
+    "title": "Import from Slack or Microsoft Teams",
+    "hint": "Bring in your old channels. Each one becomes a new channel here; existing channels are never changed.",
+    "slack": "Slack: a workspace owner downloads the export in Slack and uploads it here unchanged.",
+    "teams": "Microsoft Teams has no such download. Run our script on your computer: you sign in at Microsoft, it only reads, and it makes the ZIP file for you. How to use it is written at its beginning.",
+    "teamsScript": "Download the script for Teams",
+    "file": "Export file (ZIP, up to {{size}})",
     "checkFirst": "The file is only checked first. You see what would be imported before anything changes.",
     "uploading": "Uploading…",
     "progress": "{{done}} of {{total}} messages",
@@ -587,19 +590,20 @@
       "duplicate_other": "{{count}} duplicates",
       "file_one": "{{count}} file",
       "file_other": "{{count}} files",
-      "unreadable_one": "{{count}} damaged day",
-      "unreadable_other": "{{count}} damaged days"
+      "unreadable_one": "{{count}} damaged part",
+      "unreadable_other": "{{count}} damaged parts"
     },
     "reason": {
-      "deleted": "deleted in Slack",
+      "deleted": "deleted before the export",
       "empty": "no text",
       "no_author": "no author",
       "invalid": "no valid time",
       "duplicate": "duplicate",
       "file": "file, only its name is kept",
-      "unreadable": "damaged file"
+      "unreadable": "damaged file",
+      "not_exported": "whole channel missing: the export could not read it"
     },
-    "never": "Files are not in a Slack export: messages keep their names only.",
+    "never": "Files are not in the export: messages keep only their names, and for Teams a link to where they are.",
     "direct_one": "{{count}} direct conversation in the file is ignored.",
     "direct_other": "{{count}} direct conversations in the file are ignored.",
     "reactions_one": "{{count}} reaction is not imported.",

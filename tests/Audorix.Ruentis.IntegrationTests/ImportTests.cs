@@ -154,6 +154,75 @@ public sealed class ImportTests
         }
     }
 
+    /// <summary>Phase 168: the same steps with what our script for Microsoft Teams writes.</summary>
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task A_Teams_export_is_checked_and_imported(string provider)
+    {
+        await using var db = await TestDatabase.CreateAsync(provider);
+        await using var api = await StartAsync(db, Fast());
+        var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
+        var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
+        using var _1 = ana;
+        using var _2 = ben;
+        var organization = await CreateOrganizationAsync(ana, (ben, "ben@example.org"));
+        var path = $"/api/v1/organizations/{organization}/imports";
+        var workspace = await WorkspaceAsync(ana, organization);
+        await ana.PostAsync($"/api/v1/organizations/{organization}/workspaces/{workspace}/members", new { userId = benId });
+
+        // As long as the ids Teams gives.
+        var general = $"19:{new string('a', 60)}@thread.tacv2";
+        var deals = $"19:{new string('b', 60)}@thread.tacv2";
+        static string Message(string id, string? root, int second, string user, string html) => JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["id"] = id,
+            ["replyToId"] = root,
+            ["messageType"] = "message",
+            ["createdDateTime"] = $"2020-09-13T12:00:{second:00}Z",
+            ["from"] = new { user = new { id = user, displayName = $"Name of {user}" } },
+            ["body"] = new { contentType = "html", content = html },
+        });
+        var id = await UploadedAsync(ana, path, Zip(
+            ("ruentis-teams.json", $$"""
+            {"format":"ruentis-teams","version":1,"people":[{"id":"U1","name":"Ana S","email":"ANA@example.org"},{"id":"U2","name":"Ben S","email":"ben@example.org"}],
+             "teams":[{"id":"T1","name":"Sales","visibility":"public","channels":[
+              {"id":"{{general}}","name":"General","type":"standard","folder":"a","failed":false,"members":["U1","U2"]},
+              {"id":"{{deals}}","name":"Deals","type":"private","folder":"b","failed":false,"members":["U1"]},
+              {"id":"19:c","name":"Locked","type":"shared","folder":"c","failed":true,"members":[]}]}]}
+            """),
+            ("channels/a/000001.json", $$"""
+            {"value":[{{Message("3", null, 30, "U9", "<p>Last &amp; <b>least</b></p>")}},{{Message("2", "1", 20, "U1", "<p>answer</p>")}}]}
+            """),
+            ("channels/a/000002.json", $$"""{"value":[{{Message("1", null, 10, "U2", "<p>Hello <script>x</script><at id=\"0\">Ana S</at></p>")}}]}"""),
+            ("channels/b/000001.json", $$"""{"value":[{{Message("1", null, 5, "U1", "<p>Secret</p>")}}]}""")));
+        var item = await WaitAsync(ana, path, id, "checked");
+        var report = item.GetProperty("report");
+        Assert.Equal(("teams", 3, 2, "Name of U9"), (item.GetProperty("source").GetString(), report.GetProperty("people").GetInt32(),
+            report.GetProperty("matchedPeople").GetInt32(), report.GetProperty("unmatched")[0].GetString()));
+        var missing = Assert.Single(report.GetProperty("skipped").EnumerateArray());
+        Assert.Equal(("Sales – Locked", "not_exported"), (missing.GetProperty("channel").GetString(), missing.GetProperty("reason").GetString()));
+
+        AssertStatus(HttpStatusCode.Accepted, await ana.PostAsync($"{path}/{id}/start", new { workspaceId = workspace, channelIds = new[] { general, deals } }));
+        var channels = (await WaitAsync(ana, path, id, "completed")).GetProperty("report").GetProperty("channels").EnumerateArray()
+            .ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("conversationId").GetGuid());
+        var channel = $"/api/v1/conversations/{channels["Sales – General"]}";
+        var history = (await JsonAsync(await ben.GetAsync($"{channel}/history"))).GetProperty("items").EnumerateArray().OrderBy(e => e.GetProperty("sequence").GetInt64()).ToList();
+        Assert.Equal(["Hello @Ana S", "Last & **least**"], history.Where(e => e.GetProperty("kind").GetString() == "message").Select(Body));
+        Assert.All(history.Where(e => e.GetProperty("kind").GetString() == "message"), e => Assert.Equal("teams", e.GetProperty("importedFrom").GetString()));
+        Assert.Equal(benId, history.Single(e => Body(e) == "Hello @Ana S").GetProperty("actor").GetProperty("id").GetGuid());
+        Assert.Equal("teams", Find(history.Single(e => e.GetProperty("kind").GetString() == "imported"), "text") ?? Body(history.Single(e => e.GetProperty("kind").GetString() == "imported")));
+        var thread = await JsonAsync(await ben.GetAsync($"{channel}/messages/{history.Single(e => Body(e) == "Hello @Ana S").GetProperty("id").GetGuid()}/thread"));
+        Assert.Equal("answer", Body(thread.GetProperty("items").EnumerateArray().Single()));
+
+        // A private channel stays private, and nothing is imported twice.
+        Assert.Equal(HttpStatusCode.NotFound, (await ben.GetAsync($"/api/v1/conversations/{channels["Sales – Deals"]}/history")).StatusCode);
+        var again = await UploadedAsync(ana, path, Zip(
+            ("ruentis-teams.json", $$"""{"version":1,"teams":[{"id":"T1","name":"Sales","channels":[{"id":"{{general}}","name":"General","type":"standard","folder":"a"}]}]}""")));
+        Assert.Equal("imported", (await WaitAsync(ana, path, again, "checked")).GetProperty("report").GetProperty("channels")[0].GetProperty("state").GetString());
+        Assert.Contains("import_channels_invalid", await (await ana.PostAsync($"{path}/{again}/start", new { workspaceId = workspace, channelIds = new[] { general } }))
+            .Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(Providers))]
     public async Task A_failed_import_continues_without_duplicates(string provider)

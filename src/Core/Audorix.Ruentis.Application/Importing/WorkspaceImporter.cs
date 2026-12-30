@@ -31,18 +31,18 @@ public sealed class WorkspaceImporter(
     private const int BatchSize = 200;
     private const int MaxListed = 1000;
 
-    public static string Key(string sourceId) => $"{WorkspaceImport.Slack}:{sourceId}";
+    public static string Key(string source, string sourceId) => $"{source}:{sourceId}";
 
     public async Task<string> CheckAsync(WorkspaceImport import, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(import);
         var file = await OpenAsync(import, cancellationToken).ConfigureAwait(false);
         await using var _ = file.ConfigureAwait(false);
-        using var export = await SlackExport.OpenAsync(file, cancellationToken).ConfigureAwait(false);
+        using var export = await ImportSource.OpenAsync(file, cancellationToken).ConfigureAwait(false);
         var members = await MatchAsync(import.OrganizationId, export, cancellationToken).ConfigureAwait(false);
         var authors = new Dictionary<string, string>(StringComparer.Ordinal);
         var channels = new List<ImportReportChannel>();
-        var listed = new List<ImportReportSkip>();
+        var listed = export.NotExported.Take(MaxListed).Select(name => new ImportReportSkip(name, null, "not_exported", null)).ToList();
         foreach (var channel in export.Channels)
         {
             int messages = 0, reactions = 0;
@@ -54,8 +54,8 @@ public sealed class WorkspaceImporter(
                 {
                     messages++;
                     reactions += message.Reactions;
-                    from ??= SlackExport.At(message.Position);
-                    to = SlackExport.At(message.Position);
+                    from ??= ImportSource.At(message.Position);
+                    to = ImportSource.At(message.Position);
                     authors.TryAdd(message.AuthorKey, message.AuthorName);
                 }
                 else if (record.Skipped is { } skip)
@@ -95,14 +95,14 @@ public sealed class WorkspaceImporter(
 
         var file = await OpenAsync(import, cancellationToken).ConfigureAwait(false);
         await using var _ = file.ConfigureAwait(false);
-        using var export = await SlackExport.OpenAsync(file, cancellationToken).ConfigureAwait(false);
+        using var export = await ImportSource.OpenAsync(file, cancellationToken).ConfigureAwait(false);
         var members = await MatchAsync(import.OrganizationId, export, cancellationToken).ConfigureAwait(false);
         var people = await store.ListPeopleAsync(import.OrganizationId, cancellationToken).ConfigureAwait(false);
         var selection = WorkspaceImportService.ReadSelection(import).ToHashSet(StringComparer.Ordinal);
         var done = 0;
         foreach (var channel in export.Channels.Where(c => selection.Contains(c.Id)))
         {
-            var known = await store.FindChannelAsync(import.OrganizationId, Key(channel.Id), cancellationToken).ConfigureAwait(false)
+            var known = await store.FindChannelAsync(import.OrganizationId, Key(import.Source, channel.Id), cancellationToken).ConfigureAwait(false)
                 ?? await CreateChannelAsync(import, workspaceId, channel, cancellationToken).ConfigureAwait(false);
             done += known.Messages;
             if (known.Completed)
@@ -117,7 +117,7 @@ public sealed class WorkspaceImporter(
             }
 
             var position = known.Position;
-            var batch = new List<SlackMessage>(BatchSize);
+            var batch = new List<SourceMessage>(BatchSize);
             await foreach (var record in export.ReadChannelAsync(channel, cancellationToken).ConfigureAwait(false))
             {
                 if (record.Message is not { } message || message.Position <= position)
@@ -145,7 +145,7 @@ public sealed class WorkspaceImporter(
 
         await audit.RecordAsync(AuditActions.ImportCompleted, import.UserId, "organization", import.OrganizationId.ToString(), new Dictionary<string, object?>
         {
-            ["source"] = WorkspaceImport.Slack,
+            ["source"] = import.Source,
             ["channels"] = selection.Count,
             ["messages"] = done,
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -195,8 +195,8 @@ public sealed class WorkspaceImporter(
         return await BufferAsync(stored, long.MaxValue, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Slack user ids of people who are active members here, by confirmed email address.</summary>
-    private async Task<Dictionary<string, Guid>> MatchAsync(Guid organizationId, SlackExport export, CancellationToken cancellationToken)
+    /// <summary>User ids in the source of people who are active members here, by confirmed email address.</summary>
+    private async Task<Dictionary<string, Guid>> MatchAsync(Guid organizationId, ImportSource export, CancellationToken cancellationToken)
     {
         var emails = export.People.Values.Where(p => p.Email is not null).Select(p => (p.Id, Email: p.Email!.Trim().Normalize().ToUpperInvariant())).ToList();
         var members = await store.MatchMembersAsync(organizationId, emails.Select(e => e.Email).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
@@ -204,7 +204,7 @@ public sealed class WorkspaceImporter(
     }
 
     /// <summary>A private channel without anyone in it: it opens when it is complete.</summary>
-    private async Task<ImportedChannel> CreateChannelAsync(WorkspaceImport import, Guid workspaceId, SlackChannel source, CancellationToken cancellationToken)
+    private async Task<ImportedChannel> CreateChannelAsync(WorkspaceImport import, Guid workspaceId, SourceChannel source, CancellationToken cancellationToken)
     {
         var report = WorkspaceImportService.ReadReport(import)?.Channels.FirstOrDefault(c => c.Id == source.Id);
         var now = time.GetUtcNow();
@@ -214,7 +214,7 @@ public sealed class WorkspaceImporter(
             var name = await FreeNameAsync(workspaceId, source.Name, cancellationToken).ConfigureAwait(false);
             var channel = Conversation.CreateChannel(Guid.CreateVersion7(now), import.OrganizationId, workspaceId, name, ChannelVisibility.Private, import.UserId, created);
             channel.Describe(source.Description is { Length: > Conversation.DescriptionMaxLength } longText ? longText[..Conversation.DescriptionMaxLength] : source.Description);
-            var known = ImportedChannel.Begin(Guid.CreateVersion7(now), import.OrganizationId, Key(source.Id), channel.Id, import.Id);
+            var known = ImportedChannel.Begin(Guid.CreateVersion7(now), import.OrganizationId, Key(import.Source, source.Id), channel.Id, import.Id);
             conversations.Add(channel);
             store.Add(known);
             if (await store.TrySaveChangesAsync(cancellationToken).ConfigureAwait(false))
@@ -246,35 +246,35 @@ public sealed class WorkspaceImporter(
 
     /// <summary>Writes one batch and the position it reached, together.</summary>
     private async Task<int> WriteAsync(
-        WorkspaceImport import, SlackChannel source, List<SlackMessage> batch, Dictionary<string, Guid> members, Dictionary<string, Guid> people, CancellationToken cancellationToken)
+        WorkspaceImport import, SourceChannel source, List<SourceMessage> batch, Dictionary<string, Guid> members, Dictionary<string, Guid> people, CancellationToken cancellationToken)
     {
-        foreach (var author in batch.Where(m => !members.ContainsKey(m.AuthorKey) && !people.ContainsKey(Key(m.AuthorKey))).DistinctBy(m => m.AuthorKey))
+        foreach (var author in batch.Where(m => !members.ContainsKey(m.AuthorKey) && !people.ContainsKey(Key(import.Source, m.AuthorKey))).DistinctBy(m => m.AuthorKey))
         {
             // Saved together: the account and the row that finds it again.
             var id = Guid.CreateVersion7(time.GetUtcNow());
-            store.Add(ImportedPerson.Create(id, import.OrganizationId, Key(author.AuthorKey)));
+            store.Add(ImportedPerson.Create(id, import.OrganizationId, Key(import.Source, author.AuthorKey)));
             await standIns.CreateAsync(id, author.AuthorName, "en", cancellationToken).ConfigureAwait(false);
-            people[Key(author.AuthorKey)] = id;
+            people[Key(import.Source, author.AuthorKey)] = id;
         }
 
         store.Clear();
-        var known = await store.FindChannelAsync(import.OrganizationId, Key(source.Id), cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
+        var known = await store.FindChannelAsync(import.OrganizationId, Key(import.Source, source.Id), cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
         var channel = await conversations.FindAsync(known.ConversationId, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
-        var roots = await store.FindMessagesAsync(channel.Id, batch.Select(m => m.ThreadPosition).OfType<long>().Distinct().Select(ClientId).ToList(), cancellationToken)
+        var roots = await store.FindMessagesAsync(channel.Id, batch.Select(m => m.ThreadPosition).OfType<long>().Distinct().Select(p => ClientId(import.Source, p)).ToList(), cancellationToken)
             .ConfigureAwait(false);
         foreach (var message in batch)
         {
-            var at = SlackExport.At(message.Position);
-            var author = members.TryGetValue(message.AuthorKey, out var member) ? member : people[Key(message.AuthorKey)];
-            var clientId = ClientId(message.Position);
+            var at = ImportSource.At(message.Position);
+            var author = members.TryGetValue(message.AuthorKey, out var member) ? member : people[Key(import.Source, message.AuthorKey)];
+            var clientId = ClientId(import.Source, message.Position);
             foreach (var (text, part) in Parts(message.Text))
             {
                 var entry = ConversationEvent.Post(Guid.CreateVersion7(at), channel, author, part == 0 ? clientId : $"{clientId}:{part}", text, null,
-                    SlackExport.MaxMessageLength, at);
-                entry.MarkImported(WorkspaceImport.Slack, message.EditedPosition is { } edited && edited > message.Position ? SlackExport.At(edited) : null);
+                    ImportSource.MaxMessageLength, at);
+                entry.MarkImported(import.Source, message.EditedPosition is { } edited && edited > message.Position ? ImportSource.At(edited) : null);
 
                 // A reply whose first message was left out stays, as an ordinary message.
-                if (message.ThreadPosition is { } thread && roots.GetValueOrDefault(ClientId(thread)) is { IsDeleted: false, IsThreadReply: false } root)
+                if (message.ThreadPosition is { } thread && roots.GetValueOrDefault(ClientId(import.Source, thread)) is { IsDeleted: false, IsThreadReply: false } root)
                 {
                     entry.PlaceInThread(root, message.Broadcast);
                 }
@@ -294,13 +294,13 @@ public sealed class WorkspaceImporter(
     }
 
     /// <summary>The channel is complete: its real visibility, its people, and the entry that says where it came from.</summary>
-    private async Task OpenChannelAsync(WorkspaceImport import, Guid workspaceId, SlackChannel source, Dictionary<string, Guid> members, CancellationToken cancellationToken)
+    private async Task OpenChannelAsync(WorkspaceImport import, Guid workspaceId, SourceChannel source, Dictionary<string, Guid> members, CancellationToken cancellationToken)
     {
         store.Clear();
-        var known = await store.FindChannelAsync(import.OrganizationId, Key(source.Id), cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
+        var known = await store.FindChannelAsync(import.OrganizationId, Key(import.Source, source.Id), cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
         var channel = await conversations.FindAsync(known.ConversationId, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("conflict");
         var now = time.GetUtcNow();
-        conversations.Add(ConversationEvent.Record(Guid.CreateVersion7(now), channel, ConversationEventKind.Imported, import.UserId, null, WorkspaceImport.Slack, now));
+        conversations.Add(ConversationEvent.Record(Guid.CreateVersion7(now), channel, ConversationEventKind.Imported, import.UserId, null, import.Source, now));
         channel.SetVisibility(source.Private ? ChannelVisibility.Private : ChannelVisibility.Public);
         if (source.Archived)
         {
@@ -332,16 +332,16 @@ public sealed class WorkspaceImporter(
         }
     }
 
-    private static string ClientId(long position) => string.Create(CultureInfo.InvariantCulture, $"{WorkspaceImport.Slack}:{position}");
+    private static string ClientId(string source, long position) => string.Create(CultureInfo.InvariantCulture, $"{source}:{position}");
 
     private static IEnumerable<(string Text, int Part)> Parts(string text)
     {
         var part = 0;
-        while (text.Length > SlackExport.MaxMessageLength)
+        while (text.Length > ImportSource.MaxMessageLength)
         {
             // At a line end or a space if there is one near, never inside a surrogate pair.
-            var cut = text.LastIndexOfAny(['\n', ' '], SlackExport.MaxMessageLength - 1, 2000);
-            cut = cut > 0 ? cut : char.IsHighSurrogate(text[SlackExport.MaxMessageLength - 1]) ? SlackExport.MaxMessageLength - 1 : SlackExport.MaxMessageLength;
+            var cut = text.LastIndexOfAny(['\n', ' '], ImportSource.MaxMessageLength - 1, 2000);
+            cut = cut > 0 ? cut : char.IsHighSurrogate(text[ImportSource.MaxMessageLength - 1]) ? ImportSource.MaxMessageLength - 1 : ImportSource.MaxMessageLength;
             if (text[..cut].Trim().Length > 0)
             {
                 yield return (text[..cut], part++);

@@ -23,11 +23,15 @@ public sealed class WorkspaceImport
 {
     public const string Slack = "slack";
 
-    private WorkspaceImport(Guid id, Guid organizationId, Guid userId, string fileName, string storageKey, string storageProvider, long size)
+    /// <summary>Microsoft Teams (Phase 168).</summary>
+    public const string Teams = "teams";
+
+    private WorkspaceImport(Guid id, Guid organizationId, Guid userId, string source, string fileName, string storageKey, string storageProvider, long size)
     {
         Id = id;
         OrganizationId = organizationId;
         UserId = userId;
+        Source = source;
         FileName = fileName;
         StorageKey = storageKey;
         StorageProvider = storageProvider;
@@ -40,6 +44,9 @@ public sealed class WorkspaceImport
 
     /// <summary>The owner who uploaded it, or who started it last: becomes administrator of the new channels.</summary>
     public Guid UserId { get; private set; }
+
+    /// <summary>The product the file comes from: <see cref="Slack"/> or <see cref="Teams"/>.</summary>
+    public string Source { get; private set; }
 
     public string FileName { get; private set; }
 
@@ -81,8 +88,8 @@ public sealed class WorkspaceImport
     public bool IsRunning => Status is WorkspaceImportStatus.Checking or WorkspaceImportStatus.Importing;
 
     public static WorkspaceImport Upload(
-        Guid id, Guid organizationId, Guid userId, string fileName, string storageKey, string storageProvider, long size, DateTimeOffset nowUtc) =>
-        new(id, organizationId, userId, fileName.Length > 200 ? fileName[..200] : fileName, storageKey, storageProvider, size)
+        Guid id, Guid organizationId, Guid userId, string source, string fileName, string storageKey, string storageProvider, long size, DateTimeOffset nowUtc) =>
+        new(id, organizationId, userId, source, fileName.Length > 200 ? fileName[..200] : fileName, storageKey, storageProvider, size)
         {
             CreatedTicks = nowUtc.UtcTicks,
             AvailableTicks = nowUtc.UtcTicks,

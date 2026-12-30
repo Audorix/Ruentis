@@ -201,7 +201,7 @@ const texts = {
     partnerRoom: 'Partner room',
     partnerRoomNotice: 'Partner room: shared with people outside the organization.',
     edited: 'edited',
-    imported: 'imported from Slack',
+    imported: (source: string) => `imported from ${importSource(source)}`,
     olderMessages: 'Older messages',
     reconnecting: 'Reconnecting…',
     offline: 'Offline. Messages will update when the connection is back.',
@@ -472,7 +472,7 @@ const texts = {
     partnerRoom: 'Sala de socios',
     partnerRoomNotice: 'Sala de socios: compartida con personas ajenas a la organización.',
     edited: 'editado',
-    imported: 'importado de Slack',
+    imported: (source: string) => `importado de ${importSource(source)}`,
     olderMessages: 'Mensajes anteriores',
     reconnecting: 'Reconectando…',
     offline: 'Sin conexión. Los mensajes se actualizarán cuando vuelva la conexión.',
@@ -845,6 +845,11 @@ export function formatTime(iso: string, lang: Language = language): string {
     : date.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
 }
 
+/** The product something was imported from, as in the web app. */
+function importSource(source: string | null | undefined): string {
+  return source === 'teams' ? 'Microsoft Teams' : 'Slack';
+}
+
 type EntryForText = Pick<ConversationEntryResponse, 'kind' | 'actor' | 'subject' | 'text' | 'replyTo'>;
 const webEntries: Record<Language, Record<string, string>> = { en: webEn.conversations.entries, es: webEs.conversations.entries };
 const webRoles: Record<Language, Record<string, string>> = { en: webEn.conversations.roles, es: webEs.conversations.roles };
@@ -885,7 +890,7 @@ export function describeEntry(entry: EntryForText, type: ConversationSummaryResp
     case 'exported':
       return fill('exported', { actor });
     case 'imported':
-      return fill('imported', { actor });
+      return fill('imported', { actor, source: importSource(entry.text) });
     case 'renamed':
       return fill('renamed', { actor, title });
     case 'description_changed':

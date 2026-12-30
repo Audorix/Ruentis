@@ -279,6 +279,8 @@ describe('ConversationsPage', () => {
     expect(describeEntry({ ...entry, kind: 'role_changed' }, 'group', i18n.t)).toBe('Ben Brown hizo a Dana Diaz Administrador');
     expect(describeEntry({ ...entry, kind: 'created', text: null }, 'direct', i18n.t)).toBe('Ben Brown inició la conversación');
     expect(describeEntry({ ...entry, kind: 'member_left', actor: null }, 'group', i18n.t)).toBe('Alguien salió');
+    expect(describeEntry({ ...entry, kind: 'imported', text: 'teams' }, 'channel', i18n.t)).toBe('Ben Brown importó este canal de Microsoft Teams');
+    expect(describeEntry({ ...entry, kind: 'imported', text: 'slack' }, 'channel', i18n.t)).toBe('Ben Brown importó este canal de Slack');
   });
 
   it('tells automatic routing apart from a person assigning (Phase 55)', async () => {

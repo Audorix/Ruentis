@@ -475,7 +475,7 @@
         "Retention_DeletedMessageDays": "Deleted messages can be restored for (days, 0 = erase at once)",
         "Exports_AvailableDays": "Exports can be downloaded for (days)",
         "Exports_MaxFileBytes": "Attached files in one export",
-        "Imports_MaxFileBytes": "Slack export to import (0 = off)",
+        "Imports_MaxFileBytes": "Slack or Teams export to import (0 = off)",
         "Retention_ClosedSessionDays": "Delete signed-out and expired sign-in sessions after (days, 0 = keep)",
         "Search_Enabled": "Message search",
         "Notifications_EmailEnabled": "Email notifications",

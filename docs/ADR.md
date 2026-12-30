@@ -1205,3 +1205,28 @@ before it happens (Phase 165).
 
 **Consequences:** Something taken away by hand returns with the next change to the person's groups. Disconnecting leaves access as it is,
 because ending a connection should not lock people out.
+
+## ADR-071: Microsoft Teams is exported by a script the company runs
+
+**Context:** Companies want to move from Microsoft Teams (Phase 168). Microsoft offers no file to download, as Slack does. Messages can be
+read through Microsoft Graph with an administrator's consent, or searched with its tools for legal cases, which need special licences and
+give files made for lawyers.
+
+**Decision:**
+
+- *The company runs a script and uploads the result.* Ruentis could have connected to Microsoft itself. Then every installation would hold
+  the right to read all channel messages of a company, for something that is done once. The script is short and readable, only reads, and keeps
+  no secret.
+- *The script stores Microsoft's answers as they come.* They are turned into messages on the server, where this is tested and can be corrected
+  without a new export. An index file names teams, channels, people and what could not be read.
+- *One importer, two readers.* `ImportSource` recognizes the file by its index. Check, report, matching, retries and limits are the same for both.
+- *When in doubt, private.* A channel becomes public only if it is a standard channel and Microsoft says that its team is public.
+- *HTML becomes our Markdown subset* (ADR-033). Nothing of it reaches a browser as HTML. Unknown elements keep their text.
+- *A channel is sorted in memory.* Microsoft sorts by the last change of a thread, so the order is only known at the end. Limits per channel
+  keep this bounded. Two messages of the same millisecond get neighbouring positions, always in the same order.
+- *Files stay where they are.* Messages link to SharePoint, which still asks who may open them.
+- *Chats between people are not read.*
+
+See the [guide](teams-import.md) and the [Phase 168 record](releases/phase-168-microsoft-teams-import.md).
+
+**Consequences:** Someone has to use PowerShell once. If Microsoft changes its answers, the reader has to follow.

@@ -203,6 +203,7 @@ internal sealed class WorkspaceImportConfiguration : IEntityTypeConfiguration<Wo
         builder.ToTable("workspace_imports");
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(i => i.Source).HasMaxLength(ConversationEvent.ImportedFromMaxLength).HasDefaultValue(WorkspaceImport.Slack);
         builder.Property(i => i.FileName).HasMaxLength(200);
         builder.Property(i => i.StorageKey).HasMaxLength(200);
         builder.Property(i => i.StorageProvider).HasMaxLength(32);
@@ -222,7 +223,7 @@ internal sealed class ImportedChannelConfiguration : IEntityTypeConfiguration<Im
     {
         builder.ToTable("imported_channels");
         builder.Property(c => c.Id).ValueGeneratedNever();
-        builder.Property(c => c.SourceKey).HasMaxLength(64);
+        builder.Property(c => c.SourceKey).HasMaxLength(128);
 
         // Two workers can never both write after the same position.
         builder.Property(c => c.Position).IsConcurrencyToken();

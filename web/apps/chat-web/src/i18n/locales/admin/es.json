@@ -475,7 +475,7 @@
         "Retention_DeletedMessageDays": "Los mensajes eliminados se pueden restaurar durante (días, 0 = borrar al momento)",
         "Exports_AvailableDays": "Las exportaciones se pueden descargar durante (días)",
         "Exports_MaxFileBytes": "Archivos adjuntos en una exportación",
-        "Imports_MaxFileBytes": "Exportación de Slack que importar (0 = desactivado)",
+        "Imports_MaxFileBytes": "Exportación de Slack o Teams que importar (0 = desactivado)",
         "Retention_ClosedSessionDays": "Eliminar sesiones cerradas o caducadas tras (días, 0 = conservar)",
         "Search_Enabled": "Búsqueda de mensajes",
         "Notifications_EmailEnabled": "Notificaciones por correo",

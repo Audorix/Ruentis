@@ -43,13 +43,13 @@ public sealed class ImportRulesTests
             [{"type":"message","user":"U1","text":"the plan","ts":"1600100000.000100","files":[{"name":"plan.pdf"}],"edited":{"ts":"1600100009.000000"}},
              {"type":"message","subtype":"bot_message","bot_id":"B1","username":"Builds","text":"","attachments":[{"fallback":"Build ok"}],"ts":"1600100001.000100","thread_ts":"1600100000.000100"}]
             """));
-        var records = new List<SlackRecord>();
+        var records = new List<SourceRecord>();
         await foreach (var record in export.ReadChannelAsync(export.Channels[0], TestContext.Current.CancellationToken))
         {
             records.Add(record);
         }
 
-        var messages = records.Select(r => r.Message).OfType<SlackMessage>().ToList();
+        var messages = records.Select(r => r.Message).OfType<SourceMessage>().ToList();
         Assert.Equal(["first", "second", "the plan\n📎 plan.pdf", "Build ok"], messages.Select(m => m.Text));
         Assert.Equal(("bot:B1", "Builds", messages[2].Position), (messages[3].AuthorKey, messages[3].AuthorName, messages[3].ThreadPosition));
         Assert.Equal(1, messages[0].Reactions);
@@ -65,10 +65,10 @@ public sealed class ImportRulesTests
         Assert.Equal("import_file_unreadable", (await Assert.ThrowsAsync<ImportFileException>(() => OpenAsync(("users.json", "{}"), ("channels.json", "[]")))).Code);
         using var text = new MemoryStream(Encoding.UTF8.GetBytes("not a zip"));
         Assert.Equal("import_not_slack_export",
-            (await Assert.ThrowsAsync<ImportFileException>(() => SlackExport.OpenAsync(text, TestContext.Current.CancellationToken))).Code);
+            (await Assert.ThrowsAsync<ImportFileException>(() => ImportSource.OpenAsync(text, TestContext.Current.CancellationToken))).Code);
     }
 
-    private static async Task<SlackExport> OpenAsync(params (string Name, string Content)[] files)
+    private static async Task<ImportSource> OpenAsync(params (string Name, string Content)[] files)
     {
         var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
@@ -81,6 +81,6 @@ public sealed class ImportRulesTests
         }
 
         stream.Position = 0;
-        return await SlackExport.OpenAsync(stream, TestContext.Current.CancellationToken);
+        return await ImportSource.OpenAsync(stream, TestContext.Current.CancellationToken);
     }
 }

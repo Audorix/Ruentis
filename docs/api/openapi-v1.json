@@ -6363,7 +6363,7 @@
         "tags": [
           "Organizations"
         ],
-        "summary": "Uploads a Slack export (multipart/form-data, field 'file') and checks it. Nothing is imported until it is started.",
+        "summary": "Uploads a Slack or Microsoft Teams export (multipart/form-data, field 'file') and checks it. Nothing is imported until it is started.",
         "parameters": [
           {
             "name": "organizationId",

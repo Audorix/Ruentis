@@ -50,7 +50,7 @@ public sealed class UntrustedInputTests
         }
 
         file.Position = 0;
-        Assert.Equal("import_file_unreadable", (await Assert.ThrowsAsync<ImportFileException>(() => SlackExport.OpenAsync(file, Ct))).Code);
+        Assert.Equal("import_file_unreadable", (await Assert.ThrowsAsync<ImportFileException>(() => ImportSource.OpenAsync(file, Ct))).Code);
     }
 
     [Fact]

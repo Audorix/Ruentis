@@ -1538,7 +1538,7 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
 
                     b.Property<string>("SourceKey")
                         .IsRequired()
-                        .HasMaxLength(64)
+                        .HasMaxLength(128)
                         .HasColumnType("TEXT")
                         .HasColumnName("source_key");
 
@@ -2157,6 +2157,14 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<long>("Size")
                         .HasColumnType("INTEGER")
                         .HasColumnName("size");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("slack")
+                        .HasColumnName("source");
 
                     b.Property<string>("Status")
                         .IsRequired()
