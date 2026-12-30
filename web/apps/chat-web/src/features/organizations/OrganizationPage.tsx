@@ -27,6 +27,7 @@ import { OrganizationTicketsSection } from './OrganizationTicketsSection';
 import { OrganizationAiSection, OrganizationSpeechSection } from './OrganizationAiSection';
 import { OrganizationImportsSection } from './OrganizationImportsSection';
 import { OrganizationSsoSection } from './OrganizationSsoSection';
+import { OrganizationTwoStepSection } from './OrganizationTwoStepSection';
 import { OrganizationAccessSection } from './OrganizationAccessSection';
 import { WorkspaceChannelAccessSection } from './WorkspaceChannelAccessSection';
 import { WidgetsSection } from '../widgets/WidgetsSection';
@@ -214,7 +215,7 @@ function Organization() {
                 {t('organizations.members', { count: memberCount })}
               </h2>
               <PeopleList
-                items={members.members.map((m) => ({ key: m.user.id, user: m.user, role: m.role, supportAgent: !!m.supportAgent }))}
+                items={members.members.map((m) => ({ key: m.user.id, user: m.user, role: m.role, supportAgent: !!m.supportAgent, ...(m.twoStep ? { meta: t(`twoStepRule.use.${m.twoStep}`) } : {}) }))}
                 actions={(member) => (
                   <>
                     {member.key !== user.id && (
@@ -300,6 +301,7 @@ function Organization() {
         {tab === 'settings' && (
           <>
             {canManage && <OrganizationSettingsSection organization={organization} onSaved={setOrganization} />}
+            {canManage && <OrganizationTwoStepSection organization={organization} members={members.members} onSaved={setOrganization} />}
             {canManage && <OrganizationDomainsSection organizationId={organization.id} />}
             {canManage && <OrganizationSsoSection organizationId={organization.id} />}
             {canManage && <OrganizationDriveSection organizationId={organization.id} provider="microsoft" />}

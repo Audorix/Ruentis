@@ -2193,5 +2193,41 @@
   },
   "reporting": {
     "reportPerson": "Denunciar a {{name}}"
+  },
+  "twoStepRule": {
+    "title": "Se exige la verificación en dos pasos",
+    "byOrganization_one": "{{names}} exige la verificación en dos pasos a sus miembros.",
+    "byOrganization_other": "{{names}} exigen la verificación en dos pasos a sus miembros.",
+    "byInstallation": "Los administradores necesitan la verificación en dos pasos para abrir la administración.",
+    "setUp": "Configúrela ahora para continuar. Necesita su contraseña y una aplicación de autenticación en el teléfono.",
+    "signInAgain": "Inicie sesión de nuevo para continuar. Si usa una contraseña, tenga a mano su aplicación de autenticación.",
+    "addPassword": "Su cuenta aún no tiene contraseña. Cree una con el enlace que le enviaremos por correo, inicie sesión con ella y configure la verificación en dos pasos.",
+    "signInAgainAction": "Iniciar sesión de nuevo",
+    "addPasswordAction": "Cerrar sesión y crear una contraseña",
+    "setUpAction": "Configurarla",
+    "look": "Ver mi cuenta",
+    "later": "Más tarde",
+    "leave": "Salir de {{name}}",
+    "organizationFrom_one": "A partir del {{date}}, {{names}} exige la verificación en dos pasos.",
+    "organizationFrom_other": "A partir del {{date}}, {{names}} exigen la verificación en dos pasos.",
+    "installationFrom": "A partir del {{date}}, los administradores necesitan la verificación en dos pasos.",
+    "use": {
+      "on": "Verificación en dos pasos activada",
+      "off": "Sin verificación en dos pasos",
+      "provider": "Inicia sesión con otro servicio"
+    },
+    "org": {
+      "title": "Verificación en dos pasos",
+      "hint": "Pida a los miembros un código de su teléfono al iniciar sesión con contraseña. No incluye a los invitados.",
+      "required": "Los miembros deben usar la verificación en dos pasos",
+      "from": "Obligatoria a partir del",
+      "fromHint": "Hasta ese día los miembros ven un aviso. Después solo pueden abrir Ruentis cuando la hayan configurado.",
+      "byProvider": "Basta con iniciar sesión con otro servicio",
+      "byProviderHint": "Google, Microsoft, Apple o su propio servicio de inicio de sesión (SSO). Ruentis no puede ver si ese servicio pide un segundo paso.",
+      "without_one": "{{count}} miembro aún tiene que configurarla.",
+      "without_other": "{{count}} miembros aún tienen que configurarla.",
+      "withoutNone": "Todos los miembros están listos.",
+      "saved": "Guardado."
+    }
   }
 }

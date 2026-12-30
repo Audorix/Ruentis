@@ -1,5 +1,21 @@
 namespace Audorix.Ruentis.Domain.Sessions;
 
+/// <summary>How a session was started; the two-step rules (Phase 156) ask for it.</summary>
+public enum SessionSignInMethod
+{
+    /// <summary>Started before this was recorded.</summary>
+    Unknown = 0,
+
+    /// <summary>With the password alone.</summary>
+    Password = 1,
+
+    /// <summary>With the password and a code.</summary>
+    TwoStep = 2,
+
+    /// <summary>Through Google, Microsoft, Apple or an organization's own sign-in.</summary>
+    Provider = 3,
+}
+
 /// <summary>
 /// A server-side record of one signed-in browser session. The authentication cookie carries
 /// only the session identifier; revoking the record ends the session on its next request,
@@ -30,6 +46,8 @@ public sealed class UserSession
     /// <summary>Whether the user chose to stay signed in across browser restarts.</summary>
     public bool Persistent { get; private set; }
 
+    public SessionSignInMethod SignInMethod { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public DateTimeOffset LastSeenAtUtc { get; private set; }
@@ -38,7 +56,8 @@ public sealed class UserSession
 
     public DateTimeOffset? RevokedAtUtc { get; private set; }
 
-    public static UserSession Start(Guid id, Guid userId, string description, bool persistent, DateTimeOffset nowUtc, TimeSpan lifetime)
+    public static UserSession Start(Guid id, Guid userId, string description, bool persistent, DateTimeOffset nowUtc, TimeSpan lifetime,
+        SessionSignInMethod method = SessionSignInMethod.Unknown)
     {
         if (id == Guid.Empty || userId == Guid.Empty)
         {
@@ -57,8 +76,11 @@ public sealed class UserSession
             text = text[..DescriptionMaxLength];
         }
 
-        return new UserSession(id, userId, text, persistent, nowUtc, nowUtc + lifetime);
+        return new UserSession(id, userId, text, persistent, nowUtc, nowUtc + lifetime) { SignInMethod = method };
     }
+
+    /// <summary>The person gave their password and a code in this session, or switched two-step sign-in off in it.</summary>
+    public void ChangeSignInMethod(SessionSignInMethod method) => SignInMethod = method;
 
     public bool IsActive(DateTimeOffset nowUtc) => RevokedAtUtc is null && nowUtc < ExpiresAtUtc;
 

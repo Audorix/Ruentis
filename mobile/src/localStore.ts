@@ -202,11 +202,13 @@ export function storeFileName(server: string, userId: string): string {
 /**
  * A failure worth sending again later: no connection, a timeout, a server error, or a session that
  * ended (the message goes out after signing in again). The server
+ * holding the person back until they use two-step sign-in (Phase 156) is waited for too; the server
  * refusing the message (validation, permissions, a closed conversation) is final.
  */
 export function isRetryable(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
   if (error.kind !== 'http') return true;
+  if (error.code === 'two_step_setup_required') return true;
   const status = error.status;
   return status === undefined || status === 401 || status === 408 || status === 429 || status >= 500;
 }

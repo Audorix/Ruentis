@@ -77,6 +77,7 @@ public static class AuditActions
     public const string UserSessionsRevoked = "admin.user.sessions_revoked";
     public const string UserEmailConfirmed = "admin.user.email_confirmed";
     public const string UserConfirmationSent = "admin.user.confirmation_sent";
+    public const string UserTwoStepReset = "admin.user.two_step_reset";
     public const string RoleGranted = "admin.user.role_granted";
     public const string RoleRevoked = "admin.user.role_revoked";
     public const string OrganizationRenamed = "admin.organization.renamed";
@@ -91,6 +92,7 @@ public static class AuditActions
     public const string AccountDeleted = "auth.account_deleted";
     public const string UserDeleted = "admin.user.deleted";
     public const string ConversationExported = "conversation.exported";
+    public const string OrganizationTwoStepRuleChanged = "organization.two_step_rule_changed";
     public const string DriveConfigured = "organization.drive_configured";
     public const string DriveRemoved = "organization.drive_removed";
     public const string FileStoreChosen = "organization.file_storage_chosen";

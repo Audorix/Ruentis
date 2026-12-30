@@ -14,6 +14,7 @@ using Audorix.Ruentis.Contracts.V1.Auth;
 using Audorix.Ruentis.Contracts.V1.Users;
 using Audorix.Ruentis.Domain;
 using Audorix.Ruentis.Domain.Organizations;
+using Audorix.Ruentis.Domain.Sessions;
 using Audorix.Ruentis.Infrastructure.Identity;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -59,9 +60,9 @@ internal static class AuthEndpoints
         limited.MapPost("/app/session", CompleteAppSignInAsync)
             .WithSummary("Exchanges the code a browser sign-in returned to the app, with the secret that started it, for a session cookie. A code works once, for two minutes.");
 
-        auth.MapPost("/logout", LogoutAsync).RequireAuthorization().WithSummary("Ends the current session.");
+        auth.MapPost("/logout", LogoutAsync).RequireAuthorization().WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Ends the current session.");
 
-        var sessions = auth.MapGroup("/sessions").RequireAuthorization();
+        var sessions = auth.MapGroup("/sessions").RequireAuthorization().WithMetadata(new AllowedWithoutTwoStep());
         sessions.MapGet(string.Empty, ListSessionsAsync).WithSummary("Lists the caller's active sessions.");
         sessions.MapDelete("/{sessionId:guid}", RevokeSessionAsync).WithSummary("Revokes one of the caller's sessions.");
         sessions.MapPost("/revoke-others", RevokeOtherSessionsAsync).WithSummary("Revokes every session except the current one.");
@@ -197,11 +198,12 @@ internal static class AuthEndpoints
             details = new Dictionary<string, object?> { ["second_step"] = check == TwoStepCheck.AcceptedRecoveryCode ? "recovery_code" : "app" };
         }
 
-        await SessionSignIn.SignInAsync(context, signIn, sessions, user, request.RememberMe, cancellationToken).ConfigureAwait(false);
+        var sessionId = await SessionSignIn.SignInAsync(
+            context, signIn, sessions, user, request.RememberMe, details is null ? SessionSignInMethod.Password : SessionSignInMethod.TwoStep, cancellationToken).ConfigureAwait(false);
         await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(), details, cancellationToken: cancellationToken).ConfigureAwait(false);
         var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(UserEndpoints.ToResponse(current));
+        return TypedResults.Ok(await UserEndpoints.DescribeAsync(context, current, sessionId, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<NoContent> LogoutAsync(
@@ -279,10 +281,11 @@ internal static class AuthEndpoints
             return Problem(StatusCodes.Status400BadRequest, ErrorCodes.AppSignInInvalid);
         }
 
-        await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
+        var sessionId = await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(),
             new Dictionary<string, object?> { ["provider"] = ticket!.Provider, ["app"] = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(UserEndpoints.ToResponse(await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false)));
+        var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(await UserEndpoints.DescribeAsync(context, current, sessionId, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<RedirectHttpResult> ExternalCallbackAsync(
@@ -345,7 +348,7 @@ internal static class AuthEndpoints
                 return TypedResults.Redirect(appSignIn.SuccessAddress(user.Id, provider.Name, app));
             }
 
-            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
+            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
             return TypedResults.Redirect(new Uri(urls.Value.BaseUri, LocalReturnUrl.Normalize(returnUrl).TrimStart('/')).AbsoluteUri);
         }
         finally
@@ -438,7 +441,7 @@ internal static class AuthEndpoints
             if (!await enrollment.HasActiveMembershipAsync(organizationId, user.Id, cancellationToken).ConfigureAwait(false)) return Fail();
             if (app is not null) return TypedResults.Redirect(appSignIn.SuccessAddress(user.Id, "organization_sso", app));
 
-            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, cancellationToken).ConfigureAwait(false);
+            await SessionSignIn.SignInAsync(context, signIn, sessions, user, persistent: true, SessionSignInMethod.Provider, cancellationToken).ConfigureAwait(false);
             await audit.RecordAsync(AuditActions.SignIn, user.Id, "organization", organizationId.ToString(),
                 new Dictionary<string, object?> { ["provider"] = "organization_sso" }, cancellationToken: cancellationToken).ConfigureAwait(false);
             return TypedResults.Redirect(new Uri(urls.Value.BaseUri, LocalReturnUrl.Normalize(returnUrl).TrimStart('/')).AbsoluteUri);
@@ -514,12 +517,15 @@ internal static class AuthEndpoints
 /// <summary>Starts a server-side session and issues the authentication cookie that references it.</summary>
 internal static class SessionSignIn
 {
-    public static async Task SignInAsync(
-        HttpContext context, SignInManager<RuentisUser> signIn, SessionService sessions, RuentisUser user, bool persistent, CancellationToken cancellationToken)
+    /// <summary>Returns the id of the new session.</summary>
+    public static async Task<Guid> SignInAsync(
+        HttpContext context, SignInManager<RuentisUser> signIn, SessionService sessions, RuentisUser user, bool persistent, SessionSignInMethod method,
+        CancellationToken cancellationToken)
     {
         var session = await sessions.StartAsync(
-            user.Id, ClientDescription.FromUserAgent(context.Request.Headers.UserAgent), persistent, cancellationToken).ConfigureAwait(false);
+            user.Id, ClientDescription.FromUserAgent(context.Request.Headers.UserAgent), persistent, method, cancellationToken).ConfigureAwait(false);
         await ReissueCookieAsync(signIn, user, session.Id, persistent).ConfigureAwait(false);
+        return session.Id;
     }
 
     /// <summary>Issues a fresh cookie for an existing session (for example after the security stamp changed).</summary>

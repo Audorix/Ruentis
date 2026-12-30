@@ -17,8 +17,9 @@ type Step =
 /**
  * Two-step sign-in (Phase 155): switched on with a QR code after confirming the password. The
  * recovery codes are shown once. New codes and switching off need the password and a code.
+ * `onChanged`: it was switched on and the recovery codes were seen, or it was switched off.
  */
-export function TwoStepSection() {
+export function TwoStepSection({ onChanged }: { onChanged?: () => Promise<void> | void } = {}) {
   const { t } = useTranslation();
   const [state, setState] = useState<TwoStepStateResponse | null>(null);
   const [step, setStep] = useState<Step>({ name: 'closed' });
@@ -126,7 +127,10 @@ export function TwoStepSection() {
         </form>
       )}
 
-      {step.name === 'codes' && <RecoveryCodes codes={step.codes} onDone={() => go({ name: 'closed' }, t('account.twoStep.done'))} />}
+      {step.name === 'codes' && <RecoveryCodes codes={step.codes} onDone={() => {
+        go({ name: 'closed' }, t('account.twoStep.done'));
+        void onChanged?.();
+      }} />}
 
       {step.name === 'confirm' && (
         <form noValidate onSubmit={(e) => void run(e, async () => {
@@ -136,6 +140,7 @@ export function TwoStepSection() {
             await api.disableTwoStep(password, code);
             await load();
             go({ name: 'closed' }, t('account.twoStep.turnedOff'));
+            await onChanged?.();
           }
         })}>
           <p className="cx-muted">{t(step.action === 'newCodes' ? 'account.twoStep.newCodesHint' : 'account.twoStep.turnOffHint')}</p>

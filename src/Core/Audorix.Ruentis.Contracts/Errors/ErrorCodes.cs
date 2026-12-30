@@ -28,6 +28,8 @@ public static class ErrorCodes
     /// <summary>The password is right; sign in again with the code from the authenticator app as well (Phase 155).</summary>
     public const string TwoStepRequired = "two_step_required";
     public const string TwoStepCodeInvalid = "two_step_code_invalid";
+    /// <summary>403: a rule asks for two-step sign-in, and this session does not have it (Phase 156).</summary>
+    public const string TwoStepSetupRequired = "two_step_setup_required";
     public const string TwoStepLocked = "two_step_locked";
     public const string EmailNotConfirmed = "email_not_confirmed";
     public const string InvalidOrExpiredToken = "invalid_or_expired_token";

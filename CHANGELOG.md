@@ -12,6 +12,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   on the web or in the mobile app, then also asks for a 6-digit code. Ten recovery codes help when the phone is lost, and
   the operator can turn it off with `turn-off-two-step <email>`. The mobile app needs a new build.
   See [Phase 155](docs/releases/phase-155-codes-from-an-authenticator-app.md).
+- **Two-step sign-in can be required (Phase 156).** An organization requires it from its members, and an installation from its
+  administrators, each from a day you choose. Until then people see a reminder. Administrators see who uses it and reset it for
+  someone who lost their phone; that person gets an email. Both rules are off after the upgrade. The mobile app needs a new build.
+  See [Phase 156](docs/releases/phase-156-two-step-rules.md).
+
+### Fixed
+
+- **Light theme on a dark computer:** scroll bars and the calendar icon of date fields are light too. The icon could not be seen.
 
 ## [2.0.0] - 2026-12-29
 

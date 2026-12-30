@@ -16,7 +16,8 @@ const RealtimeContext = createContext<RealtimeState | null>(null);
 /** Connects to the realtime hub while a user is signed in, and disconnects on sign-out. */
 export function RealtimeProvider({ children, factory }: { children: ReactNode; factory?: HubFactory }) {
   const { user } = useAuth();
-  const userId = user?.id;
+  // Held back by a two-step rule (Phase 156): the server refuses the connection until that is settled.
+  const userId = user?.twoStepRule?.appBlocked ? undefined : user?.id;
   const [status, setStatus] = useState<RealtimeStatus>('disconnected');
   const [presence, setPresence] = useState<ReadonlyMap<string, PresenceValue>>(emptyPresence);
   const [client, setClient] = useState<RealtimeClient | null>(null);

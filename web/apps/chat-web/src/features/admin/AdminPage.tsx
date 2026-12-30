@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from '../../app/router';
 import { FormAlert } from '../../shared/components/Field';
 import { useAuth } from '../auth/AuthContext';
+import { TwoStepRuleGate } from '../account/TwoStepRule';
 import { RequireUser } from '../auth/RequireUser';
 import './admin.css';
 import { AdminShell } from './AdminShell';
@@ -51,6 +52,9 @@ function Administration() {
       </section>
     );
   }
+
+  // Phase 156: administrators need two-step sign-in; the server refuses these pages until then.
+  if (user!.twoStepRule?.administrationBlocked) return <TwoStepRuleGate scope="administration" />;
 
   const page = () => {
     switch (tab) {

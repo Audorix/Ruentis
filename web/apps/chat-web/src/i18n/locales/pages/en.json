@@ -2193,5 +2193,41 @@
   },
   "reporting": {
     "reportPerson": "Report {{name}}"
+  },
+  "twoStepRule": {
+    "title": "Two-step sign-in is required",
+    "byOrganization_one": "{{names}} requires two-step sign-in from its members.",
+    "byOrganization_other": "{{names}} require two-step sign-in from their members.",
+    "byInstallation": "Administrators need two-step sign-in to open the administration.",
+    "setUp": "Set it up now to continue. You need your password and an authenticator app on your phone.",
+    "signInAgain": "Sign in again to continue. If you use a password, have your authenticator app ready.",
+    "addPassword": "Your account has no password yet. Create one with the link we send you by email, sign in with it and set up two-step sign-in.",
+    "signInAgainAction": "Sign in again",
+    "addPasswordAction": "Sign out and create a password",
+    "setUpAction": "Set it up",
+    "look": "See my account",
+    "later": "Later",
+    "leave": "Leave {{name}} instead",
+    "organizationFrom_one": "From {{date}}, {{names}} requires two-step sign-in.",
+    "organizationFrom_other": "From {{date}}, {{names}} require two-step sign-in.",
+    "installationFrom": "From {{date}}, administrators need two-step sign-in.",
+    "use": {
+      "on": "Two-step sign-in is on",
+      "off": "No two-step sign-in",
+      "provider": "Signs in with another service"
+    },
+    "org": {
+      "title": "Two-step sign-in",
+      "hint": "Ask members for a code from their phone when they sign in with a password. Guests are not included.",
+      "required": "Members must use two-step sign-in",
+      "from": "Required from",
+      "fromHint": "Until that day members see a reminder. From then on they can only open Ruentis after setting it up.",
+      "byProvider": "Signing in with another service is enough",
+      "byProviderHint": "Google, Microsoft, Apple or your own sign-in service (SSO). Ruentis cannot see whether that service asks for a second step.",
+      "without_one": "{{count}} member still has to set it up.",
+      "without_other": "{{count}} members still have to set it up.",
+      "withoutNone": "All members are ready.",
+      "saved": "Saved."
+    }
   }
 }

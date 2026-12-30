@@ -15,6 +15,7 @@ export const groupIcons: Record<SettingGroup, NavIconName> = {
 export const settingSections: Record<SettingGroup, { key: string; icon: NavIconName; settings: string[] }[]> = {
   access: [
     { key: 'signup', icon: 'door', settings: ['Identity:RegistrationMode', 'Organizations:AllowCreation'] },
+    { key: 'twoStep', icon: 'shield', settings: ['Identity:AdministratorTwoStepFrom', 'Identity:AdministratorTwoStepByProvider'] },
     { key: 'discovery', icon: 'search', settings: ['Discovery:AllowEmailLookup', 'Discovery:AllowOrganizationDirectory'] },
   ],
   features: [

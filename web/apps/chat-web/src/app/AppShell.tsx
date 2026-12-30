@@ -44,6 +44,9 @@ const ChannelPage = page(() => import('../features/business/ChannelPage'), 'Chan
 const SupportPage = page(() => import('../features/business/SupportPage'), 'SupportPage');
 const SearchPage = page(() => import('../features/search/SearchPage'), 'SearchPage');
 const DriveConnectedPage = page(() => import('../features/drives/DriveConnectedPage'), 'DriveConnectedPage');
+const twoStepRule = () => import('../features/account/TwoStepRule');
+const TwoStepRuleGate = lazy(async () => ({ default: (await Promise.all([twoStepRule(), loadTextSections('pages')]))[0].TwoStepRuleGate }));
+const TwoStepRuleNotice = lazy(async () => ({ default: (await Promise.all([twoStepRule(), loadTextSections('pages')]))[0].TwoStepRuleNotice }));
 const MentionsPage = page(() => import('../features/mentions/MentionsPage'), 'MentionsPage');
 
 const routes: Record<string, ComponentType> = {
@@ -107,6 +110,21 @@ export function AppShell() {
     </a>
   );
 
+  // Phase 156: an organization requires two-step sign-in; until then only this is there.
+  if (user?.twoStepRule?.appBlocked) {
+    return (
+      <div className="cx-app is-held">
+        {skip}
+        <main id="main" ref={main} className="cx-app-main" tabIndex={-1}>
+          <Suspense fallback={<p className="cx-muted p-3">{t('auth.working')}</p>}>
+            <TwoStepRuleGate scope="app" />
+          </Suspense>
+        </main>
+        {!config?.brandingRemoved && <CopyrightNotice className="cx-copyright cx-app-copyright" />}
+      </div>
+    );
+  }
+
   if (user) {
     return (
       <div className={`cx-app${pathname === '/support' ? ' is-support-app' : pathname === '/admin' ? ' is-admin-app' : ''}`}>
@@ -115,6 +133,7 @@ export function AppShell() {
         {/* Full-height chat layout for conversations and an open private chat (not the private chats list or invitation). */}
         <main id="main" ref={main} className={`cx-app-main${pathname === '/conversations' || (pathname === '/private' && query.get('id')) ? ' is-chat' : ''}${pathname === '/support' ? ' is-support' : pathname === '/admin' ? ' is-admin' : ''}`} tabIndex={-1}>
           <Suspense fallback={<p className="cx-muted p-3">{t('auth.working')}</p>}>
+            {user.twoStepRule && pathname !== '/account' && <TwoStepRuleNotice rule={user.twoStepRule} />}
             <Page />
           </Suspense>
         </main>

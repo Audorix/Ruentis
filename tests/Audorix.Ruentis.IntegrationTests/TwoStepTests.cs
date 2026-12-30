@@ -190,7 +190,7 @@ public sealed class TwoStepTests
         }
     }
 
-    private static Task<RuentisApiFactory> StartAsync(TestDatabase db, Clock clock, Dictionary<string, string?>? extra = null) =>
+    internal static Task<RuentisApiFactory> StartAsync(TestDatabase db, Clock clock, Dictionary<string, string?>? extra = null) =>
         TestUsers.StartAsync(db, extra, services =>
         {
             services.RemoveAll<TimeProvider>();
@@ -206,9 +206,9 @@ public sealed class TwoStepTests
         return userId;
     }
 
-    private static async Task<(byte[] Key, List<string> Codes)> EnableAsync(ApiSession session, TimeProvider clock)
+    internal static async Task<(byte[] Key, List<string> Codes)> EnableAsync(ApiSession session, TimeProvider clock, string email = Email)
     {
-        AssertStatus(HttpStatusCode.OK, await session.LoginAsync(Email, Password));
+        AssertStatus(HttpStatusCode.OK, await session.LoginAsync(email, Password));
         var setup = await JsonAsync(await session.PostAsync(Path + "/setup", new { password = Password }));
         var key = FromBase32(setup.GetProperty("key").GetString()!);
         var answer = await session.PostAsync(Path + "/enable", new { ticket = setup.GetProperty("ticket").GetString(), code = TotpCodes.Compute(key, clock.GetUtcNow()) });
@@ -216,10 +216,10 @@ public sealed class TwoStepTests
         return (key, (await JsonAsync(answer)).GetProperty("codes").EnumerateArray().Select(c => c.GetString()!).ToList());
     }
 
-    private static async Task<HttpResponseMessage> SignInAsync(ApiSession session, string password, string code)
+    internal static async Task<HttpResponseMessage> SignInAsync(ApiSession session, string password, string code, string email = Email)
     {
         await session.RefreshCsrfAsync();
-        var response = await session.PostAsync("/api/v1/auth/login", new { email = Email, password, code });
+        var response = await session.PostAsync("/api/v1/auth/login", new { email, password, code });
         if (response.IsSuccessStatusCode)
         {
             await session.RefreshCsrfAsync();
@@ -237,7 +237,7 @@ public sealed class TwoStepTests
         return Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();
     }
 
-    private sealed class Clock : TimeProvider
+    internal sealed class Clock : TimeProvider
     {
         private TimeSpan _shift;
 

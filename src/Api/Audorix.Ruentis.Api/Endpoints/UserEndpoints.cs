@@ -20,38 +20,38 @@ internal static class UserEndpoints
     public static RouteGroupBuilder MapUserEndpoints(this RouteGroupBuilder v1)
     {
         var me = v1.MapGroup("/users/me").RequireAuthorization().WithTags("Users");
-        me.MapGet(string.Empty, GetMeAsync).WithSummary("The signed-in user's account, profile and preferences.");
+        me.MapGet(string.Empty, GetMeAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("The signed-in user's account, profile and preferences.");
         me.MapPut(string.Empty, UpdateProfileAsync).WithSummary("Updates the display name and, when given, the Display ID (handle; 400 handle_invalid or handle_taken).");
-        me.MapPut("/preferences", UpdatePreferencesAsync).WithSummary("Updates user preferences (language, theme, desktop notifications); omitted fields stay unchanged.");
-        me.MapPost("/password", ChangePasswordAsync).WithSummary("Changes the password and signs out other sessions.");
+        me.MapPut("/preferences", UpdatePreferencesAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Updates user preferences (language, theme, desktop notifications); omitted fields stay unchanged.");
+        me.MapPost("/password", ChangePasswordAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Changes the password and signs out other sessions.");
         // Two-step sign-in (Phase 155). Passwords and codes are checked here, so these count as sign-in attempts.
-        me.MapGet("/two-step", GetTwoStepAsync).WithSummary("Whether two-step sign-in is on, and how many recovery codes are left.");
-        var twoStep = me.MapGroup("/two-step").RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
+        me.MapGet("/two-step", GetTwoStepAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether two-step sign-in is on, and how many recovery codes are left.");
+        var twoStep = me.MapGroup("/two-step").WithMetadata(new AllowedWithoutTwoStep()).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
         twoStep.MapPost("/setup", BeginTwoStepAsync).WithSummary("Starts switching on two-step sign-in after confirming the password: the key for the authenticator app. Nothing changes yet.");
         twoStep.MapPost("/enable", EnableTwoStepAsync).WithSummary("Switches on two-step sign-in with the first code from the app, signs out other sessions and returns the recovery codes (shown once).");
         twoStep.MapPost("/recovery-codes", ReplaceRecoveryCodesAsync).WithSummary("Replaces the recovery codes, after confirming the password and a code.");
         twoStep.MapPost("/disable", DisableTwoStepAsync).WithSummary("Switches off two-step sign-in, after confirming the password and a code, and signs out other sessions.");
         // Profile photo and links (redesign 2026-11).
-        me.MapPost("/photo", async (HttpContext http, ProfileMediaService media, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken ct) =>
+        me.MapPost("/photo", async (HttpContext http, ProfileMediaService media, UserProfileService profiles, CancellationToken ct) =>
         {
             var userId = http.User.RequireUserId();
             await MultipartUpload.ReadFileAsync(http, ProfileMediaService.MaxPhotoBytes, (_, _, stream) => media.SetPhotoAsync(userId, stream, null, ct), ct);
             var user = await profiles.GetCurrentAsync(userId, ct);
-            return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, ct)));
+            return TypedResults.Ok(await DescribeAsync(http, user, null, ct));
         }).WithSummary("Sets the profile photo (multipart/form-data, field 'file'): PNG, JPEG or WebP, up to 1 MB, already cropped (the app sends a square image).");
-        me.MapDelete("/photo", async (HttpContext http, ProfileMediaService media, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken ct) =>
+        me.MapDelete("/photo", async (HttpContext http, ProfileMediaService media, UserProfileService profiles, CancellationToken ct) =>
         {
             var userId = http.User.RequireUserId();
             await media.RemovePhotoAsync(userId, ct);
             var user = await profiles.GetCurrentAsync(userId, ct);
-            return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, ct)));
+            return TypedResults.Ok(await DescribeAsync(http, user, null, ct));
         }).WithSummary("Removes the profile photo; initials show again.");
-        me.MapPut("/avatar", async (UpdateAvatarRequest request, HttpContext http, ProfileMediaService media, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken ct) =>
+        me.MapPut("/avatar", async (UpdateAvatarRequest request, HttpContext http, ProfileMediaService media, UserProfileService profiles, CancellationToken ct) =>
         {
             var userId = http.User.RequireUserId();
             await media.SetGeneratedAvatarAsync(userId, request.Style, request.Seed, ct);
             var user = await profiles.GetCurrentAsync(userId, ct);
-            return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, ct)));
+            return TypedResults.Ok(await DescribeAsync(http, user, null, ct));
         }).WithSummary("Selects a locally rendered CC0 avatar style and seed, or clears the generated avatar to use initials.");
         me.MapGet("/links", async (HttpContext http, ProfileMediaService media, CancellationToken ct) =>
             TypedResults.Ok((await media.ListOwnLinksAsync(http.User.RequireUserId(), ct)).Select(ToLink).ToList()))
@@ -83,8 +83,8 @@ internal static class UserEndpoints
             TypedResults.Ok((await media.ListVisibleLinksAsync(http.User.RequireUserId(), userId, ct)).Select(ToLink).ToList()))
             .WithSummary("The person's links you may see: those for contacts when you are their contact; none otherwise.");
 
-        me.MapGet("/deletion", CheckDeletionAsync).WithSummary("Whether the account can be deleted now, and what stands in the way (organizations you are the only owner of).");
-        me.MapPost("/deletion", DeleteAccountAsync)
+        me.MapGet("/deletion", CheckDeletionAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether the account can be deleted now, and what stands in the way (organizations you are the only owner of).");
+        me.MapPost("/deletion", DeleteAccountAsync).WithMetadata(new AllowedWithoutTwoStep())
             .WithSummary("Deletes the signed-in account after confirming the password (or, without one, the email address). Personal data is erased; messages stay as \"Deleted user\". Signs out everywhere.");
 
         v1.MapGet("/admin/installation", GetInstallationAsync)
@@ -161,7 +161,28 @@ internal static class UserEndpoints
     private static DemoDataCountsResponse ToCounts(Application.Demo.DemoDataCounts counts) =>
         new(counts.Users, counts.Organizations, counts.Contacts, counts.Conversations, counts.Messages, counts.Activity, counts.Support, counts.Photos);
 
-    public static CurrentUserResponse ToResponse(CurrentUser user, Application.Administration.EffectivePermissionSet? scopedPermissions = null) => new(
+    /// <summary>The signed-in person with their permissions and the two-step rules their session does not meet.</summary>
+    /// <param name="sessionId">The session just started; null: that of the request.</param>
+    public static async Task<CurrentUserResponse> DescribeAsync(HttpContext context, CurrentUser user, Guid? sessionId, CancellationToken cancellationToken)
+    {
+        var services = context.RequestServices;
+        var unmet = await services.GetRequiredService<TwoStepRuleService>()
+            .FindUnmetAsync(user.Account.Id, sessionId ?? context.User.RequireSessionId(), cancellationToken).ConfigureAwait(false);
+        var permissions = await services.GetRequiredService<IEffectivePermissionReader>()
+            .GetEffectivePermissionsAsync(user.Account.Id, cancellationToken).ConfigureAwait(false);
+        return ToResponse(user, permissions) with { TwoStepRule = unmet is null ? null : ToResponse(unmet) };
+    }
+
+    private static TwoStepRuleResponse ToResponse(UnmetTwoStepRules unmet) => new(
+        unmet.Action switch { TwoStepAction.SetUp => "setUp", TwoStepAction.SignInAgain => "signInAgain", _ => "addPassword" },
+        unmet.From,
+        unmet.AppBlocked,
+        unmet.AdministrationBlocked,
+        unmet.Rules.Any(r => r.OrganizationId is null),
+        unmet.Rules.Where(r => r.OrganizationId is not null)
+            .Select(r => new TwoStepRuleOrganizationResponse(r.OrganizationId!.Value, r.OrganizationName!, r.From, r.Due)).ToList());
+
+    private static CurrentUserResponse ToResponse(CurrentUser user, Application.Administration.EffectivePermissionSet? scopedPermissions) => new(
         user.Account.Id,
         user.Account.Email,
         user.Account.EmailConfirmed,
@@ -185,23 +206,23 @@ internal static class UserEndpoints
             scopedPermissions?.Configured ?? [])).ToList(),
         user.Profile.Handle);
 
-    private static async Task<Ok<CurrentUserResponse>> GetMeAsync(HttpContext context, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken cancellationToken)
+    private static async Task<Ok<CurrentUserResponse>> GetMeAsync(HttpContext context, UserProfileService profiles, CancellationToken cancellationToken)
     {
         var userId = context.User.RequireUserId();
         var user = await profiles.GetCurrentAsync(userId, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, cancellationToken).ConfigureAwait(false)));
+        return TypedResults.Ok(await DescribeAsync(context, user, null, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<Ok<CurrentUserResponse>> UpdateProfileAsync(
-        UpdateProfileRequest request, HttpContext context, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken cancellationToken)
+        UpdateProfileRequest request, HttpContext context, UserProfileService profiles, CancellationToken cancellationToken)
     {
         var userId = context.User.RequireUserId();
         var user = await profiles.UpdateProfileAsync(userId, request.DisplayName ?? string.Empty, cancellationToken, request.Handle).ConfigureAwait(false);
-        return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, cancellationToken).ConfigureAwait(false)));
+        return TypedResults.Ok(await DescribeAsync(context, user, null, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<Ok<CurrentUserResponse>> UpdatePreferencesAsync(
-        UpdatePreferencesRequest request, HttpContext context, UserProfileService profiles, IEffectivePermissionReader permissions, CancellationToken cancellationToken)
+        UpdatePreferencesRequest request, HttpContext context, UserProfileService profiles, CancellationToken cancellationToken)
     {
         var userId = context.User.RequireUserId();
         var user = await profiles.UpdatePreferencesAsync(
@@ -217,7 +238,7 @@ internal static class UserEndpoints
             request.QuietHours is { } quiet ? new Application.Users.QuietHoursChange(quiet.Enabled, quiet.Start, quiet.End, quiet.TimeZone) : null,
             request.SupportAssignmentAlerts,
             request.TranslationLanguage).ConfigureAwait(false);
-        return TypedResults.Ok(ToResponse(user, await permissions.GetEffectivePermissionsAsync(userId, cancellationToken).ConfigureAwait(false)));
+        return TypedResults.Ok(await DescribeAsync(context, user, null, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<NoContent> ChangePasswordAsync(

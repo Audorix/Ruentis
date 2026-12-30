@@ -13,6 +13,7 @@ import { LiveNotifications } from '@/LiveNotifications';
 import { setUpNotifications } from '@/push';
 import { SessionProvider, useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
+import { TwoStepGate } from '@/TwoStepGate';
 import { VersionGate } from '@/VersionGate';
 import { ChatsBeside, useChatsBeside } from '@/wide';
 
@@ -79,9 +80,11 @@ export default function RootLayout() {
         <LeaveWhenEnded />
         <VersionGate>
           <LockGate>
-            <Sides>
-              <Pages />
-            </Sides>
+            <TwoStepGate>
+              <Sides>
+                <Pages />
+              </Sides>
+            </TwoStepGate>
             <CrashQuestion />
           </LockGate>
         </VersionGate>

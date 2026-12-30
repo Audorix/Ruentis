@@ -2311,6 +2311,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/two-step": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Whether members need two-step sign-in and from which day (owners and administrators). 409 two_step_yourself_first while the caller's own session does not meet the rule.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationTwoStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/domains": {
       "get": {
         "tags": [
@@ -9969,7 +10010,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed (or a role name); role: a role name or none; sort: nameAsc, nameDesc.",
+        "summary": "Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff (or a role name); role: a role name or none; sort: nameAsc, nameDesc.",
         "parameters": [
           {
             "name": "q",
@@ -10175,6 +10216,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminSessionsRevokedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/reset-two-step": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Switches off two-step sign-in for someone who lost their phone, signs them out everywhere and tells them by email. Not for your own account.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
                 }
               }
             }
@@ -15326,6 +15398,10 @@
               "null",
               "string"
             ]
+          },
+          "twoStep": {
+            "type": "string",
+            "default": "off"
           }
         }
       },
@@ -18062,6 +18138,16 @@
               "null",
               "string"
             ]
+          },
+          "twoStepRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TwoStepRuleResponse"
+              }
+            ]
           }
         }
       },
@@ -20321,6 +20407,12 @@
           "supportAgent": {
             "type": "boolean",
             "default": false
+          },
+          "twoStep": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20426,6 +20518,17 @@
           "privateChatsRequireSharedTeam": {
             "type": "boolean",
             "default": false
+          },
+          "twoStepFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "twoStepByProvider": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -20471,6 +20574,30 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "OrganizationTwoStepRequest": {
+        "required": [
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "byProvider": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -24258,6 +24385,66 @@
                 "$ref": "#/components/schemas/SupportTranslationResponse"
               }
             ]
+          }
+        }
+      },
+      "TwoStepRuleOrganizationResponse": {
+        "required": [
+          "id",
+          "name",
+          "from",
+          "due"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "due": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TwoStepRuleResponse": {
+        "required": [
+          "action",
+          "from",
+          "appBlocked",
+          "administrationBlocked",
+          "forAdministrators",
+          "organizations"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "appBlocked": {
+            "type": "boolean"
+          },
+          "administrationBlocked": {
+            "type": "boolean"
+          },
+          "forAdministrators": {
+            "type": "boolean"
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TwoStepRuleOrganizationResponse"
+            }
           }
         }
       },

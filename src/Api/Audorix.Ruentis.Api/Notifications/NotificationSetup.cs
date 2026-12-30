@@ -31,7 +31,7 @@ internal static class NotificationSetup
         {
             await notifications.UnsubscribeAsync(http.User.RequireUserId(), request.Endpoint, ct);
             return TypedResults.NoContent();
-        }).WithSummary("Stops push notifications to this browser.");
+        }).WithMetadata(new Identity.AllowedWithoutTwoStep()).WithSummary("Stops push notifications to this browser.");
 
         // Phase 74: phones running the Ruentis app.
         var devices = v1.MapGroup("/notifications/devices").RequireAuthorization().WithTags("Notifications");
@@ -46,7 +46,7 @@ internal static class NotificationSetup
         {
             await notifications.UnregisterDeviceAsync(http.User.RequireUserId(), request.Platform, request.Token, ct);
             return TypedResults.NoContent();
-        }).WithSummary("Stops push notifications to this phone.");
+        }).WithMetadata(new Identity.AllowedWithoutTwoStep()).WithSummary("Stops push notifications to this phone.");
         return v1;
     }
 }

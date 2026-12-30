@@ -94,6 +94,7 @@ internal sealed class RuntimeSettingsManager(
     IInstallationSettingsStore store,
     RuntimeSettingsLoaderAccessor loader,
     AuditService audit,
+    TwoStepRuleService twoStepRules,
     TimeProvider time)
 {
     public IReadOnlyList<RuntimeSettingView> Describe() =>
@@ -110,7 +111,7 @@ internal sealed class RuntimeSettingsManager(
 
     /// <summary>Validates every change against the option rules of the whole installation, then saves and applies it.</summary>
     /// <param name="changes">Key → new value; JSON null resets the key to its file/default value.</param>
-    public async Task<IReadOnlyList<RuntimeSettingView>> SaveAsync(Guid actorId, IReadOnlyDictionary<string, JsonElement>? changes, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RuntimeSettingView>> SaveAsync(Guid actorId, Guid sessionId, IReadOnlyDictionary<string, JsonElement>? changes, CancellationToken cancellationToken)
     {
         if (changes is null || changes.Count == 0)
         {
@@ -155,9 +156,15 @@ internal sealed class RuntimeSettingsManager(
             throw new RequestValidationException(errors);
         }
 
-        ValidateCombined(overlay);
+        var account = ValidateCombined(overlay);
+        if (stored.Keys.Any(k => k.StartsWith("Identity:AdministratorTwoStep", StringComparison.Ordinal)) && account.AdministratorTwoStepFrom is not null)
+        {
+            await twoStepRules.RequireMeetsAsync(actorId, sessionId, account.AdministratorTwoStepByProvider, cancellationToken).ConfigureAwait(false);
+        }
+
         await store.SaveAsync(stored, actorId, time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         await loader.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        twoStepRules.RulesChanged();
         await audit.RecordAsync(AuditActions.SettingsChanged, actorId, "settings", null,
             new Dictionary<string, object?> { ["settings"] = stored.Keys.Order(StringComparer.Ordinal).ToList() }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Describe();
@@ -181,14 +188,15 @@ internal sealed class RuntimeSettingsManager(
     }
 
     /// <summary>Binds the candidate configuration to the options the change affects and runs their own rules.</summary>
-    private void ValidateCombined(Dictionary<string, string?> overlay)
+    private AccountSettings ValidateCombined(Dictionary<string, string?> overlay)
     {
         var candidate = new ConfigurationBuilder().AddConfiguration(configuration).AddInMemoryCollection(overlay).Build();
         var failures = new List<string>();
         failures.AddRange(Bind<AttachmentSettings>(candidate, AttachmentSettings.SectionName).Validate());
         failures.AddRange(Bind<MessagingSettings>(candidate, MessagingSettings.SectionName).Validate());
         failures.AddRange(Bind<PrivateChatSettings>(candidate, PrivateChatSettings.SectionName).Validate());
-        failures.AddRange(Bind<AccountSettings>(candidate, AccountSettings.SectionName).Validate());
+        var account = Bind<AccountSettings>(candidate, AccountSettings.SectionName);
+        failures.AddRange(account.Validate());
         failures.AddRange(Bind<AuditSettings>(candidate, AuditSettings.SectionName).Validate());
         failures.AddRange(Bind<Application.Exports.ExportSettings>(candidate, Application.Exports.ExportSettings.SectionName).Validate());
         failures.AddRange(Bind<Application.Importing.ImportSettings>(candidate, Application.Importing.ImportSettings.SectionName).Validate());
@@ -201,6 +209,8 @@ internal sealed class RuntimeSettingsManager(
         {
             throw new SetupException(StatusCodes.Status400BadRequest, "settings_invalid", null, failures);
         }
+
+        return account;
     }
 
     private static T Bind<T>(IConfiguration configuration, string section)
@@ -219,6 +229,7 @@ internal sealed class RuntimeSettingsManager(
         SettingKind.Duration => "duration",
         SettingKind.Choice => "choice",
         SettingKind.Languages => "languages",
+        SettingKind.Date => "date",
         _ => "extensions",
     };
 }

@@ -167,6 +167,12 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
             case "unconfirmed":
                 users = users.Where(x => !x.User.EmailConfirmed);
                 break;
+            case "twostepon":
+                users = users.Where(x => x.User.TwoFactorEnabled);
+                break;
+            case "twostepoff":
+                users = users.Where(x => !x.User.TwoFactorEnabled && x.User.PasswordHash != null);
+                break;
             default:
                 var filterRole = Domain.Authorization.Roles.Active.FirstOrDefault(r => string.Equals(r, filter, StringComparison.OrdinalIgnoreCase)) ?? filter;
                 users = users.Where(x => db.UserRoles.Any(ur => ur.UserId == x.User.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == filterRole)));
@@ -310,7 +316,8 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
                 mine.Count == 0 ? null : mine.Max(s => s.CreatedAtUtc),
                 mine.Count(s => s.RevokedAtUtc is null && s.ExpiresAtUtc > now),
                 memberships.Count(m => m == id),
-                row.Profile.HasPhoto ? row.Profile.PhotoVersion : 0);
+                row.Profile.HasPhoto ? row.Profile.PhotoVersion : 0,
+                Application.Identity.TwoStepUse.Describe(row.User.TwoFactorEnabled, row.User.PasswordHash is not null));
         }).ToList();
     }
 }

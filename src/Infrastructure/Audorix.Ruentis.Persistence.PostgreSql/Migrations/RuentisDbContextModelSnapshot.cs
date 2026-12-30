@@ -3073,6 +3073,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasDefaultValue(15)
                         .HasColumnName("support_target_urgent_minutes");
 
+                    b.Property<bool>("TwoStepByProvider")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("two_step_by_provider");
+
+                    b.Property<DateOnly?>("TwoStepFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("two_step_from");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
@@ -3762,6 +3772,14 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<DateTimeOffset?>("RevokedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("SignInMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Unknown")
+                        .HasColumnName("sign_in_method");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")

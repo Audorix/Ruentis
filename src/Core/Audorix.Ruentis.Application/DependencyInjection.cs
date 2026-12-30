@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<InstallationService>();
         services.AddScoped<AccountService>();
         services.AddScoped<TwoStepService>();
+        services.AddScoped<TwoStepRuleService>();
+        services.AddSingleton<TwoStepRuleCache>();
         services.AddScoped<SessionService>();
         services.AddSingleton<SessionCheckCache>();
         services.AddScoped<UserProfileService>();

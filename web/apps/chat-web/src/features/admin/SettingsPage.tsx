@@ -192,7 +192,9 @@ function SettingRow({
   const label = t(`admin.settings.keys.${setting.key.replace(/:/g, '_')}`);
   const numeric = typeof value === 'number' ? value : Number(value ?? 0);
   const zero = zeroMeaning(setting);
-  const extra = setting.kind === 'duration'
+  const extra = setting.kind === 'date'
+    ? (value ? null : t('admin.settings.dateOff'))
+    : setting.kind === 'duration'
     ? humanDuration(numeric, t)
     : setting.kind === 'bytes' && numeric === 0 && setting.min === 0
       ? t('admin.settings.zeroUnlimited')
@@ -215,6 +217,9 @@ function SettingRow({
           {setting.choices?.map((c) => <option key={c} value={c}>{t(`admin.choices.${c}`, { defaultValue: c })}</option>)}
         </select>
       );
+      break;
+    case 'date':
+      control = <input id={id} className="form-control" type="date" value={String(value ?? '')} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
       break;
     case 'languages':
     case 'extensions': {

@@ -3,6 +3,7 @@ namespace Audorix.Ruentis.Contracts.V1.Admin;
 /// <summary>An account as installation administrators and auditors see it. Never includes message content.</summary>
 /// <param name="LockedOut">Temporarily locked after failed sign-ins (not the same as disabled).</param>
 /// <param name="PhotoUrl">The person's profile photo (versioned), or null when they show initials.</param>
+/// <param name="TwoStep"><c>on</c>, <c>off</c> or <c>provider</c> (no password: the second step of their sign-in service).</param>
 public sealed record AdminUserResponse(
     Guid Id,
     string Email,
@@ -16,7 +17,8 @@ public sealed record AdminUserResponse(
     DateTimeOffset? LastSignInAtUtc,
     int ActiveSessions,
     int Organizations,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    string TwoStep = "off");
 
 public sealed record AdminUserPageResponse(IReadOnlyList<AdminUserResponse> Items, int Total);
 

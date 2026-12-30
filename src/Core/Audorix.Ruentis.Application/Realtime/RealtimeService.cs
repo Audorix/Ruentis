@@ -63,6 +63,7 @@ public sealed class RealtimeService(
     IRealtimePublisher publisher,
     IRealtimeConnections connections,
     SessionService sessions,
+    Identity.TwoStepRuleService twoStepRules,
     TimeProvider time,
     IClusterPresence cluster)
 {
@@ -200,21 +201,25 @@ public sealed class RealtimeService(
     /// <summary>Renews this instance's shared presence entries (Phase 21; nothing to do on one server).</summary>
     public Task RefreshClusterPresenceAsync(CancellationToken cancellationToken) => cluster.RefreshAsync(state.OnlineUsers(), cancellationToken);
 
-    /// <summary>True when the connection's sign-in session is still active.</summary>
+    /// <summary>True when the connection's sign-in session is still active and no two-step rule holds it back.</summary>
     public async Task<bool> IsSessionActiveAsync(string connectionId, CancellationToken cancellationToken)
     {
         var connection = state.Find(connectionId);
         return connection is not null
-            && await sessions.ValidateAsync(connection.SessionId, connection.UserId, cancellationToken).ConfigureAwait(false);
+            && await MayStayAsync(connection.SessionId, connection.UserId, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Closes connections whose session was revoked or expired. Returns how many were closed.</summary>
+    private async Task<bool> MayStayAsync(Guid sessionId, Guid userId, CancellationToken cancellationToken) =>
+        await sessions.ValidateAsync(sessionId, userId, cancellationToken).ConfigureAwait(false)
+        && !await twoStepRules.IsAppBlockedAsync(userId, sessionId, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Closes connections whose session was revoked or expired, or is held back by a two-step rule. Returns how many were closed.</summary>
     public async Task<int> CloseRevokedSessionsAsync(CancellationToken cancellationToken)
     {
         var closing = new List<string>();
         foreach (var group in state.Snapshot().GroupBy(c => (c.SessionId, c.UserId)))
         {
-            if (!await sessions.ValidateAsync(group.Key.SessionId, group.Key.UserId, cancellationToken).ConfigureAwait(false))
+            if (!await MayStayAsync(group.Key.SessionId, group.Key.UserId, cancellationToken).ConfigureAwait(false))
             {
                 closing.AddRange(group.Select(c => c.ConnectionId));
             }

@@ -137,6 +137,9 @@ internal enum SettingKind
     Choice,
     Languages,
     Extensions,
+
+    /// <summary>yyyy-MM-dd, or an empty text for none.</summary>
+    Date,
 }
 
 internal sealed record SettingDefinition(string Key, string Group, SettingKind Kind, long Min = 0, long Max = long.MaxValue, IReadOnlyList<string>? Choices = null);
@@ -147,6 +150,8 @@ internal static class RuntimeSettingsCatalog
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         new("Identity:RegistrationMode", "access", SettingKind.Choice, Choices: [RegistrationModes.Open, RegistrationModes.Invitation, RegistrationModes.Closed]),
+        new("Identity:AdministratorTwoStepFrom", "access", SettingKind.Date),
+        new("Identity:AdministratorTwoStepByProvider", "access", SettingKind.Boolean),
         new("Organizations:AllowCreation", "access", SettingKind.Boolean),
         new("Discovery:AllowEmailLookup", "access", SettingKind.Boolean),
         new("Discovery:AllowOrganizationDirectory", "access", SettingKind.Boolean),
@@ -218,6 +223,11 @@ internal static class RuntimeSettingsCatalog
                 var choice = value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() : null;
                 return definition.Choices!.FirstOrDefault(c => string.Equals(c, choice, StringComparison.OrdinalIgnoreCase))
                     ?? throw Invalid(definition, "choice_invalid");
+            case SettingKind.Date:
+                var date = value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : throw Invalid(definition, "date_invalid");
+                return date.Length == 0 || DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+                    ? date
+                    : throw Invalid(definition, "date_invalid");
             case SettingKind.Languages or SettingKind.Extensions:
                 if (value.ValueKind != JsonValueKind.Array)
                 {
@@ -247,6 +257,7 @@ internal static class RuntimeSettingsCatalog
             SettingKind.Integer or SettingKind.Bytes => section.Get<long?>(),
             SettingKind.Duration => section.Get<TimeSpan?>() is { } span ? (long)span.TotalSeconds : null,
             SettingKind.Choice => section.Value,
+            SettingKind.Date => section.Value ?? string.Empty,
             _ => section.GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrEmpty(v)).ToList(),
         };
     }
@@ -260,7 +271,8 @@ internal static class RuntimeSettingDefaults
     public static object? For(SettingDefinition definition) => definition.Key switch
     {
         "Identity:RegistrationMode" => RegistrationModes.Open,
-        "Organizations:AllowCreation" or "Discovery:AllowEmailLookup" or "Discovery:AllowOrganizationDirectory" or "PrivateChats:Enabled" or "Attachments:Enabled" or "Widgets:Enabled" or "Search:Enabled" or "Notifications:EmailEnabled" or "Notifications:PushEnabled" => true,
+        "Identity:AdministratorTwoStepFrom" => string.Empty,
+        "Identity:AdministratorTwoStepByProvider" or "Organizations:AllowCreation" or "Discovery:AllowEmailLookup" or "Discovery:AllowOrganizationDirectory" or "PrivateChats:Enabled" or "Attachments:Enabled" or "Widgets:Enabled" or "Search:Enabled" or "Notifications:EmailEnabled" or "Notifications:PushEnabled" => true,
         "AI:OfferToOrganizations" => new Application.Ai.AiSettings().OfferToOrganizations,
         "Notifications:EmailDelay" => (long)new Application.Notifications.NotificationSettings().EmailDelay.TotalSeconds,
         "Notifications:EmailInterval" => (long)new Application.Notifications.NotificationSettings().EmailInterval.TotalSeconds,

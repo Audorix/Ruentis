@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { ConversationScreenList } from '@/chat/ConversationList';
 import { t } from '@/i18n';
 import { usePalette } from '@/theme';
+import { TwoStepNotice } from '@/TwoStepGate';
 import { VersionNotice } from '@/VersionGate';
 import { useChatsBeside } from '@/wide';
 
@@ -13,6 +14,7 @@ export default function ConversationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <VersionNotice />
+      <TwoStepNotice />
       {beside ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 }}>
           <Stack.Screen options={{ title: '', headerRight: undefined }} />

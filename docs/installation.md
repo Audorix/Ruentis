@@ -173,13 +173,15 @@ app under **Admin → Users**.
 ## Someone lost their phone and recovery codes
 
 With [two-step sign-in](releases/phase-155-codes-from-an-authenticator-app.md), a password is not enough to sign in. If the
-request really comes from that person, turn it off for them:
+request really comes from that person, an administrator resets it under **Admin → Users**. When no administrator can sign in,
+turn it off on the server:
 
 ```sh
 dotnet Audorix.Ruentis.Api.dll turn-off-two-step someone@example.org
 ```
 
-Their sessions end, they get an email, and they sign in with the password alone.
+Their sessions end, they get an email, and they sign in with the password alone. If two-step sign-in is
+[required](releases/phase-156-two-step-rules.md) for them, they set it up again right after signing in.
 
 ## Deleting accounts and data retention
 

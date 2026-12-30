@@ -59,6 +59,13 @@ export function setDeletedUserLabelProvider(provider: () => string | undefined):
   deletedUserLabel = provider;
 }
 
+let onHeldBack: () => void = () => undefined;
+
+/** Told when the server holds the person back until they use two-step sign-in (Phase 156). */
+export function setHeldBackListener(listener: () => void): void {
+  onHeldBack = listener;
+}
+
 /**
  * Deleted accounts arrive as `{ deleted: true, displayName: "Deleted user" }`. Every user summary
  * in a response gets the localized label instead, and so does the title of a direct conversation
@@ -207,6 +214,7 @@ async function request<T>(
   }
 
   const problem = parsed && typeof parsed === 'object' && 'code' in parsed ? (parsed as ProblemDocument) : undefined;
+  if (problem?.code === 'two_step_setup_required') onHeldBack();
   throw new ApiError('http', {
     status: response.status,
     ...(problem?.code ? { code: problem.code } : {}),

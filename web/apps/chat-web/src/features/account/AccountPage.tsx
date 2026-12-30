@@ -32,7 +32,7 @@ const isTab = (value: string | null): value is Tab => tabs.includes(value as Tab
  */
 export function AccountPage() {
   const { t } = useTranslation();
-  const { user, status, signOut } = useAuth();
+  const { user, status, signOut, refreshUser } = useAuth();
   const { pathname, query } = useLocation();
   const tab: Tab = isTab(query.get('tab')) ? (query.get('tab') as Tab) : 'profile';
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -122,7 +122,7 @@ export function AccountPage() {
           <div className="cx-profile-grid">
             <div className="cx-profile-stack">
               {user.hasPassword ? <PasswordSection /> : <ExternalOnlySection providers={user.externalProviders} />}
-              <Suspense fallback={null}><TwoStepSection /></Suspense>
+              <Suspense fallback={null}><TwoStepSection onChanged={refreshUser} /></Suspense>
             </div>
             <DeleteAccountSection />
           </div>

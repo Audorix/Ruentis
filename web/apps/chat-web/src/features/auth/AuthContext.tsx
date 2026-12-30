@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthConfigurationResponse, CurrentUserResponse } from '../../shared/api/contracts';
 import { isSupportedLanguage, selectLanguage } from '../../i18n/i18n';
 import { restoreLocalTheme, setThemePreference } from '../../shared/theme';
 import { getAuthConfiguration, getCurrentUser, logout } from './authApi';
 import { disablePush } from '../notifications/pushApi';
+import { setHeldBackListener } from '../../shared/api/httpClient';
 import { clearLocalDrafts } from '../../shared/localDrafts';
 
 export interface AuthState {
@@ -13,6 +14,8 @@ export interface AuthState {
   status: 'loading' | 'ready';
   setUser: (user: CurrentUserResponse | null) => void;
   refresh: () => Promise<void>;
+  /** Asks the server for the user again; without an answer nothing changes. */
+  refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -39,6 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('ready');
   }, [setUser]);
 
+  const refreshUser = useCallback(() => getCurrentUser().then(setUser, () => undefined), [setUser]);
+
+  // A two-step rule came into force while the app was open: the user says what to do. Many requests
+  // can be refused at once, so it is asked at most every ten seconds.
+  const lastHeldBack = useRef(-Infinity);
+  useEffect(() => {
+    setHeldBackListener(() => {
+      if (performance.now() - lastHeldBack.current < 10_000) return;
+      lastHeldBack.current = performance.now();
+      void refreshUser();
+    });
+    return () => setHeldBackListener(() => undefined);
+  }, [refreshUser]);
+
   const signOut = useCallback(async () => {
     try {
       // This browser stops receiving the person's push notifications (Phase 15).
@@ -57,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<AuthState>(
-    () => ({ config, user, status, setUser, refresh, signOut }),
-    [config, user, status, setUser, refresh, signOut],
+    () => ({ config, user, status, setUser, refresh, refreshUser, signOut }),
+    [config, user, status, setUser, refresh, refreshUser, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

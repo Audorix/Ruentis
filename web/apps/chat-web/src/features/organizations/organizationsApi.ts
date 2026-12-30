@@ -82,6 +82,10 @@ export async function listMembers(organizationId: string): Promise<OrganizationM
 export const changeRole = (organizationId: string, userId: string, role: OrganizationRole) =>
   sendJson('PUT', `${base(organizationId)}/members/${encodeURIComponent(userId)}`, { role });
 
+/** Requires two-step sign-in from the members from a day on, or no longer (Phase 156). */
+export const requireTwoStep = async (organizationId: string, body: { required: boolean; from?: string; byProvider?: boolean }) =>
+  (await sendJson<OrganizationResponse>('PUT', `${base(organizationId)}/two-step`, body))!;
+
 export const removeMember = (organizationId: string, userId: string) =>
   sendJson('DELETE', `${base(organizationId)}/members/${encodeURIComponent(userId)}`);
 

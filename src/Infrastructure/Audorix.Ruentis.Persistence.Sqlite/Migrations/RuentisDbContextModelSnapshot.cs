@@ -3068,6 +3068,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasDefaultValue(15)
                         .HasColumnName("support_target_urgent_minutes");
 
+                    b.Property<bool>("TwoStepByProvider")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("two_step_by_provider");
+
+                    b.Property<DateOnly?>("TwoStepFrom")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("two_step_from");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("TEXT")
                         .HasColumnName("updated_at_utc");
@@ -3757,6 +3767,14 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<DateTimeOffset?>("RevokedAtUtc")
                         .HasColumnType("TEXT")
                         .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("SignInMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Unknown")
+                        .HasColumnName("sign_in_method");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("TEXT")

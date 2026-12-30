@@ -3,6 +3,7 @@ using Audorix.Ruentis.Application.Administration;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Email;
 using Audorix.Ruentis.Application.Sessions;
+using Audorix.Ruentis.Domain.Sessions;
 using Audorix.Ruentis.Application.Users;
 using Microsoft.Extensions.Options;
 
@@ -59,6 +60,7 @@ public sealed class TwoStepService(
     IUserAccountManager accounts,
     IUserProfileStore profiles,
     SessionService sessions,
+    TwoStepRuleService rules,
     IEmailSender email,
     AccountEmailComposer composer,
     IOptions<PublicUrlSettings> urls,
@@ -81,9 +83,10 @@ public sealed class TwoStepService(
         await RequireOffAsync(userId, cancellationToken).ConfigureAwait(false);
         var codes = await credentials.EnableAsync(userId, ticket ?? string.Empty, Shorten(code), cancellationToken).ConfigureAwait(false)
             ?? throw new RequestValidationException("code", "two_step_code_invalid");
+        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.TwoStep, cancellationToken).ConfigureAwait(false);
         await sessions.RevokeAllAsync(userId, currentSessionId, cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.TwoStepEnabled, userId, userId, cancellationToken).ConfigureAwait(false);
-        await TellAsync(userId, enabled: true, cancellationToken).ConfigureAwait(false);
+        await TellAsync(userId, TwoStepChange.On, cancellationToken).ConfigureAwait(false);
         return codes;
     }
 
@@ -97,8 +100,14 @@ public sealed class TwoStepService(
 
     public async Task DisableAsync(Guid userId, Guid currentSessionId, string? password, string? code, CancellationToken cancellationToken)
     {
+        if (await rules.IsNeededAsync(userId, currentSessionId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ConflictException("two_step_needed");
+        }
+
         await RequireBothAsync(userId, password, code, cancellationToken).ConfigureAwait(false);
-        await TurnOffAsync(userId, currentSessionId, userId, cancellationToken).ConfigureAwait(false);
+        await TurnOffAsync(userId, currentSessionId, userId, AuditActions.TwoStepDisabled, cancellationToken).ConfigureAwait(false);
+        await sessions.ChangeSignInMethodAsync(currentSessionId, SessionSignInMethod.Password, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -112,16 +121,30 @@ public sealed class TwoStepService(
             return false;
         }
 
-        await TurnOffAsync(userId, null, null, cancellationToken).ConfigureAwait(false);
+        await TurnOffAsync(userId, null, null, AuditActions.TwoStepDisabled, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
-    private async Task TurnOffAsync(Guid userId, Guid? keepSessionId, Guid? actorId, CancellationToken cancellationToken)
+    /// <summary>
+    /// For an administrator helping someone who lost their phone (Phase 156). A rule still applies: the
+    /// person sets it up again after signing in with their password.
+    /// </summary>
+    public async Task ResetByAdministratorAsync(Guid actorId, Guid userId, CancellationToken cancellationToken)
+    {
+        if (!(await credentials.GetAsync(userId, cancellationToken).ConfigureAwait(false)).Enabled)
+        {
+            throw new ConflictException("two_step_not_on");
+        }
+
+        await TurnOffAsync(userId, null, actorId, AuditActions.UserTwoStepReset, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task TurnOffAsync(Guid userId, Guid? keepSessionId, Guid? actorId, string action, CancellationToken cancellationToken)
     {
         await credentials.DisableAsync(userId, cancellationToken).ConfigureAwait(false);
         await sessions.RevokeAllAsync(userId, keepSessionId, cancellationToken).ConfigureAwait(false);
-        await RecordAsync(AuditActions.TwoStepDisabled, actorId, userId, cancellationToken).ConfigureAwait(false);
-        await TellAsync(userId, enabled: false, cancellationToken).ConfigureAwait(false);
+        await RecordAsync(action, actorId, userId, cancellationToken).ConfigureAwait(false);
+        await TellAsync(userId, action == AuditActions.UserTwoStepReset ? TwoStepChange.ResetByAdministrator : TwoStepChange.Off, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RequireOffAsync(Guid userId, CancellationToken cancellationToken)
@@ -172,7 +195,7 @@ public sealed class TwoStepService(
     private Task RecordAsync(string action, Guid? actorId, Guid userId, CancellationToken cancellationToken) =>
         audit.RecordAsync(action, actorId, "user", userId.ToString(), cancellationToken: cancellationToken);
 
-    private async Task TellAsync(Guid userId, bool enabled, CancellationToken cancellationToken)
+    private async Task TellAsync(Guid userId, TwoStepChange change, CancellationToken cancellationToken)
     {
         var account = await accounts.FindByIdAsync(userId, cancellationToken).ConfigureAwait(false);
         var profile = await profiles.FindAsync(userId, cancellationToken).ConfigureAwait(false);
@@ -184,7 +207,7 @@ public sealed class TwoStepService(
         try
         {
             await email.SendAsync(
-                composer.TwoStepChanged(account.Email, profile.DisplayName, profile.UiLanguage, enabled, new Uri(urls.Value.BaseUri, "account?tab=security")),
+                composer.TwoStepChanged(account.Email, profile.DisplayName, profile.UiLanguage, change, new Uri(urls.Value.BaseUri, "account?tab=security")),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (EmailDeliveryException)

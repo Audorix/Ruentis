@@ -100,6 +100,7 @@ export class Realtime {
   private readonly lostListeners = new Set<() => void>();
   status: RealtimeStatus = 'disconnected';
   private paused = false;
+  private held = false;
   private retry: { timer: ReturnType<typeof setTimeout>; attempt: number } | null = null;
   private lastTry = 0;
 
@@ -200,7 +201,7 @@ export class Realtime {
   }
 
   async start(): Promise<void> {
-    if (this.hub) return;
+    if (this.hub || this.held) return;
     const hub = this.factory(`${this.baseUrl}/hubs/chat`);
     this.hub = hub;
     for (const type of ['MessageCreated', 'MessageUpdated', 'MessageDeleted'] as const) {
@@ -310,10 +311,24 @@ export class Realtime {
 
   /** Back in the foreground: connects again, and the screens reload what they show. */
   async resume(): Promise<void> {
-    if (!this.paused) return;
+    if (!this.paused || this.held) return;
     this.paused = false;
     await this.start();
     if (this.status === 'connected') this.reconnectListeners.forEach((l) => l());
+  }
+
+  /** Phase 156: no connection while a two-step rule holds the person back; the server refuses it. */
+  async hold(): Promise<void> {
+    this.held = true;
+    await this.pause();
+  }
+
+  /** The rule is met: connects, and the screens reload what they show. */
+  async release(): Promise<void> {
+    if (!this.held) return;
+    this.held = false;
+    this.paused = true;
+    await this.resume();
   }
 
   async join(conversationId: string): Promise<void> {

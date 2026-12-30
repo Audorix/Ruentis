@@ -38,6 +38,52 @@ describe('AdminPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('resets two-step sign-in for someone who lost their phone, and sets the day for administrators', async () => {
+    const saved: unknown[] = [];
+    const twoStepSettings = [
+      { key: 'Identity:AdministratorTwoStepFrom', group: 'access', kind: 'date', value: '', source: 'default', locked: false, min: null, max: null, choices: null },
+      { key: 'Identity:AdministratorTwoStepByProvider', group: 'access', kind: 'boolean', value: true, source: 'default', locked: false, min: null, max: null, choices: null },
+    ];
+    const list = () => json(200, { items: [{ ...ana(false), twoStep: 'on' }], total: 1 });
+    mockFetch({
+      'GET /api/v1/auth/config': () => json(200, authConfig),
+      'GET /api/v1/users/me': () => json(200, me(allPermissions, ['InstallationAdministrator'])),
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
+      'GET /api/v1/admin/overview': () => json(503, {}),
+      'GET /api/v1/admin/users?filter=all&skip=0&take=8': list,
+      'GET /api/v1/admin/users?filter=twoStepOn&skip=0&take=8': list,
+      'POST /api/v1/admin/users/u-ana/reset-two-step': () => json(200, { ...ana(false), twoStep: 'off', activeSessions: 0 }),
+      'GET /api/v1/admin/settings': () => json(200, twoStepSettings),
+      'PUT /api/v1/admin/settings': (init) => {
+        saved.push(JSON.parse(String(init?.body)));
+        return json(200, twoStepSettings);
+      },
+    });
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/admin?tab=users');
+    const { unmount } = render(<AuthProvider><AdminPage /></AuthProvider>);
+    await screen.findByText('ana@example.org');
+    await user.selectOptions(screen.getByLabelText('Status'), 'Two-step sign-in: On');
+    await user.click(await screen.findByRole('button', { name: 'Manage Ana' }));
+    const panel = screen.getByRole('dialog', { name: 'Details of Ana' });
+    expect(within(panel).getByText('Two-step sign-in').nextElementSibling).toHaveTextContent('On');
+    await user.click(within(panel).getByRole('button', { name: 'Reset two-step sign-in' }));
+    const question = screen.getByRole('alertdialog', { name: 'Reset two-step sign-in for Ana?' });
+    await user.click(within(question).getByRole('button', { name: 'Reset two-step sign-in' }));
+    expect(await screen.findByText('Two-step sign-in is off for Ana. We sent them an email.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset two-step sign-in' })).not.toBeInTheDocument();
+    unmount();
+
+    window.history.replaceState(null, '', '/admin?tab=settings&group=access');
+    render(<AuthProvider><AdminPage /></AuthProvider>);
+    const from = await screen.findByLabelText('Administrators need it from');
+    expect(screen.getByText('No date: not required')).toBeInTheDocument();
+    await user.type(from, '2027-01-15');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
+    expect(saved).toEqual([{ values: { 'Identity:AdministratorTwoStepFrom': '2027-01-15' } }]);
+    window.history.replaceState(null, '', '/admin');
+  });
+
   it('offers source cleanup only after the rollback window and reports what was removed', async () => {
     const job = (overrides: Record<string, unknown>) => ({
       id: 'job-1', sourceProvider: 'Local', destinationProvider: 'S3', state: 'CutoverComplete', totalFiles: 3, copiedFiles: 3, failedFiles: 0,

@@ -42,6 +42,15 @@ public sealed class AccountSettings
     /// <summary>Lifetime of email confirmation and password reset links.</summary>
     public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// People who administer the installation need two-step sign-in from this day on (UTC, yyyy-MM-dd,
+    /// Phase 156). Empty: not required.
+    /// </summary>
+    public DateOnly? AdministratorTwoStepFrom { get; set; }
+
+    /// <summary>Signing in with Google, Microsoft, Apple or an organization's own sign-in is enough for that rule.</summary>
+    public bool AdministratorTwoStepByProvider { get; set; } = true;
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();

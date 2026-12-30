@@ -39,6 +39,9 @@ export class ApiClient {
   /** Told about every answer of the server (Phase 133): a 401 may mean the session ended. */
   onAnswer: ((status: number) => void) | null = null;
 
+  /** The server holds the person back until they use two-step sign-in (Phase 156). */
+  onHeldBack: (() => void) | null = null;
+
   constructor(
     readonly baseUrl: string,
     private readonly fetcher: Fetch = (input, init) => fetch(input, init),
@@ -127,6 +130,7 @@ export class ApiClient {
   private async failure(response: Response): Promise<ApiError> {
     const parsed = await readJson<ProblemDocument>(response);
     const problem = parsed && typeof parsed === 'object' && 'code' in parsed ? (parsed as ProblemDocument) : undefined;
+    if (problem?.code === 'two_step_setup_required') this.onHeldBack?.();
     return new ApiError('http', { status: response.status, ...(problem?.code ? { code: problem.code } : {}), ...(problem?.errors ? { errors: problem.errors } : {}) });
   }
 }

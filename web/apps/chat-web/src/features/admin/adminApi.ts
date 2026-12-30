@@ -1,3 +1,4 @@
+import type { TwoStepUse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
 /** Typed calls to /api/v1/admin (Phase 9). Each one needs its own permission; the server checks it. */
@@ -17,6 +18,8 @@ export interface AdminUser {
   organizations: number;
   /** The person's profile photo, or null when they show initials. */
   photoUrl?: string | null;
+  /** Phase 156. */
+  twoStep?: TwoStepUse;
 }
 
 export interface Page<T> {
@@ -123,7 +126,7 @@ export interface AuditEntry {
   actorPhotoUrl?: string | null;
 }
 
-export type SettingKind = 'boolean' | 'integer' | 'bytes' | 'duration' | 'choice' | 'languages' | 'extensions';
+export type SettingKind = 'boolean' | 'integer' | 'bytes' | 'duration' | 'choice' | 'languages' | 'extensions' | 'date';
 
 export interface RuntimeSetting {
   key: string;
@@ -266,6 +269,8 @@ export const getEffectiveAccessReview = async (id: string, context: EffectiveAcc
 export const disableUser = async (id: string) => (await sendJson<AdminUser>('POST', `${user(id)}/disable`))!;
 export const enableUser = async (id: string) => (await sendJson<AdminUser>('POST', `${user(id)}/enable`))!;
 export const revokeUserSessions = (id: string) => sendJson<{ revoked: number }>('POST', `${user(id)}/revoke-sessions`);
+/** Phase 156: for someone who lost their phone; signs them out everywhere and tells them by email. */
+export const resetUserTwoStep = async (id: string) => (await sendJson<AdminUser>('POST', `${user(id)}/reset-two-step`))!;
 export const confirmUserEmail = async (id: string) => (await sendJson<AdminUser>('POST', `${user(id)}/confirm-email`))!;
 export const resendConfirmation = (id: string) => sendJson('POST', `${user(id)}/resend-confirmation`);
 /** Deletes the account (Phase 13): personal data erased, messages kept as "Deleted user". */

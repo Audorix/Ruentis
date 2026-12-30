@@ -12,7 +12,19 @@ public sealed record CurrentUserResponse(
     IReadOnlyList<string> ExternalProviders,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
-    string? Handle = null);
+    string? Handle = null,
+    TwoStepRuleResponse? TwoStepRule = null);
+
+/// <summary>Two-step sign-in is required of the person, and this session does not have it (Phase 156).</summary>
+/// <param name="Action"><c>setUp</c>, <c>signInAgain</c> (it is on, or their sign-in service is enough, but this session was not started that way) or <c>addPassword</c> (first set a password, with "Forgot password").</param>
+/// <param name="From">The first day it is required, UTC; the earliest of the rules.</param>
+/// <param name="AppBlocked">An organization's rule is in force: everything but the person's own account answers 403 <c>two_step_setup_required</c>.</param>
+/// <param name="AdministrationBlocked">The same for the administration of the installation.</param>
+/// <param name="ForAdministrators">One of the rules is the one for administrators of the installation.</param>
+public sealed record TwoStepRuleResponse(
+    string Action, DateOnly From, bool AppBlocked, bool AdministrationBlocked, bool ForAdministrators, IReadOnlyList<TwoStepRuleOrganizationResponse> Organizations);
+
+public sealed record TwoStepRuleOrganizationResponse(Guid Id, string Name, DateOnly From, bool Due);
 
 /// <summary>Another user as shown to the caller. Never includes the email address.</summary>
 /// <param name="Deleted">The account was deleted; show a localized "Deleted user" instead of <paramref name="DisplayName"/>.</param>

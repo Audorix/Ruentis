@@ -276,6 +276,7 @@ public static class RuentisApiComposition
         app.UseOrganizationOidcCallbackRegistration();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseTwoStepRules();
         app.UseRateLimiter();
 
         app.MapRuentisHealthEndpoints();

@@ -1,7 +1,8 @@
 import { ApiClient, ApiError } from '../api/client';
 import { ruentis } from '../api/ruentis';
 import { errorText, twoStepTexts } from '../i18n';
-import { afterFailure } from '../twoStep';
+import { isRetryable } from '../localStore';
+import { afterFailure, heldBackText, noticeText } from '../twoStep';
 
 const refused = (code: string) => new ApiError('http', { status: 401, code });
 
@@ -41,5 +42,37 @@ describe('two-step sign-in', () => {
     await ruentis.signIn(api, 'ada@example.org', 'a password', '123456');
     expect(bodies).toEqual([{ email: 'ada@example.org', password: 'a password', rememberMe: true, code: '123456' }]);
     expect(twoStepTexts.code).toBeTruthy();
+  });
+});
+
+describe('two-step sign-in is required (Phase 156)', () => {
+  const organization = (name: string, due: boolean, from = '2027-01-15') => ({ id: name, name, from, due });
+  const rule = (organizations: ReturnType<typeof organization>[], action: 'setUp' | 'signInAgain' | 'addPassword' = 'setUp') =>
+    ({ action, from: '2027-01-15', appBlocked: organizations.some((o) => o.due), administrationBlocked: false, forAdministrators: false, organizations });
+
+  it('says who asks for it and what to do', () => {
+    const text = heldBackText(rule([organization('Acme', true), organization('Later Ltd', false)]), 'en');
+    expect(text.who).toBe('Acme requires two-step sign-in from its members.');
+    expect(text.what).toMatch(/Set it up now/);
+    expect(heldBackText(rule([organization('Acme', true), organization('Iberia', true)], 'signInAgain'), 'es').who)
+      .toBe('Acme e Iberia exigen la verificación en dos pasos a sus miembros.');
+  });
+
+  it('tells before the day, with the first of the days', () => {
+    expect(noticeText(rule([organization('Acme', false, '2027-02-01'), organization('Globex', false)]), 'en')).toBe('From January 15, 2027, Acme and Globex require two-step sign-in.');
+    expect(noticeText(rule([organization('Acme', true)]), 'en')).toBeNull();
+    // Only administrators need it, for a page the app does not have.
+    expect(noticeText({ ...rule([]), forAdministrators: true }, 'en')).toBeNull();
+  });
+
+  it('notices when the server holds the person back, and keeps their messages waiting', async () => {
+    const refusal = { ok: false, status: 403, headers: new Headers({ 'content-type': 'application/problem+json' }), json: async () => ({ code: 'two_step_setup_required' }) };
+    const api = new ApiClient('https://x', (async () => refusal) as unknown as typeof fetch);
+    const held = jest.fn();
+    api.onHeldBack = held;
+    const error = await api.get('/api/v1/conversations').catch((e: unknown) => e);
+    expect(held).toHaveBeenCalledTimes(1);
+    expect(isRetryable(error)).toBe(true);
+    expect(isRetryable(new ApiError('http', { status: 403, code: 'forbidden' }))).toBe(false);
   });
 });

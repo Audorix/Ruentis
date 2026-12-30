@@ -48,6 +48,11 @@ export function UsersPage({ canManage, canReadPermissions, currentUserId }: { ca
       await api.revokeUserSessions(u.id);
       return { ...u, activeSessions: 0 };
     }, t('admin.users.signedOut', { name: u.displayName })),
+    resetTwoStep: (u) => void confirm({
+      title: t('admin.users.twoStep.resetTitle', { name: u.displayName }),
+      text: t('admin.users.twoStep.resetText'),
+      confirmLabel: t('admin.users.twoStep.reset'),
+    }).then((ok) => { if (ok) void act(() => api.resetUserTwoStep(u.id), t('admin.users.twoStep.resetDone', { name: u.displayName })); }),
     confirm: (u) => void act(() => api.confirmUserEmail(u.id)),
     resend: (u) => void act(() => api.resendConfirmation(u.id), t('admin.users.resent')),
     remove: (u) => void confirm({
@@ -83,7 +88,7 @@ export function UsersPage({ canManage, canReadPermissions, currentUserId }: { ca
           <SearchBox id="admin-user-search" label={t('admin.users.search')} value={query} onChange={setQuery} />
           <label className="visually-hidden" htmlFor="admin-user-status">{t('admin.users.statusLabel')}</label>
           <select id="admin-user-status" className="form-select" value={status} onChange={(e) => filterBy(setStatus)(e.target.value)}>
-            {['all', 'enabled', 'disabled', 'unconfirmed'].map((f) => <option key={f} value={f}>{t(`admin.users.status.${f}`)}</option>)}
+            {['all', 'enabled', 'disabled', 'unconfirmed', 'twoStepOn', 'twoStepOff'].map((f) => <option key={f} value={f}>{t(`admin.users.status.${f}`)}</option>)}
           </select>
           <button type="submit" className="btn btn-primary">{t('admin.search')}</button>
           <label className="visually-hidden" htmlFor="admin-user-sort">{t('admin.sortLabel')}</label>
@@ -154,6 +159,7 @@ interface UserActions {
   enable: (u: api.AdminUser) => void;
   disable: (u: api.AdminUser) => void;
   signOut: (u: api.AdminUser) => void;
+  resetTwoStep: (u: api.AdminUser) => void;
   confirm: (u: api.AdminUser) => void;
   resend: (u: api.AdminUser) => void;
   remove: (u: api.AdminUser) => void;
@@ -163,6 +169,7 @@ function userMenu(u: api.AdminUser, canManage: boolean, currentUserId: string, t
   const items: RowMenuItem[] = [{ icon: 'eye', label: t('admin.users.viewDetails'), onSelect: open }];
   if (!canManage) return items;
   if (u.activeSessions > 0) items.push({ icon: 'leave', label: t('admin.users.signOut'), onSelect: () => on.signOut(u) });
+  if (u.twoStep === 'on' && u.id !== currentUserId) items.push({ icon: 'shield', label: t('admin.users.twoStep.reset'), onSelect: () => on.resetTwoStep(u) });
   if (!u.emailConfirmed) items.push({ icon: 'check', label: t('admin.users.confirm'), onSelect: () => on.confirm(u) });
   if (u.disabled) items.push({ icon: 'check', label: t('admin.users.enableAccount'), onSelect: () => on.enable(u), separated: true });
   else if (u.id !== currentUserId) items.push({ icon: 'block', label: t('admin.users.disableAccount'), onSelect: () => on.disable(u), separated: true });
@@ -220,6 +227,12 @@ function UserPanel({ user, canManage, canReadPermissions, self, actions, onClose
         <dd>{formatDateTime(user.createdAtUtc, i18n.language)}</dd>
         <dt>{t('admin.users.lastSignIn')}</dt>
         <dd>{user.lastSignInAtUtc ? formatDateTime(user.lastSignInAtUtc, i18n.language) : t('admin.never')}</dd>
+        {user.twoStep && (
+          <>
+            <dt>{t('admin.users.twoStep.title')}</dt>
+            <dd>{t(`admin.users.twoStep.${user.twoStep}`)}</dd>
+          </>
+        )}
         <dt>{t('admin.users.columns.sessions')}</dt>
         <dd>{user.activeSessions}</dd>
         <dt>{t('admin.users.columns.organizations')}</dt>
@@ -260,6 +273,7 @@ function UserPanel({ user, canManage, canReadPermissions, self, actions, onClose
       {canManage && (
         <div className="cx-drawer-actions">
           {user.activeSessions > 0 && <button type="button" className="btn btn-outline-secondary" onClick={() => actions.signOut(user)}>{t('admin.users.signOut')}</button>}
+          {user.twoStep === 'on' && !self && <button type="button" className="btn btn-outline-secondary" onClick={() => actions.resetTwoStep(user)}>{t('admin.users.twoStep.reset')}</button>}
           {!user.emailConfirmed && (
             <>
               <button type="button" className="btn btn-outline-secondary" onClick={() => actions.confirm(user)}>{t('admin.users.confirm')}</button>

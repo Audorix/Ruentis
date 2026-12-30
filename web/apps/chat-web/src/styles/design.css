@@ -10,6 +10,11 @@
 
 /* ---- Base controls ------------------------------------------------------------------------ */
 
+/* The app's theme decides for the browser's own controls too, not the computer's. */
+[data-bs-theme='light'] {
+  color-scheme: light;
+}
+
 body {
   font-size: var(--bs-body-font-size);
   -webkit-font-smoothing: antialiased;
@@ -5599,6 +5604,67 @@ button.cx-person:hover .cx-person-name {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
+}
+
+/* Phase 156: two-step sign-in is required. The page in place of the app, and the notice before the day. */
+.cx-app.is-held {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cx-app.is-held > .cx-app-copyright {
+  grid-column: 1;
+}
+
+.cx-two-step-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 40rem;
+  margin: 1rem auto;
+}
+
+.cx-two-step-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding: .625rem 1rem;
+  border: 1px solid var(--cx-border);
+  border-radius: .75rem;
+  background: var(--cx-surface);
+}
+
+.cx-two-step-notice > p {
+  flex: 1 1 14rem;
+}
+
+/* Pages that fill the window have no margin around it, and are shorter by its height. */
+:is(.is-chat, .is-support, .is-admin) > .cx-two-step-notice {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  :is(.is-chat, .is-support) > .cx-two-step-notice {
+    flex: 0 0 3.5rem;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  :is(.is-chat, .is-support) > .cx-two-step-notice > .btn {
+    flex-shrink: 0;
+  }
+
+  :is(.is-chat, .is-support) > .cx-two-step-notice ~ * {
+    --cx-page-h: calc(100dvh - 3.5rem);
+  }
+
+  .cx-app:has(> .cx-app-copyright) :is(.is-chat, .is-support) > .cx-two-step-notice ~ * {
+    --cx-page-h: calc(100dvh - var(--cx-copyright-h) - 3.5rem);
+  }
 }
 
 .cx-two-step-qr {

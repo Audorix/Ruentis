@@ -163,7 +163,9 @@
         "all": "Estado: todos",
         "enabled": "Estado: activas",
         "disabled": "Estado: desactivadas",
-        "unconfirmed": "Estado: correo sin confirmar"
+        "unconfirmed": "Estado: correo sin confirmar",
+        "twoStepOn": "Verificación en dos pasos: Activada",
+        "twoStepOff": "Verificación en dos pasos: Desactivada"
       },
       "roleLabel": "Rol",
       "roleFilter": {
@@ -218,7 +220,17 @@
         }
       },
       "installationRoles": "Roles de instalación",
-      "footnote": "Los roles de instalación se aplican a todas las organizaciones."
+      "footnote": "Los roles de instalación se aplican a todas las organizaciones.",
+      "twoStep": {
+        "title": "Verificación en dos pasos",
+        "on": "Activada",
+        "off": "Desactivada",
+        "provider": "Inicia sesión con otro servicio",
+        "reset": "Restablecer la verificación en dos pasos",
+        "resetTitle": "¿Restablecer la verificación en dos pasos de {{name}}?",
+        "resetText": "Para quien ha perdido el teléfono y los códigos de recuperación. Asegúrese de que es esa persona quien lo pide. Se cerrará su sesión en todas partes, recibirá un correo y podrá iniciar sesión solo con su contraseña.",
+        "resetDone": "La verificación en dos pasos de {{name}} está desactivada. Le hemos enviado un correo."
+      }
     },
     "organizations": {
       "search": "Buscar organizaciones",
@@ -347,6 +359,8 @@
       "keys": {
         "Identity_RegistrationMode": "Quién puede crear una cuenta",
         "Organizations_AllowCreation": "Cualquiera puede crear organizaciones (si no, solo administradores)",
+        "Identity_AdministratorTwoStepFrom": "Los administradores la necesitan a partir del",
+        "Identity_AdministratorTwoStepByProvider": "Para los administradores basta con iniciar sesión con Google, Microsoft, Apple o SSO",
         "Discovery_AllowEmailLookup": "Se puede encontrar a personas por su correo exacto",
         "Discovery_AllowOrganizationDirectory": "Se puede buscar a compañeros por nombre",
         "PrivateChats_Enabled": "Chats privados",
@@ -405,6 +419,10 @@
           "title": "Registro",
           "text": "Creación de cuentas y organizaciones."
         },
+        "twoStep": {
+          "title": "Verificación en dos pasos para administradores",
+          "text": "Desde ese día la administración solo se abre con la verificación en dos pasos. Actívela primero en su propia cuenta."
+        },
         "discovery": {
           "title": "Encontrar personas",
           "text": "Cómo pueden buscarse las personas."
@@ -455,7 +473,8 @@
       "review": {
         "title": "¿Guardar los cambios en el tiempo de conservación?",
         "text": "Un plazo más corto elimina automáticamente los datos más antiguos. Los datos eliminados no se pueden recuperar."
-      }
+      },
+      "dateOff": "Sin fecha: no es obligatoria"
     },
     "providers": {
       "intro": "Los valores del entorno son de solo lectura. Los proveedores guardados se aplican tras reiniciar; los secretos nunca se muestran.",
@@ -704,7 +723,8 @@
       "provider_name_required": "Introduzca un nombre para el perfil del proveedor.",
       "provider_name_in_use": "Ya existe un proveedor con este nombre.",
       "provider_required": "Elija el tipo de proveedor de traducción.",
-      "active_provider_cannot_be_deleted": "Seleccione otro proveedor activo antes de eliminar este."
+      "active_provider_cannot_be_deleted": "Seleccione otro proveedor activo antes de eliminar este.",
+      "date_invalid": "Escriba una fecha."
     },
     "audit": {
       "intro": "Se excluyen el contenido de los mensajes, los archivos, las contraseñas y los secretos.",
@@ -766,6 +786,8 @@
         "auth_two_step_enabled": "Verificación en dos pasos activada",
         "auth_two_step_disabled": "Verificación en dos pasos desactivada",
         "auth_two_step_recovery_codes_replaced": "Nuevos códigos de recuperación creados",
+        "admin_user_two_step_reset": "Verificación en dos pasos restablecida por un administrador",
+        "organization_two_step_rule_changed": "Regla de verificación en dos pasos modificada",
         "auth_session_revoked": "Sesión cerrada",
         "auth_other_sessions_revoked": "Otras sesiones cerradas",
         "auth_account_deleted": "Cuenta eliminada",

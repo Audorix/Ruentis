@@ -9,11 +9,12 @@ using Audorix.Ruentis.Domain.Organizations;
 namespace Audorix.Ruentis.Application.Administration;
 
 /// <summary>An account as administrators see it: identity and state, never message content.</summary>
+/// <param name="TwoStep">Whether the account uses two-step sign-in (<see cref="TwoStepUse"/>).</param>
 /// <param name="PhotoVersion">The profile photo's version, or 0 when the person shows initials.</param>
 public sealed record AdminUserView(
     Guid Id, string Email, string DisplayName, string Initials, bool EmailConfirmed, bool Disabled, bool LockedOut,
     IReadOnlyList<string> Roles, DateTimeOffset CreatedAtUtc, DateTimeOffset? LastSignInAtUtc, int ActiveSessions, int Organizations,
-    int PhotoVersion = 0);
+    int PhotoVersion = 0, string TwoStep = TwoStepUse.Off);
 
 public sealed record AdminUserPage(IReadOnlyList<AdminUserView> Items, int Total);
 
@@ -29,7 +30,7 @@ public sealed record AdminOrganizationDetail(AdminOrganizationView Organization,
 /// <summary>Read model for administration screens.</summary>
 public interface IAdminDirectory
 {
-    /// <param name="filter"><c>all</c>, <c>enabled</c>, <c>disabled</c>, <c>unconfirmed</c> or a role name (older clients).</param>
+    /// <param name="filter"><c>all</c>, <c>enabled</c>, <c>disabled</c>, <c>unconfirmed</c>, <c>twoStepOn</c>, <c>twoStepOff</c> or a role name (older clients).</param>
     /// <param name="role">Redesign 2026-11: an installation role name, or <c>none</c> for accounts without one.</param>
     /// <param name="sort"><c>nameAsc</c> (default) or <c>nameDesc</c>.</param>
     Task<AdminUserPage> SearchUsersAsync(
@@ -57,6 +58,7 @@ public sealed class UserAdministrationService(
     IUserAccountManager accounts,
     SessionService sessions,
     AccountService accountService,
+    TwoStepService twoStep,
     AuditService audit)
 {
     public const int MaxPageSize = 100;
@@ -118,6 +120,22 @@ public sealed class UserAdministrationService(
         await audit.RecordAsync(AuditActions.UserSessionsRevoked, actorId, "user", userId.ToString(),
             new Dictionary<string, object?> { ["count"] = revoked }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return revoked;
+    }
+
+    /// <summary>
+    /// For someone who lost their phone and their recovery codes (Phase 156): switches two-step sign-in
+    /// off, signs them out everywhere and tells them by email. Your own is switched off in your account.
+    /// </summary>
+    public async Task<AdminUserView> ResetTwoStepAsync(Guid actorId, Guid userId, CancellationToken cancellationToken)
+    {
+        await GetAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (userId == actorId)
+        {
+            throw new ConflictException("cannot_reset_own_two_step");
+        }
+
+        await twoStep.ResetByAdministratorAsync(actorId, userId, cancellationToken).ConfigureAwait(false);
+        return await GetAsync(userId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<AdminUserView> ConfirmEmailAsync(Guid actorId, Guid userId, CancellationToken cancellationToken)

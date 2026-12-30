@@ -67,6 +67,7 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Description).HasMaxLength(UserSession.DescriptionMaxLength).IsRequired();
         builder.Property(s => s.CreatedAtUtc).IsRequired();
+        builder.Property(s => s.SignInMethod).HasConversion<string>().HasMaxLength(16).HasDefaultValue(SessionSignInMethod.Unknown);
         builder.Property(s => s.LastSeenAtUtc).IsRequired();
         builder.Property(s => s.ExpiresAtUtc).IsRequired();
         builder.HasIndex(s => new { s.UserId, s.RevokedAtUtc });

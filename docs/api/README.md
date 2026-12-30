@@ -33,6 +33,10 @@ server-side session you can list and revoke.
 Repeat the request with `"code"` added: the 6 digits from the authenticator app, or a recovery code. A wrong or used code answers
 401 `two_step_code_invalid`; too many answer 401 `two_step_locked`. It is managed under `/api/v1/users/me/two-step`.
 
+**When two-step sign-in is required (Phase 156).** Any request can answer 403 `two_step_setup_required` when a rule of the person's
+organization, or the one for administrators, is in force and their session does not meet it. `GET /api/v1/users/me` still works, and its
+`twoStepRule` says what the person has to do.
+
 Every `POST`/`PUT`/`PATCH`/`DELETE` under `/api/v1/` needs the `X-CSRF-TOKEN` header. A missing
 or stale token answers 400 `csrf_token_invalid`; fetch a new one and retry once. Registration,
 confirmation, password reset and external sign-in (Google, Microsoft, Apple) are under

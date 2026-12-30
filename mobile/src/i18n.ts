@@ -291,6 +291,7 @@ const texts = {
     serverTooOld: (server: string, needs: string) => `This app needs Ruentis ${needs} or newer on ${server}. Ask the person who runs the server to update it. Until then, use Ruentis in a browser.`,
     unsentKept: 'Messages that were not sent yet stay on this phone until you sign out.',
     checkAgain: 'Check again',
+    openInBrowser: 'Open Ruentis in the browser',
     appAging: (needs: string, from: string | null) => `Update the app soon: ${from ? `from ${from} on, ` : ''}this server needs version ${needs} or newer.`,
     serverAging: (needs: string, from: string | null) => `Update this server soon: ${from ? `from ${from} on, ` : ''}new versions of the app need Ruentis ${needs} or newer.`,
   },
@@ -561,6 +562,7 @@ const texts = {
     serverTooOld: (server: string, needs: string) => `Esta aplicación necesita Ruentis ${needs} o una versión más reciente en ${server}. Pida a quien administra el servidor que lo actualice. Mientras tanto, use Ruentis en el navegador.`,
     unsentKept: 'Los mensajes que aún no se enviaron permanecen en este teléfono hasta que cierre la sesión.',
     checkAgain: 'Comprobar de nuevo',
+    openInBrowser: 'Abrir Ruentis en el navegador',
     appAging: (needs: string, from: string | null) => `Actualice la aplicación pronto: ${from ? `a partir del ${from}, ` : ''}este servidor necesitará la versión ${needs} o una más reciente.`,
     serverAging: (needs: string, from: string | null) => `Actualice este servidor pronto: ${from ? `a partir del ${from}, ` : ''}las nuevas versiones de la aplicación necesitarán Ruentis ${needs} o una versión más reciente.`,
   },
@@ -626,6 +628,18 @@ export function deletionError(password: boolean, lang: Language = language): str
 const web = language === 'es' ? webEs : webEn;
 export const accountTexts = web.account;
 export const twoStepTexts = web.auth.twoStep;
+/** What the web app says when two-step sign-in is required (Phase 156). */
+export function twoStepRuleText(key: Exclude<keyof typeof webEn.twoStepRule, 'use' | 'org'>, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).twoStepRule[key], values);
+}
+/** "Acme", "Acme and Globex". */
+export function namesInWords(names: readonly string[], lang: Language = language): string {
+  // Not Intl.ListFormat: the phone's JavaScript engine does not have it.
+  if (names.length < 2) return names[0] ?? '';
+  const last = names[names.length - 1]!;
+  const and = lang === 'es' ? (/^h?i(?!e)/i.test(last) ? 'e' : 'y') : 'and';
+  return `${names.slice(0, -1).join(', ')} ${and} ${last}`;
+}
 export const profileTexts = web.profile;
 /** The web app's texts about scheduled messages, reminders and saved messages (Phase 145). */
 export const planningTexts = web.planning;

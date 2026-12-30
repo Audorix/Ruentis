@@ -23,6 +23,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(o => o.SupportTargetHighMinutes).HasDefaultValue(60);
         builder.Property(o => o.SupportTargetUrgentMinutes).HasDefaultValue(15);
         builder.Property(o => o.PrivateChatsRequireSharedTeam).HasDefaultValue(false);
+        builder.Property(o => o.TwoStepByProvider).HasDefaultValue(true);
         builder.Property(o => o.AutomaticEnrollmentEnabled).HasDefaultValue(false);
         builder.Property(o => o.SsoIssuer).HasMaxLength(512);
         builder.Property(o => o.SsoClientId).HasMaxLength(256);

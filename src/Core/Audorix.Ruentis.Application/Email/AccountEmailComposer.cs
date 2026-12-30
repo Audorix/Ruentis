@@ -10,6 +10,14 @@ namespace Audorix.Ruentis.Application.Email;
 internal sealed class AccountEmails;
 #pragma warning restore CA1812
 
+/// <summary>What happened to someone's two-step sign-in.</summary>
+public enum TwoStepChange
+{
+    On,
+    Off,
+    ResetByAdministrator,
+}
+
 /// <summary>
 /// Builds localized account emails. Every dynamic value is HTML-encoded in the HTML body;
 /// links are absolute URLs to the web app built from <c>App:PublicBaseUrl</c>.
@@ -37,9 +45,10 @@ public sealed class AccountEmailComposer
             [Text("ExistingBody"), Format("ExistingReset", resetLink.AbsoluteUri)], (Text("ExistingAction"), signInLink), null);
 
     /// <summary>Phase 155: two-step sign-in was switched on or off.</summary>
-    public EmailMessage TwoStepChanged(string to, string displayName, string language, bool enabled, Uri link) =>
-        Compose(language, enabled ? "two-step-on" : "two-step-off", to, enabled ? "TwoStepOnSubject" : "TwoStepOffSubject", displayName,
-            [Text(enabled ? "TwoStepOnBody" : "TwoStepOffBody"), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
+    public EmailMessage TwoStepChanged(string to, string displayName, string language, TwoStepChange change, Uri link) =>
+        Compose(language, change switch { TwoStepChange.On => "two-step-on", TwoStepChange.Off => "two-step-off", _ => "two-step-reset" }, to,
+            change == TwoStepChange.On ? "TwoStepOnSubject" : "TwoStepOffSubject", displayName,
+            [Text(change switch { TwoStepChange.On => "TwoStepOnBody", TwoStepChange.Off => "TwoStepOffBody", _ => "TwoStepResetBody" }), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
 
     /// <summary>Phase 87. <paramref name="lastGood"/> is null when there never was a good backup.</summary>
     public EmailMessage BackupWarning(string to, string displayName, string language, Domain.Recovery.RecoveryReportKind kind, Recovery.BackupState state, DateTimeOffset? lastGood, Uri link)

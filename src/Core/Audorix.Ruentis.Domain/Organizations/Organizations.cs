@@ -86,6 +86,19 @@ public sealed class Organization
     /// <summary>When enabled, private chats started in this organization's context require a shared team.</summary>
     public bool PrivateChatsRequireSharedTeam { get; private set; }
 
+    /// <summary>Members need two-step sign-in from this day on (UTC, Phase 156); null: not required.</summary>
+    public DateOnly? TwoStepFrom { get; private set; }
+
+    /// <summary>Signing in with Google, Microsoft, Apple or the organization's own sign-in is enough for the rule.</summary>
+    public bool TwoStepByProvider { get; private set; } = true;
+
+    public void RequireTwoStep(DateOnly? from, bool byProvider, DateTimeOffset nowUtc)
+    {
+        TwoStepFrom = from;
+        TwoStepByProvider = byProvider;
+        UpdatedAtUtc = Require.Utc(nowUtc);
+    }
+
     /// <summary>Verified-domain matching users may join this organization automatically. Always opt-in.</summary>
     public bool AutomaticEnrollmentEnabled { get; private set; }
 

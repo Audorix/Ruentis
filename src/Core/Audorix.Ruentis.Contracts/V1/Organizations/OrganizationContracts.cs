@@ -22,13 +22,20 @@ public static class WorkspaceRoles
 /// <param name="ChannelCreation"><c>members</c> or <c>administrators</c>.</param>
 /// <param name="PhotoUrl">The organization's square picture (null: show its initials); the address changes with every new picture.</param>
 /// <param name="BannerUrl">The wide background image of its header (null: none).</param>
+/// <param name="TwoStepFrom">Members need two-step sign-in from this day on, UTC (Phase 156); null: not required.</param>
+/// <param name="TwoStepByProvider">Signing in with Google, Microsoft, Apple or the organization's own sign-in is enough for it.</param>
 public sealed record OrganizationResponse(
     Guid Id, string Name, string MyRole, DateTimeOffset CreatedAtUtc, IReadOnlyList<string> MyPermissions,
     bool SupportAgent = false, bool GuestsEnabled = true, string ChannelCreation = "members",
-    string? PhotoUrl = null, string? BannerUrl = null, bool PrivateChatsRequireSharedTeam = false);
+    string? PhotoUrl = null, string? BannerUrl = null, bool PrivateChatsRequireSharedTeam = false,
+    DateOnly? TwoStepFrom = null, bool TwoStepByProvider = true);
 
 /// <summary>Organization-specific configuration (Phase 11). Null fields stay unchanged.</summary>
 public sealed record UpdateOrganizationSettingsRequest(bool? GuestsEnabled, string? ChannelCreation, bool? PrivateChatsRequireSharedTeam = null);
+
+/// <param name="From">The first day it is required, UTC; may stay out when a day is already set.</param>
+/// <param name="ByProvider">Null: unchanged.</param>
+public sealed record OrganizationTwoStepRequest(bool Required, DateOnly? From = null, bool? ByProvider = null);
 
 public sealed record AddOrganizationDomainRequest(string? Domain);
 
@@ -52,7 +59,9 @@ public sealed record CreateOrganizationRequest(string? Name);
 
 public sealed record UpdateOrganizationRequest(string? Name);
 
-public sealed record OrganizationMemberResponse(UserSummaryResponse User, string Role, DateTimeOffset JoinedAtUtc, bool SupportAgent = false);
+/// <param name="TwoStep"><c>on</c>, <c>off</c> or <c>provider</c> (no password: the second step of their sign-in service). In the member list, for those who manage members.</param>
+public sealed record OrganizationMemberResponse(UserSummaryResponse User, string Role, DateTimeOffset JoinedAtUtc, bool SupportAgent = false,
+    string? TwoStep = null);
 
 /// <summary>Invitations are only included for members allowed to manage membership.</summary>
 public sealed record OrganizationMembersResponse(IReadOnlyList<OrganizationMemberResponse> Members, IReadOnlyList<InvitationResponse>? Invitations);

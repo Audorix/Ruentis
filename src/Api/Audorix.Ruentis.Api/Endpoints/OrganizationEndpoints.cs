@@ -78,7 +78,8 @@ internal static class OrganizationEndpoints
         {
             var view = await service.ListMembersAsync(http.User.RequireUserId(), organizationId, ct);
             return TypedResults.Ok(new OrganizationMembersResponse(
-                view.Members.Select(m => new OrganizationMemberResponse(ToUser(m.User), RoleName(m.Member.Role), m.Member.JoinedAtUtc, m.Member.IsSupportAgent)).ToList(),
+                view.Members.Select(m => new OrganizationMemberResponse(ToUser(m.User), RoleName(m.Member.Role), m.Member.JoinedAtUtc, m.Member.IsSupportAgent,
+                    view.TwoStep?.GetValueOrDefault(m.Member.UserId))).ToList(),
                 view.PendingInvitations?.Select(ToResponse).ToList()));
         }).WithSummary("Active members; pending invitations for owners and administrators.");
         orgs.MapPut("/{organizationId:guid}/members/{userId:guid}", async (
@@ -98,6 +99,11 @@ internal static class OrganizationEndpoints
             TypedResults.Ok(ToResponse(await service.ConfigureAsync(http.User.RequireUserId(), organizationId, request.GuestsEnabled,
                 ParseChannelCreation(request.ChannelCreation), request.PrivateChatsRequireSharedTeam, ct))))
             .WithSummary("Organization-specific configuration: guest access, channel creation, and whether organization-context private chats require a shared team (owners and administrators).");
+        orgs.MapPut("/{organizationId:guid}/two-step", async (
+            Guid organizationId, OrganizationTwoStepRequest request, HttpContext http, OrganizationService service, CancellationToken ct) =>
+            TypedResults.Ok(ToResponse(await service.RequireTwoStepAsync(http.User.RequireUserId(), http.User.RequireSessionId(), organizationId,
+                request.Required, request.From, request.ByProvider, ct))))
+            .WithSummary("Whether members need two-step sign-in and from which day (owners and administrators). 409 two_step_yourself_first while the caller's own session does not meet the rule.");
         orgs.MapGet("/{organizationId:guid}/domains", async (
             Guid organizationId, HttpContext http, OrganizationDomainService service, CancellationToken ct) =>
             TypedResults.Ok((await service.ListAsync(http.User.RequireUserId(), organizationId, ct)).Select(ToResponse).ToList()))
@@ -179,7 +185,7 @@ internal static class OrganizationEndpoints
             // Leaving the organization also ends its conversations for that person (ADR-021/023).
             await conversations.RemoveFromOrganizationAsync(actorId, organizationId, userId, ct);
             return TypedResults.NoContent();
-        }).WithSummary("Removes a member, or leaves when the user is the caller. The last owner cannot leave. Ends the person's organization conversations.");
+        }).WithMetadata(new AllowedWithoutTwoStep("userId")).WithSummary("Removes a member, or leaves when the user is the caller. The last owner cannot leave. Ends the person's organization conversations.");
 
         orgs.MapPost("/{organizationId:guid}/invitations", async (
             Guid organizationId, CreateInvitationRequest request, HttpContext http, OrganizationService service, CancellationToken ct) =>
@@ -441,7 +447,9 @@ internal static class OrganizationEndpoints
         view.Organization.ChannelCreation == ChannelCreationPolicy.Administrators ? "administrators" : "members",
         ImageUrl(view.Organization.Id, "photo", view.Organization.PhotoKey, view.Organization.PhotoVersion),
         ImageUrl(view.Organization.Id, "banner", view.Organization.BannerKey, view.Organization.BannerVersion),
-        view.Organization.PrivateChatsRequireSharedTeam);
+        view.Organization.PrivateChatsRequireSharedTeam,
+        view.Organization.TwoStepFrom,
+        view.Organization.TwoStepByProvider);
 
     /// <summary>Versioned, so a browser may cache it for good.</summary>
     private static string? ImageUrl(Guid organizationId, string kind, string? key, int version) =>

@@ -77,6 +77,8 @@ standard ASP.NET Core culture cookie). Regional tags fall back to the language (
 | `Identity:PasswordMinimumLength` | `10` | 8–128. No composition rules (NIST SP 800-63B); at least 4 distinct characters; 128 characters maximum. |
 | `Identity:MaxFailedAccessAttempts` | `5` | Failed password and two-step code attempts before lock-out. Locked accounts get the same `invalid_credentials` response. |
 | `Identity:LockoutDuration` | `00:15:00` | |
+| `Identity:AdministratorTwoStepFrom` | empty | From this day (`2027-01-15`, UTC) the administration only opens with two-step sign-in. Empty means not required. See [Phase 156](../releases/phase-156-two-step-rules.md). |
+| `Identity:AdministratorTwoStepByProvider` | `true` | For administrators, signing in with Google, Microsoft, Apple or an organization's own sign-in is enough. |
 | `Identity:SessionLifetime` | `12:00:00` | Idle lifetime of a sign-in without "keep me signed in" (sliding). |
 | `Identity:PersistentSessionLifetime` | `14.00:00:00` | Idle lifetime with "keep me signed in" (sliding). |
 | `Identity:TokenLifetime` | `1.00:00:00` | Email confirmation and password reset links (max 7 days). |

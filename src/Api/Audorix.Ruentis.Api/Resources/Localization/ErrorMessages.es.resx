@@ -207,6 +207,10 @@
   <data name="handle_taken" xml:space="preserve"><value>Ese ID visible ya está en uso.</value></data>
   <data name="two_step_required" xml:space="preserve"><value>Escriba el código de su aplicación de autenticación.</value></data>
   <data name="two_step_code_invalid" xml:space="preserve"><value>Ese código no es válido. Cada código funciona una sola vez.</value></data>
+  <data name="two_step_setup_required" xml:space="preserve"><value>Necesita la verificación en dos pasos para continuar. Inicie sesión en la web y configúrela.</value></data>
+  <data name="two_step_yourself_first" xml:space="preserve"><value>Primero active la verificación en dos pasos en su propia cuenta e inicie sesión con ella.</value></data>
+  <data name="two_step_needed" xml:space="preserve"><value>No puede desactivarla: su organización o esta instalación la exige.</value></data>
+  <data name="cannot_reset_own_two_step" xml:space="preserve"><value>Desactive su propia verificación en dos pasos en los ajustes de su cuenta.</value></data>
   <data name="two_step_locked" xml:space="preserve"><value>Demasiados intentos incorrectos. Espere un rato e inténtelo de nuevo.</value></data>
   <data name="two_step_needs_password" xml:space="preserve"><value>La verificación en dos pasos es para cuentas con contraseña.</value></data>
   <data name="two_step_already_on" xml:space="preserve"><value>La verificación en dos pasos ya está activada.</value></data>

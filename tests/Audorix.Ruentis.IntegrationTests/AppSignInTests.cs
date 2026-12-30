@@ -6,6 +6,7 @@ using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Domain.Organizations;
 using Audorix.Ruentis.Infrastructure.Persistence;
 using Audorix.Ruentis.IntegrationTests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
@@ -86,6 +87,26 @@ public sealed class AppSignInTests
 
         Assert.Equal("https://chat.test/account", await GoogleAsync(browser, challenge));
         Assert.Equal(HttpStatusCode.OK, (await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct)).StatusCode);
+
+        // Phase 156: an organization chooses whether the second step of Google is enough for its rule.
+        var organizationId = await TestUsers.CreateOrganizationAsync(browser);
+        Task<HttpResponseMessage> RequireAsync(bool byProvider) => browser.SendAsync(
+            HttpMethod.Put, $"/api/v1/organizations/{organizationId}/two-step", new { required = true, from = "2026-01-01", byProvider });
+        Assert.Equal("two_step_yourself_first", await ErrorCodeAsync(await RequireAsync(false)));
+        AssertStatus(HttpStatusCode.OK, await RequireAsync(true));
+        AssertStatus(HttpStatusCode.OK, await browser.Client.GetAsync(Uri("/api/v1/conversations"), Ct));
+
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var data = scope.ServiceProvider.GetRequiredService<Infrastructure.Persistence.RuentisDbContext>();
+            (await data.Organizations.SingleAsync(Ct)).RequireTwoStep(new DateOnly(2026, 1, 1), byProvider: false, DateTimeOffset.UtcNow);
+            await data.SaveChangesAsync(Ct);
+            scope.ServiceProvider.GetRequiredService<Application.Identity.TwoStepRuleCache>().Clear();
+        }
+
+        Assert.Equal("two_step_setup_required", await ErrorCodeAsync(await browser.Client.GetAsync(Uri("/api/v1/conversations"), Ct)));
+        var rule = (await JsonAsync(await browser.Client.GetAsync(Uri("/api/v1/users/me"), Ct))).GetProperty("twoStepRule");
+        Assert.Equal("addPassword", rule.GetProperty("action").GetString());
     }
 
     [Fact]

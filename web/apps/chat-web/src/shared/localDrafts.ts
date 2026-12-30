@@ -90,6 +90,8 @@ export function clearLocalDrafts(): void {
  */
 export function isRetryable(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
+  // Phase 156: sent once the person uses two-step sign-in.
+  if (error.code === 'two_step_setup_required') return true;
   const status = error.status;
   return status === undefined || status === 408 || status === 429 || status >= 500;
 }

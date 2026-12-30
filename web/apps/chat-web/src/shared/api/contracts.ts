@@ -162,7 +162,23 @@ export interface CurrentUserResponse {
   permissions: string[];
   /** Display ID, shown as @handle (2026-11-24). */
   handle?: string | null;
+  /** Two-step sign-in is required and this session does not have it (Phase 156); null when all is well. */
+  twoStepRule?: TwoStepRuleResponse | null;
 }
+
+export interface TwoStepRuleResponse {
+  action: 'setUp' | 'signInAgain' | 'addPassword';
+  /** The first day it is required (UTC), the earliest of the rules. */
+  from: string;
+  /** Everything but the person's own account answers 403 `two_step_setup_required`. */
+  appBlocked: boolean;
+  administrationBlocked: boolean;
+  forAdministrators: boolean;
+  organizations: { id: string; name: string; from: string; due: boolean }[];
+}
+
+/** Whether an account uses two-step sign-in; `provider`: it has no password and uses that of its sign-in service. */
+export type TwoStepUse = 'on' | 'off' | 'provider';
 
 /** A contact's drawer details (2026-11-24): the email only when they share it. */
 export interface ContactDetailsResponse {
@@ -877,6 +893,9 @@ export interface OrganizationResponse {
   guestsEnabled?: boolean;
   channelCreation?: 'members' | 'administrators';
   privateChatsRequireSharedTeam?: boolean;
+  /** Members need two-step sign-in from this day on (Phase 156); null when not required. */
+  twoStepFrom?: string | null;
+  twoStepByProvider?: boolean;
   /** Square picture and wide background image (2026-11-24); versioned addresses, null when none. */
   photoUrl?: string | null;
   bannerUrl?: string | null;
@@ -887,6 +906,8 @@ export interface OrganizationMemberResponse {
   role: OrganizationRole;
   joinedAtUtc: string;
   supportAgent?: boolean;
+  /** For those who manage members. */
+  twoStep?: TwoStepUse | null;
 }
 
 export interface InvitationResponse {

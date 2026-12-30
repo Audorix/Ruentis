@@ -115,6 +115,23 @@ describe('Realtime', () => {
       expect(start).toHaveBeenCalledTimes(3);
     });
 
+    it('stays closed while a two-step rule holds the person back, also in the foreground', async () => {
+      const fake = fakeHub();
+      const start = fake.hub.start as jest.Mock;
+      const realtime = new Realtime('https://x', () => fake.hub);
+      let reloads = 0;
+      realtime.onReconnected(() => reloads++);
+      await realtime.hold();
+      await realtime.start();
+      await realtime.pause();
+      await realtime.resume();
+      expect(start).not.toHaveBeenCalled();
+      await realtime.release();
+      expect([realtime.status, start.mock.calls.length, reloads]).toEqual(['connected', 1, 1]);
+      await realtime.release();
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
     it('stops trying in the background and after signing out', async () => {
       const fake = fakeHub();
       const start = fake.hub.start as jest.Mock;

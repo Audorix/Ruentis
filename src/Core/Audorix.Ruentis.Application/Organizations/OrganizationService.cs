@@ -147,7 +147,9 @@ public interface IDomainTxtRecordLookup
 
 public sealed record MemberView(OrganizationMember Member, UserSummary User);
 
-public sealed record MembersView(IReadOnlyList<MemberView> Members, IReadOnlyList<OrganizationInvitation>? PendingInvitations);
+/// <param name="TwoStep">Who uses two-step sign-in (<see cref="TwoStepUse"/>); only for those who manage members.</param>
+public sealed record MembersView(IReadOnlyList<MemberView> Members, IReadOnlyList<OrganizationInvitation>? PendingInvitations,
+    IReadOnlyDictionary<Guid, string>? TwoStep = null);
 
 public sealed record MyInvitationView(OrganizationInvitation Invitation, string OrganizationName, UserSummary? InvitedBy);
 
@@ -167,7 +169,10 @@ public sealed class OrganizationService(
     IRealtimePublisher publisher,
     TimeProvider time,
     IOptionsSnapshot<OrganizationSettings> settings,
-    IScopedAccessStore scopedAccess)
+    IScopedAccessStore scopedAccess,
+    TwoStepRuleService twoStepRules,
+    ITwoStepRuleStore twoStepUse,
+    AuditService audit)
 {
     private static readonly (string Key, OrganizationPermission Legacy)[] ManagedPermissions =
     [
@@ -241,6 +246,36 @@ public sealed class OrganizationService(
             await GetMyPermissionsAsync(userId, organizationId, membership, cancellationToken).ConfigureAwait(false));
     }
 
+    /// <summary>
+    /// Whether members need two-step sign-in, and from when (Phase 156). Whoever switches it on has to
+    /// meet the rule themself. Null values stay unchanged.
+    /// </summary>
+    public async Task<OrganizationView> RequireTwoStepAsync(
+        Guid userId, Guid sessionId, Guid organizationId, bool required, DateOnly? from, bool? byProvider, CancellationToken cancellationToken)
+    {
+        var (organization, membership) = await RequireMembershipAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        await RequirePermissionAsync(userId, organizationId, membership, "organization.manage", OrganizationPermission.Manage, cancellationToken).ConfigureAwait(false);
+        var accepted = byProvider ?? organization.TwoStepByProvider;
+        var start = required ? from ?? organization.TwoStepFrom ?? throw new RequestValidationException("from", "required") : (DateOnly?)null;
+        if (start is not null)
+        {
+            await twoStepRules.RequireMeetsAsync(userId, sessionId, accepted, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (start != organization.TwoStepFrom || accepted != organization.TwoStepByProvider)
+        {
+            organization.RequireTwoStep(start, accepted, time.GetUtcNow());
+            await SaveOrConflictAsync(cancellationToken).ConfigureAwait(false);
+            twoStepRules.RulesChanged();
+            await audit.RecordAsync(AuditActions.OrganizationTwoStepRuleChanged, userId, "organization", organizationId.ToString(),
+                new Dictionary<string, object?> { ["from"] = start?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), ["by_provider"] = accepted },
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        return new OrganizationView(organization, membership.Role, membership.IsSupportAgent,
+            await GetMyPermissionsAsync(userId, organizationId, membership, cancellationToken).ConfigureAwait(false));
+    }
+
     /// <summary>Grants or removes the Support Agent role (owners and administrators).</summary>
     public async Task<MemberView> SetSupportAgentAsync(Guid userId, Guid organizationId, Guid targetUserId, bool isAgent, CancellationToken cancellationToken)
     {
@@ -267,6 +302,7 @@ public sealed class OrganizationService(
             .ToList();
 
         IReadOnlyList<OrganizationInvitation>? invitations = null;
+        IReadOnlyDictionary<Guid, string>? twoStep = null;
         if (await HasPermissionAsync(userId, organizationId, membership, "organization.members.manage", OrganizationPermission.ManageMembers, cancellationToken).ConfigureAwait(false))
         {
             var now = time.GetUtcNow();
@@ -274,9 +310,10 @@ public sealed class OrganizationService(
                 .Where(i => i.IsOpen(now))
                 .OrderBy(i => i.Email, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            twoStep = await twoStepUse.DescribeUseAsync(views.Select(v => v.Member.UserId).ToList(), cancellationToken).ConfigureAwait(false);
         }
 
-        return new MembersView(views, invitations);
+        return new MembersView(views, invitations, twoStep);
     }
 
     /// <summary>

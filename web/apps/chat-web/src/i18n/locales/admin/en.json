@@ -163,7 +163,9 @@
         "all": "Status: All",
         "enabled": "Status: Enabled",
         "disabled": "Status: Disabled",
-        "unconfirmed": "Status: Email not confirmed"
+        "unconfirmed": "Status: Email not confirmed",
+        "twoStepOn": "Two-step sign-in: On",
+        "twoStepOff": "Two-step sign-in: Off"
       },
       "roleLabel": "Role",
       "roleFilter": {
@@ -218,7 +220,17 @@
         }
       },
       "installationRoles": "Installation roles",
-      "footnote": "Installation roles apply across all organizations."
+      "footnote": "Installation roles apply across all organizations.",
+      "twoStep": {
+        "title": "Two-step sign-in",
+        "on": "On",
+        "off": "Off",
+        "provider": "Signs in with another service",
+        "reset": "Reset two-step sign-in",
+        "resetTitle": "Reset two-step sign-in for {{name}}?",
+        "resetText": "For someone who lost their phone and recovery codes. Make sure it is really them who asks. They are signed out everywhere, get an email and then sign in with their password only.",
+        "resetDone": "Two-step sign-in is off for {{name}}. We sent them an email."
+      }
     },
     "organizations": {
       "search": "Search organizations",
@@ -347,6 +359,8 @@
       "keys": {
         "Identity_RegistrationMode": "Who can create an account",
         "Organizations_AllowCreation": "Anyone can create organizations (otherwise administrators only)",
+        "Identity_AdministratorTwoStepFrom": "Administrators need it from",
+        "Identity_AdministratorTwoStepByProvider": "Signing in with Google, Microsoft, Apple or SSO is enough for administrators",
         "Discovery_AllowEmailLookup": "People can find each other by exact email address",
         "Discovery_AllowOrganizationDirectory": "People can search colleagues by name",
         "PrivateChats_Enabled": "Private chats",
@@ -405,6 +419,10 @@
           "title": "Sign-up",
           "text": "Account creation and organizations."
         },
+        "twoStep": {
+          "title": "Two-step sign-in for administrators",
+          "text": "From that day the administration opens only with two-step sign-in. Turn it on for your own account first."
+        },
         "discovery": {
           "title": "Finding people",
           "text": "How people can look each other up."
@@ -455,7 +473,8 @@
       "review": {
         "title": "Save changes to how long data is kept?",
         "text": "A shorter time removes older data automatically. Removed data cannot be brought back."
-      }
+      },
+      "dateOff": "No date: not required"
     },
     "providers": {
       "intro": "Values managed by environment configuration are read-only. Saved providers apply after a restart; secrets are never shown.",
@@ -704,7 +723,8 @@
       "provider_name_required": "Enter a provider profile name.",
       "provider_name_in_use": "A provider with this name already exists.",
       "provider_required": "Choose a translation provider type.",
-      "active_provider_cannot_be_deleted": "Select another active provider before deleting this one."
+      "active_provider_cannot_be_deleted": "Select another active provider before deleting this one.",
+      "date_invalid": "Enter a date."
     },
     "audit": {
       "intro": "Message content, files, passwords and secrets are excluded.",
@@ -766,6 +786,8 @@
         "auth_two_step_enabled": "Two-step sign-in turned on",
         "auth_two_step_disabled": "Two-step sign-in turned off",
         "auth_two_step_recovery_codes_replaced": "New recovery codes created",
+        "admin_user_two_step_reset": "Two-step sign-in reset by an administrator",
+        "organization_two_step_rule_changed": "Two-step sign-in rule changed",
         "auth_session_revoked": "Session ended",
         "auth_other_sessions_revoked": "Other sessions ended",
         "auth_account_deleted": "Account deleted",

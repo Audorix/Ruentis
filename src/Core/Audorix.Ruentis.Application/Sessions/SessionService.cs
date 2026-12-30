@@ -31,13 +31,23 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
 {
     public static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(5);
 
-    public async Task<UserSession> StartAsync(Guid userId, string clientDescription, bool persistent, CancellationToken cancellationToken)
+    public async Task<UserSession> StartAsync(Guid userId, string clientDescription, bool persistent, SessionSignInMethod method, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var session = UserSession.Start(Guid.CreateVersion7(now), userId, clientDescription, persistent, now, Lifetime(persistent));
+        var session = UserSession.Start(Guid.CreateVersion7(now), userId, clientDescription, persistent, now, Lifetime(persistent), method);
         store.Add(session);
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return session;
+    }
+
+    /// <summary>Records that two-step sign-in was switched on or off in this session.</summary>
+    public async Task ChangeSignInMethodAsync(Guid sessionId, SessionSignInMethod method, CancellationToken cancellationToken)
+    {
+        if (await store.FindAsync(sessionId, cancellationToken).ConfigureAwait(false) is { } session)
+        {
+            session.ChangeSignInMethod(method);
+            await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>True when the session exists, belongs to the user, is not revoked and has not expired.</summary>

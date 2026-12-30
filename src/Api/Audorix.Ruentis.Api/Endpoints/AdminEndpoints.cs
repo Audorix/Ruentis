@@ -67,7 +67,7 @@ internal static class AdminEndpoints
             .RequireAuthorization("settings.read")
             .WithSummary("Live settings: features, access, limits, languages and audit retention, with their source.");
         admin.MapPut("/settings", async (AdminSettingsRequest request, HttpContext http, RuntimeSettingsManager settings, CancellationToken ct) =>
-            TypedResults.Ok((await settings.SaveAsync(http.User.RequireUserId(), request.Values, ct)).Select(ToResponse).ToList()))
+            TypedResults.Ok((await settings.SaveAsync(http.User.RequireUserId(), http.User.RequireSessionId(), request.Values, ct)).Select(ToResponse).ToList()))
             .RequireAuthorization("settings.manage")
             .WithSummary("Changes live settings; they apply to the next request. A null value resets a setting. Keys set by the environment are locked.");
 
@@ -325,7 +325,7 @@ internal static class AdminEndpoints
             var page = await service.SearchAsync(q, filter, skip ?? 0, take ?? 25, ct, role, sort);
             return TypedResults.Ok(new AdminUserPageResponse(page.Items.Select(ToResponse).ToList(), page.Total));
         }).RequireAuthorization(Permissions.UsersRead)
-            .WithSummary("Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed (or a role name); role: a role name or none; sort: nameAsc, nameDesc.");
+            .WithSummary("Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff (or a role name); role: a role name or none; sort: nameAsc, nameDesc.");
         users.MapGet("/{userId:guid}", async (Guid userId, UserAdministrationService service, CancellationToken ct) =>
             TypedResults.Ok(ToResponse(await service.GetAsync(userId, ct)))).RequireAuthorization(Permissions.UsersRead);
         users.MapPost("/{userId:guid}/disable", async (Guid userId, HttpContext http, UserAdministrationService service, IServiceProvider services, CancellationToken ct) =>
@@ -349,6 +349,13 @@ internal static class AdminEndpoints
             await DisconnectAsync(services, ct);
             return TypedResults.Ok(new AdminSessionsRevokedResponse(revoked));
         }).RequireAuthorization(Permissions.UsersManage).WithSummary("Signs the account out on every device.");
+        users.MapPost("/{userId:guid}/reset-two-step", async (Guid userId, HttpContext http, UserAdministrationService service, IServiceProvider services, CancellationToken ct) =>
+        {
+            var result = await service.ResetTwoStepAsync(http.User.RequireUserId(), userId, ct);
+            await DisconnectAsync(services, ct);
+            return TypedResults.Ok(ToResponse(result));
+        }).RequireAuthorization(Permissions.UsersManage)
+            .WithSummary("Switches off two-step sign-in for someone who lost their phone, signs them out everywhere and tells them by email. Not for your own account.");
         users.MapPost("/{userId:guid}/confirm-email", async (Guid userId, HttpContext http, UserAdministrationService service, CancellationToken ct) =>
             TypedResults.Ok(ToResponse(await service.ConfirmEmailAsync(http.User.RequireUserId(), userId, ct)))).RequireAuthorization(Permissions.UsersManage);
         users.MapPost("/{userId:guid}/resend-confirmation", async (Guid userId, HttpContext http, UserAdministrationService service, CancellationToken ct) =>
@@ -674,7 +681,7 @@ internal static class AdminEndpoints
 
     private static AdminUserResponse ToResponse(AdminUserView u) =>
         new(u.Id, u.Email, u.DisplayName, u.Initials, u.EmailConfirmed, u.Disabled, u.LockedOut, u.Roles, u.CreatedAtUtc, u.LastSignInAtUtc, u.ActiveSessions, u.Organizations,
-            UserEndpoints.PhotoUrl(u.Id, u.PhotoVersion));
+            UserEndpoints.PhotoUrl(u.Id, u.PhotoVersion), u.TwoStep);
 
     private static AccessControlRoleResponse ToResponse(AccessRoleView view) =>
         new(view.Role.Id, view.Role.Name, view.Role.Description, view.Role.Scope,

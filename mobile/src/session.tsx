@@ -70,6 +70,8 @@ interface Session {
   /** What went wrong with the last sign-in in the browser. */
   browserError: string | null;
   /** Deletes the account on the server and everything of it on this phone. */
+  /** Phase 156: asks the server again what holds the person back. */
+  checkUser: () => Promise<void>;
   deleteAccount: (confirmation: { password?: string; confirmEmail?: string }) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -92,8 +94,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [blocked, setBlocked] = useState<BlockedIds>(nobody);
   const [push, setPush] = useState<PushState | null>(null);
   const api = useMemo(() => (server ? new ApiClient(server, undefined, () => language) : null), [server]);
+  const asking = useRef(api);
+  asking.current = api;
   const userId = user?.id ?? null;
   const realtime = useMemo(() => (server && userId ? new Realtime(server) : null), [server, userId]);
+  /** Phase 156: until the person uses two-step sign-in, the server answers nothing but their account. */
+  const heldBack = user?.twoStepRule?.appBlocked === true;
   const [copy] = useState(() => new OfflineCopy(deviceFolder()));
   const [ended, setEnded] = useState<EndedSession | null>(null);
   /** Who is signed in right now, for answers that arrive later; null while signing out. */
@@ -190,33 +196,41 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (ready && api) return onArrived((address) => void finishBrowser(api, address));
   }, [ready, api, finishBrowser]);
 
+  const checkUser = useCallback(async () => {
+    if (!api || !server || !current.current) return;
+    const answer = await checkSession(api);
+    const who = current.current;
+    // Signed out, or another server was chosen meanwhile.
+    if (!who || asking.current !== api) return;
+    if (answer.state === 'user' && answer.user.id === who.id) confirmed(server, answer.user);
+    else if (answer.state !== 'unknown') endSession(server, who);
+  }, [api, server, confirmed, endSession]);
+
   // Phase 133: the server refused a call, or live updates broke off: is the session still there?
   useEffect(() => {
     if (!api || !server || !realtime) return;
-    let mounted = true;
     let checking = false;
     const check = () => {
-      if (checking || !current.current) return;
+      if (checking) return;
       checking = true;
-      void checkSession(api).then((answer) => {
+      void checkUser().finally(() => {
         checking = false;
-        const who = current.current;
-        if (!mounted || !who) return;
-        if (answer.state === 'user' && answer.user.id === who.id) confirmed(server, answer.user);
-        else if (answer.state !== 'unknown') endSession(server, who);
       });
     };
     api.onAnswer = (status) => {
       if (status === 401) check();
       else realtime.retryNow();
     };
+    api.onHeldBack = () => {
+      if (!current.current?.twoStepRule?.appBlocked) check();
+    };
     const offs = [realtime.onLost(check), realtime.onReconnected(check)];
     return () => {
-      mounted = false;
       api.onAnswer = null;
+      api.onHeldBack = null;
       offs.forEach((off) => off());
     };
-  }, [api, server, realtime, confirmed, endSession]);
+  }, [api, server, realtime, checkUser]);
 
   /** The server the configuration belongs to: a late answer of another one is not used. */
   const asked = useRef<ApiClient | null>(null);
@@ -237,6 +251,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void reloadConfig();
     return realtime?.onReconnected(() => void reloadConfig());
   }, [reloadConfig, realtime]);
+
+  useEffect(() => {
+    if (realtime) void (heldBack ? realtime.hold() : realtime.release());
+  }, [realtime, heldBack]);
 
   useEffect(() => {
     if (!realtime) return;
@@ -392,8 +410,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: CurrentUserResponse) => server && confirmed(server, next), [server, confirmed]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, appVersion, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut }),
-    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, deleteAccount, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, appVersion, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut }),
+    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
