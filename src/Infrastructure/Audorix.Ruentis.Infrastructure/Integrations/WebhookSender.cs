@@ -48,7 +48,7 @@ internal sealed class WebhookSender(IHttpClientFactory clients, TimeProvider tim
             Convert.FromBase64String(secret[IntegrationService.SecretPrefix.Length..]), Encoding.UTF8.GetBytes($"{id}.{timestamp}.{payload}")));
 }
 
-internal sealed class AddressNotAllowedException() : IOException("The address is not public.");
+internal sealed class AddressNotAllowedException() : IOException("The address is not public, or not HTTPS.");
 
 /// <summary>
 /// Organizations choose where webhooks go, so they must not lead into the server's own network. The

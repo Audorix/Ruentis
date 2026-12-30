@@ -28,6 +28,6 @@ public static class PublicHttp
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             request.RequestUri?.Scheme == Uri.UriSchemeHttps
                 ? base.SendAsync(request, cancellationToken)
-                : throw new HttpRequestException("Only HTTPS addresses are allowed.");
+                : throw new HttpRequestException("Only HTTPS addresses are allowed.", new AddressNotAllowedException());
     }
 }
