@@ -2832,6 +2832,109 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.ToTable("channel_teams", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryPerson", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("CreatedAccount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_account");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<long?>("DisabledAccountAtMs")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("disabled_account_at_ms");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("email");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("FamilyName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("family_name");
+
+                    b.Property<string>("FormattedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("formatted_name");
+
+                    b.Property<string>("GivenName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("given_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsRemoved")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_removed");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("normalized_user_name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("organization_id");
+
+                    b.Property<long>("UpdatedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("updated_at_ticks");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_directory_people");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_directory_people_user_id");
+
+                    b.HasIndex("OrganizationId", "NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_directory_people_organization_id_normalized_user_name");
+
+                    b.HasIndex("OrganizationId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_directory_people_organization_id_user_id");
+
+                    b.HasIndex("OrganizationId", "CreatedAtTicks", "Id")
+                        .HasDatabaseName("ix_directory_people_organization_id_created_at_ticks_id");
+
+                    b.ToTable("directory_people", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DriveConnection", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -3089,6 +3192,46 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasDatabaseName("ix_organizations_created_by_user_id");
 
                     b.ToTable("organizations", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.OrganizationDirectory", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("organization_id");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long?>("LastUsedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("last_used_at_ticks");
+
+                    b.Property<string>("TokenEnding")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("token_ending");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("OrganizationId")
+                        .HasName("pk_organization_directories");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_organization_directories_token_hash");
+
+                    b.ToTable("organization_directories", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.OrganizationDrive", b =>
@@ -5888,6 +6031,22 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasConstraintName("fk_channel_teams_teams_team_id");
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DirectoryPerson", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_directory_people_organizations_organization_id");
+
+                    b.HasOne("Audorix.Ruentis.Infrastructure.Identity.RuentisUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_directory_people_users_user_id");
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.DriveConnection", b =>
                 {
                     b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
@@ -5937,6 +6096,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_organizations_users_created_by_user_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.OrganizationDirectory", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_organization_directories_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.OrganizationDrive", b =>

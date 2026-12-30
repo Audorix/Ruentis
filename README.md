@@ -140,6 +140,7 @@ A complete example with server-signed identities is in
 | Encrypted backups (with a script and a drill) | [encrypted-backups.md](docs/encrypted-backups.md) |
 | What is protected: connections, certificates and disk encryption | [protection.md](docs/protection.md) |
 | Brief for an outside security test | [security-test.md](docs/security-test.md) |
+| Members from Microsoft Entra ID, Okta or another directory (SCIM) | [directory-sync.md](docs/directory-sync.md) |
 | Encrypted files, on the server and in S3 or Azure | [encrypted-files.md](docs/encrypted-files.md) |
 | Server key: protect the saved secrets in the database | [server-key.md](docs/server-key.md) |
 | Database migrations | [database-migrations.md](docs/database-migrations.md) |

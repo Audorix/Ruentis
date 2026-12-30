@@ -507,7 +507,8 @@ internal static class AuthEndpoints
         Guid organizationId, string? returnUrl, string? app, HttpContext context, UserManager<RuentisUser> users,
         SignInManager<RuentisUser> signIn, AccountService accounts, SessionService sessions,
         OrganizationDomainService organizations, OrganizationDomainEnrollmentService enrollment,
-        AuditService audit, IOptions<PublicUrlSettings> urls, AppSignIn appSignIn, OrganizationSsoConnection connection, CancellationToken cancellationToken)
+        AuditService audit, IOptions<PublicUrlSettings> urls, AppSignIn appSignIn, OrganizationSsoConnection connection,
+        Application.DirectorySync.DirectoryPeopleService directory, CancellationToken cancellationToken)
     {
         app = AppSignIn.IsChallenge(app) ? app : null;
         RedirectHttpResult Fail() => SignInFailed(urls.Value, app, "external_sign_in_failed");
@@ -538,11 +539,18 @@ internal static class AuthEndpoints
                     if (!user.EmailConfirmed || !string.Equals(user.Email, email.Trim(), StringComparison.OrdinalIgnoreCase)) return Fail();
 
                     // Whoever runs the identity provider can name any address of the domain. The person connects their
-                    // account themselves, signed in the way they used until now (Phase 163).
-                    var ticket = ("ticket", connection.CreateTicket(user.Id, organizationId, providerKey));
-                    return TypedResults.Redirect((app is null
-                        ? urls.Value.Link("connect-sign-in", ticket)
-                        : urls.Value.Link("connect-sign-in", ticket, ("app", "1"))).AbsoluteUri);
+                    // account themselves, signed in the way they used until now (Phase 163). An account that the
+                    // organization's own directory created, and that has no way to sign in yet, needs no such step (Phase 164).
+                    if (!await directory.IsUnusedAccountOfAsync(organizationId, user.Id, cancellationToken).ConfigureAwait(false))
+                    {
+                        var ticket = ("ticket", connection.CreateTicket(user.Id, organizationId, providerKey));
+                        return TypedResults.Redirect((app is null
+                            ? urls.Value.Link("connect-sign-in", ticket)
+                            : urls.Value.Link("connect-sign-in", ticket, ("app", "1"))).AbsoluteUri);
+                    }
+
+                    if (user.DisabledAtUtc is not null
+                        || !(await users.AddLoginAsync(user, new UserLoginInfo(loginProvider, providerKey, settings.OrganizationName)).ConfigureAwait(false)).Succeeded) return Fail();
                 }
                 else
                 {

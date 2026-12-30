@@ -41,6 +41,7 @@ internal static class V1Endpoints
         group.MapImportEndpoints();
         group.MapDriveEndpoints();
         group.MapIntegrationEndpoints();
+        DirectorySync.ScimEndpoints.MapDirectoryEndpoints(group);
         group.MapTicketEndpoints();
         group.MapAiEndpoints();
         group.MapRecoveryEndpoints();

@@ -156,6 +156,9 @@ Other systems use a service account instead of a person's sign-in (Phase 85): `A
 changes. Owners and administrators set up both at `/api/v1/organizations/{id}/service-accounts` and `/webhooks`. The
 [Phase 85 record](../releases/phase-85-integrations.md) describes events, signatures and repetitions.
 
+An organization's directory, such as Microsoft Entra ID or Okta, manages its members with SCIM 2.0 below `/api/scim/v2` (Phase 164).
+Owners connect it at `/api/v1/organizations/{id}/directory`. The [guide](../directory-sync.md) lists what is supported.
+
 A support case can have a ticket in the organization's Zendesk (Phase 86):
 `/api/v1/support/conversations/{id}/ticket` shows, creates (`POST`), links (`PUT`) and unlinks it, and `/ticket/draft`
 returns what would be sent. A ticket with `state: "creating"` got no answer yet and is tried again. Owners and

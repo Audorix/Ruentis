@@ -154,6 +154,7 @@
     "domain_invalid": "Introduzca un dominio válido, como example.com.",
     "automatic_enrollment_requires_verified_domain": "Verifique al menos un dominio de la empresa antes de activar la inscripción automática.",
     "disable_automatic_enrollment_first": "Desactive la inscripción automática antes de quitar el último dominio verificado.",
+    "directory_requires_verified_domain": "Verifique un dominio de la empresa antes de conectar un directorio.",
     "organization_sso_requires_verified_domain": "Verifique al menos un dominio de la empresa antes de activar el inicio de sesión único.",
     "organization_sso_issuer_invalid": "Introduzca una URL de emisor HTTPS válida, sin consulta ni fragmento.",
     "organization_sso_credentials_required": "Se requieren un ID y un secreto de cliente OIDC para activar el inicio de sesión único.",

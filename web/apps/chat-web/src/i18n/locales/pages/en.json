@@ -1860,6 +1860,31 @@
     "signInUrl": "Organization sign-in link",
     "openSignIn": "Open sign-in"
   },
+  "orgDirectory": {
+    "title": "Members from your directory",
+    "hint": "Microsoft Entra ID, Okta or another directory with SCIM adds your people as members, updates their names, and removes them when they leave. Their access then ends and they are signed out everywhere.",
+    "needsDomain": "Verify a company domain above first. The directory can only add people with an address in it.",
+    "closed": "Registration is closed on this installation, so the directory can only add people who already have an account. An installation administrator can choose “Invitation only”.",
+    "connect": "Connect a directory",
+    "newToken": "Make a new token",
+    "newTokenTitle": "Make a new token?",
+    "newTokenText": "The current token stops working at once. Enter the new one in your directory, otherwise it can no longer add or remove people.",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect the directory?",
+    "disconnectText": "Its token stops working at once. Members stay as they are: from then on you add and remove them yourself.",
+    "people_one": "{{count}} member comes from the directory.",
+    "people_other": "{{count}} members come from the directory.",
+    "lastUsed": "It was last in touch on {{date}}.",
+    "neverUsed": "It has not been in touch yet.",
+    "address": "Address for the directory",
+    "token": "Secret token",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_address": "Copy the address",
+    "copy_token": "Copy the token",
+    "tokenOnce": "Copy the token now; it is not shown again. Whoever has it can add and remove members, owners included.",
+    "tokenEnding": "The token ends in {{ending}}."
+  },
   "gallery": {
     "filterLabel": "Show",
     "filters": {

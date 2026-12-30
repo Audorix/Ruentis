@@ -235,7 +235,8 @@ internal sealed class IdentityUserAccountManager(
             logins.Select(l => l.LoginProvider).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
             userRoles.Order(StringComparer.Ordinal).ToList(),
             user.DeletedAtUtc is not null,
-            user.IsVisitor);
+            user.IsVisitor,
+            user.DisabledAtUtc);
     }
 
     private void Detach(UserProfile profile)

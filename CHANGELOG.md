@@ -39,6 +39,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   encryption. See [what is protected](docs/protection.md).
 - **Brief and test installation for an outside security test (Phase 163).** The test itself has not taken place yet.
   See [the brief](docs/security-test.md).
+- **Members from your directory (Phase 164).** Microsoft Entra ID, Okta or another directory with SCIM adds and removes the members of an
+  organization. Whoever leaves loses access and is signed out everywhere. Owners connect it in the organization's settings; it needs a
+  verified domain. Not tried with a real Entra ID or Okta tenant yet. See [the guide](docs/directory-sync.md).
 
 ### Security
 

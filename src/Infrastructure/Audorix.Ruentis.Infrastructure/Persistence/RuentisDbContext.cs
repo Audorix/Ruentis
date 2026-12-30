@@ -113,6 +113,10 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
     public DbSet<Domain.Tickets.ExternalTicket> ExternalTickets => Set<Domain.Tickets.ExternalTicket>();
 
     // Phase 85: service accounts, webhooks and their deliveries.
+    public DbSet<Domain.Organizations.OrganizationDirectory> OrganizationDirectories => Set<Domain.Organizations.OrganizationDirectory>();
+
+    public DbSet<Domain.Organizations.DirectoryPerson> DirectoryPeople => Set<Domain.Organizations.DirectoryPerson>();
+
     public DbSet<Domain.Integrations.ServiceAccount> ServiceAccounts => Set<Domain.Integrations.ServiceAccount>();
 
     public DbSet<Domain.Integrations.Webhook> Webhooks => Set<Domain.Integrations.Webhook>();

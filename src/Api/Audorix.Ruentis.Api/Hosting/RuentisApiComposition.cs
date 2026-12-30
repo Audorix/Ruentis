@@ -1,4 +1,5 @@
 using System.Globalization;
+using Audorix.Ruentis.Api.DirectorySync;
 using Audorix.Ruentis.Api.Endpoints;
 using Audorix.Ruentis.Api.Errors;
 using Audorix.Ruentis.Api.Health;
@@ -221,6 +222,7 @@ public static class RuentisApiComposition
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.AddRuentisIdentity(configuration);
         Integrations.IntegrationSetup.AddRuentisIntegrations(services);
+        services.AddRuentisDirectorySync();
         services.AddHostedService<Tickets.TicketWorker>();
         services.AddOptions<Application.Recovery.BackupSettings>().BindConfiguration(Application.Recovery.BackupSettings.SectionName)
             .Validate(s => s.IsValid(), "Backup:MaxAge must be 1 hour to 90 days.").ValidateOnStart();
@@ -298,6 +300,7 @@ public static class RuentisApiComposition
         app.MapRuentisHealthEndpoints();
         app.UseRuentisOpenApi();
         app.MapGroup("/api/v1").MapRuentisV1Endpoints();
+        app.MapRuentisScim();
         app.MapRuentisRealtime();
         app.MapRuentisWidgets();
 

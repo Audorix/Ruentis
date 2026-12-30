@@ -1162,3 +1162,25 @@ account with another person's address and wait for them to click the confirmatio
 
 **Consequences:** People who joined before their organization set up its sign-in take one more step. Accounts that were linked before stay
 linked.
+
+## ADR-069: A directory manages members, not other people's accounts
+
+**Context:** Larger companies want their directory to decide who has access, and to end it when someone leaves. SCIM is what Microsoft
+Entra ID and Okta speak. Whoever has the directory's token acts for the organization, but an account can also belong to other organizations
+on the same installation (Phase 164).
+
+**Decision:**
+
+- *The directory manages membership.* It adds and removes members of one organization, only with addresses in its verified domains. An
+  account that existed before is never renamed or disabled, and the directory does not learn anything about it.
+- *Accounts it created are different.* They are renamed with the directory, and disabled when the person leaves, unless they are used elsewhere or
+  hold an installation role. It only enables what it disabled itself.
+- *Someone who leaves is signed out everywhere*, also where their account stays.
+- *An address nobody confirmed is refused.* Someone else could have registered it (ADR-068).
+- *The organization's own sign-in opens an account its directory created without asking*, as long as it has no other way to sign in. Nobody
+  has used it yet, so there is nothing to protect from the organization.
+- *Only owners connect a directory*, because it can remove owners. It cannot remove the last one.
+- *Closed registration also applies here.* "Invitation only" lets the directory create accounts, like an invitation.
+- *The endpoints are outside `/api/v1`.* Their contract is the standard's. They take a token of their own, which opens nothing else.
+
+**Consequences:** The directory has the last word: someone removed by hand returns with its next change. Groups follow in Phase 165.

@@ -22,6 +22,7 @@ import { OrganizationMark, organizationInitials } from './OrganizationMark';
 import { OrganizationDomainsSection } from './OrganizationDomainsSection';
 import { OrganizationDriveSection } from './OrganizationDriveSection';
 import { OrganizationFileStoreSection } from './OrganizationFileStoreSection';
+import { OrganizationDirectorySection } from './OrganizationDirectorySection';
 import { OrganizationIntegrationsSection } from './OrganizationIntegrationsSection';
 import { OrganizationTicketsSection } from './OrganizationTicketsSection';
 import { OrganizationAiSection, OrganizationSpeechSection } from './OrganizationAiSection';
@@ -304,6 +305,7 @@ function Organization() {
             {canManage && <OrganizationTwoStepSection organization={organization} members={members.members} onSaved={setOrganization} />}
             {canManage && <OrganizationDomainsSection organizationId={organization.id} />}
             {canManage && <OrganizationSsoSection organizationId={organization.id} />}
+            {isOwner && <OrganizationDirectorySection organizationId={organization.id} />}
             {canManage && <OrganizationDriveSection organizationId={organization.id} provider="microsoft" />}
             {canManage && <OrganizationDriveSection organizationId={organization.id} provider="google" />}
             {canManage && <OrganizationFileStoreSection organizationId={organization.id} />}

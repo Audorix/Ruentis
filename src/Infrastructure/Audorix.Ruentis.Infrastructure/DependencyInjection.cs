@@ -86,6 +86,7 @@ public static class DependencyInjection
                 client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
             }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         }
+        services.AddScoped<Application.DirectorySync.IDirectoryStore, EfDirectoryStore>();
         // Phase 85: service accounts and webhooks. A connection is checked when it is opened, so there is no proxy and no redirect.
         services.AddScoped<Application.Integrations.IIntegrationStore, EfIntegrationStore>();
         services.AddSingleton<Application.Integrations.IWebhookSecretProtector, Integrations.WebhookSecretProtector>();

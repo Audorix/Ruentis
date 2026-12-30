@@ -1860,6 +1860,31 @@
     "signInUrl": "Enlace de inicio de sesión de la organización",
     "openSignIn": "Abrir inicio de sesión"
   },
+  "orgDirectory": {
+    "title": "Miembros desde su directorio",
+    "hint": "Microsoft Entra ID, Okta u otro directorio con SCIM añade a su gente como miembros, actualiza sus nombres y los quita cuando se van. Entonces termina su acceso y se cierra su sesión en todas partes.",
+    "needsDomain": "Primero verifique arriba un dominio de la empresa. El directorio solo puede añadir a personas con una dirección de ese dominio.",
+    "closed": "El registro está cerrado en esta instalación, así que el directorio solo puede añadir a quienes ya tienen una cuenta. Un administrador de la instalación puede elegir «Solo con invitación».",
+    "connect": "Conectar un directorio",
+    "newToken": "Crear otro token",
+    "newTokenTitle": "¿Crear otro token?",
+    "newTokenText": "El token actual deja de funcionar de inmediato. Introduzca el nuevo en su directorio; si no, ya no podrá añadir ni quitar personas.",
+    "disconnect": "Desconectar",
+    "disconnectTitle": "¿Desconectar el directorio?",
+    "disconnectText": "Su token deja de funcionar de inmediato. Los miembros se quedan como están: desde entonces, usted los añade y los quita.",
+    "people_one": "{{count}} miembro viene del directorio.",
+    "people_other": "{{count}} miembros vienen del directorio.",
+    "lastUsed": "Su última conexión fue el {{date}}.",
+    "neverUsed": "Todavía no se ha conectado.",
+    "address": "Dirección para el directorio",
+    "token": "Token secreto",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copy_address": "Copiar la dirección",
+    "copy_token": "Copiar el token",
+    "tokenOnce": "Copie el token ahora; no se vuelve a mostrar. Quien lo tenga puede añadir y quitar miembros, también propietarios.",
+    "tokenEnding": "El token termina en {{ending}}."
+  },
   "gallery": {
     "filterLabel": "Mostrar",
     "filters": {

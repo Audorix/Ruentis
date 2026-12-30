@@ -112,7 +112,7 @@ long as you need them and include their lifetime in your privacy notice.
 A restore brings back access as it was at the time of the backup. Members and guests removed since then are members again,
 people signed out are signed in again, and service accounts and invitations revoked since then work again. When you go
 back to an older backup, use the audit log of the old installation, if you still have it, to remove them again **before**
-you let people in.
+you let people in. If a [directory](directory-sync.md) manages the members, start a full synchronization there.
 
 ## Reporting backups
 

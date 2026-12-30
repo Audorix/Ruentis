@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Audorix.Ruentis.Api.Identity;
+using Audorix.Ruentis.Application.DirectorySync;
 using Audorix.Ruentis.Domain.Organizations;
 using Audorix.Ruentis.Infrastructure.Persistence;
 using Audorix.Ruentis.IntegrationTests.Support;
@@ -318,6 +319,38 @@ public sealed class AppSignInTests
         await browser.RefreshCsrfAsync();
         await browser.PostAsync("/api/v1/auth/logout");
         Assert.StartsWith("https://chat.test/connect-sign-in?ticket=", await SignInAsync(subject: "someone else"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_account_the_organizations_directory_created_opens_with_its_sign_in_until_the_person_has_their_own()
+    {
+        await using var db = new SqliteTestDatabase();
+        using var idp = new FakeProvider();
+        await using var api = await StartAsync(db, idp);
+        var organizationId = await CreateAcmeAsync(api);
+        foreach (var name in new[] { "ada", "grace" })
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DirectoryPeopleService>()
+                .CreateAsync(organizationId, new ScimPerson(new() { UserName = name + "@acme.example" }, true), Ct);
+        }
+
+        async Task<string> SignInAsync(ApiSession browser, string name, string? subject = null) => await OidcAsync(
+            idp, browser, await browser.Client.GetAsync(Uri($"/api/v1/auth/organization-sso/{organizationId}"), Ct),
+            $"/api/v1/auth/organization-sso/callback/{organizationId}",
+            new() { ["sub"] = subject ?? name, ["email"] = name + "@acme.example", ["email_verified"] = "true" });
+
+        using var ada = new ApiSession(api.CreateHttpsClient());
+        Assert.Equal("https://chat.test/", await SignInAsync(ada, "ada"));
+        Assert.Equal("ada@acme.example", (await JsonAsync(await ada.Client.GetAsync(Uri("/api/v1/users/me"), Ct))).GetProperty("email").GetString());
+
+        // From then on another subject with the same address has to ask, and so does the first one when the person chose a password.
+        using var other = new ApiSession(api.CreateHttpsClient());
+        Assert.StartsWith("https://chat.test/connect-sign-in?ticket=", await SignInAsync(other, "ada", "someone else"), StringComparison.Ordinal);
+        AssertStatus(HttpStatusCode.Accepted, await other.PostAsync("/api/v1/auth/forgot-password", new { email = "grace@acme.example", captchaToken = "t" }));
+        var (userId, token) = api.Emails.LatestLink("grace@acme.example", "password-reset", "reset-password");
+        AssertStatus(HttpStatusCode.NoContent, await other.PostAsync("/api/v1/auth/reset-password", new { userId, token, newPassword = "correct horse battery" }));
+        Assert.StartsWith("https://chat.test/connect-sign-in?ticket=", await SignInAsync(other, "grace"), StringComparison.Ordinal);
     }
 
     [Theory]

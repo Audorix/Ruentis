@@ -72,6 +72,17 @@ export const setOrganizationSso = async (organizationId: string, values: { issue
   (await sendJson<OrganizationSso>('PUT', `${base(organizationId)}/sso`, values))!;
 export const removeOrganizationSso = (organizationId: string) => sendJson('DELETE', `${base(organizationId)}/sso`);
 
+/** Phase 164: the organization's own directory manages its members (owners). */
+export interface OrganizationDirectory {
+  connected: boolean; address: string; tokenEnding: string | null; connectedAtUtc: string | null; lastUsedAtUtc: string | null;
+  people: number; hasVerifiedDomain: boolean; canCreateAccounts: boolean;
+}
+export const getDirectory = async (organizationId: string) => (await getJson<OrganizationDirectory>(`${base(organizationId)}/directory`)).body!;
+/** Also replaces the token; the previous one stops working at once. */
+export const createDirectoryToken = async (organizationId: string) =>
+  (await sendJson<{ directory: OrganizationDirectory; token: string }>('POST', `${base(organizationId)}/directory/token`))!;
+export const disconnectDirectory = (organizationId: string) => sendJson('DELETE', `${base(organizationId)}/directory`);
+
 export const removeOrganizationDomain = (organizationId: string, domainId: string) =>
   sendJson('DELETE', `${base(organizationId)}/domains/${encodeURIComponent(domainId)}`);
 

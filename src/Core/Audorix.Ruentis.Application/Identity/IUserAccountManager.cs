@@ -75,7 +75,8 @@ public sealed record UserAccount(
     IReadOnlyList<string> ExternalProviders,
     IReadOnlyList<string> Roles,
     bool IsDeleted = false,
-    bool IsVisitor = false);
+    bool IsVisitor = false,
+    DateTimeOffset? DisabledAtUtc = null);
 
 /// <summary>
 /// Outcome of an account operation. <see cref="Errors"/> holds stable codes such as

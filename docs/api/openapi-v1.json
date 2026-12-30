@@ -7779,6 +7779,90 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/directory": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "The organization's connection to its directory, without the token (owners).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDirectoryResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Disconnects the directory (owners). Its token stops working at once; members stay as they are.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/directory/token": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Connects a directory or makes a new token (owners). The token is in this answer only; the previous one stops working at once.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDirectoryTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ticket-system": {
       "get": {
         "tags": [
@@ -20809,6 +20893,76 @@
             "items": {
               "$ref": "#/components/schemas/OrganizationOpenReportsResponse"
             }
+          }
+        }
+      },
+      "OrganizationDirectoryResponse": {
+        "required": [
+          "connected",
+          "address",
+          "tokenEnding",
+          "connectedAtUtc",
+          "lastUsedAtUtc",
+          "people",
+          "hasVerifiedDomain",
+          "canCreateAccounts"
+        ],
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "tokenEnding": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "connectedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "people": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasVerifiedDomain": {
+            "type": "boolean"
+          },
+          "canCreateAccounts": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrganizationDirectoryTokenResponse": {
+        "required": [
+          "directory",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "directory": {
+            "$ref": "#/components/schemas/OrganizationDirectoryResponse"
+          },
+          "token": {
+            "type": "string"
           }
         }
       },

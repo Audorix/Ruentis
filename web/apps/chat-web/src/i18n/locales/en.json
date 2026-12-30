@@ -154,6 +154,7 @@
     "domain_invalid": "Enter a valid domain name such as example.com.",
     "automatic_enrollment_requires_verified_domain": "Verify at least one company domain before enabling automatic enrollment.",
     "disable_automatic_enrollment_first": "Turn off automatic enrollment before removing the last verified domain.",
+    "directory_requires_verified_domain": "Verify a company domain before you connect a directory.",
     "organization_sso_requires_verified_domain": "Verify at least one company domain before enabling organization SSO.",
     "organization_sso_issuer_invalid": "Enter a valid HTTPS issuer URL without a query or fragment.",
     "organization_sso_credentials_required": "An OIDC client ID and secret are required to enable SSO.",
