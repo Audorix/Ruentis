@@ -26,6 +26,11 @@
   <data name="AiSpeechUsed" xml:space="preserve"><value>Used this month: {0} of {1} minutes of audio.</value></data>
   <data name="AiAction" xml:space="preserve"><value>Open the organization</value></data>
   <data name="AiOnce" xml:space="preserve"><value>You get this email once for each limit and month because you own the organization.</value></data>
+  <data name="NewDeviceSubject" xml:space="preserve"><value>New sign-in to your Ruentis account</value></data>
+  <data name="NewDeviceBody" xml:space="preserve"><value>Someone signed in to your account on a device you have not used before: {0}, on {1} UTC. If this was you, there is nothing to do.</value></data>
+  <data name="NewDeviceNotYou" xml:space="preserve"><value>If this was not you, change your password now and sign out that device.</value></data>
+  <data name="NewDeviceAction" xml:space="preserve"><value>See where you are signed in</value></data>
+  <data name="NewDeviceWhy" xml:space="preserve"><value>You also get this email after you delete your browser's cookies or use a private window.</value></data>
   <data name="BackupSubject" xml:space="preserve"><value>Ruentis: check your backups</value></data>
   <data name="BackupDatabaseFailed" xml:space="preserve"><value>The last backup of the database failed.</value></data>
   <data name="BackupDatabaseOverdue" xml:space="preserve"><value>No backup of the database has been reported for too long.</value></data>

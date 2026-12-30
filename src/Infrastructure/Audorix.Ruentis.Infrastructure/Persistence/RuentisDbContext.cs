@@ -26,6 +26,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
 
+    public DbSet<UserDevice> UserDevices => Set<UserDevice>();
+
     public DbSet<Domain.Organizations.Organization> Organizations => Set<Domain.Organizations.Organization>();
 
     public DbSet<Domain.Organizations.VerifiedOrganizationDomain> OrganizationDomains => Set<Domain.Organizations.VerifiedOrganizationDomain>();

@@ -45,6 +45,7 @@ public static class ErrorCodes
 
     /// <summary>No organization signs in addresses of this email domain (Phase 134).</summary>
     public const string OrganizationSsoNotFound = "organization_sso_not_found";
+    public const string DeviceNotFound = "device_not_found";
     public const string SessionNotFound = "session_not_found";
 
     // Setup wizard

@@ -60,6 +60,7 @@ public sealed class TwoStepService(
     IUserAccountManager accounts,
     IUserProfileStore profiles,
     SessionService sessions,
+    DeviceService devices,
     TwoStepRuleService rules,
     IEmailSender email,
     AccountEmailComposer composer,
@@ -143,6 +144,8 @@ public sealed class TwoStepService(
     {
         await credentials.DisableAsync(userId, cancellationToken).ConfigureAwait(false);
         await sessions.RevokeAllAsync(userId, keepSessionId, cancellationToken).ConfigureAwait(false);
+        // Also this one: when it is switched on again, the first sign-in asks for a code.
+        await devices.ForgetAllAsync(userId, null, cancellationToken).ConfigureAwait(false);
         await RecordAsync(action, actorId, userId, cancellationToken).ConfigureAwait(false);
         await TellAsync(userId, action == AuditActions.UserTwoStepReset ? TwoStepChange.ResetByAdministrator : TwoStepChange.Off, cancellationToken).ConfigureAwait(false);
     }

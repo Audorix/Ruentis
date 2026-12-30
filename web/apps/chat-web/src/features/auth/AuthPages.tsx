@@ -130,11 +130,11 @@ export function SignInPage() {
   const externalError = query.get('error');
   const returnUrl = safeReturnUrl(query.get('returnUrl'));
 
-  const submitCode = async (code: string) => {
+  const submitCode = async (code: string, rememberDevice: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      setUser(await api.login(email.trim(), password, rememberMe, code));
+      setUser(await api.login(email.trim(), password, rememberMe, code, rememberDevice));
       navigate(returnUrl, { replace: true });
     } catch (err) {
       const failure = err instanceof ApiError ? err.code : undefined;
@@ -172,7 +172,7 @@ export function SignInPage() {
 
   if (codeStep) {
     return (
-      <TwoStepCodeCard busy={busy} error={error} onSubmit={submitCode} onSwitch={() => setError(null)} onBack={() => {
+      <TwoStepCodeCard days={config?.rememberedDeviceDays ?? 0} busy={busy} error={error} onSubmit={submitCode} onSwitch={() => setError(null)} onBack={() => {
         setCodeStep(false);
         setPassword('');
         setError(null);
@@ -238,15 +238,16 @@ export function SignInPage() {
 }
 
 /** The second step: a code from the authenticator app, or a recovery code. */
-function TwoStepCodeCard({ busy, error, onSubmit, onSwitch, onBack }: {
-  busy: boolean; error: unknown; onSubmit: (code: string) => Promise<void>; onSwitch: () => void; onBack: () => void;
+function TwoStepCodeCard({ days, busy, error, onSubmit, onSwitch, onBack }: {
+  days: number; busy: boolean; error: unknown; onSubmit: (code: string, rememberDevice: boolean) => Promise<void>; onSwitch: () => void; onBack: () => void;
 }) {
   const { t } = useTranslation();
   const [recovery, setRecovery] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [code, setCode] = useState('');
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    await onSubmit(code);
+    await onSubmit(code, remember);
     setCode('');
   };
   return (
@@ -256,6 +257,12 @@ function TwoStepCodeCard({ busy, error, onSubmit, onSwitch, onBack }: {
         <Field key={String(recovery)} label={t(recovery ? 'auth.twoStep.recoveryCode' : 'auth.twoStep.code')} autoFocus required value={code}
           autoComplete={recovery ? 'off' : 'one-time-code'} inputMode={recovery ? 'text' : 'numeric'} autoCapitalize="characters" spellCheck={false} maxLength={20}
           onChange={(e) => setCode(e.target.value)} />
+        {days > 0 && (
+          <div className="form-check mb-3">
+            <input id="remember-device" className="form-check-input" type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            <label htmlFor="remember-device" className="form-check-label">{t('auth.twoStep.remember', { count: days })}</label>
+          </div>
+        )}
         <button type="submit" className="btn btn-primary btn-lg w-100" disabled={busy || !code.trim()}>{busy ? t('auth.working') : t('auth.signIn.submit')}</button>
       </form>
       <p className="text-center mt-3 mb-1">

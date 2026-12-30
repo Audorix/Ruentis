@@ -361,6 +361,8 @@
         "Organizations_AllowCreation": "Cualquiera puede crear organizaciones (si no, solo administradores)",
         "Identity_AdministratorTwoStepFrom": "Los administradores la necesitan a partir del",
         "Identity_AdministratorTwoStepByProvider": "Para los administradores basta con iniciar sesión con Google, Microsoft, Apple o SSO",
+        "Identity_RememberedDeviceDays": "Días sin código en los dispositivos recordados (0 = pedirlo siempre)",
+        "Identity_NewDeviceEmail": "Avisar por correo de un inicio de sesión en un dispositivo nuevo",
         "Discovery_AllowEmailLookup": "Se puede encontrar a personas por su correo exacto",
         "Discovery_AllowOrganizationDirectory": "Se puede buscar a compañeros por nombre",
         "PrivateChats_Enabled": "Chats privados",
@@ -422,6 +424,10 @@
         "twoStep": {
           "title": "Verificación en dos pasos para administradores",
           "text": "Desde ese día la administración solo se abre con la verificación en dos pasos. Actívela primero en su propia cuenta."
+        },
+        "devices": {
+          "title": "Dispositivos",
+          "text": "Qué ocurre cuando alguien vuelve a iniciar sesión en el mismo dispositivo o en uno nuevo."
         },
         "discovery": {
           "title": "Encontrar personas",
@@ -788,6 +794,7 @@
         "auth_two_step_recovery_codes_replaced": "Nuevos códigos de recuperación creados",
         "admin_user_two_step_reset": "Verificación en dos pasos restablecida por un administrador",
         "organization_two_step_rule_changed": "Regla de verificación en dos pasos modificada",
+        "auth_device_forgotten": "Dispositivo recordado olvidado",
         "auth_session_revoked": "Sesión cerrada",
         "auth_other_sessions_revoked": "Otras sesiones cerradas",
         "auth_account_deleted": "Cuenta eliminada",

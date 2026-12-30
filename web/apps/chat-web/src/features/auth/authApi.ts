@@ -2,6 +2,7 @@ import type {
   AccountDeletionCheckResponse,
   AuthConfigurationResponse,
   CurrentUserResponse,
+  RememberedDeviceResponse,
   SessionResponse,
   TwoStepSetupResponse,
   TwoStepStateResponse,
@@ -25,8 +26,8 @@ export async function getCurrentUser(): Promise<CurrentUserResponse | null> {
   }
 }
 
-export async function login(email: string, password: string, rememberMe: boolean, code?: string): Promise<CurrentUserResponse> {
-  const user = await sendJson<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe, code });
+export async function login(email: string, password: string, rememberMe: boolean, code?: string, rememberDevice?: boolean): Promise<CurrentUserResponse> {
+  const user = await sendJson<CurrentUserResponse>('POST', '/api/v1/auth/login', { email, password, rememberMe, code, rememberDevice });
   resetCsrfToken();
   return user!;
 }
@@ -139,6 +140,16 @@ export async function replaceRecoveryCodes(password: string, code: string): Prom
 
 export async function disableTwoStep(password: string, code: string): Promise<void> {
   await sendJson('POST', '/api/v1/users/me/two-step/disable', { password, code });
+}
+
+/** Devices that are not asked for a code (Phase 157). */
+export async function listRememberedDevices(): Promise<RememberedDeviceResponse[]> {
+  return (await getJson<RememberedDeviceResponse[]>('/api/v1/users/me/two-step/devices')).body ?? [];
+}
+
+/** Without an id: all of them. */
+export async function forgetDevice(id?: string): Promise<void> {
+  await sendJson('DELETE', `/api/v1/users/me/two-step/devices${id ? `/${encodeURIComponent(id)}` : ''}`);
 }
 
 export async function listSessions(): Promise<SessionResponse[]> {

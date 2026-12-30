@@ -221,10 +221,13 @@ public sealed class TwoStepRuleTests
         {
             "DELETE /api/v1/auth/sessions/{sessionId:guid}",
             "DELETE /api/v1/organizations/{organizationId:guid}/members/{userId:guid}",
+            "DELETE /api/v1/users/me/two-step/devices",
+            "DELETE /api/v1/users/me/two-step/devices/{deviceId:guid}",
             "GET /api/v1/auth/sessions",
             "GET /api/v1/users/me",
             "GET /api/v1/users/me/deletion",
             "GET /api/v1/users/me/two-step",
+            "GET /api/v1/users/me/two-step/devices",
             "POST /api/v1/auth/logout",
             "POST /api/v1/auth/sessions/revoke-others",
             "POST /api/v1/notifications/devices/remove",

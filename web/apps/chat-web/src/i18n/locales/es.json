@@ -144,6 +144,7 @@
     "external_sign_in_cancelled": "Se canceló el inicio de sesión con el proveedor externo.",
     "app_sign_in_invalid": "Este inicio de sesión tardó demasiado o ya se usó. Empiece de nuevo.",
     "organization_sso_not_found": "Ninguna organización de este servidor inicia sesión con este dominio de correo. Revise la dirección o inicie sesión de otra forma.",
+    "device_not_found": "Este dispositivo ya no está entre los recordados.",
     "session_not_found": "Esa sesión ya no existe.",
     "display_name_required": "Indique un nombre visible.",
     "display_name_too_long": "El nombre visible es demasiado largo.",

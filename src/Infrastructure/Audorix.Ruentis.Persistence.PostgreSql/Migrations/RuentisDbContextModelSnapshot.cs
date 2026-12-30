@@ -3741,6 +3741,50 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.ToTable("recovery_reports", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("LastSignInAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_sign_in_at_utc");
+
+                    b.Property<DateTimeOffset?>("RememberedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("remembered_at_utc");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("secret_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_devices");
+
+                    b.HasIndex("UserId", "SecretHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_devices_user_id_secret_hash");
+
+                    b.ToTable("user_devices", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3756,6 +3800,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("description");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
 
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -6042,6 +6090,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_workspace_members_workspaces_organization_id_workspace_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserDevice", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Infrastructure.Identity.RuentisUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_devices_users_user_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserSession", b =>

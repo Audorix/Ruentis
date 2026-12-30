@@ -79,6 +79,8 @@ standard ASP.NET Core culture cookie). Regional tags fall back to the language (
 | `Identity:LockoutDuration` | `00:15:00` | |
 | `Identity:AdministratorTwoStepFrom` | empty | From this day (`2027-01-15`, UTC) the administration only opens with two-step sign-in. Empty means not required. See [Phase 156](../releases/phase-156-two-step-rules.md). |
 | `Identity:AdministratorTwoStepByProvider` | `true` | For administrators, signing in with Google, Microsoft, Apple or an organization's own sign-in is enough. |
+| `Identity:RememberedDeviceDays` | `30` | How many days a device can skip the code of two-step sign-in (0–365; `0` always asks). See [Phase 157](../releases/phase-157-remembered-devices.md). |
+| `Identity:NewDeviceEmail` | `true` | Tell people by email about a sign-in on a device they have not used before. |
 | `Identity:SessionLifetime` | `12:00:00` | Idle lifetime of a sign-in without "keep me signed in" (sliding). |
 | `Identity:PersistentSessionLifetime` | `14.00:00:00` | Idle lifetime with "keep me signed in" (sliding). |
 | `Identity:TokenLifetime` | `1.00:00:00` | Email confirmation and password reset links (max 7 days). |
@@ -89,6 +91,7 @@ be listed and revoked, and password resets/changes end other sessions immediatel
 POST/PUT/PATCH/DELETE under `/api/v1/` must carry the antiforgery token from `GET /api/v1/auth/csrf`
 in the `X-CSRF-TOKEN` header. Data Protection keys (which protect cookies and tokens) are stored in
 the database table `data_protection_keys`, so restarts do not sign users out.
+A second cookie per person, `chatx.device.…`, recognizes the device at the next sign-in and stays after signing out.
 
 The setup wizard creates the first installation administrator. Further administrators are
 assigned from the command line after they have registered:
@@ -369,7 +372,7 @@ environment or command line is shown as locked in the administration and cannot 
 Live settings apply to the next request (services read them per request) and every API instance
 reloads them every 30 seconds.
 
-Editable live: `Identity:RegistrationMode`, `Organizations:AllowCreation`,
+Editable live: `Identity:RegistrationMode`, `Identity:RememberedDeviceDays`, `Identity:NewDeviceEmail`, `Organizations:AllowCreation`,
 `Discovery:AllowEmailLookup`, `Discovery:AllowOrganizationDirectory`, `PrivateChats:Enabled`,
 `Attachments:Enabled`, `Widgets:Enabled`, `Attachments:MaxFileSize`, `Attachments:MaxPerMessage`,
 `Attachments:UserQuota`, `Attachments:AllowedExtensions`, `Messaging:MaxLength`,

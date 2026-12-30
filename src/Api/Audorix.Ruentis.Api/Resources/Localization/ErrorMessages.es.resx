@@ -65,6 +65,7 @@
   <data name="captcha_unavailable" xml:space="preserve"><value>La verificación humana no está disponible temporalmente. Inténtelo más tarde.</value></data>
   <data name="email_unavailable" xml:space="preserve"><value>No se pudo enviar el correo en este momento. Inténtelo más tarde.</value></data>
   <data name="external_provider_not_enabled" xml:space="preserve"><value>Este proveedor de inicio de sesión no está habilitado.</value></data>
+  <data name="device_not_found" xml:space="preserve"><value>Este dispositivo ya no está entre los recordados.</value></data>
   <data name="session_not_found" xml:space="preserve"><value>No se encontró la sesión.</value></data>
   <data name="user_not_found" xml:space="preserve"><value>No se encontró el usuario.</value></data>
   <data name="display_name_required" xml:space="preserve"><value>El nombre visible es obligatorio.</value></data>

@@ -89,7 +89,8 @@ internal static class AuthEndpoints
             settings.EffectiveRegistrationMode,
             branding.Evaluate().Removed,
             AppSignIn: true,
-            App: AppCompatibility.Describe()));
+            App: AppCompatibility.Describe(),
+            RememberedDeviceDays: settings.RememberedDeviceDays));
     }
 
     private static Ok<CsrfTokenResponse> GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
@@ -150,6 +151,7 @@ internal static class AuthEndpoints
         AuditService audit,
         OrganizationDomainEnrollmentService domainEnrollment,
         ITwoStepCredentials twoStep,
+        DeviceService devices,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim();
@@ -180,26 +182,33 @@ internal static class AuthEndpoints
         }
 
         IReadOnlyDictionary<string, object?>? details = null;
+        var remember = false;
         if (user.TwoFactorEnabled)
         {
             // Only reachable with the correct password.
-            if (string.IsNullOrWhiteSpace(request.Code))
+            var secondStep = "remembered_device";
+            if (!string.IsNullOrWhiteSpace(request.Code))
+            {
+                var check = await twoStep.CheckCodeAsync(user.Id, request.Code.Length > 64 ? string.Empty : request.Code, cancellationToken).ConfigureAwait(false);
+                if (check is TwoStepCheck.Wrong or TwoStepCheck.Locked)
+                {
+                    await AuditSignInAsync(audit, user.Id, false, "wrong_code", cancellationToken).ConfigureAwait(false);
+                    return Problem(StatusCodes.Status401Unauthorized, check == TwoStepCheck.Locked ? ErrorCodes.TwoStepLocked : ErrorCodes.TwoStepCodeInvalid);
+                }
+
+                secondStep = check == TwoStepCheck.AcceptedRecoveryCode ? "recovery_code" : "app";
+                remember = request.RememberDevice;
+            }
+            else if (!await devices.IsRememberedAsync(user.Id, DeviceCookie.Read(context, user.Id), cancellationToken).ConfigureAwait(false))
             {
                 return Problem(StatusCodes.Status401Unauthorized, ErrorCodes.TwoStepRequired);
             }
 
-            var check = await twoStep.CheckCodeAsync(user.Id, request.Code.Length > 64 ? string.Empty : request.Code, cancellationToken).ConfigureAwait(false);
-            if (check is TwoStepCheck.Wrong or TwoStepCheck.Locked)
-            {
-                await AuditSignInAsync(audit, user.Id, false, "wrong_code", cancellationToken).ConfigureAwait(false);
-                return Problem(StatusCodes.Status401Unauthorized, check == TwoStepCheck.Locked ? ErrorCodes.TwoStepLocked : ErrorCodes.TwoStepCodeInvalid);
-            }
-
-            details = new Dictionary<string, object?> { ["second_step"] = check == TwoStepCheck.AcceptedRecoveryCode ? "recovery_code" : "app" };
+            details = new Dictionary<string, object?> { ["second_step"] = secondStep };
         }
 
         var sessionId = await SessionSignIn.SignInAsync(
-            context, signIn, sessions, user, request.RememberMe, details is null ? SessionSignInMethod.Password : SessionSignInMethod.TwoStep, cancellationToken).ConfigureAwait(false);
+            context, signIn, sessions, user, request.RememberMe, details is null ? SessionSignInMethod.Password : SessionSignInMethod.TwoStep, cancellationToken, remember).ConfigureAwait(false);
         await domainEnrollment.EnrollIfEligibleAsync(user.Id, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.SignIn, user.Id, "user", user.Id.ToString(), details, cancellationToken: cancellationToken).ConfigureAwait(false);
         var current = await profiles.GetCurrentAsync(user.Id, cancellationToken).ConfigureAwait(false);
@@ -214,7 +223,7 @@ internal static class AuthEndpoints
         await audit.RecordAsync(AuditActions.SignOut, userId, "user", userId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (context.User.GetSessionId() is { } sessionId)
         {
-            await sessions.RevokeAsync(userId, sessionId, cancellationToken).ConfigureAwait(false);
+            await sessions.RevokeAsync(userId, sessionId, forgetDevice: false, cancellationToken).ConfigureAwait(false);
 
             // Private chats live as long as the session that started them; end them while the
             // connections are still open, so both people are told.
@@ -479,7 +488,7 @@ internal static class AuthEndpoints
         Guid sessionId, HttpContext context, SessionService sessions, SignInManager<RuentisUser> signIn, RealtimeService realtime,
         Application.PrivateChats.PrivateChatService privateChats, AuditService audit, CancellationToken cancellationToken)
     {
-        await sessions.RevokeAsync(context.User.RequireUserId(), sessionId, cancellationToken).ConfigureAwait(false);
+        await sessions.RevokeAsync(context.User.RequireUserId(), sessionId, forgetDevice: true, cancellationToken).ConfigureAwait(false);
         await audit.RecordAsync(AuditActions.SessionRevoked, context.User.RequireUserId(), "session", sessionId.ToString(), cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         await privateChats.EndForSessionAsync(sessionId, cancellationToken).ConfigureAwait(false);
@@ -520,10 +529,13 @@ internal static class SessionSignIn
     /// <summary>Returns the id of the new session.</summary>
     public static async Task<Guid> SignInAsync(
         HttpContext context, SignInManager<RuentisUser> signIn, SessionService sessions, RuentisUser user, bool persistent, SessionSignInMethod method,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool rememberDevice = false)
     {
-        var session = await sessions.StartAsync(
-            user.Id, ClientDescription.FromUserAgent(context.Request.Headers.UserAgent), persistent, method, cancellationToken).ConfigureAwait(false);
+        var client = ClientDescription.FromUserAgent(context.Request.Headers.UserAgent);
+        var device = await context.RequestServices.GetRequiredService<DeviceService>()
+            .RecordSignInAsync(user.Id, DeviceCookie.Read(context, user.Id), client, rememberDevice, cancellationToken).ConfigureAwait(false);
+        DeviceCookie.Write(context, user.Id, device.Secret);
+        var session = await sessions.StartAsync(user.Id, client, persistent, method, device.DeviceId, cancellationToken).ConfigureAwait(false);
         await ReissueCookieAsync(signIn, user, session.Id, persistent).ConfigureAwait(false);
         return session.Id;
     }

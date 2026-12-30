@@ -16,9 +16,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   administrators, each from a day you choose. Until then people see a reminder. Administrators see who uses it and reset it for
   someone who lost their phone; that person gets an email. Both rules are off after the upgrade. The mobile app needs a new build.
   See [Phase 156](docs/releases/phase-156-two-step-rules.md).
+- **Remembered devices, and emails about new ones (Phase 157).** Your own computer or phone can skip the code for 30 days, and you
+  can forget it again under **My profile → Security**. Everyone gets an email about a sign-in on a new device; after the upgrade
+  that is one email per device. Administrators can change both. The mobile app needs a new build.
+  See [Phase 157](docs/releases/phase-157-remembered-devices.md).
 
 ### Fixed
 
+- **Links to a tab of My profile** open that tab after signing in.
 - **Light theme on a dark computer:** scroll bars and the calendar icon of date fields are light too. The icon could not be seen.
 
 ## [2.0.0] - 2026-12-29

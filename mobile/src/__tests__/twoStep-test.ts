@@ -1,6 +1,6 @@
 import { ApiClient, ApiError } from '../api/client';
 import { ruentis } from '../api/ruentis';
-import { errorText, twoStepTexts } from '../i18n';
+import { errorText, rememberDeviceText, twoStepTexts } from '../i18n';
 import { isRetryable } from '../localStore';
 import { afterFailure, heldBackText, noticeText } from '../twoStep';
 
@@ -42,6 +42,13 @@ describe('two-step sign-in', () => {
     await ruentis.signIn(api, 'ada@example.org', 'a password', '123456');
     expect(bodies).toEqual([{ email: 'ada@example.org', password: 'a password', rememberMe: true, code: '123456' }]);
     expect(twoStepTexts.code).toBeTruthy();
+    await ruentis.signIn(api, 'ada@example.org', 'a password', '654321', true);
+    expect(bodies[1]).toMatchObject({ code: '654321', rememberDevice: true });
+  });
+
+  it('says for how long a device is not asked again (Phase 157)', () => {
+    expect(rememberDeviceText(30, 'en')).toBe("Don't ask for a code on this device for 30 days");
+    expect(rememberDeviceText(1, 'es')).toBe('No pedir un código en este dispositivo durante 1 día');
   });
 });
 

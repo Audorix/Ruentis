@@ -51,7 +51,7 @@ New package: `uqr` (MIT) draws the QR code in the browser. The key is not sent t
 ## Known limits
 
 - It is turned on and off in the web app. The mobile app only asks for the code.
-- Every sign-in asks for a code; remembering a device comes with Phase 157. Requiring it and resetting it for others came with
+- Every sign-in asked for a code. Remembering a device came with [Phase 157](phase-157-remembered-devices.md). Requiring it and resetting it for others came with
   [Phase 156](phase-156-two-step-rules.md).
 - The clocks of phone and server may differ by up to 30 seconds.
 - The key and the recovery codes are encrypted in the database, but the key for that is in the same database until Phase 159.

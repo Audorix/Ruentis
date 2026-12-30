@@ -34,6 +34,12 @@ public sealed record UserSummaryResponse(Guid Id, string DisplayName, AvatarResp
 /// <param name="Available">False for accounts without a password: they use the second step of their sign-in provider.</param>
 public sealed record TwoStepStateResponse(bool Available, bool Enabled, int RecoveryCodesLeft);
 
+/// <summary>A device that is not asked for a code when signing in (Phase 157).</summary>
+/// <param name="Description">For example "Firefox on Windows".</param>
+/// <param name="UntilUtc">From then on it is asked again.</param>
+/// <param name="Current">The device this request comes from.</param>
+public sealed record RememberedDeviceResponse(Guid Id, string Description, DateTimeOffset LastSignInAtUtc, DateTimeOffset UntilUtc, bool Current);
+
 public sealed record BeginTwoStepRequest(string? Password);
 
 /// <param name="Key">For typing into the authenticator app.</param>

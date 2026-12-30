@@ -72,6 +72,7 @@ internal sealed class EfAccountErasure(RuentisDbContext db, Application.Attachme
             await db.UserClaims.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.UserRoles.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.UserSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await db.UserDevices.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.Contacts.Where(c => c.UserLowId == userId || c.UserHighId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.ContactRequests.Where(r => r.RequesterId == userId || r.RecipientId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.UserBlocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

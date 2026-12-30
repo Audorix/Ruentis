@@ -584,13 +584,13 @@ they are, or the new name is accepted next to the old one. Docker volumes keep t
 ## Two-step sign-in
 
 Protect accounts when a password is stolen: signing in also needs something the person has, such as
-their phone. Codes from an authenticator app work since Phase 155, and can be required since Phase 156.
+their phone. Codes from an authenticator app work since Phase 155, and can be required since Phase 156. Since Phase 157 a device can skip the code for a while.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 155 | Codes from an authenticator app: set up with a QR code after confirming the password, then a code at sign-in on the web and in the mobile app; one-time recovery codes for a lost phone; limited attempts, and an email when it is switched on or off ([guide](docs/releases/phase-155-codes-from-an-authenticator-app.md)) | **Done** |
 | 156 | Rules and help for administrators: require it for installation administrators or for an organization's members, with time to set it up; see who uses it; reset it for someone who lost their phone, with an audit entry and an email to that person ([guide](docs/releases/phase-156-two-step-rules.md)) | **Done** |
-| 157 | Remembered devices and alerts: skip the code for a limited time on a trusted device, forget devices from the account page, and an email about a sign-in from a new device | Planned |
+| 157 | Remembered devices and alerts: skip the code for a limited time on a trusted device, forget devices from the account page, and an email about a sign-in from a new device ([guide](docs/releases/phase-157-remembered-devices.md)) | **Done** |
 | 158 | Passkeys and security keys: sign in with a fingerprint, face or hardware key instead of a password and code; several per person, with a name for each | Planned |
 
 **How it fits with other sign-ins.** People who sign in with Google, Microsoft or their organization's

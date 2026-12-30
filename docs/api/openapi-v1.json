@@ -1159,6 +1159,64 @@
         }
       }
     },
+    "/api/v1/users/me/two-step/devices": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "The devices that are not asked for a code when signing in.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RememberedDeviceResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Asks for a code again on every device.",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/two-step/devices/{deviceId}": {
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Asks for a code again on one device. Its session goes on.",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/users/me/photo": {
       "post": {
         "tags": [
@@ -16354,6 +16412,15 @@
                 "$ref": "#/components/schemas/AppCompatibilityResponse"
               }
             ]
+          },
+          "rememberedDeviceDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -19964,6 +20031,10 @@
               "null",
               "string"
             ]
+          },
+          "rememberDevice": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -21278,6 +21349,36 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RememberedDeviceResponse": {
+        "required": [
+          "id",
+          "description",
+          "lastSignInAtUtc",
+          "untilUtc",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lastSignInAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "untilUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean"
           }
         }
       },

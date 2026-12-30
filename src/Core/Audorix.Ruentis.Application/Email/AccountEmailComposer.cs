@@ -50,6 +50,12 @@ public sealed class AccountEmailComposer
             change == TwoStepChange.On ? "TwoStepOnSubject" : "TwoStepOffSubject", displayName,
             [Text(change switch { TwoStepChange.On => "TwoStepOnBody", TwoStepChange.Off => "TwoStepOffBody", _ => "TwoStepResetBody" }), Text("TwoStepNotYou")], (Text("TwoStepAction"), link), null, requested: false);
 
+    /// <summary>Phase 157: a sign-in on a device the person did not use before.</summary>
+    public EmailMessage NewDevice(string to, string displayName, string language, string device, DateTimeOffset signedInAt, Uri link) =>
+        Compose(language, "new-device", to, "NewDeviceSubject", displayName,
+            [Format("NewDeviceBody", device, signedInAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)), Text("NewDeviceNotYou")],
+            (Text("NewDeviceAction"), link), Text("NewDeviceWhy"), requested: false);
+
     /// <summary>Phase 87. <paramref name="lastGood"/> is null when there never was a good backup.</summary>
     public EmailMessage BackupWarning(string to, string displayName, string language, Domain.Recovery.RecoveryReportKind kind, Recovery.BackupState state, DateTimeOffset? lastGood, Uri link)
     {

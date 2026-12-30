@@ -26,6 +26,11 @@
   <data name="AiSpeechUsed" xml:space="preserve"><value>Uso de este mes: {0} de {1} minutos de audio.</value></data>
   <data name="AiAction" xml:space="preserve"><value>Abrir la organización</value></data>
   <data name="AiOnce" xml:space="preserve"><value>Recibe este correo una sola vez por límite y mes porque es propietario de la organización.</value></data>
+  <data name="NewDeviceSubject" xml:space="preserve"><value>Nuevo inicio de sesión en su cuenta de Ruentis</value></data>
+  <data name="NewDeviceBody" xml:space="preserve"><value>Alguien ha iniciado sesión en su cuenta en un dispositivo que no había usado antes: {0}, el {1} UTC. Si ha sido usted, no tiene que hacer nada.</value></data>
+  <data name="NewDeviceNotYou" xml:space="preserve"><value>Si no ha sido usted, cambie su contraseña ahora y cierre la sesión en ese dispositivo.</value></data>
+  <data name="NewDeviceAction" xml:space="preserve"><value>Ver dónde ha iniciado sesión</value></data>
+  <data name="NewDeviceWhy" xml:space="preserve"><value>También recibe este correo si borra las cookies del navegador o usa una ventana privada.</value></data>
   <data name="BackupSubject" xml:space="preserve"><value>Ruentis: revise sus copias de seguridad</value></data>
   <data name="BackupDatabaseFailed" xml:space="preserve"><value>La última copia de seguridad de la base de datos falló.</value></data>
   <data name="BackupDatabaseOverdue" xml:space="preserve"><value>Hace demasiado tiempo que no se comunica una copia de seguridad de la base de datos.</value></data>

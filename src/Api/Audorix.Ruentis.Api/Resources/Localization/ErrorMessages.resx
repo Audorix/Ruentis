@@ -65,6 +65,7 @@
   <data name="captcha_unavailable" xml:space="preserve"><value>Human verification is temporarily unavailable. Please try again later.</value></data>
   <data name="email_unavailable" xml:space="preserve"><value>Email could not be sent right now. Please try again later.</value></data>
   <data name="external_provider_not_enabled" xml:space="preserve"><value>This sign-in provider is not enabled.</value></data>
+  <data name="device_not_found" xml:space="preserve"><value>This device is no longer remembered.</value></data>
   <data name="session_not_found" xml:space="preserve"><value>The session was not found.</value></data>
   <data name="user_not_found" xml:space="preserve"><value>The user was not found.</value></data>
   <data name="display_name_required" xml:space="preserve"><value>A display name is required.</value></data>

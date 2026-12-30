@@ -4,6 +4,7 @@ namespace Audorix.Ruentis.Application.Identity;
 public sealed class AccountSettings
 {
     public const string SectionName = "Identity";
+    public const int MaxRememberedDeviceDays = 365;
 
     /// <summary>Whether visitors may create local accounts. External sign-in can still create accounts when a provider is enabled.</summary>
     public bool AllowRegistration { get; set; } = true;
@@ -51,9 +52,23 @@ public sealed class AccountSettings
     /// <summary>Signing in with Google, Microsoft, Apple or an organization's own sign-in is enough for that rule.</summary>
     public bool AdministratorTwoStepByProvider { get; set; } = true;
 
+    /// <summary>
+    /// How many days a device can skip the code of two-step sign-in, counted from the last code
+    /// (Phase 157). 0: every sign-in asks for one.
+    /// </summary>
+    public int RememberedDeviceDays { get; set; } = 30;
+
+    /// <summary>Tell people by email about a sign-in on a device they did not use before.</summary>
+    public bool NewDeviceEmail { get; set; } = true;
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
+        if (RememberedDeviceDays is < 0 or > MaxRememberedDeviceDays)
+        {
+            errors.Add($"Identity:RememberedDeviceDays must be between 0 and {MaxRememberedDeviceDays}.");
+        }
+
         if (PasswordMinimumLength is < 8 or > 128)
         {
             errors.Add("Identity:PasswordMinimumLength must be between 8 and 128.");

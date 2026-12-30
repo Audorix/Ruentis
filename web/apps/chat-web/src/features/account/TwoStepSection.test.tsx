@@ -1,10 +1,13 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { json, mockFetch } from '../../test/fetchRoutes';
 import { TwoStepSection } from './TwoStepSection';
+
+const auth = vi.hoisted(() => ({ config: { rememberedDeviceDays: 0 } }));
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }));
 
 const path = '/api/v1/users/me/two-step';
 const codes = ['22222-BBBBB', '33333-CCCCC'];
@@ -54,6 +57,34 @@ describe('two-step sign-in in the account', () => {
     await u.click(screen.getByRole('button', { name: 'I saved them' }));
     expect(screen.queryByText(codes[0]!)).not.toBeInTheDocument();
     expect(screen.getByText('2 recovery codes left.')).toBeInTheDocument();
+  });
+
+  it('lists the devices that are not asked for a code, and forgets them', async () => {
+    auth.config.rememberedDeviceDays = 30;
+    const device = (id: string, description: string, current: boolean) => ({ id, description, current, lastSignInAtUtc: '2026-12-20T10:00:00Z', untilUtc: '2027-01-15T10:00:00Z' });
+    let devices = [device('d-1', 'Firefox on Windows', true), device('d-2', 'Safari on iOS', false), device('d-3', 'Edge on Windows', false)];
+    mockFetch({
+      ...csrf,
+      [`GET ${path}`]: () => json(200, { available: true, enabled: true, recoveryCodesLeft: 9 }),
+      [`GET ${path}/devices`]: () => json(200, devices),
+      [`DELETE ${path}/devices/d-2`]: () => {
+        devices = devices.filter((d) => d.id !== 'd-2');
+        return new Response(null, { status: 204 });
+      },
+      [`DELETE ${path}/devices`]: () => {
+        devices = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+    const u = userEvent.setup();
+    render(<TwoStepSection />);
+    const list = await screen.findByRole('list', { name: 'Remembered devices' });
+    expect(list).toHaveTextContent(/Firefox on Windows.*This device.*Until Jan 15, 2027/);
+    await u.click(screen.getByRole('button', { name: 'Forget Safari on iOS' }));
+    await vi.waitFor(() => expect(screen.queryByText('Safari on iOS')).not.toBeInTheDocument());
+    await u.click(screen.getByRole('button', { name: 'Forget all' }));
+    expect(await screen.findByText(/No device is remembered/)).toBeInTheDocument();
+    auth.config.rememberedDeviceDays = 0;
   });
 
   it('is switched off with the password and a code', async () => {

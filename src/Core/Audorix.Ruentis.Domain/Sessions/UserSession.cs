@@ -48,6 +48,9 @@ public sealed class UserSession
 
     public SessionSignInMethod SignInMethod { get; private set; }
 
+    /// <summary>The <see cref="UserDevice"/> it was started on (Phase 157); null for older sessions.</summary>
+    public Guid? DeviceId { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public DateTimeOffset LastSeenAtUtc { get; private set; }
@@ -57,7 +60,7 @@ public sealed class UserSession
     public DateTimeOffset? RevokedAtUtc { get; private set; }
 
     public static UserSession Start(Guid id, Guid userId, string description, bool persistent, DateTimeOffset nowUtc, TimeSpan lifetime,
-        SessionSignInMethod method = SessionSignInMethod.Unknown)
+        SessionSignInMethod method = SessionSignInMethod.Unknown, Guid? deviceId = null)
     {
         if (id == Guid.Empty || userId == Guid.Empty)
         {
@@ -76,7 +79,7 @@ public sealed class UserSession
             text = text[..DescriptionMaxLength];
         }
 
-        return new UserSession(id, userId, text, persistent, nowUtc, nowUtc + lifetime) { SignInMethod = method };
+        return new UserSession(id, userId, text, persistent, nowUtc, nowUtc + lifetime) { SignInMethod = method, DeviceId = deviceId };
     }
 
     /// <summary>The person gave their password and a code in this session, or switched two-step sign-in off in it.</summary>

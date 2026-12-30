@@ -628,6 +628,11 @@ export function deletionError(password: boolean, lang: Language = language): str
 const web = language === 'es' ? webEs : webEn;
 export const accountTexts = web.account;
 export const twoStepTexts = web.auth.twoStep;
+/** "Don't ask for a code on this device for 30 days" (Phase 157). */
+export function rememberDeviceText(days: number, lang: Language = language): string {
+  const texts = (lang === 'es' ? webEs : webEn).auth.twoStep;
+  return fillIn(days === 1 ? texts.remember_one : texts.remember_other, { count: String(days) });
+}
 /** What the web app says when two-step sign-in is required (Phase 156). */
 export function twoStepRuleText(key: Exclude<keyof typeof webEn.twoStepRule, 'use' | 'org'>, values: Record<string, string> = {}, lang: Language = language): string {
   return fillIn((lang === 'es' ? webEs : webEn).twoStepRule[key], values);

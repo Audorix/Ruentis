@@ -27,14 +27,15 @@ public interface ISessionStore
 /// Session lifecycle: start on sign-in, validate on every authenticated request, list and revoke.
 /// Activity is written at most every <see cref="TouchInterval"/> to avoid a write per request.
 /// </summary>
-public sealed class SessionService(ISessionStore store, TimeProvider time, IOptions<AccountSettings> settings, SessionCheckCache cache)
+public sealed class SessionService(ISessionStore store, TimeProvider time, IOptions<AccountSettings> settings, SessionCheckCache cache, DeviceService devices)
 {
     public static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(5);
 
-    public async Task<UserSession> StartAsync(Guid userId, string clientDescription, bool persistent, SessionSignInMethod method, CancellationToken cancellationToken)
+    public async Task<UserSession> StartAsync(
+        Guid userId, string clientDescription, bool persistent, SessionSignInMethod method, Guid? deviceId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var session = UserSession.Start(Guid.CreateVersion7(now), userId, clientDescription, persistent, now, Lifetime(persistent), method);
+        var session = UserSession.Start(Guid.CreateVersion7(now), userId, clientDescription, persistent, now, Lifetime(persistent), method, deviceId);
         store.Add(session);
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return session;
@@ -49,6 +50,10 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
             await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
+
+    /// <summary>The device the session was started on; null for sessions from before Phase 157.</summary>
+    public async Task<Guid?> FindDeviceAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        (await store.FindAsync(sessionId, cancellationToken).ConfigureAwait(false))?.DeviceId;
 
     /// <summary>True when the session exists, belongs to the user, is not revoked and has not expired.</summary>
     public async Task<bool> ValidateAsync(Guid sessionId, Guid userId, CancellationToken cancellationToken)
@@ -81,7 +86,8 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
         store.ListActiveAsync(userId, time.GetUtcNow(), cancellationToken);
 
     /// <summary>Revokes one of the caller's own sessions. Another user's session is reported as not found.</summary>
-    public async Task RevokeAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    /// <param name="forgetDevice">The person ended it from another device: ask for a code there again.</param>
+    public async Task RevokeAsync(Guid userId, Guid sessionId, bool forgetDevice, CancellationToken cancellationToken)
     {
         var session = await store.FindAsync(sessionId, cancellationToken).ConfigureAwait(false);
         if (session is null || session.UserId != userId)
@@ -92,9 +98,16 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
         session.Revoke(time.GetUtcNow());
         cache.Forget(sessionId);
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (forgetDevice && session.DeviceId is { } deviceId)
+        {
+            await devices.TryForgetAsync(userId, deviceId, cancellationToken).ConfigureAwait(false);
+        }
     }
 
-    /// <summary>Revokes every active session of the user except <paramref name="keepSessionId"/>. Returns the number revoked.</summary>
+    /// <summary>
+    /// Revokes every active session of the user except <paramref name="keepSessionId"/>, and asks for a
+    /// code again on their other devices. Returns the number revoked.
+    /// </summary>
     public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
@@ -112,6 +125,8 @@ public sealed class SessionService(ISessionStore store, TimeProvider time, IOpti
             await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        var kept = keepSessionId is { } keep ? sessions.FirstOrDefault(s => s.Id == keep)?.DeviceId : null;
+        await devices.ForgetAllAsync(userId, kept, cancellationToken).ConfigureAwait(false);
         return revoked;
     }
 

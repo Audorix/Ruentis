@@ -41,7 +41,7 @@ export function AccountPage() {
 
   useEffect(() => {
     // Only while still on this page: after deleting the account the page has already moved on.
-    if (status === 'ready' && !user && pathname === '/account') navigate('/sign-in?returnUrl=%2Faccount', { replace: true });
+    if (status === 'ready' && !user && pathname === '/account') navigate(`/sign-in?returnUrl=${encodeURIComponent(tab === 'profile' ? '/account' : `/account?tab=${tab}`)}`, { replace: true });
   }, [status, user, pathname]);
 
   const loadSessions = useCallback(() => {

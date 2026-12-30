@@ -58,6 +58,7 @@ public static class AuditActions
     public const string TwoStepEnabled = "auth.two_step_enabled";
     public const string TwoStepDisabled = "auth.two_step_disabled";
     public const string TwoStepRecoveryCodesReplaced = "auth.two_step_recovery_codes_replaced";
+    public const string DeviceForgotten = "auth.device_forgotten";
     public const string SessionRevoked = "auth.session_revoked";
     public const string OtherSessionsRevoked = "auth.other_sessions_revoked";
     public const string UserBlocked = "contacts.blocked";

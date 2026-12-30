@@ -3736,6 +3736,50 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.ToTable("recovery_reports", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("LastSignInAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("last_sign_in_at_utc");
+
+                    b.Property<DateTimeOffset?>("RememberedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remembered_at_utc");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("secret_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_devices");
+
+                    b.HasIndex("UserId", "SecretHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_devices_user_id_secret_hash");
+
+                    b.ToTable("user_devices", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3751,6 +3795,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT")
                         .HasColumnName("description");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("device_id");
 
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("TEXT")
@@ -6025,6 +6073,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_workspace_members_workspaces_organization_id_workspace_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserDevice", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Infrastructure.Identity.RuentisUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_devices_users_user_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Sessions.UserSession", b =>

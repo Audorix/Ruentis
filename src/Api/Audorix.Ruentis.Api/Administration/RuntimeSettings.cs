@@ -152,6 +152,8 @@ internal static class RuntimeSettingsCatalog
         new("Identity:RegistrationMode", "access", SettingKind.Choice, Choices: [RegistrationModes.Open, RegistrationModes.Invitation, RegistrationModes.Closed]),
         new("Identity:AdministratorTwoStepFrom", "access", SettingKind.Date),
         new("Identity:AdministratorTwoStepByProvider", "access", SettingKind.Boolean),
+        new("Identity:RememberedDeviceDays", "access", SettingKind.Integer, 0, AccountSettings.MaxRememberedDeviceDays),
+        new("Identity:NewDeviceEmail", "access", SettingKind.Boolean),
         new("Organizations:AllowCreation", "access", SettingKind.Boolean),
         new("Discovery:AllowEmailLookup", "access", SettingKind.Boolean),
         new("Discovery:AllowOrganizationDirectory", "access", SettingKind.Boolean),
@@ -272,7 +274,8 @@ internal static class RuntimeSettingDefaults
     {
         "Identity:RegistrationMode" => RegistrationModes.Open,
         "Identity:AdministratorTwoStepFrom" => string.Empty,
-        "Identity:AdministratorTwoStepByProvider" or "Organizations:AllowCreation" or "Discovery:AllowEmailLookup" or "Discovery:AllowOrganizationDirectory" or "PrivateChats:Enabled" or "Attachments:Enabled" or "Widgets:Enabled" or "Search:Enabled" or "Notifications:EmailEnabled" or "Notifications:PushEnabled" => true,
+        "Identity:RememberedDeviceDays" => (long)new AccountSettings().RememberedDeviceDays,
+        "Identity:NewDeviceEmail" or "Identity:AdministratorTwoStepByProvider" or "Organizations:AllowCreation" or "Discovery:AllowEmailLookup" or "Discovery:AllowOrganizationDirectory" or "PrivateChats:Enabled" or "Attachments:Enabled" or "Widgets:Enabled" or "Search:Enabled" or "Notifications:EmailEnabled" or "Notifications:PushEnabled" => true,
         "AI:OfferToOrganizations" => new Application.Ai.AiSettings().OfferToOrganizations,
         "Notifications:EmailDelay" => (long)new Application.Notifications.NotificationSettings().EmailDelay.TotalSeconds,
         "Notifications:EmailInterval" => (long)new Application.Notifications.NotificationSettings().EmailInterval.TotalSeconds,

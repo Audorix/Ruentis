@@ -16,7 +16,8 @@ public sealed record AuthConfigurationResponse(
     string RegistrationMode = "open",
     bool BrandingRemoved = false,
     bool AppSignIn = false,
-    AppCompatibilityResponse? App = null);
+    AppCompatibilityResponse? App = null,
+    int RememberedDeviceDays = 0);
 
 /// <summary>What the mobile app checks before it offers something (Phase 135).</summary>
 /// <param name="ApiLevel">Rises with each release that adds something the app depends on.</param>
@@ -42,7 +43,8 @@ public sealed record CsrfTokenResponse(string Token, string HeaderName);
 public sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? Language, string? CaptchaToken);
 
 /// <param name="Code">Two-step sign-in (Phase 155): a code from the authenticator app or a recovery code. Send it after the answer <c>two_step_required</c>.</param>
-public sealed record LoginRequest(string? Email, string? Password, bool RememberMe, string? Code = null);
+/// <param name="RememberDevice">With a code: do not ask for one on this device for the days in the configuration (Phase 157).</param>
+public sealed record LoginRequest(string? Email, string? Password, bool RememberMe, string? Code = null, bool RememberDevice = false);
 
 public sealed record EmailActionRequest(string? Email, string? CaptchaToken);
 

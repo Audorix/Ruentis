@@ -16,6 +16,7 @@ export const settingSections: Record<SettingGroup, { key: string; icon: NavIconN
   access: [
     { key: 'signup', icon: 'door', settings: ['Identity:RegistrationMode', 'Organizations:AllowCreation'] },
     { key: 'twoStep', icon: 'shield', settings: ['Identity:AdministratorTwoStepFrom', 'Identity:AdministratorTwoStepByProvider'] },
+    { key: 'devices', icon: 'browser', settings: ['Identity:RememberedDeviceDays', 'Identity:NewDeviceEmail'] },
     { key: 'discovery', icon: 'search', settings: ['Discovery:AllowEmailLookup', 'Discovery:AllowOrganizationDirectory'] },
   ],
   features: [

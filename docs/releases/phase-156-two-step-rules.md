@@ -22,7 +22,7 @@ everything a person can see. **Guests are not included.** People who manage memb
 
 ## Requiring it from administrators
 
-**Admin → Settings → Registration and access**. Choose the day, and whether another sign-in service is enough. An empty day
+**Admin → Settings → Sign-up & access**. Choose the day, and whether another sign-in service is enough. An empty day
 switches the rule off.
 
 It applies to everybody who can open a part of the administration, also through a group. From that day on, the
@@ -63,7 +63,7 @@ it up again, and the administration opens.
 - Days begin at midnight UTC.
 - With several API servers, a new rule can take up to 15 seconds to reach the others.
 - In the mobile app, two-step sign-in is still set up in the phone's browser.
-- Every sign-in asks for a code. Remembering a device comes with Phase 157.
+- Every sign-in asked for a code. Remembering a device came with [Phase 157](phase-157-remembered-devices.md).
 
 ## For developers
 

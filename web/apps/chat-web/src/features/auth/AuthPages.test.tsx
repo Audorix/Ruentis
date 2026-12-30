@@ -120,6 +120,29 @@ describe('auth pages', () => {
     ]);
   });
 
+  it('offers not to ask for a code on this device again, when the server allows it', async () => {
+    const sent: unknown[] = [];
+    const config = await base['GET /api/v1/auth/config']().json();
+    mockFetch({
+      ...base,
+      'GET /api/v1/auth/config': () => json(200, { ...config, rememberedDeviceDays: 30 }),
+      'POST /api/v1/auth/login': (init) => {
+        const body = JSON.parse(String(init?.body));
+        if (!body.code) return json(401, { code: 'two_step_required' });
+        sent.push(body.rememberDevice);
+        return json(200, user);
+      },
+    });
+    const u = userEvent.setup();
+    await signInWithPassword(u);
+    await u.type(await screen.findByLabelText('6-digit code'), '123456');
+    const remember = screen.getByRole('checkbox', { name: "Don't ask for a code on this device for 30 days" });
+    expect(remember).not.toBeChecked();
+    await u.click(remember);
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+    await vi.waitFor(() => expect(sent).toEqual([true]));
+  });
+
   it('goes back to the password when too many codes were wrong', async () => {
     mockFetch({
       ...base,

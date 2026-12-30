@@ -266,7 +266,9 @@
       "codeOrRecovery": "6-digit code or recovery code",
       "useRecovery": "I don't have my phone: use a recovery code",
       "useApp": "Use the code from the app",
-      "back": "Back to sign-in"
+      "back": "Back to sign-in",
+      "remember_one": "Don't ask for a code on this device for {{count}} day",
+      "remember_other": "Don't ask for a code on this device for {{count}} days"
     }
   },
   "account": {
@@ -336,7 +338,16 @@
       "newCodes": "Create new recovery codes",
       "newCodesHint": "The old recovery codes stop working.",
       "turnOffHint": "Signing in then only asks for your password. Your other devices are signed out.",
-      "fileTitle": "Ruentis recovery codes for {{address}}. Each works once."
+      "fileTitle": "Ruentis recovery codes for {{address}}. Each works once.",
+      "devices": {
+        "title": "Remembered devices",
+        "hint": "These devices are not asked for a code.",
+        "until": "Until {{date}}",
+        "forget": "Forget",
+        "forgetNamed": "Forget {{name}}",
+        "forgetAll": "Forget all",
+        "none": "No device is remembered. You can choose it when you enter a code."
+      }
     }
   },
   "contacts": {

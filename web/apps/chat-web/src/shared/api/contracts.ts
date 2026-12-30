@@ -50,6 +50,8 @@ export interface AuthConfigurationResponse {
   appSignIn?: boolean;
   /** Which versions of the mobile app work with this server (Phase 135); absent before 2.0. */
   app?: AppCompatibilityResponse | null;
+  /** How long a device can skip the code of two-step sign-in (Phase 157); 0 or absent: it is always asked. */
+  rememberedDeviceDays?: number;
 }
 
 /** What the mobile app checks before it offers something (Phase 135). */
@@ -252,6 +254,15 @@ export interface TwoStepStateResponse {
   available: boolean;
   enabled: boolean;
   recoveryCodesLeft: number;
+}
+
+/** A device that is not asked for a code when signing in (Phase 157). */
+export interface RememberedDeviceResponse {
+  id: string;
+  description: string;
+  lastSignInAtUtc: string;
+  untilUtc: string;
+  current: boolean;
 }
 
 export interface TwoStepSetupResponse {

@@ -4,8 +4,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ruentis } from '@/api/ruentis';
 import { browserProviders, emailDomain, openServerPage } from '@/browserSignIn';
-import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton } from '@/components';
-import { errorText, providerText, signInText, t, twoStepTexts } from '@/i18n';
+import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SwitchRow } from '@/components';
+import { errorText, providerText, rememberDeviceText, signInText, t, twoStepTexts } from '@/i18n';
 import { Logo } from '@/Logo';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
@@ -22,6 +22,8 @@ export default function SignInScreen() {
   const [askCode, setAskCode] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [code, setCode] = useState('');
+  const [remember, setRemember] = useState(false);
+  const days = config?.rememberedDeviceDays ?? 0;
   const providers = browserProviders(config, Platform.OS);
   const shown = error ?? browserError;
 
@@ -45,6 +47,7 @@ export default function SignInScreen() {
   const backToPassword = () => {
     setAskCode(false);
     setRecovery(false);
+    setRemember(false);
     setCode('');
     setPassword('');
     setError(null);
@@ -53,7 +56,7 @@ export default function SignInScreen() {
   const submit = () =>
     run('password', async () => {
       try {
-        await signIn(email.trim(), password, askCode ? code : undefined);
+        await signIn(email.trim(), password, askCode ? code : undefined, askCode && remember ? true : undefined);
         backToPassword();
       } catch (err) {
         const next = afterFailure(err, askCode);
@@ -99,6 +102,7 @@ export default function SignInScreen() {
             returnKeyType="go"
             onSubmitEditing={() => code.trim() && void submit()}
           />
+          {days > 0 && <SwitchRow label={rememberDeviceText(days)} value={remember} onChange={setRemember} />}
           {error && <ErrorText>{error}</ErrorText>}
           <PrimaryButton title={t.signIn} busy={busy === 'password'} disabled={!code.trim() || busy !== null} onPress={() => void submit()} />
           <LinkButton

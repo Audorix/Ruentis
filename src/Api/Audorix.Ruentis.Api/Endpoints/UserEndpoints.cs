@@ -11,6 +11,7 @@ using Audorix.Ruentis.Domain.Authorization;
 using Audorix.Ruentis.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace Audorix.Ruentis.Api.Endpoints;
 
@@ -26,6 +27,10 @@ internal static class UserEndpoints
         me.MapPost("/password", ChangePasswordAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Changes the password and signs out other sessions.");
         // Two-step sign-in (Phase 155). Passwords and codes are checked here, so these count as sign-in attempts.
         me.MapGet("/two-step", GetTwoStepAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Whether two-step sign-in is on, and how many recovery codes are left.");
+        // Devices that are not asked for a code (Phase 157).
+        me.MapGet("/two-step/devices", ListRememberedDevicesAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("The devices that are not asked for a code when signing in.");
+        me.MapDelete("/two-step/devices/{deviceId:guid}", ForgetDeviceAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Asks for a code again on one device. Its session goes on.");
+        me.MapDelete("/two-step/devices", ForgetDevicesAsync).WithMetadata(new AllowedWithoutTwoStep()).WithSummary("Asks for a code again on every device.");
         var twoStep = me.MapGroup("/two-step").WithMetadata(new AllowedWithoutTwoStep()).RequireRateLimiting(IdentitySetup.AuthRateLimitPolicy);
         twoStep.MapPost("/setup", BeginTwoStepAsync).WithSummary("Starts switching on two-step sign-in after confirming the password: the key for the authenticator app. Nothing changes yet.");
         twoStep.MapPost("/enable", EnableTwoStepAsync).WithSummary("Switches on two-step sign-in with the first code from the app, signs out other sessions and returns the recovery codes (shown once).");
@@ -278,6 +283,35 @@ internal static class UserEndpoints
     {
         var state = await twoStep.GetAsync(context.User.RequireUserId(), cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new TwoStepStateResponse(state.HasPassword, state.Enabled, state.RecoveryCodesLeft));
+    }
+
+    private static async Task<Ok<IReadOnlyList<RememberedDeviceResponse>>> ListRememberedDevicesAsync(
+        HttpContext context, DeviceService devices, SessionService sessions, IOptionsSnapshot<AccountSettings> settings, CancellationToken cancellationToken)
+    {
+        var userId = context.User.RequireUserId();
+        var current = await sessions.FindDeviceAsync(context.User.RequireSessionId(), cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<RememberedDeviceResponse> list = (await devices.ListRememberedAsync(userId, cancellationToken).ConfigureAwait(false))
+            .Select(d => new RememberedDeviceResponse(
+                d.Id, d.Description, d.LastSignInAtUtc, d.RememberedAtUtc!.Value.AddDays(settings.Value.RememberedDeviceDays), d.Id == current))
+            .ToList();
+        return TypedResults.Ok(list);
+    }
+
+    private static async Task<NoContent> ForgetDeviceAsync(
+        Guid deviceId, HttpContext context, DeviceService devices, AuditService audit, CancellationToken cancellationToken)
+    {
+        var userId = context.User.RequireUserId();
+        await devices.ForgetAsync(userId, deviceId, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.DeviceForgotten, userId, "device", deviceId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<NoContent> ForgetDevicesAsync(HttpContext context, DeviceService devices, AuditService audit, CancellationToken cancellationToken)
+    {
+        var userId = context.User.RequireUserId();
+        await devices.ForgetAllAsync(userId, null, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.DeviceForgotten, userId, "user", userId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Ok<TwoStepSetupResponse>> BeginTwoStepAsync(

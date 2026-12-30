@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IUserProfileStore, EfUserProfileStore>();
         services.AddScoped<IProfileLinkStore, EfProfileLinkStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();
+        services.AddScoped<IDeviceStore, EfDeviceStore>();
         services.AddScoped<IUserAccountManager, IdentityUserAccountManager>();
         services.AddScoped<ITwoStepRuleStore, EfTwoStepRuleStore>();
         services.AddScoped<ITwoStepCredentials, IdentityTwoStepCredentials>();

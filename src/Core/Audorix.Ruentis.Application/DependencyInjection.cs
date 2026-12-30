@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<TwoStepRuleService>();
         services.AddSingleton<TwoStepRuleCache>();
         services.AddScoped<SessionService>();
+        services.AddScoped<DeviceService>();
         services.AddSingleton<SessionCheckCache>();
         services.AddScoped<UserProfileService>();
         services.AddScoped<ProfileMediaService>();

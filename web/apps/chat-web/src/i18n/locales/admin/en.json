@@ -361,6 +361,8 @@
         "Organizations_AllowCreation": "Anyone can create organizations (otherwise administrators only)",
         "Identity_AdministratorTwoStepFrom": "Administrators need it from",
         "Identity_AdministratorTwoStepByProvider": "Signing in with Google, Microsoft, Apple or SSO is enough for administrators",
+        "Identity_RememberedDeviceDays": "Days without a code on remembered devices (0 = always ask)",
+        "Identity_NewDeviceEmail": "Email people about a sign-in on a new device",
         "Discovery_AllowEmailLookup": "People can find each other by exact email address",
         "Discovery_AllowOrganizationDirectory": "People can search colleagues by name",
         "PrivateChats_Enabled": "Private chats",
@@ -422,6 +424,10 @@
         "twoStep": {
           "title": "Two-step sign-in for administrators",
           "text": "From that day the administration opens only with two-step sign-in. Turn it on for your own account first."
+        },
+        "devices": {
+          "title": "Devices",
+          "text": "What happens when people sign in on the same device again, or on a new one."
         },
         "discovery": {
           "title": "Finding people",
@@ -788,6 +794,7 @@
         "auth_two_step_recovery_codes_replaced": "New recovery codes created",
         "admin_user_two_step_reset": "Two-step sign-in reset by an administrator",
         "organization_two_step_rule_changed": "Two-step sign-in rule changed",
+        "auth_device_forgotten": "Remembered device forgotten",
         "auth_session_revoked": "Session ended",
         "auth_other_sessions_revoked": "Other sessions ended",
         "auth_account_deleted": "Account deleted",

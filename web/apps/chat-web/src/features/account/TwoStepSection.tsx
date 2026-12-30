@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { renderSVG } from 'uqr';
-import type { TwoStepSetupResponse, TwoStepStateResponse } from '../../shared/api/contracts';
+import type { RememberedDeviceResponse, TwoStepSetupResponse, TwoStepStateResponse } from '../../shared/api/contracts';
 import { ApiError } from '../../shared/api/httpClient';
 import { Field, FormAlert } from '../../shared/components/Field';
+import { NavIcon } from '../../shared/components/NavIcon';
 import * as api from '../auth/authApi';
 import { errorMessage, fieldErrors } from '../auth/errors';
+import { useAuth } from '../auth/AuthContext';
 
 type Step =
   | { name: 'closed' }
@@ -21,6 +23,7 @@ type Step =
  */
 export function TwoStepSection({ onChanged }: { onChanged?: () => Promise<void> | void } = {}) {
   const { t } = useTranslation();
+  const { config } = useAuth();
   const [state, setState] = useState<TwoStepStateResponse | null>(null);
   const [step, setStep] = useState<Step>({ name: 'closed' });
   const [password, setPassword] = useState('');
@@ -98,6 +101,7 @@ export function TwoStepSection({ onChanged }: { onChanged?: () => Promise<void> 
             <button type="button" className="btn btn-outline-secondary" onClick={() => go({ name: 'confirm', action: 'newCodes' })}>{t('account.twoStep.newCodes')}</button>
             <button type="button" className="btn btn-outline-danger" onClick={() => go({ name: 'confirm', action: 'turnOff' })}>{t('account.twoStep.turnOff')}</button>
           </div>
+          {(config?.rememberedDeviceDays ?? 0) > 0 && <RememberedDevices />}
         </>
       )}
 
@@ -155,6 +159,55 @@ export function TwoStepSection({ onChanged }: { onChanged?: () => Promise<void> 
         </form>
       )}
     </section>
+  );
+}
+
+/** Devices that skip the code for a while (Phase 157). */
+function RememberedDevices() {
+  const { t, i18n } = useTranslation();
+  const [devices, setDevices] = useState<RememberedDeviceResponse[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const load = () => api.listRememberedDevices().then(setDevices, setError);
+  useEffect(() => {
+    void load();
+  }, []);
+  const forget = async (id?: string) => {
+    setError(null);
+    try {
+      await api.forgetDevice(id);
+    } catch (err) {
+      setError(err);
+    }
+    await load();
+  };
+  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', { dateStyle: 'medium' });
+  return (
+    <div className="mt-4">
+      <h3 className="h6">{t('account.twoStep.devices.title')}</h3>
+      {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
+      {devices && <p className="cx-muted">{t(devices.length > 0 ? 'account.twoStep.devices.hint' : 'account.twoStep.devices.none')}</p>}
+      {devices && devices.length > 0 && (
+        <>
+          <ul className="list-unstyled cx-session-list" aria-label={t('account.twoStep.devices.title')}>
+            {devices.map((device) => (
+              <li key={device.id} className="cx-session">
+                <span className="cx-session-icon" aria-hidden="true"><NavIcon name="browser" size={20} /></span>
+                <div className="flex-grow-1 min-w-0">
+                  <strong>{device.description}</strong>
+                  {device.current && <span className="badge text-bg-primary ms-2">{t('account.sessions.current')}</span>}
+                  <div className="cx-meta">{t('account.twoStep.devices.until', { date: date.format(new Date(device.untilUtc)) })}</div>
+                </div>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => void forget(device.id)}
+                  aria-label={t('account.twoStep.devices.forgetNamed', { name: device.description })}>
+                  {t('account.twoStep.devices.forget')}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {devices.length > 1 && <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => void forget()}>{t('account.twoStep.devices.forgetAll')}</button>}
+        </>
+      )}
+    </div>
   );
 }
 

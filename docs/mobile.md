@@ -164,6 +164,7 @@ Signing in and accounts (Phase 134):
   [Sign in with Apple](development/configuration.md#authentication-external-sign-in) too.
 - With [two-step sign-in](releases/phase-155-codes-from-an-authenticator-app.md) (Phase 155), the app asks for the code after the
   password. Turn it on or off in the web app.
+- The code step has a switch to [skip the code on this phone](releases/phase-157-remembered-devices.md) for a while (Phase 157).
 - When an organization [requires two-step sign-in](releases/phase-156-two-step-rules.md) (Phase 156), the app shows a reminder until
   that day. From then on it says what to do and opens the browser for it.
 - **Forgot your password?** and **Create an account** open the server's pages. **Delete my account…** is in the settings.

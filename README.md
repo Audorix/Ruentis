@@ -89,7 +89,7 @@ If Ruentis is useful to you, a star helps other people find it. Questions and pr
   contacts, light and dark themes.
 - **Administration:** live settings, email/storage/captcha providers, user and organization
   management, roles (Administrator, Auditor) and an audit log.
-- **Accounts:** email confirmation, password reset, two-step sign-in with an authenticator app, which administrators can require, revocable sessions, Google/Microsoft sign-in,
+- **Accounts:** email confirmation, password reset, two-step sign-in with an authenticator app, which administrators can require, emails about new devices, revocable sessions, Google/Microsoft sign-in,
   Cloudflare Turnstile, rate limits, CSRF protection, account deletion that keeps conversations
   readable ("Deleted user").
 - **Notifications:** email when messages stay unread (batched, daily or off) and browser push while

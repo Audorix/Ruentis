@@ -79,3 +79,33 @@ internal sealed class EfSessionStore(RuentisDbContext db) : ISessionStore
         return deleted;
     }
 }
+
+internal sealed class EfDeviceStore(RuentisDbContext db) : IDeviceStore
+{
+    public Task<UserDevice?> FindAsync(Guid userId, string secretHash, CancellationToken cancellationToken) =>
+        db.UserDevices.SingleOrDefaultAsync(d => d.UserId == userId && d.SecretHash == secretHash, cancellationToken);
+
+    public async Task<IReadOnlyList<UserDevice>> ListRememberedAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.UserDevices.Where(d => d.UserId == userId && d.RememberedAtUtc != null).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<bool> HasSignedInBeforeAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.UserDevices.AnyAsync(d => d.UserId == userId, cancellationToken).ConfigureAwait(false)
+        || await db.UserSessions.AnyAsync(s => s.UserId == userId, cancellationToken).ConfigureAwait(false);
+
+    public void Add(UserDevice device) => db.UserDevices.Add(device);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    public async Task<int> PurgeUnusedAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+    {
+        // Compared in memory, as for sessions.
+        var rows = await db.UserDevices.AsNoTracking().Select(d => new { d.Id, d.LastSignInAtUtc }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var deleted = 0;
+        foreach (var chunk in rows.Where(r => r.LastSignInAtUtc < cutoff).Select(r => r.Id).Chunk(500))
+        {
+            deleted += await db.UserDevices.Where(d => chunk.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return deleted;
+    }
+}

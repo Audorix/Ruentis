@@ -33,6 +33,10 @@ server-side session you can list and revoke.
 Repeat the request with `"code"` added: the 6 digits from the authenticator app, or a recovery code. A wrong or used code answers
 401 `two_step_code_invalid`; too many answer 401 `two_step_locked`. It is managed under `/api/v1/users/me/two-step`.
 
+**Remembered devices (Phase 157).** With a `code`, `rememberDevice: true` lets this device sign in without one for the number of days
+in `GET /api/v1/auth/config` (`rememberedDeviceDays`). Keep the `chatx.device.…` cookie, also after signing out.
+See [the guide](../releases/phase-157-remembered-devices.md).
+
 **When two-step sign-in is required (Phase 156).** Any request can answer 403 `two_step_setup_required` when a rule of the person's
 organization, or the one for administrators, is in force and their session does not meet it. `GET /api/v1/users/me` still works, and its
 `twoStepRule` says what the person has to do.

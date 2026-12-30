@@ -76,6 +76,20 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
     }
 }
 
+/// <summary>Phase 157: the devices a person signed in on, removed with their person.</summary>
+internal sealed class UserDeviceConfiguration : IEntityTypeConfiguration<UserDevice>
+{
+    public void Configure(EntityTypeBuilder<UserDevice> builder)
+    {
+        builder.ToTable("user_devices");
+        builder.Property(d => d.Id).ValueGeneratedNever();
+        builder.Property(d => d.SecretHash).HasMaxLength(UserDevice.SecretHashLength).IsRequired();
+        builder.Property(d => d.Description).HasMaxLength(UserSession.DescriptionMaxLength).IsRequired();
+        builder.HasIndex(d => new { d.UserId, d.SecretHash }).IsUnique();
+        builder.HasOne<RuentisUser>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 /// <summary>Phase 70: saved searches, removed with their person.</summary>
 internal sealed class SavedSearchConfiguration : IEntityTypeConfiguration<SavedSearch>
 {

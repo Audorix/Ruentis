@@ -266,7 +266,9 @@
       "codeOrRecovery": "Código de 6 dígitos o de recuperación",
       "useRecovery": "No tengo mi teléfono: usar un código de recuperación",
       "useApp": "Usar el código de la aplicación",
-      "back": "Volver a iniciar sesión"
+      "back": "Volver a iniciar sesión",
+      "remember_one": "No pedir un código en este dispositivo durante {{count}} día",
+      "remember_other": "No pedir un código en este dispositivo durante {{count}} días"
     }
   },
   "account": {
@@ -336,7 +338,16 @@
       "newCodes": "Crear nuevos códigos de recuperación",
       "newCodesHint": "Los códigos de recuperación anteriores dejan de funcionar.",
       "turnOffHint": "Al iniciar sesión solo se pedirá su contraseña. Se cierra la sesión en sus otros dispositivos.",
-      "fileTitle": "Códigos de recuperación de Ruentis para {{address}}. Cada uno funciona una vez."
+      "fileTitle": "Códigos de recuperación de Ruentis para {{address}}. Cada uno funciona una vez.",
+      "devices": {
+        "title": "Dispositivos recordados",
+        "hint": "En estos dispositivos no se pide un código.",
+        "until": "Hasta el {{date}}",
+        "forget": "Olvidar",
+        "forgetNamed": "Olvidar {{name}}",
+        "forgetAll": "Olvidar todos",
+        "none": "No hay dispositivos recordados. Puede elegirlo cuando escriba un código."
+      }
     }
   },
   "contacts": {

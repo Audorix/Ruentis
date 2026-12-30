@@ -144,6 +144,7 @@
     "external_sign_in_cancelled": "Signing in with the external provider was cancelled.",
     "app_sign_in_invalid": "This sign-in took too long or was already used. Please start again.",
     "organization_sso_not_found": "No organization here signs in with this email domain. Check the address, or sign in another way.",
+    "device_not_found": "This device is no longer remembered.",
     "session_not_found": "That session no longer exists.",
     "display_name_required": "Enter a display name.",
     "display_name_too_long": "The display name is too long.",
