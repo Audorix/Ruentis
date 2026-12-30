@@ -26,7 +26,7 @@ development.
 | **2** | [Customer support desk](#release-2-customer-support-desk) | Turn website conversations into support cases a team can manage together. |
 | **3** | [Mobile and shared media](#release-3-mobile-and-shared-media) | Keep up with conversations on mobile and find or play shared media in context. |
 | **4** | [Partner collaboration and data control](#release-4-partner-collaboration-and-data-control) | Work with external partners, connect company drives and business systems, and move or recover conversation data. |
-| **5** | [AI for conversations and business teams](#release-5-ai-for-conversations-and-business-teams) | Translate messages, turn recordings into searchable notes, and give teams specialized assistants, including a support agent that can work with tickets. |
+| **5** | [AI for conversations and business teams](#release-5-ai-for-conversations-and-business-teams) | Translate messages, turn recordings into searchable notes, and help support agents with drafts, approved knowledge and tickets. |
 
 ## More planned work
 
@@ -43,8 +43,9 @@ page, not the order of the work; each section says what comes first.
 | **164-167** | [Company accounts and compliance](#company-accounts-and-compliance) | Access that ends when someone leaves the company, personal data requests and legal hold. |
 | **168-171** | [Imports, bots and desktop app](#imports-bots-and-desktop-app-candidates) | Moving from Microsoft Teams, messages from other systems, and an app for Windows and Mac. Candidates, not scheduled yet. |
 | **172** | [Standby chat](#standby-chat) | Keep a company talking on its own server when its usual chat service is down. |
+| **173-178** | [AI Agent Studio](#ai-agent-studio-separate-commercial-product) | Public groundwork for optional modules, and a separate commercial product for AI agents. |
 | | [Branding removal](#branding-removal) | A paid key that hides the copyright notice the license requires. |
-| | [Plans](#plans-candidate) | Every feature free, with paid notifications for larger teams, support and hosting. A candidate, without prices yet. |
+| | [Plans](#plans-candidate) | Every feature of the open-source edition free, with paid notifications for larger teams, support and hosting. A candidate, without prices yet. |
 
 ## Release 1: Company setup and access
 
@@ -325,7 +326,7 @@ were already available. The order after Phase 76 is a proposal and can change.
 
 ## Release 5: AI for conversations and business teams
 
-Give organizations AI tools for multilingual conversations, meeting follow-up, customer support, and department-specific work. Each organization chooses the capabilities it enables and the providers allowed to process its data.
+Give organizations AI tools for multilingual conversations, meeting follow-up, and customer support. Each organization chooses the capabilities it enables and the providers allowed to process its data. Automatic answers and department assistants moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), a separate product.
 
 ### 5.1 Provider foundation and translation
 
@@ -344,18 +345,15 @@ Give organizations AI tools for multilingual conversations, meeting follow-up, c
 - **AI participants.** Add clearly labeled assistants that administrators can enable and scope. Start with reply drafts, conversation summaries, and editable handoff briefs for human agents.
 - **Approved knowledge and insights.** Ground answers in selected FAQs, help articles, and authorized documents. Include source links and flag missing evidence. Add on-demand topic tags and support trend reports. Require human approval for customer replies and actions during the pilot.
 
-- **Customer-facing website chat.** Let organizations enable a clearly identified AI support agent in the widget, with a visible option to reach a human. During the supervised pilot, the agent collects structured intake and drafts answers for human approval. After validation, allow explicitly enabled answers to routine questions from approved help content. Hand off when the customer asks, the agent lacks an answer, or the issue requires a person. Carry the conversation and a short summary into the support queue, including after hours.
-- **Ticket actions.** Let the assistant prepare an editable ticket with the issue summary, category, and relevant context from the chat. A human agent approves creation or updates during the pilot. Once customer identity and case access are verified, the assistant may report customer-visible ticket status. Keep ticket changes behind scoped permissions and record who approved them. Continue accepting cases into Ruentis if the connector is down, and show pending or failed ticket actions on the agent side.
-- **End-to-end pilot.** Verify website intake, an AI answer draft, human takeover, ticket creation and linking, and customer status lookup. Check that retries do not create duplicates, unverified visitors cannot view ticket history, and internal notes stay out of the widget and outbound ticket by default.
+- **Customer-facing website chat.** Let each organization enable one clearly identified AI support agent in the widget, with a visible option to reach a human. The agent collects structured intake and drafts answers, and a person approves every answer. Hand off when the customer asks, the agent lacks an answer, or the issue requires a person. Carry the conversation and a short summary into the support queue, including after hours.
+- **Ticket actions.** Let the assistant prepare an editable ticket with the issue summary, category, and relevant context from the chat. A human agent approves creation or updates. Keep ticket changes behind scoped permissions and record who approved them. Continue accepting cases into Ruentis if the connector is down, and show pending or failed ticket actions on the agent side.
+- **Moved.** Automatic answers to routine questions, ticket status told to customers by an assistant, and the end-to-end pilot moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product).
 
 ### 5.4 Department assistants for business teams
 
-- **Specialized AI participants.** Let authorized administrators create clearly labeled AI participants such as Accounting Assistant and Finance Assistant. Assign each to approved workspaces or channels, and let people invoke it by mention or direct conversation where permitted. Configure approved sources, capabilities, and tools per assistant. Each uses the organization's provider and BYOK controls.
-- **Accounting pilot.** Answer internal invoice and expense policy questions with citations, flag missing invoice fields for review, and draft month-end close checklists. Start with approved policy documents and read-only access to specifically authorized invoice records.
-- **Finance pilot.** Summarize approved budget versus actual reports, surface variances with links to the underlying figures, and draft explanations for a finance reviewer. Keep source period and currency visible. Use reported values and deterministic calculations for figures, with AI used to explain and summarize them.
-- **Permissions and approvals.** Scope each request to what both the requester and assistant may access. Check permissions before retrieval and before sharing output in a channel, so confidential figures stay within the authorized audience. Start with read-only tools and drafts. Posting to a ledger, approving invoices, and moving funds are outside the pilot. Record assistant use and review decisions without copying sensitive content into routine logs.
+Assistants for departments such as accounting and finance moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product). They are not part of the open-source edition.
 
-**Release gate:** Check that translations preserve the original, transcripts and summaries inherit source access and retention rules, and source removal is reflected in derived results. Temporary private chats stay outside all AI processing. Verify that disabling a capability stops new or queued dispatches, credentials stay out of clients and logs, and provider failures leave core chat and support usable. Review translation and transcript quality, citation accuracy, draft acceptance, and cost before expanding each pilot. Verify that department assistants cannot read across organizations or share restricted records with unauthorized channel members.
+**Release gate:** Check that translations preserve the original, transcripts and summaries inherit source access and retention rules, and source removal is reflected in derived results. Temporary private chats stay outside all AI processing. Verify that disabling a capability stops new or queued dispatches, credentials stay out of clients and logs, and provider failures leave core chat and support usable. Review translation and transcript quality, citation accuracy, draft acceptance, and cost before expanding each pilot. Verify that assistants cannot read across organizations.
 
 ### Implementation sequence and current status
 
@@ -367,8 +365,8 @@ before Phase 93.
 
 - **5.1 Providers and translation:** Phases 88-90
 - **5.2 Transcription and meeting notes:** Phases 91-95
-- **5.3 AI support and ticketing:** Phases 96-105
-- **5.4 Department assistants:** Phases 106-110
+- **5.3 AI support and ticketing:** Phases 96-101 and 103
+- **Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product):** Phases 102 and 104-110
 - **Release gate:** Phase 111
 
 | Phase | Scope | Status |
@@ -386,21 +384,20 @@ before Phase 93.
 | 98 | Approved knowledge: choose FAQs, help articles and documents an assistant may use; keep them up to date, and remove a source from every later answer when it is withdrawn | Planned |
 | 99 | Answers with sources: drafts based only on approved knowledge, with links, and a clear "no answer found"; a set of test questions to measure quality before and after changes | Planned |
 | 100 | Support insights: topic tags and trend reports on request, from cases the reader may see | Planned |
-| 101 | AI agent in the website chat, supervised: labelled as AI, always a way to reach a person, collects the details of the problem, and a human approves every answer; the case and a short summary go to the queue | Planned |
-| 102 | Automatic answers to routine questions: per topic, only after the supervised results are good enough; hands over when asked, when unsure or when a person is needed, also after hours; one switch turns it off | Planned |
+| 101 | AI agent in the website chat, supervised, one per organization: labelled as AI, always a way to reach a person, collects the details of the problem, and a human approves every answer; the case and a short summary go to the queue | Planned |
+| 102 | Automatic answers to routine questions: per topic, only after the supervised results are good enough; hands over when asked, when unsure or when a person is needed, also after hours; one switch turns it off | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
 | 103 | Ticket drafts: the assistant prepares a ticket for the existing connector, a human approves creating or updating it; pending and failed actions are visible, and cases keep arriving when the connector is down | Planned |
-| 104 | Ticket status for customers: the assistant tells verified customers the public status of their own cases, never internal notes | Planned |
-| 105 | Support pilot from end to end: website question, answer draft, human takeover, ticket and status; no duplicates on retries, no ticket history for unverified visitors | Planned |
-| 106 | Department assistants: used by mention or in a direct chat, with their own sources and read-only tools; each request sees only what both the person and the assistant may see | Planned |
-| 107 | Sharing checks for assistants: before an answer is posted in a channel, check that everyone there may see its sources; record use and review decisions without the sensitive content | Planned |
-| 108 | Accounting assistant, policies: invoice and expense policy questions with citations, and draft month-end checklists | Planned |
-| 109 | Accounting assistant, invoices: read-only access to chosen invoice records, and missing fields flagged for review | Planned |
-| 110 | Finance assistant: summaries of approved budget and actual reports with links to the figures, their period and currency; the numbers are calculated by the server, not by the AI | Planned |
+| 104 | Ticket status for customers: the assistant tells verified customers the public status of their own cases, never internal notes | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 105 | Support pilot from end to end: website question, answer draft, human takeover, ticket and status; no duplicates on retries, no ticket history for unverified visitors | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 106 | Department assistants: used by mention or in a direct chat, with their own sources and read-only tools; each request sees only what both the person and the assistant may see | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 107 | Sharing checks for assistants: before an answer is posted in a channel, check that everyone there may see its sources; record use and review decisions without the sensitive content | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 108 | Accounting assistant, policies: invoice and expense policy questions with citations, and draft month-end checklists | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 109 | Accounting assistant, invoices: read-only access to chosen invoice records, and missing fields flagged for review | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
+| 110 | Finance assistant: summaries of approved budget and actual reports with links to the figures, their period and currency; the numbers are calculated by the server, not by the AI | Moved to [AI Agent Studio](#ai-agent-studio-separate-commercial-product), not part of the open-source edition |
 | 111 | Release gate checks: access, deletion, limits, provider failures and quality for everything above, with a record of the results | Planned |
 
-Two steps wait for results. Phase 90 starts after pilot users confirm the translation quality of
-Phase 89, and Phase 102 after the supervised answers of Phase 101 prove reliable. Importing recordings
-from meeting platforms is evaluated after Phase 95 and has no phase yet.
+One step waits for results: Phase 90 is switched on for an organization only after pilot users confirm the
+translation quality of Phase 89. Importing recordings from meeting platforms is evaluated after Phase 95 and has no phase yet.
 
 ## Peer-to-peer communication (candidate)
 
@@ -686,6 +683,30 @@ storage, do not open without internet.
 
 **Order.** Early: it is small. Working without internet is not promised before this test has passed.
 
+## AI Agent Studio (separate commercial product)
+
+Audorix plans a separately licensed product on top of Ruentis for companies that want AI agents for
+several products and languages. It will be developed outside this repository.
+
+**Ruentis itself stays open source and complete.** Chat, channels, customer support, organizations,
+scheduling and the mobile app work without the commercial product, without a licence server and without
+a connection to Audorix. Nothing already released becomes paid.
+
+No dates or prices are set. The parts of Ruentis that make such extensions possible are public and
+useful on their own:
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 173 | Extension points: optional modules can add pages, permissions and background work to a server; without modules nothing changes | Planned |
+| 174 | Recurring tasks: scheduled work that repeats, in a chosen time zone, with pause and history | Planned |
+| 175 | AI providers for assistants: conversations, structured answers, tools and search by meaning, under the same switches and limits as translation | Planned |
+| 176 | Website chat: more signed details about a signed-in visitor, and answers by a labelled assistant until a person takes over | Proposed |
+| 177 | Service accounts that may post to chosen channels | Proposed |
+| 178 | Website chat in Romanian | Proposed |
+
+Phases 102 and 104-110 of [Release 5](#release-5-ai-for-conversations-and-business-teams) moved to the
+commercial product. None of them had been built.
+
 ## Branding removal
 
 Since 2026-12-01 the license requires every deployment to show "Copyright 2026 Ruentis by
@@ -703,18 +724,19 @@ modelled on nopCommerce's copyright removal key.
 
 ## Plans (candidate)
 
-How Audorix could pay for the push gateway, support and development while every feature stays free.
+How Audorix could pay for the push gateway, support and development while every feature
+of the open-source edition stays free.
 Nothing is decided or for sale yet, and there are no prices.
 
 | Plan | What it includes |
 | --- | --- |
-| **Free** | Every feature, on your own server, without a limit on people; notifications through the push gateway for small teams |
+| **Free** | Every feature of the open-source edition, on your own server, without a limit on people; notifications through the push gateway for small teams |
 | **Business** | Notifications through the push gateway without that limit, email support, and a branding removal key; one flat price per server, not per person |
 | **Enterprise** | Business, with help with setup, company sign-in and upgrades, and agreed response times |
 | **Hosted by Audorix** | Audorix runs the server; later, if customers ask for it |
 
-- **No locked features.** Plans pay for services that cost money to run and for people's time, not for
-  parts of the software.
+- **No locked features** in the open-source edition. Its plans pay for services that cost money to run and
+  for people's time. Separate products, such as AI Agent Studio, have their own licence.
 - **Your own notifications stay free.** A company that builds its own version of the app can use its own
   Google and Apple credentials, without the gateway (Phase 126).
 - **Before deciding:** ask the first pilot companies, set the limit for small teams and what happens above

@@ -27,7 +27,8 @@ every day. Your messages and files stay on a server you control.
 - **Team chat.** Channels, groups and direct messages, with threads, reactions, mentions, files and search.
 - **Website chat.** Add it to any website with one script tag. Your team answers from Ruentis.
 - **Support inbox.** Assign conversations, write internal notes and see which customers wait for a reply.
-- **Every feature is free.** No paid edition and no price per person.
+- **Every feature of the open-source edition is free.** No price per person. Audorix plans separate
+  commercial AI modules; Ruentis does not need them.
 
 | Your customer writes on your website | Your team answers in the support inbox |
 | :-: | :-: |
