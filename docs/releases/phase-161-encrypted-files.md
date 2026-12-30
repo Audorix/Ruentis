@@ -28,7 +28,7 @@ Without a server key nothing changes.
 
 - Names, sizes and dates of files are not hidden: names and sizes are in the database, and an encrypted file is only slightly larger.
 - Files already in S3 are not encrypted again; use the service's tools.
-- The administration does not show the progress yet (Phase 162). The log does.
+- **Admin → Protection** shows whether all files are encrypted since [Phase 162](phase-162-protection.md); the log shows the number.
 - Not tried with a real S3 or Azure account.
 
 ## For developers

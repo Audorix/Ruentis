@@ -608,6 +608,22 @@
   font-size: 0.75rem;
 }
 
+/* The state goes below the text where there is little room. */
+@media (max-width: 575.98px) {
+  .cx-adm-row.is-wrapping {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .cx-adm-row.is-wrapping > .cx-adm-row-copy {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .cx-adm-row.is-wrapping > .cx-adm-status {
+    margin-inline-start: 3.25rem;
+  }
+}
+
 .cx-adm-shortcut {
   display: flex;
   align-items: center;

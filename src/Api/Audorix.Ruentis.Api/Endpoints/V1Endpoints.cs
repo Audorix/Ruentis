@@ -44,6 +44,7 @@ internal static class V1Endpoints
         group.MapTicketEndpoints();
         group.MapAiEndpoints();
         group.MapRecoveryEndpoints();
+        group.MapProtectionEndpoints();
         group.MapReportEndpoints();
         group.MapAppCrashEndpoints();
         group.MapPrivateChatEndpoints();

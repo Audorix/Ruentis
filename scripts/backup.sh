@@ -113,7 +113,7 @@ esac
 mv -- "$work" "$target/$name"
 done_=1
 echo "Backup: $target/$name"
-report ok all "Encrypted backup"
+report ok all "Encrypted backup" encrypted
 
 # Only folders with the exact name this script gives, and only after a good backup.
 if [ "$keep" -gt 0 ]; then

@@ -478,6 +478,26 @@
         }
       }
     },
+    "/api/v1/admin/protection": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Which connections and stored data are protected, and which are not.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/app-crashes": {
       "post": {
         "tags": [
@@ -21405,6 +21425,54 @@
           },
           "visibility": {
             "type": "string"
+          }
+        }
+      },
+      "ProtectionItemResponse": {
+        "required": [
+          "area",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serverKeyId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProtectionResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProtectionItemResponse"
+            }
           }
         }
       },

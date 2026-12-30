@@ -44,13 +44,13 @@ public sealed class RecoveryTests
         clock.Offset = TimeSpan.FromDays(3);
         Assert.Equal(0, await WarnAsync(api));
 
-        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: true, "nightly\njob", Ct));
+        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: true, "nightly\njob", encrypted: false, Ct));
         Assert.Equal(("good", "good"), await StatesAsync(admin));
         Assert.Equal(0, await WarnAsync(api));
 
         // Only the database is backed up from now on. The files' backup is overdue after a day.
         clock.Offset += TimeSpan.FromHours(20);
-        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: false, null, Ct));
+        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: false, null, encrypted: false, Ct));
         clock.Offset += TimeSpan.FromHours(5);
         Assert.Equal(("good", "overdue"), await StatesAsync(admin));
         api.Emails.Fail = true;
@@ -64,7 +64,7 @@ public sealed class RecoveryTests
         // Every night fails: still one email for each part.
         for (var night = 0; night < 3; night++)
         {
-            await RunAsync(api, s => s.ReportBackupAsync(false, database: true, files: true, "disk full", Ct));
+            await RunAsync(api, s => s.ReportBackupAsync(false, database: true, files: true, "disk full", encrypted: false, Ct));
             await WarnAsync(api);
             clock.Offset += TimeSpan.FromDays(1);
         }
@@ -74,7 +74,7 @@ public sealed class RecoveryTests
         Assert.Equal(("failed", "disk full"), (body.GetProperty("database").GetProperty("state").GetString(), body.GetProperty("database").GetProperty("note").GetString()));
         Assert.True(body.GetProperty("database").GetProperty("lastGoodAtUtc").GetDateTimeOffset() < body.GetProperty("database").GetProperty("lastReportAtUtc").GetDateTimeOffset());
 
-        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: true, null, Ct));
+        await RunAsync(api, s => s.ReportBackupAsync(true, database: true, files: true, null, encrypted: false, Ct));
         Assert.Equal(("good", "good"), await StatesAsync(admin));
         clock.Offset += TimeSpan.FromDays(2);
         Assert.Equal(2, await WarnAsync(api)); // A new problem.

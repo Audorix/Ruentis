@@ -13,6 +13,7 @@
       "settings": "Ajustes",
       "providers": "Proveedores",
       "branding": "Marca",
+      "protection": "Protección",
       "audit": "Registro de auditoría",
       "reports": "Denuncias"
     },
@@ -100,6 +101,92 @@
       "deleteAll": "Eliminar todos",
       "deleteAllTitle": "¿Eliminar todos los informes de fallos?",
       "deleteAllText": "No se pueden recuperar. Descárguelos antes si alguien todavía los necesita."
+    },
+    "protection": {
+      "title": "Protección",
+      "subtitle": "Qué conexiones y datos guardados están protegidos y cuáles no.",
+      "open_one": "{{count}} elemento sin proteger",
+      "open_other": "{{count}} elementos sin proteger",
+      "openText": "Las entradas marcadas «Sin proteger» indican qué hacer.",
+      "groups": {
+        "connections": "Conexiones",
+        "data": "Datos guardados"
+      },
+      "states": {
+        "protected": "Protegido",
+        "attention": "Sin proteger",
+        "check": "Compruébelo usted"
+      },
+      "areas": {
+        "browser": "Navegadores y aplicaciones",
+        "https_only": "Solo con HTTPS",
+        "database": "Conexión con la base de datos",
+        "email": "Conexión con el servidor de correo",
+        "redis": "Conexión con Redis",
+        "secrets": "Contraseñas y claves guardadas",
+        "files": "Archivos subidos",
+        "disk": "Disco de la base de datos",
+        "backups": "Copias de seguridad"
+      },
+      "serverKey": "Clave del servidor: {{id}}.",
+      "reasons": {
+        "browser": {
+          "https": "La dirección pública usa HTTPS.",
+          "http": "La dirección pública usa HTTP, así que otras personas de la red pueden leer contraseñas y mensajes. Configure HTTPS y cambie la dirección pública.",
+          "http_same_computer": "La dirección solo funciona en este equipo. Use HTTPS antes de que otras personas inicien sesión."
+        },
+        "https_only": {
+          "on_one": "Los navegadores recuerdan durante {{count}} día que aquí solo deben usar HTTPS.",
+          "on_other": "Los navegadores recuerdan durante {{count}} días que aquí solo deben usar HTTPS.",
+          "off": "No se indica a los navegadores que usen solo HTTPS. Configure Network:HttpsOnlyDays, salvo que su proxy ya lo haga.",
+          "other_port": "No se indica a los navegadores que usen solo HTTPS, porque la dirección pública tiene un puerto propio y la regla valdría para todo el dominio."
+        },
+        "database": {
+          "file": "La base de datos es un archivo de este servidor, así que nada pasa por la red.",
+          "same_computer": "La base de datos está en este equipo, así que nada pasa por la red.",
+          "checked": "Cifrada. Se comprueban el certificado y el nombre del servidor.",
+          "authority_checked": "Cifrada. Se comprueba el certificado, pero no el nombre del servidor.",
+          "not_checked": "Cifrada, pero no se comprueba el certificado: otro servidor podría hacerse pasar por la base de datos. Importa si otros comparten la red. Use SSL Mode=VerifyFull.",
+          "not_encrypted": "Sin cifrar. No es un problema si solo este servidor y la base de datos comparten la red, como en una instalación de Docker en un solo equipo. Si no, active el cifrado.",
+          "unknown": "No se pudo consultar el servidor de base de datos."
+        },
+        "email": {
+          "https": "Se accede al servicio de correo con HTTPS.",
+          "encrypted": "El cifrado es obligatorio.",
+          "same_computer": "El servidor de correo está en este equipo.",
+          "when_available": "Solo se cifra si el servidor de correo lo ofrece. Elija StartTls o SslOnConnect en Proveedores para exigirlo.",
+          "not_encrypted": "Sin cifrar: los enlaces y códigos de acceso se pueden leer por el camino. Elija StartTls o SslOnConnect en Proveedores."
+        },
+        "redis": {
+          "encrypted": "El cifrado es obligatorio.",
+          "same_computer": "Redis está en este equipo.",
+          "not_encrypted": "Sin cifrar. No es un problema en una red que solo comparten sus servidores. Si no, añada ssl=true."
+        },
+        "secrets": {
+          "server_key": "Cifradas con una clave del servidor fuera de la base de datos.",
+          "no_server_key": "Quien consiga una copia de la base de datos puede leerlas. Configure una clave del servidor.",
+          "key_in_data_folder": "La clave del servidor está en la carpeta de datos, así que una sola copia contiene ambas cosas. Muévala a otro lugar."
+        },
+        "files": {
+          "server_key": "Cifrados en el disco de este servidor con la clave del servidor.",
+          "no_server_key": "Quien copie el disco puede abrirlos. Configure una clave del servidor.",
+          "in_progress": "Los archivos existentes se están cifrando ahora. Vuelva más tarde.",
+          "not_all": "Algunos archivos no están cifrados o necesitan otra clave del servidor. El registro del servidor indica cuáles.",
+          "service": "El servicio de almacenamiento confirma que los cifra.",
+          "service_silent": "El servicio de almacenamiento no indica si los cifra. Revise su configuración.",
+          "service_not_asked": "El servicio de almacenamiento aún no ha respondido si los cifra. El servidor lo pregunta un minuto después de iniciarse."
+        },
+        "disk": {
+          "sqlite_disk": "Quien consiga el disco puede leer los mensajes del archivo de la base de datos. Ruentis no puede ver si el disco está cifrado.",
+          "postgresql_disk": "Quien consiga el disco del servidor de base de datos puede leer los mensajes. Ruentis no puede ver si el disco está cifrado."
+        },
+        "backups": {
+          "encrypted": "Su herramienta de copias informa de que la última copia correcta está cifrada.",
+          "not_stated": "Su herramienta de copias no indica si la última copia correcta está cifrada.",
+          "none_reported": "Todavía no se ha informado de ninguna copia correcta, así que no se sabe si están cifradas."
+        }
+      },
+      "footnote": "Quienes administran este servidor siempre pueden leer sus datos. La protección sirve contra copias, discos robados y otras personas de la red. La guía docs/protection.md explica cada entrada."
     },
     "recovery": {
       "title": "Copias de seguridad y recuperación",

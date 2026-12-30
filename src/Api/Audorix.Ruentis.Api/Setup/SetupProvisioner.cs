@@ -31,7 +31,7 @@ internal sealed class SetupProvisioner(
 {
     public const string DefaultSqlitePath = "App_Data/chatx.db";
     private static readonly string[] SmtpSecurityModes = ["None", "StartTls", "StartTlsWhenAvailable", "SslOnConnect", "Auto"];
-    private static readonly string[] PostgreSqlSslModes = ["Disable", "Prefer", "Require"];
+    private static readonly string[] PostgreSqlSslModes = ["Disable", "Prefer", "Require", "VerifyFull"];
     private readonly ILogger _logger = loggerFactory.CreateLogger("Audorix.Ruentis.Setup");
 
     public string SettingsPath => RuentisSettingsFile.ResolvePath(hostConfiguration, environment.ContentRootPath);
@@ -281,6 +281,8 @@ internal sealed class SetupProvisioner(
             DatabaseProbeResult.Connected or DatabaseProbeResult.DatabaseMissing => null,
             DatabaseProbeResult.AuthenticationFailed => "authentication_failed",
             DatabaseProbeResult.Unreachable => "unreachable",
+            DatabaseProbeResult.CertificateRejected => "certificate_rejected",
+            DatabaseProbeResult.EncryptionUnavailable => "encryption_unavailable",
             _ => "connection_failed",
         };
         if (reason is not null)
@@ -339,8 +341,15 @@ internal sealed class SetupProvisioner(
                 errors["database.sslMode"] = ["unsupported_value"];
             }
 
+            // The driver takes a certificate file only together with the check.
+            var certificate = "VerifyFull".Equals(pg.SslMode, StringComparison.OrdinalIgnoreCase) ? pg.RootCertificate?.Trim() : null;
+            if (!string.IsNullOrEmpty(certificate) && (!Path.IsPathFullyQualified(certificate) || !File.Exists(certificate)))
+            {
+                errors["database.rootCertificate"] = ["file_not_found"];
+            }
+
             parameters = new DatabaseConnectionParameters(
-                Host: pg.Host, Port: pg.Port ?? 5432, Database: pg.Database, Username: pg.Username, Password: pg.Password, SslMode: pg.SslMode ?? "Prefer");
+                RootCertificate: certificate, Host: pg.Host, Port: pg.Port ?? 5432, Database: pg.Database, Username: pg.Username, Password: pg.Password, SslMode: pg.SslMode ?? "Prefer");
         }
 
         if (errors.Keys.Any(k => k.StartsWith("database", StringComparison.Ordinal)))

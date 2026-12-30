@@ -1,13 +1,13 @@
 /** The pages of the administration, their permissions and their addresses. */
 
-export const tabs = ['overview', 'users', 'organizations', 'groups', 'roles', 'providers', 'branding', 'settings', 'reports', 'audit'] as const;
+export const tabs = ['overview', 'users', 'organizations', 'groups', 'roles', 'providers', 'branding', 'settings', 'protection', 'reports', 'audit'] as const;
 export type Tab = (typeof tabs)[number];
 
 /** How the side navigation arranges them (redesign 2026-12). */
 export const tabGroups: { key: 'workspace' | 'system' | 'oversight'; tabs: Tab[] }[] = [
   { key: 'workspace', tabs: ['overview', 'users', 'organizations', 'groups', 'roles'] },
   { key: 'system', tabs: ['providers', 'branding', 'settings'] },
-  { key: 'oversight', tabs: ['reports', 'audit'] },
+  { key: 'oversight', tabs: ['protection', 'reports', 'audit'] },
 ];
 
 export const tabPermission: Record<Tab, string> = {
@@ -20,6 +20,7 @@ export const tabPermission: Record<Tab, string> = {
   settings: 'settings.read',
   providers: 'providers.read',
   branding: 'settings.read',
+  protection: 'installation.read',
   audit: 'audit.read',
 };
 

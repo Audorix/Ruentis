@@ -118,7 +118,7 @@ export interface SetupConfigurationResponse {
 export interface SetupDatabaseInput {
   provider: DatabaseProvider;
   sqlite?: { path: string };
-  postgreSql?: { host: string; port: number; database: string; username: string; password: string; sslMode: string };
+  postgreSql?: { host: string; port: number; database: string; username: string; password: string; sslMode: string; rootCertificate?: string };
 }
 
 export interface SetupEmailInput {

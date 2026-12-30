@@ -36,6 +36,10 @@ public static class RuentisApiComposition
 
         services.AddRuentisCoreServices(builder.Configuration, builder.Environment.ContentRootPath);
         services.AddRuentisAdministration();
+        services.AddOptions<NetworkSettings>().BindConfiguration(NetworkSettings.SectionName)
+            .Validate(s => s.HttpsOnlyDays is >= -1 and <= 730, "Network:HttpsOnlyDays must be between -1 and 730.").ValidateOnStart();
+        services.AddSingleton(sp => KeyProtection.ServerKeyLocation.Find(sp, builder.Configuration, builder.Environment.ContentRootPath));
+        services.AddScoped<ProtectionOverview>();
         services.AddRuentisRequestLocalization();
         services.AddRuentisProblemDetails();
         services.AddRuentisRealtime();
@@ -209,6 +213,7 @@ public static class RuentisApiComposition
         });
         services.AddSingleton<KeyProtection.DataKeyState>();
         services.AddHostedService<KeyProtection.DataKeyWorker>();
+        services.AddSingleton<KeyProtection.FileProtectionState>();
         services.AddHostedService<KeyProtection.FileProtectionWorker>();
 
         // Both adapters ship in the host; Database:Provider selects exactly one at runtime.
@@ -281,6 +286,7 @@ public static class RuentisApiComposition
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseRuentisForwardedHeaders();
+        app.UseRuentisHttpsOnly();
         app.UseRuentisRequestBasics();
         app.UseRuentisRealtimeOriginCheck();
         app.UseOrganizationOidcCallbackRegistration();
@@ -311,6 +317,12 @@ public sealed class NetworkSettings
 
     /// <summary>IP addresses or CIDR networks, e.g. <c>10.0.0.5</c> or <c>172.18.0.0/16</c>.</summary>
     public IList<string> TrustedProxies { get; } = [];
+
+    /// <summary>
+    /// For how many days browsers remember to open the public address only with HTTPS (Phase 162). 0 makes them forget
+    /// it; -1 sends nothing, for a proxy that sends its own <c>Strict-Transport-Security</c>.
+    /// </summary>
+    public int HttpsOnlyDays { get; set; } = 30;
 
     internal static WebApplication UseForwardedHeadersFrom(WebApplication app)
     {

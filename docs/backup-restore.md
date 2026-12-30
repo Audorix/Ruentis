@@ -122,7 +122,7 @@ get one email when backups fail or stop ([Phase 87](releases/phase-87-recovery-t
 ```sh
 cd /opt/chatx/api
 if /opt/chatx/backup.sh; then
-  dotnet Audorix.Ruentis.Api.dll report-backup ok
+  dotnet Audorix.Ruentis.Api.dll report-backup ok    # with: all "nightly" encrypted, if the backup is encrypted
 else
   dotnet Audorix.Ruentis.Api.dll report-backup failed all "see /var/log/chatx-backup.log"
 fi

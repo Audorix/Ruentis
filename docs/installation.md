@@ -224,6 +224,7 @@ More detail in [database-migrations.md](database-migrations.md).
 ## Production checklist
 
 - [ ] HTTPS in front; `App:PublicBaseUrl` is the `https://` address users open.
+- [ ] **Admin → Protection** shows nothing as "Not protected" ([guide](protection.md)).
 - [ ] `ASPNETCORE_ENVIRONMENT=Production` (no Swagger, no development mode).
 - [ ] `App_Data` (or the configured paths) private, writable by the service account only, and in the
       backups together with the database.

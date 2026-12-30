@@ -115,6 +115,11 @@ ok 'The backup has the database, files and settings, all encrypted'
 login ana
 call ana GET /admin/recovery | grep -q '"note":"Encrypted backup"' || die 'the backup is not shown in the administration'
 ok 'The administration shows the backup'
+protection=$(call ana GET /admin/protection)
+for entry in 'database","state":"check","reason":"not_encrypted' 'secrets","state":"protected","reason":"server_key' 'backups","state":"protected","reason":"encrypted'; do
+  grep -q "$entry" <<<"$protection" || die "the protection page does not say: $entry"
+done
+ok 'The protection page says the same'
 
 age-keygen -o "$work/other.txt" 2>/dev/null
 fails age --decrypt --identity "$work/other.txt" --output /dev/null "$folder/database.dump.age" || die 'another key opens the backup'

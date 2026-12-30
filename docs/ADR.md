@@ -1122,3 +1122,24 @@ encrypt by themselves.
 
 **Consequences:** Losing the server key now also loses the files on the server's disk. Two servers that share a folder and delete a file in the
 moment the other one replaces it could bring it back; the moment is a rename long, and only while old files are converted.
+
+## ADR-067: A protection page that only claims what it knows
+
+**Context:** Phases 158 to 162 added protection that operators have to turn on. Nobody could see in one place what was still open (Phase 162).
+
+**Decision:**
+
+- *Three states.* "Protected" only for what the server has seen or the settings enforce. What it cannot see, such as disk encryption, is
+  "check yourself", never green. We do not ask administrators to tick it off: that would show an opinion as a fact.
+- *A private network counts as "check"*, not as a warning. The standard Docker setup has an unencrypted connection that nobody else can
+  reach, and a page that always warns is not read.
+- *Whether "Prefer" encrypts is found out by connecting with "Require".* PostgreSQL's own view would describe the wrong connection behind a
+  pooler.
+- *`Strict-Transport-Security` comes from the API*, decided from the public address. The rule belongs to the domain, so the static files need
+  no configuration of their own, and it works behind proxies that are not trusted. It is on by default for 30 days, without subdomains and
+  without preloading, and can be taken back.
+- *The default for PostgreSQL stays "Prefer".* Requiring a certificate would stop existing installations and the Docker setup.
+- *Backups are encrypted if the backup tool says so.* It is stored with the report, in a field that was there already.
+
+**Consequences:** Another program on the same domain name that has no HTTPS becomes unreachable for browsers. The guide and the release notes
+say so, and it is not sent for addresses with a port of their own.

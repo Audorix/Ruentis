@@ -98,12 +98,33 @@ internal static class FileCommands
     }
 }
 
+/// <summary>What this server found out about its files since the start, for the administration (Phase 162).</summary>
+internal sealed class FileProtectionState
+{
+    private volatile Tuple<bool>? _local;
+    private volatile Tuple<string, StorageEncryption>? _service;
+
+    /// <summary>Null: still at work. False: some files are not as they should be; the log names them.</summary>
+    public bool? LocalComplete
+    {
+        get => _local?.Item1;
+        set => _local = value is { } complete ? Tuple.Create(complete) : null;
+    }
+
+    /// <summary>What the storage service answered. Null: not asked yet.</summary>
+    public (string Provider, StorageEncryption Encryption)? Service
+    {
+        get => _service is { } s ? (s.Item1, s.Item2) : null;
+        set => _service = value is { } v ? Tuple.Create(v.Provider, v.Encryption) : null;
+    }
+}
+
 /// <summary>
 /// Encrypts files from before in the background, and again once a day for files that a restore or another server
 /// brought. For S3 and Azure it asks once whether the service encrypts.
 /// </summary>
 internal sealed class FileProtectionWorker(
-    DataKeyState state, FileProtector protector, IAttachmentStorageProviderRegistry storages, ILogger<FileProtectionWorker> logger) : QuietBackgroundService
+    DataKeyState state, FileProtectionState found, FileProtector protector, IAttachmentStorageProviderRegistry storages, ILogger<FileProtectionWorker> logger) : QuietBackgroundService
 {
     private static readonly TimeSpan Again = TimeSpan.FromDays(1);
     private static readonly TimeSpan AfterProblems = TimeSpan.FromHours(1);
@@ -127,6 +148,7 @@ internal sealed class FileProtectionWorker(
             }
 
             var complete = await FileCommands.ApplyAsync(protector, logger, stoppingToken).ConfigureAwait(false);
+            found.LocalComplete = complete;
             await Task.Delay(complete ? Again : AfterProblems, stoppingToken).ConfigureAwait(false);
         }
     }
@@ -142,7 +164,9 @@ internal sealed class FileProtectionWorker(
         await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken).ConfigureAwait(false);
         try
         {
-            if (await storage.CheckEncryptionAsync(stoppingToken).ConfigureAwait(false) == StorageEncryption.On)
+            var encryption = await storage.CheckEncryptionAsync(stoppingToken).ConfigureAwait(false);
+            found.Service = (storage.Name, encryption);
+            if (encryption == StorageEncryption.On)
             {
                 logger.LogInformation("The storage service {Provider} confirms that it encrypts files.", storage.Name);
             }

@@ -13,7 +13,7 @@ The commands run where the API is installed, with its configuration. They start 
 
 | Command | What it does |
 | --- | --- |
-| `report-backup <ok\|failed> [all\|database\|files] ["note"]` | Records how a backup went. Without a part it stands for both |
+| `report-backup <ok\|failed> [all\|database\|files] ["note"] [encrypted]` | Records how a backup went. Without a part it stands for both. `encrypted` since [Phase 162](phase-162-protection.md) |
 | `verify-restore [result.json]` | Checks the database and files it is configured with, and writes the result to a file |
 | `report-restore <result.json>` | Records that result in the live installation. A result of another installation is refused |
 

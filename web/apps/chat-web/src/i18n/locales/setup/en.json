@@ -42,8 +42,11 @@
       "ssl": {
         "Prefer": "Use when the server supports it",
         "Require": "Required",
+        "VerifyFull": "Required, and check the certificate",
         "Disable": "Off"
       },
+      "rootCertificate": "Certificate file (optional)",
+      "rootCertificateHint": "Only for a certificate of your own. The full path of the file on the server; in Docker, inside the container.",
       "test": "Test connection",
       "connected": "Connected. The existing database will be upgraded to the current schema.",
       "will_be_created": "Connection works. The database will be created during setup.",
@@ -114,6 +117,9 @@
     "reasons": {
       "unreachable": "The database server could not be reached. Check the server name, port and firewall.",
       "authentication_failed": "The server rejected the user name or password.",
+      "file_not_found": "This file was not found on the server. Enter the full path.",
+      "certificate_rejected": "The certificate of the database server is not trusted, or it was issued for another name.",
+      "encryption_unavailable": "The database server does not offer encryption. Turn it on there, or choose another setting.",
       "connection_failed": "The database could not be opened with these settings.",
       "migration_failed": "The database could not be prepared. The server log has the details.",
       "setting_invalid": "These settings are not valid:"

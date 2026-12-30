@@ -37,6 +37,7 @@ interface SetupForm {
   pgUsername: string;
   pgPassword: string;
   pgSslMode: string;
+  pgRootCertificate: string;
   emailProvider: EmailProvider;
   fromAddress: string;
   fromName: string;
@@ -71,6 +72,7 @@ function initialForm(config: SetupConfigurationResponse): SetupForm {
     pgUsername: '',
     pgPassword: '',
     pgSslMode: 'Prefer',
+    pgRootCertificate: '',
     emailProvider: config.email.provider,
     fromAddress: config.email.fromAddress,
     fromName: config.email.fromName,
@@ -107,6 +109,7 @@ function toDatabase(form: SetupForm): SetupDatabaseInput {
           username: form.pgUsername.trim(),
           password: form.pgPassword,
           sslMode: form.pgSslMode,
+          ...(form.pgSslMode === 'VerifyFull' && form.pgRootCertificate.trim() ? { rootCertificate: form.pgRootCertificate.trim() } : {}),
         },
       };
 }
@@ -241,6 +244,7 @@ export function SetupWizard() {
   const messages = (field: string): string[] => {
     const codes = [...(clientErrors[field] ?? []), ...(error instanceof ApiError ? (error.fieldErrors[field] ?? []) : [])];
     return codes.map((code) => {
+      if (code === 'file_not_found') return t('setup.reasons.file_not_found');
       const text = t(`fieldErrors.${code}`);
       return text === `fieldErrors.${code}` ? t('fieldErrors.invalid') : text;
     });
@@ -468,7 +472,10 @@ export function SetupWizard() {
                   <Field className="col-sm-6" label={t('setup.database.username')} autoComplete="off" value={form.pgUsername} onChange={(e) => set('pgUsername', e.target.value)} errors={messages('database.username')} />
                   <Field className="col-sm-6" label={t('setup.database.password')} type="password" autoComplete="new-password" value={form.pgPassword} onChange={(e) => set('pgPassword', e.target.value)} />
                 </div>
-                <Select label={t('setup.database.sslMode')} value={form.pgSslMode} options={['Prefer', 'Require', 'Disable'].map((m) => ({ value: m, label: t(`setup.database.ssl.${m}`) }))} onChange={(v) => set('pgSslMode', v)} />
+                <Select label={t('setup.database.sslMode')} value={form.pgSslMode} options={['Prefer', 'Require', 'VerifyFull', 'Disable'].map((m) => ({ value: m, label: t(`setup.database.ssl.${m}`) }))} onChange={(v) => set('pgSslMode', v)} />
+                {form.pgSslMode === 'VerifyFull' && (
+                  <Field label={t('setup.database.rootCertificate')} value={form.pgRootCertificate} onChange={(e) => set('pgRootCertificate', e.target.value)} hint={t('setup.database.rootCertificateHint')} errors={messages('database.rootCertificate')} />
+                )}
               </>
             )}
           </>

@@ -13,6 +13,7 @@
       "settings": "Settings",
       "providers": "Providers",
       "branding": "Branding",
+      "protection": "Protection",
       "audit": "Audit log",
       "reports": "Reports"
     },
@@ -100,6 +101,92 @@
       "deleteAll": "Delete all",
       "deleteAllTitle": "Delete all crash reports?",
       "deleteAllText": "They cannot be brought back. Download them first if somebody still needs them."
+    },
+    "protection": {
+      "title": "Protection",
+      "subtitle": "Which connections and stored data are protected, and which are not.",
+      "open_one": "{{count}} thing is not protected",
+      "open_other": "{{count}} things are not protected",
+      "openText": "The entries marked \"Not protected\" below say what to do.",
+      "groups": {
+        "connections": "Connections",
+        "data": "Stored data"
+      },
+      "states": {
+        "protected": "Protected",
+        "attention": "Not protected",
+        "check": "Check yourself"
+      },
+      "areas": {
+        "browser": "Browsers and apps",
+        "https_only": "Only with HTTPS",
+        "database": "Connection to the database",
+        "email": "Connection to the email server",
+        "redis": "Connection to Redis",
+        "secrets": "Saved passwords and keys",
+        "files": "Uploaded files",
+        "disk": "Disk of the database",
+        "backups": "Backups"
+      },
+      "serverKey": "Server key: {{id}}.",
+      "reasons": {
+        "browser": {
+          "https": "The public address uses HTTPS.",
+          "http": "The public address uses HTTP, so others on the network can read passwords and messages. Set up HTTPS and change the public address.",
+          "http_same_computer": "The address works only on this computer. Use HTTPS before other people sign in."
+        },
+        "https_only": {
+          "on_one": "Browsers remember for {{count}} day to use only HTTPS here.",
+          "on_other": "Browsers remember for {{count}} days to use only HTTPS here.",
+          "off": "Browsers are not told to use only HTTPS. Set Network:HttpsOnlyDays, unless your proxy already tells them.",
+          "other_port": "Browsers are not told to use only HTTPS, because the public address has its own port and the rule would apply to the whole domain."
+        },
+        "database": {
+          "file": "The database is a file on this server, so nothing goes over the network.",
+          "same_computer": "The database is on this computer, so nothing goes over the network.",
+          "checked": "Encrypted. The certificate and the server name are checked.",
+          "authority_checked": "Encrypted. The certificate is checked, but not the server name.",
+          "not_checked": "Encrypted, but the certificate is not checked: another server could pose as the database. That matters if others share the network. Use SSL Mode=VerifyFull.",
+          "not_encrypted": "Not encrypted. That is fine if only this server and the database share the network, as in a Docker setup on one computer. Otherwise turn on encryption.",
+          "unknown": "The database server could not be asked."
+        },
+        "email": {
+          "https": "The email service is reached with HTTPS.",
+          "encrypted": "Encryption is required.",
+          "same_computer": "The email server is on this computer.",
+          "when_available": "Encrypted only if the email server offers it. Choose StartTls or SslOnConnect under Providers to require it.",
+          "not_encrypted": "Not encrypted: sign-in links and codes can be read on the way. Choose StartTls or SslOnConnect under Providers."
+        },
+        "redis": {
+          "encrypted": "Encryption is required.",
+          "same_computer": "Redis is on this computer.",
+          "not_encrypted": "Not encrypted. That is fine in a network that only your servers share. Otherwise add ssl=true."
+        },
+        "secrets": {
+          "server_key": "Encrypted with a server key outside the database.",
+          "no_server_key": "Whoever gets a copy of the database can read them. Set up a server key.",
+          "key_in_data_folder": "The server key is in the data folder, so one copy contains both. Move it elsewhere."
+        },
+        "files": {
+          "server_key": "Encrypted on this server's disk with the server key.",
+          "no_server_key": "Whoever copies the disk can open them. Set up a server key.",
+          "in_progress": "Existing files are being encrypted now. Come back later.",
+          "not_all": "Some files are not encrypted or need another server key. The server's log names them.",
+          "service": "The storage service confirms that it encrypts them.",
+          "service_silent": "The storage service does not say whether it encrypts them. Check its settings.",
+          "service_not_asked": "The storage service has not answered yet whether it encrypts them. The server asks a minute after its start."
+        },
+        "disk": {
+          "sqlite_disk": "Messages in the database file are readable to whoever gets the disk. Ruentis cannot see whether the disk is encrypted.",
+          "postgresql_disk": "Messages in the database are readable to whoever gets the database server's disk. Ruentis cannot see whether the disk is encrypted."
+        },
+        "backups": {
+          "encrypted": "Your backup tool reports that the last good backup is encrypted.",
+          "not_stated": "Your backup tool does not say whether the last good backup is encrypted.",
+          "none_reported": "No successful backup was reported yet, so nothing is known about encryption."
+        }
+      },
+      "footnote": "People who run this server can always read its data. Protection helps against copies, stolen disks and others on the network. The guide docs/protection.md explains each entry."
     },
     "recovery": {
       "title": "Backup and recovery",

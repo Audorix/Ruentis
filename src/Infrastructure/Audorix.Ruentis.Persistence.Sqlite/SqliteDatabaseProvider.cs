@@ -83,6 +83,9 @@ public sealed class SqliteDatabaseProvider(string baseDirectory) : IDatabaseProv
         }
     }
 
+    public Task<DatabaseConnectionProtection> InspectConnectionAsync(string connectionString, CancellationToken cancellationToken) =>
+        Task.FromResult(new DatabaseConnectionProtection(DatabaseConnectionSecurity.File));
+
     internal string ResolveConnectionString(string connectionString)
     {
         var builder = new SqliteConnectionStringBuilder(connectionString);

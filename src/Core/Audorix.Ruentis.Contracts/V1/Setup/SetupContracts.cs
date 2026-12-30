@@ -47,8 +47,9 @@ public sealed record SetupDatabaseInput(string? Provider, SetupSqliteInput? Sqli
 
 public sealed record SetupSqliteInput(string? Path);
 
-/// <param name="SslMode"><c>Disable</c>, <c>Prefer</c> (default) or <c>Require</c>.</param>
-public sealed record SetupPostgreSqlInput(string? Host, int? Port, string? Database, string? Username, string? Password, string? SslMode);
+/// <param name="SslMode"><c>Disable</c>, <c>Prefer</c> (default), <c>Require</c> or <c>VerifyFull</c>, which also checks the server's certificate.</param>
+/// <param name="RootCertificate">Only with <c>VerifyFull</c>: a certificate file on the server, for an authority the system does not know.</param>
+public sealed record SetupPostgreSqlInput(string? Host, int? Port, string? Database, string? Username, string? Password, string? SslMode, string? RootCertificate = null);
 
 public sealed record SetupEmailInput(
     string? Provider,

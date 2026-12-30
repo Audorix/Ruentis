@@ -42,8 +42,11 @@
       "ssl": {
         "Prefer": "Usar si el servidor lo admite",
         "Require": "Obligatorio",
+        "VerifyFull": "Obligatorio, y comprobar el certificado",
         "Disable": "Desactivado"
       },
+      "rootCertificate": "Archivo del certificado (opcional)",
+      "rootCertificateHint": "Solo para un certificado propio. La ruta completa del archivo en el servidor; en Docker, dentro del contenedor.",
       "test": "Probar la conexión",
       "connected": "Conectado. La base de datos existente se actualizará al esquema actual.",
       "will_be_created": "La conexión funciona. La base de datos se creará durante la instalación.",
@@ -114,6 +117,9 @@
     "reasons": {
       "unreachable": "No se pudo contactar con el servidor de base de datos. Revise el nombre del servidor, el puerto y el cortafuegos.",
       "authentication_failed": "El servidor rechazó el usuario o la contraseña.",
+      "file_not_found": "No se encontró este archivo en el servidor. Introduzca la ruta completa.",
+      "certificate_rejected": "El certificado del servidor de base de datos no es de confianza o se emitió para otro nombre.",
+      "encryption_unavailable": "El servidor de base de datos no ofrece cifrado. Actívelo allí o elija otra opción.",
       "connection_failed": "No se pudo abrir la base de datos con estos ajustes.",
       "migration_failed": "No se pudo preparar la base de datos. El registro del servidor tiene los detalles.",
       "setting_invalid": "Estos ajustes no son válidos:"

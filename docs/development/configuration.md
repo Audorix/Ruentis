@@ -371,6 +371,7 @@ The limits are kept in the API process (one instance, ADR-016). Behind a reverse
 | Key | Default | Notes |
 | --- | --- | --- |
 | `Network:TrustedProxies` | empty | IP addresses or CIDR networks of reverse proxies whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed. The chain is followed backwards while each hop is listed, so a TLS proxy in front of the bundled nginx works when both are listed. Empty: forwarded headers are ignored and every request counts under the address that connected. List only proxies that all traffic passes through; anyone who can reach the API directly from a listed network could claim any address. Example (environment): `Network__TrustedProxies__0=172.18.0.0/16`. |
+| `Network:HttpsOnlyDays` | `30` | For how many days browsers remember to open the public address only with HTTPS ([guide](../protection.md#only-with-https)). `0`: they forget it; `-1`: nothing is sent; at most `730`. |
 
 ## Live settings and the administration (Phase 9)
 

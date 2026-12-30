@@ -95,11 +95,14 @@ Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ADR.md](do
 
 ## Hardening checklist for operators
 
+- Open **Admin → Protection**: it shows what is still open. The [guide](docs/protection.md) explains each entry.
 - Serve over HTTPS only.
 - Run with `ASPNETCORE_ENVIRONMENT=Production` and development mode off in the setup wizard.
 - Keep the settings file (`App_Data/chatx.settings.json` or the Docker data volume) and database
   backups private: they contain provider secrets and the Data Protection keys.
 - Set up a [server key](docs/server-key.md), which also [encrypts uploaded files](docs/encrypted-files.md), and keep its file apart from the backups.
+- [Encrypt the disk](docs/protection.md#disk-of-the-database) with the database, and check the
+  [certificate of a PostgreSQL server](docs/protection.md#connection-to-the-database) on another computer.
 - [Encrypt the backups](docs/encrypted-backups.md), and keep the private key off the server.
 - Set `Network:TrustedProxies` only to proxies that all traffic passes through.
 - Configure human verification or restrict registration.

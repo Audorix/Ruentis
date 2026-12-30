@@ -26,7 +26,7 @@ There is no database change and nothing is required. Setting up the server key i
   disk without the key file, and of backups.
 - The settings file still contains the database and email passwords as text. [Encrypted backups](phase-160-encrypted-backups.md) cover it (Phase 160).
 - Messages are not encrypted by it. Files on the server's own disk are, since [Phase 161](phase-161-encrypted-files.md).
-- The administration does not show yet whether a server key is in use (Phase 162). The log does.
+- Whether a server key is in use is shown under **Admin → Protection** since [Phase 162](phase-162-protection.md).
 
 ## For developers
 

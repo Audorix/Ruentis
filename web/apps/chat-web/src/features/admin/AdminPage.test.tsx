@@ -38,6 +38,31 @@ describe('AdminPage', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shows what is protected, what is not and what to do about it', async () => {
+    window.history.replaceState(null, '', '/admin?tab=protection');
+    const item = (area: string, state: string, reason: string, more = {}) => ({ area, state, reason, days: null, serverKeyId: null, ...more });
+    mockFetch({
+      'GET /api/v1/auth/config': () => json(200, authConfig),
+      'GET /api/v1/users/me': () => json(200, me(['installation.read'], [])),
+      'GET /api/v1/admin/overview': () => json(503, {}),
+      'GET /api/v1/admin/protection': () => json(200, {
+        items: [
+          item('browser', 'protected', 'https'), item('https_only', 'protected', 'on', { days: 30 }), item('database', 'attention', 'not_encrypted'),
+          item('secrets', 'protected', 'server_key', { serverKeyId: '0a47c71b' }), item('disk', 'check', 'sqlite_disk'),
+        ],
+      }),
+    });
+    render(<AuthProvider><AdminPage /></AuthProvider>);
+
+    expect(await screen.findByText('1 thing is not protected')).toBeInTheDocument();
+    const row = (name: string) => within(screen.getByText(name).closest('li')!);
+    expect(row('Connection to the database').getByText('Not protected')).toBeInTheDocument();
+    expect(row('Connection to the database').getByText(/Otherwise turn on encryption/)).toBeInTheDocument();
+    expect(row('Only with HTTPS').getByText('Browsers remember for 30 days to use only HTTPS here.')).toBeInTheDocument();
+    expect(row('Saved passwords and keys').getByText(/Server key: 0a47c71b\./)).toBeInTheDocument();
+    expect(row('Disk of the database').getByText('Check yourself')).toBeInTheDocument();
+  });
+
   it('resets two-step sign-in for someone who lost their phone, and sets the day for administrators', async () => {
     const saved: unknown[] = [];
     const twoStepSettings = [
@@ -222,7 +247,7 @@ describe('AdminPage', () => {
     expect(await screen.findByText('Nothing found.')).toBeInTheDocument();
     expect(calls).toContain('filtered');
     // Every section the administrator may use is offered.
-    expect(screen.getAllByRole('link').slice(0, 10).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Groups', 'Roles & permissions', 'Providers', 'Branding', 'Settings', 'Reports', 'Audit log']);
+    expect(screen.getAllByRole('link').slice(0, 11).map((l) => l.textContent)).toEqual(['Overview', 'Users', 'Organizations', 'Groups', 'Roles & permissions', 'Providers', 'Branding', 'Settings', 'Protection', 'Reports', 'Audit log']);
   });
 
   it('saves live settings and shows locked ones as read-only', async () => {

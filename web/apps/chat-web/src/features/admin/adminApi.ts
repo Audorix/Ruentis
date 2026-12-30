@@ -232,6 +232,17 @@ export interface RecoveryStatus {
 
 export const getRecovery = async () => (await getJson<RecoveryStatus>('/api/v1/admin/recovery')).body!;
 
+/** Phase 162: what is protected and what is not. "check": Ruentis cannot tell, or it depends. */
+export interface ProtectionItem {
+  area: 'browser' | 'https_only' | 'database' | 'email' | 'redis' | 'secrets' | 'files' | 'disk' | 'backups';
+  state: 'protected' | 'attention' | 'check';
+  reason: string;
+  days: number | null;
+  serverKeyId: string | null;
+}
+
+export const getProtection = async () => (await getJson<{ items: ProtectionItem[] }>('/api/v1/admin/protection')).body!;
+
 /** Phase 146: a crash of the mobile app that people agreed to report; nobody is named. */
 export interface AppCrash {
   id: string;

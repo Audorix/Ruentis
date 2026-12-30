@@ -145,8 +145,8 @@ internal static class KeyCommands
     /// <summary>No server key, or one that a backup or a copy of the data folder takes along.</summary>
     public static void WarnAboutLocation(WebApplication app, ILogger logger)
     {
-        var options = app.Services.GetRequiredService<IOptions<KeyProtectionOptions>>().Value;
-        if (options.KeyFile is not { } file)
+        var location = ServerKeyLocation.Find(app.Services, app.Configuration, app.Environment.ContentRootPath);
+        if (location.File is not { } file)
         {
             if (!app.Environment.IsDevelopment())
             {
@@ -157,12 +157,28 @@ internal static class KeyCommands
             return;
         }
 
-        var settings = RuentisSettingsFile.ResolvePath(app.Configuration, app.Environment.ContentRootPath);
-        var folders = new[] { Path.GetDirectoryName(settings), app.Services.GetRequiredService<IOptions<StorageOptions>>().Value.Local.Path };
-        if (folders.Any(f => !string.IsNullOrWhiteSpace(f) && IsInside(file, f)))
+        if (location.InDataFolder)
         {
             logger.LogWarning("The server key {KeyFile} is in the data folder, so one backup or copy contains both the key and what it protects. Move it elsewhere; see {Guide}.", file, Guide);
         }
+    }
+}
+
+/// <param name="Id">The server key in use. Null: none.</param>
+/// <param name="InDataFolder">A backup or a copy of the data folder takes the key along.</param>
+internal sealed record ServerKeyLocation(string? Id, string? File, bool InDataFolder)
+{
+    public static ServerKeyLocation Find(IServiceProvider services, IConfiguration configuration, string contentRoot)
+    {
+        if (services.GetRequiredService<IOptions<KeyProtectionOptions>>().Value.KeyFile is not { } file)
+        {
+            return new ServerKeyLocation(null, null, false);
+        }
+
+        var settings = RuentisSettingsFile.ResolvePath(configuration, contentRoot);
+        var folders = new[] { Path.GetDirectoryName(settings), services.GetRequiredService<IOptions<StorageOptions>>().Value.Local.Path };
+        return new ServerKeyLocation(
+            services.GetRequiredService<FileProtector>().ServerKeyId, file, folders.Any(f => !string.IsNullOrWhiteSpace(f) && IsInside(file, f)));
     }
 
     private static bool IsInside(string file, string folder)

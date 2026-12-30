@@ -43,15 +43,15 @@ internal static class RecoveryCommands
     private static async Task<int> ReportBackupAsync(IServiceProvider services, List<string> values, ILogger logger, CancellationToken ct)
     {
         var part = values.Count > 1 ? values[1].ToUpperInvariant() : "ALL";
-        if (values.Count is 0 or > 3 || values[0].ToUpperInvariant() is not ("OK" or "FAILED") || part is not ("ALL" or "DATABASE" or "FILES"))
+        if (values.Count is 0 or > 4 || (values.Count == 4 && !values[3].Equals("encrypted", StringComparison.OrdinalIgnoreCase)) || values[0].ToUpperInvariant() is not ("OK" or "FAILED") || part is not ("ALL" or "DATABASE" or "FILES"))
         {
-            logger.LogError("Usage: report-backup <ok|failed> [all|database|files] [\"note\"]");
+            logger.LogError("Usage: report-backup <ok|failed> [all|database|files] [\"note\"] [encrypted]");
             return Usage;
         }
 
         var succeeded = values[0].Equals("ok", StringComparison.OrdinalIgnoreCase);
         await services.GetRequiredService<RecoveryService>()
-            .ReportBackupAsync(succeeded, part != "FILES", part != "DATABASE", values.ElementAtOrDefault(2), ct).ConfigureAwait(false);
+            .ReportBackupAsync(succeeded, part != "FILES", part != "DATABASE", values.ElementAtOrDefault(2), values.Count == 4, ct).ConfigureAwait(false);
         logger.LogInformation("Recorded: backup {Result}.", succeeded ? "succeeded" : "failed");
         return 0;
     }

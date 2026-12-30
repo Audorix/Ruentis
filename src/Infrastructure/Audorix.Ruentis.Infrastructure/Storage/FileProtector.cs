@@ -34,6 +34,9 @@ public sealed class FileProtector
     /// <summary>False without any server key: files are stored as they always were.</summary>
     public bool HasServerKey => _keys.Current is not null || _keys.Previous is not null;
 
+    /// <summary>The server key in use. Null: none.</summary>
+    public string? ServerKeyId => _keys.Current?.Id;
+
     /// <exception cref="IOException">The folder cannot be listed.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder cannot be listed.</exception>
     public async Task<FileProtection> ApplyAsync(IProgress<long> converted, CancellationToken cancellationToken)

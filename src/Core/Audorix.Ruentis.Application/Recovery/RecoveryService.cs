@@ -41,18 +41,29 @@ public sealed class RecoveryService(
 {
     private static readonly TimeSpan HistoryRetention = TimeSpan.FromDays(400);
 
+    private const string EncryptedBackup = """{"encrypted":true}""";
+
+    /// <summary>Whether a backup was reported as encrypted.</summary>
+    public static bool IsEncrypted(RecoveryReport backup)
+    {
+        ArgumentNullException.ThrowIfNull(backup);
+        return backup.Kind != RecoveryReportKind.RestoreCheck && backup.Details == EncryptedBackup;
+    }
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    public async Task ReportBackupAsync(bool succeeded, bool database, bool files, string? note, CancellationToken cancellationToken)
+    /// <param name="encrypted">The operator's job says that it encrypts the backup (Phase 162). Ruentis cannot check it.</param>
+    public async Task ReportBackupAsync(bool succeeded, bool database, bool files, string? note, bool encrypted, CancellationToken cancellationToken)
     {
+        var details = encrypted ? EncryptedBackup : null;
         if (database)
         {
-            await AddAsync(RecoveryReportKind.DatabaseBackup, succeeded, note, null, cancellationToken).ConfigureAwait(false);
+            await AddAsync(RecoveryReportKind.DatabaseBackup, succeeded, note, details, cancellationToken).ConfigureAwait(false);
         }
 
         if (files)
         {
-            await AddAsync(RecoveryReportKind.FilesBackup, succeeded, note, null, cancellationToken).ConfigureAwait(false);
+            await AddAsync(RecoveryReportKind.FilesBackup, succeeded, note, details, cancellationToken).ConfigureAwait(false);
         }
     }
 

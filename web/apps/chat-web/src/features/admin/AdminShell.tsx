@@ -12,7 +12,7 @@ import { adminUrl, tabGroups, type Tab } from './adminRoute';
 
 const tabIcons: Record<Tab, NavIconName> = {
   overview: 'grid', users: 'user', organizations: 'building', groups: 'people', roles: 'shield',
-  providers: 'layers', branding: 'palette', settings: 'sliders', reports: 'flag', audit: 'list',
+  providers: 'layers', branding: 'palette', settings: 'sliders', protection: 'lock', reports: 'flag', audit: 'list',
 };
 
 const collapsedKey = 'ruentis.admin.navCollapsed';

@@ -66,6 +66,37 @@ describe('SetupWizard', () => {
     expect(screen.queryByText('application')).not.toBeInTheDocument();
   });
 
+  it('checks the certificate of a PostgreSQL server and says what is wrong with it', async () => {
+    const tested: unknown[] = [];
+    const answers = [
+      () => json(400, { code: 'validation_failed', errors: { 'database.rootCertificate': ['file_not_found'] } }),
+      () => json(400, { code: 'setup_database_unavailable', errors: { database: ['certificate_rejected'] } }),
+    ];
+    mockFetch({
+      'GET /api/v1/setup/status': () => json(200, { required: true, completed: false }),
+      'POST /api/v1/setup/token': () => new Response(null, { status: 204 }),
+      'GET /api/v1/setup/configuration': () => json(200, { ...configuration, database: { ...configuration.database, provider: 'PostgreSql' } }),
+      'POST /api/v1/setup/database/test': (init) => {
+        tested.push(JSON.parse(String(init?.body)));
+        return answers.shift()!();
+      },
+    });
+    const user = userEvent.setup();
+    render(<SetupGate><p>application</p></SetupGate>);
+    await user.type(await screen.findByLabelText('Setup code'), 'ABCD-EFGH-JKLM');
+    await user.click(screen.getByRole('button', { name: 'Start setup' }));
+    await user.type(await screen.findByLabelText('User name'), 'chatx');
+    expect(screen.queryByLabelText('Certificate file (optional)')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Encryption (SSL)'), 'VerifyFull');
+    await user.type(screen.getByLabelText('Certificate file (optional)'), '/keys/ca.crt');
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByText(/This file was not found on the server/)).toBeInTheDocument();
+    expect(tested[0]).toMatchObject({ postgreSql: { sslMode: 'VerifyFull', rootCertificate: '/keys/ca.crt' } });
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByText(/is not trusted, or it was issued for another name/)).toBeInTheDocument();
+  });
+
   it('walks through every step and sends the collected settings with the setup code', async () => {
     let completed: unknown = null;
     let tokenOnComplete: string | undefined;

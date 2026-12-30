@@ -13,6 +13,7 @@ import { GroupsPage } from './GroupsPage';
 import { OrganizationsPage } from './OrganizationsPage';
 import { OverviewPage } from './OverviewPage';
 import { ProvidersPage } from './providers/ProvidersPage';
+import { ProtectionPage } from './ProtectionPage';
 import { ReportsPage } from './ReportsPage';
 import { RolesPage } from './RolesPage';
 import { SettingsPage } from './SettingsPage';
@@ -67,6 +68,7 @@ function Administration() {
       case 'settings': return <SettingsPage canManage={can('settings.manage')} />;
       case 'providers': return <ProvidersPage canManage={can('providers.manage')} />;
       case 'branding': return <BrandingPage canManage={can('settings.manage')} />;
+      case 'protection': return <ProtectionPage />;
       case 'audit': return <AuditPage />;
     }
   };

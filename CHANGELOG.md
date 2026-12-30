@@ -33,6 +33,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Encrypted files (Phase 161).** With a server key, uploaded files on the server's own disk are encrypted, existing ones in the
   background. The files then depend on the key file too, so keep its second copy. S3 can be asked to encrypt every upload, and the
   storage test says when a service does not confirm it. See [encrypted files](docs/encrypted-files.md).
+- **Protection page (Phase 162).** **Admin → Protection** shows which connections and stored data are protected and which are not.
+  Browsers are now told to open the public address only with HTTPS; set `Network:HttpsOnlyDays` to `0` if another program on the same
+  domain name needs `http://`. The setup wizard can check the certificate of a PostgreSQL server. New guides cover that and disk
+  encryption. See [what is protected](docs/protection.md).
 
 ### Fixed
 
