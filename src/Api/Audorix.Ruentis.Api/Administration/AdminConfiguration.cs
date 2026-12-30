@@ -329,6 +329,8 @@ internal sealed class ProviderSettingsManager(
             new("Storage:S3:SecretAccessKey", "secret"),
             new("Storage:S3:ForcePathStyle", "boolean"),
             new("Storage:S3:Prefix", "text"),
+            new("Storage:S3:ServerSideEncryption", "choice", [S3StorageOptions.EncryptionNone, S3StorageOptions.EncryptionS3, S3StorageOptions.EncryptionKms]),
+            new("Storage:S3:KmsKeyId", "text"),
             new("Storage:AzureBlob:ConnectionString", "secret"),
             new("Storage:AzureBlob:Container", "text"),
             new("Storage:AzureBlob:Prefix", "text"),
@@ -563,7 +565,7 @@ internal sealed class ProviderSettingsManager(
     private static async Task<string> TestStorageAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var storage = services.GetRequiredService<IAttachmentStorage>();
-        var key = $"probe/{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";
+        var key = AttachmentService.NewProbeKey();
         byte[] probe = [0x63, 0x68, 0x61, 0x74, 0x78];
         await storage.PutAsync(key, new MemoryStream(probe), probe.Length, "application/octet-stream", cancellationToken).ConfigureAwait(false);
         try
@@ -578,7 +580,12 @@ internal sealed class ProviderSettingsManager(
             {
                 using var copy = new MemoryStream();
                 await read.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
-                return copy.ToArray().AsSpan().SequenceEqual(probe) ? "ok" : "failed";
+                if (!copy.ToArray().AsSpan().SequenceEqual(probe))
+                {
+                    return "failed";
+                }
+
+                return await storage.CheckEncryptionAsync(cancellationToken).ConfigureAwait(false) == StorageEncryption.Unknown ? "ok_encryption_unknown" : "ok";
             }
         }
         finally

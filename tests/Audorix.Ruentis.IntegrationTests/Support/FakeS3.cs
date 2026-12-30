@@ -26,6 +26,12 @@ public sealed class FakeS3 : IAsyncDisposable
 
     public ConcurrentDictionary<string, (byte[] Data, string? ContentType)> Objects { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>How each upload asked to be encrypted.</summary>
+    public ConcurrentQueue<string> Encryptions { get; } = new();
+
+    /// <summary>Whether it answers with the encryption it was asked for, as services that know the header do.</summary>
+    public bool ConfirmsEncryption { get; set; } = true;
+
     public ConcurrentQueue<string> Requests { get; } = new();
 
     public static async Task<FakeS3> StartAsync()
@@ -73,8 +79,10 @@ public sealed class FakeS3 : IAsyncDisposable
         var amzDate = request.Headers["x-amz-date"].ToString();
         var now = DateTimeOffset.ParseExact(amzDate, "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AssumeUniversal);
-        var expected = S3Signer.Authorization(request.Method, uri,
-            new Dictionary<string, string> { ["host"] = request.Host.Value!, ["x-amz-content-sha256"] = payloadHash, ["x-amz-date"] = amzDate },
+        // As AWS asks: every x-amz- header that is sent has to be signed.
+        var signed = request.Headers.Where(h => h.Key.StartsWith("x-amz-", StringComparison.OrdinalIgnoreCase)).ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value.ToString());
+        signed["host"] = request.Host.Value!;
+        var expected = S3Signer.Authorization(request.Method, uri, signed,
             payloadHash, AccessKeyId, SecretAccessKey, Region, now);
         if (request.Headers.Authorization.ToString() != expected || request.Headers.ContainsKey("x-amz-acl"))
         {
@@ -94,6 +102,15 @@ public sealed class FakeS3 : IAsyncDisposable
         {
             case "PUT":
                 Objects[key] = (bytes, request.ContentType);
+                if (request.Headers["x-amz-server-side-encryption"].ToString() is { Length: > 0 } encryption)
+                {
+                    Encryptions.Enqueue($"{encryption} {request.Headers["x-amz-server-side-encryption-aws-kms-key-id"]}".Trim());
+                    if (ConfirmsEncryption)
+                    {
+                        context.Response.Headers["x-amz-server-side-encryption"] = encryption;
+                    }
+                }
+
                 context.Response.StatusCode = StatusCodes.Status200OK;
                 break;
             case "GET" when Objects.TryGetValue(key, out var stored):

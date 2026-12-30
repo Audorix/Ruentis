@@ -30,6 +30,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Encrypted backups (Phase 160).** `scripts/backup.sh` backs up the database, files and settings of a Linux server and encrypts them
   with the tool `age`. The key that opens them is not on the server. A guide covers restoring and checking.
   See [encrypted backups](docs/encrypted-backups.md).
+- **Encrypted files (Phase 161).** With a server key, uploaded files on the server's own disk are encrypted, existing ones in the
+  background. The files then depend on the key file too, so keep its second copy. S3 can be asked to encrypt every upload, and the
+  storage test says when a service does not confirm it. See [encrypted files](docs/encrypted-files.md).
 
 ### Fixed
 

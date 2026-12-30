@@ -11,7 +11,7 @@ An installation keeps its state in three places. Back them up **together**, from
 | Attachment files | `App_Data/attachments` (`Storage:Local:Path`), or your S3 bucket | File contents; the database only holds their records |
 | Settings file | `App_Data/chatx.settings.json` (`Setup:SettingsPath`) | What the setup wizard and **Admin → Providers** saved, including database and email passwords. Keep this backup private |
 
-**With a [server key](server-key.md)** the backup of the database only opens together with the key file. Keep a copy of that file
+**With a [server key](server-key.md)** the backup of the database and the files only opens together with the key file. Keep a copy of that file
 **apart** from these backups. Without the server key, anyone who gets the database backup can read the saved secrets in it.
 
 Files referenced by messages that are missing after a restore stay listed but cannot be

@@ -121,7 +121,7 @@ internal static class KeyCommands
             if (values.Count == 0)
             {
                 logger.LogWarning(
-                    "{Count} stored key(s) cannot be read without their server key. Deleting them signs everyone out, and saved secrets have to be entered again; see {Guide}. If the server key is lost for good, run: delete-unreadable-keys yes",
+                    "{Count} stored key(s) cannot be read without their server key. Deleting them signs everyone out, and saved secrets have to be entered again. Files that were encrypted with that server key cannot be opened any more either; see {Guide}. If the server key is lost for good, run: delete-unreadable-keys yes",
                     count, Guide);
                 return RuentisHost.CommandFailedExitCode;
             }
@@ -151,7 +151,7 @@ internal static class KeyCommands
             if (!app.Environment.IsDevelopment())
             {
                 logger.LogWarning(
-                    "KeyProtection:KeyFile is not set: whoever gets a copy of the database can read the saved secrets in it. See {Guide}.", Guide);
+                    "KeyProtection:KeyFile is not set: whoever gets a copy of the database can read the saved secrets in it, and files on this server's disk are not encrypted. See {Guide}.", Guide);
             }
 
             return;

@@ -48,6 +48,26 @@ public sealed partial class AzureBlobAttachmentStorage : IAttachmentStorage
         }
     }
 
+    /// <summary>Azure Storage encrypts everything and says so in the answer to an upload.</summary>
+    public async Task<StorageEncryption> CheckEncryptionAsync(CancellationToken cancellationToken)
+    {
+        var key = AttachmentService.NewProbeKey();
+        try
+        {
+            var response = await Blob(key).UploadAsync(new BinaryData(new byte[1]), overwrite: true, cancellationToken).ConfigureAwait(false);
+            var known = response.GetRawResponse().Headers.TryGetValue("x-ms-request-server-encrypted", out var encrypted);
+            return known && string.Equals(encrypted, "true", StringComparison.OrdinalIgnoreCase) ? StorageEncryption.On : StorageEncryption.Unknown;
+        }
+        catch (Exception ex) when (ex is RequestFailedException or HttpRequestException)
+        {
+            throw new StorageUnavailableException("Azure Blob Storage refused the upload.", ex);
+        }
+        finally
+        {
+            await DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Phase 67: a ranged download, so only the requested part leaves the container.</summary>
     public async Task<Stream?> OpenRangeAsync(string key, long offset, long length, CancellationToken cancellationToken)
     {

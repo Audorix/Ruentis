@@ -158,12 +158,12 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
                         return;
                     }
 
-                    var (problem, size) = await CheckFileAsync(file.StorageProvider, file.StorageKey, file.Size, file.Sha256, token).ConfigureAwait(false);
+                    var (problem, size, example) = await CheckFileAsync(file.StorageProvider, file.StorageKey, file.Size, file.Sha256, token).ConfigureAwait(false);
                     if (problem is not null)
                     {
                         lock (_problems)
                         {
-                            Add(problem, 1, [file.Id.ToString()]);
+                            Add(problem, 1, [example ?? file.Id.ToString()]);
                         }
 
                         if (problem == RestoreProblems.FilesUnavailable && Interlocked.Increment(ref unavailable) >= MaxUnavailable)
@@ -184,7 +184,7 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
         return result with { Files = files, FileBytes = bytes, FilesElsewhere = elsewhere };
     }
 
-    private async Task<(string? Problem, long Size)> CheckFileAsync(string? provider, string key, long size, string sha256, CancellationToken cancellationToken)
+    private async Task<(string? Problem, long Size, string? Example)> CheckFileAsync(string? provider, string key, long size, string sha256, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -193,7 +193,7 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
                 var content = await storages.Resolve(provider).OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
                 if (content is null)
                 {
-                    return (RestoreProblems.FilesMissing, 0);
+                    return (RestoreProblems.FilesMissing, 0, null);
                 }
 
                 await using (content.ConfigureAwait(false))
@@ -207,14 +207,22 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
                     }
 
                     var same = read == size && (sha256.Length == 0 || Convert.ToHexStringLower(hash.GetHashAndReset()) == sha256);
-                    return (same ? null : RestoreProblems.FilesChanged, read);
+                    return (same ? null : RestoreProblems.FilesChanged, read, null);
                 }
+            }
+            catch (StorageUnavailableException ex) when (ex.InnerException is ServerKeyMissingException missing)
+            {
+                return (RestoreProblems.ServerKeyMissing, 0, missing.ServerKeyIds[0]); // Phase 161: encrypted with another server key.
+            }
+            catch (StorageUnavailableException ex) when (ex.InnerException is InvalidDataException)
+            {
+                return (RestoreProblems.FilesChanged, 0, null);
             }
             catch (Exception ex) when (ex is StorageUnavailableException or IOException or HttpRequestException or InvalidOperationException or UnauthorizedAccessException)
             {
                 if (attempt == 3)
                 {
-                    return (RestoreProblems.FilesUnavailable, 0);
+                    return (RestoreProblems.FilesUnavailable, 0, null);
                 }
 
                 await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken).ConfigureAwait(false);
@@ -239,7 +247,7 @@ internal sealed class RestoreVerifier(RuentisDbContext db, IAttachmentStoragePro
         }
 
         var known = _problems.GetValueOrDefault(code, (blocking, 0, []));
-        known.Examples.AddRange(examples.Take(MaxExamples - known.Examples.Count));
+        known.Examples.AddRange(examples.Except(known.Examples).Take(MaxExamples - known.Examples.Count));
         _problems[code] = known with { Count = known.Count + count };
     }
 

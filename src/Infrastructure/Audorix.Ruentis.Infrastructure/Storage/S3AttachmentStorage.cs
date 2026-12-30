@@ -18,10 +18,29 @@ public sealed class S3AttachmentStorage(HttpClient http, IOptions<StorageOptions
 {
     public const string HttpClientName = "Ruentis.S3";
     private const string UnsignedPayload = "UNSIGNED-PAYLOAD";
+    private const string EncryptionHeader = "x-amz-server-side-encryption";
 
     public string Name => StorageOptions.S3Provider;
 
-    public async Task PutAsync(string key, Stream content, long length, string contentType, CancellationToken cancellationToken)
+    public async Task PutAsync(string key, Stream content, long length, string contentType, CancellationToken cancellationToken) =>
+        _ = await UploadAsync(key, content, length, contentType, cancellationToken).ConfigureAwait(false);
+
+    public async Task<StorageEncryption> CheckEncryptionAsync(CancellationToken cancellationToken)
+    {
+        var key = AttachmentService.NewProbeKey();
+        try
+        {
+            var used = await UploadAsync(key, new MemoryStream(new byte[1]), 1, "application/octet-stream", cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrEmpty(used) ? StorageEncryption.Unknown : StorageEncryption.On;
+        }
+        finally
+        {
+            await DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Returns how the service says it encrypted the object. Null: it did not say.</summary>
+    private async Task<string?> UploadAsync(string key, Stream content, long length, string contentType, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(content);
         var payloadHash = UnsignedPayload;
@@ -40,6 +59,17 @@ public sealed class S3AttachmentStorage(HttpClient http, IOptions<StorageOptions
         {
             throw new StorageUnavailableException($"S3 refused the upload ({(int)response.StatusCode}).");
         }
+
+        var used = response.Headers.TryGetValues(EncryptionHeader, out var values) ? values.FirstOrDefault() : null;
+        var wanted = S3StorageOptions.NormalizeEncryption(options.Value.S3.ServerSideEncryption);
+        if (wanted != S3StorageOptions.EncryptionNone && !string.Equals(used, wanted, StringComparison.OrdinalIgnoreCase))
+        {
+            // Some services ignore what they do not know. The operator asked for encryption, so the file does not stay.
+            await DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
+            throw new StorageUnavailableException($"S3 did not encrypt the upload with {wanted}, as Storage:S3:ServerSideEncryption asks.");
+        }
+
+        return used;
     }
 
     public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) => GetAsync(key, null, cancellationToken);
@@ -129,6 +159,20 @@ public sealed class S3AttachmentStorage(HttpClient http, IOptions<StorageOptions
             ["x-amz-content-sha256"] = payloadHash,
             ["x-amz-date"] = amzDate,
         };
+        if (method == HttpMethod.Put && S3StorageOptions.NormalizeEncryption(s3.ServerSideEncryption) is { } encryption and not S3StorageOptions.EncryptionNone)
+        {
+            headers[EncryptionHeader] = encryption;
+            if (encryption == S3StorageOptions.EncryptionKms && !string.IsNullOrWhiteSpace(s3.KmsKeyId))
+            {
+                headers[EncryptionHeader + "-aws-kms-key-id"] = s3.KmsKeyId.Trim();
+            }
+
+            foreach (var (name, value) in headers.Where(h => h.Key.StartsWith(EncryptionHeader, StringComparison.Ordinal)))
+            {
+                request.Headers.TryAddWithoutValidation(name, value);
+            }
+        }
+
         request.Headers.TryAddWithoutValidation("Authorization",
             S3Signer.Authorization(method.Method, uri, headers, payloadHash, s3.AccessKeyId, s3.SecretAccessKey, s3.Region, now));
 

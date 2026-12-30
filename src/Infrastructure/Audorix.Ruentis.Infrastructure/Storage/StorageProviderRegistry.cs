@@ -2,6 +2,7 @@ using Audorix.Ruentis.Application.Attachments;
 using Audorix.Ruentis.Application.Drives;
 using Audorix.Ruentis.Domain.Organizations;
 using Audorix.Ruentis.Infrastructure.Drives;
+using Audorix.Ruentis.Infrastructure.KeyProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -17,7 +18,7 @@ internal sealed class StorageProviderRegistry : IAttachmentStorageProviderRegist
     private readonly FileStoreClient _companyDrives;
     private readonly IServiceScopeFactory _scopes;
 
-    public StorageProviderRegistry(IOptions<StorageOptions> options, IHttpClientFactory clients, TimeProvider time, FileStoreClient companyDrives, IServiceScopeFactory scopes)
+    public StorageProviderRegistry(IOptions<StorageOptions> options, IHttpClientFactory clients, TimeProvider time, FileStoreClient companyDrives, IServiceScopeFactory scopes, ServerKeys serverKeys)
     {
         _options = options.Value;
         _clients = clients;
@@ -27,7 +28,7 @@ internal sealed class StorageProviderRegistry : IAttachmentStorageProviderRegist
         DefaultProvider = StorageOptions.Normalize(_options.Provider);
         _providers = new Dictionary<string, Lazy<IAttachmentStorage>>(StringComparer.OrdinalIgnoreCase)
         {
-            [StorageOptions.LocalProvider] = new(() => new LocalAttachmentStorage(Path.GetFullPath(_options.Local.Path))),
+            [StorageOptions.LocalProvider] = new(() => new LocalAttachmentStorage(Path.GetFullPath(_options.Local.Path), serverKeys)),
             [StorageOptions.S3Provider] = new(() => new S3AttachmentStorage(_clients.CreateClient(S3AttachmentStorage.HttpClientName), Options.Create(_options), _time)),
             [StorageOptions.AzureBlobProvider] = new(() => new AzureBlobAttachmentStorage(Options.Create(_options))),
         };

@@ -245,6 +245,9 @@ public static class DependencyInjection
         services.AddHttpClient(S3AttachmentStorage.HttpClientName)
             .ConfigureHttpClient((sp, client) => client.Timeout = sp.GetRequiredService<IOptions<StorageOptions>>().Value.S3.Timeout);
         services.AddSingleton<Application.Attachments.IAttachmentStorageProviderRegistry, StorageProviderRegistry>();
+        services.AddSingleton(sp => new FileProtector(
+            sp.GetRequiredService<Application.Attachments.IAttachmentStorageProviderRegistry>(), sp.GetRequiredService<ServerKeys>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<FileProtector>>()));
         services.AddSingleton<Application.Attachments.IAttachmentStorage>(sp =>
             sp.GetRequiredService<Application.Attachments.IAttachmentStorageProviderRegistry>().Resolve(null));
 

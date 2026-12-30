@@ -127,6 +127,17 @@ public interface IAttachmentStorage
 
     /// <summary>Idempotent: deleting a missing object succeeds.</summary>
     Task DeleteAsync(string key, CancellationToken cancellationToken);
+
+    /// <summary>Phase 161: whether new files are encrypted where they are stored. Storage services are asked with a small file.</summary>
+    Task<StorageEncryption> CheckEncryptionAsync(CancellationToken cancellationToken) => Task.FromResult(StorageEncryption.Unknown);
+}
+
+public enum StorageEncryption
+{
+    /// <summary>The service did not say.</summary>
+    Unknown = 0,
+    On = 1,
+    Off = 2,
 }
 
 /// <summary>Resolves current and historical provider implementations for message attachment bytes.</summary>

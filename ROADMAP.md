@@ -608,16 +608,16 @@ in without editing the database by hand.
 
 ## Encryption and security review
 
-Connections are encrypted when a server is set up with HTTPS, but stored messages and files are
-readable to anyone who gets the database, the disk or a backup, unless the disk or storage service
-encrypts them. Saved secrets, such as those for SSO, company drives, webhooks and AI, are encrypted.
+Connections are encrypted when a server is set up with HTTPS, but stored messages are readable to
+anyone who gets the database or the disk, unless the disk is encrypted. Backups can be encrypted
+since Phase 160, and files on the server's own disk since Phase 161. Saved secrets, such as those for SSO, company drives, webhooks and AI, are encrypted.
 Since Phase 159 a server key outside the database can protect the keys that unlock them.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 159 | Keys kept apart from the data: the keys that unlock saved secrets are themselves protected by a certificate or key kept outside the database; existing installations move over without losing sign-ins or secrets, with a guide for changing the key, for several servers and for recovery ([guide](docs/server-key.md)) | **Done** |
 | 160 | Encrypted backups: a documented way to encrypt database, file and settings backups, the outside key backed up separately, and the check of a restored copy works with both ([guide](docs/encrypted-backups.md)) | **Done** |
-| 161 | Encrypted files: files on the server's own disk are encrypted by Ruentis, existing ones in the background; with S3 and Azure, the storage service's encryption is used and checked | Planned |
+| 161 | Encrypted files: files on the server's own disk are encrypted by Ruentis, existing ones in the background; with S3 and Azure, the storage service's encryption is used and checked ([guide](docs/encrypted-files.md)) | **Done** |
 | 162 | Database and connections: a guide to disk encryption for PostgreSQL and SQLite, certificate checks on the database connection, browsers told to use only HTTPS, and a page in Administration that shows what is protected and what is not | Planned |
 | 163 | Outside security test: independent testers examine the server, web app, website chat and mobile app; serious findings are fixed before a summary is published | Planned |
 

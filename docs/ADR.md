@@ -1101,3 +1101,24 @@ tools.
 
 **Consequences:** The server cannot test whether its backups open, because it lacks the private key. The guide asks people to do that, and
 `scripts/backup-drill.sh` proves the procedure.
+
+## ADR-066: Files on the server's disk encrypted with the server key
+
+**Context:** Files in `Storage:Local:Path` were readable to anyone with the disk, the volume or a copy of it (Phase 161). S3 and Azure can
+encrypt by themselves.
+
+**Decision:**
+
+- *Inside the local storage provider.* Everything above it, such as downloads, exports, scanning and moving files, sees the original content.
+- *Our own small format*, because files have to be read from any position (video) and changes have to be noticed. It uses the usual
+  construction: AES-256-GCM in parts of 64 KB, with the number of the part and a mark on the last one in the nonce. Each file has its own
+  key, derived from the server key, a random value and the storage key.
+- *The server key directly*, not file keys kept in the database: files can be recovered with the key file and their place alone. The price is
+  that changing the server key rewrites every file, so the former key stays until that is done.
+- *No separate switch.* Whoever sets up a server key wants the data protected. Without one, nothing changes.
+- *Looking at the file, not at a record*, shows how it is stored. Converting can stop at any point, needs no database change, and also finds
+  files that a restore brought. A file is replaced only after the new one was read back and compared.
+- *For S3 and Azure, the service encrypts.* Doing it twice would add cost and one more key to lose. Ruentis asks and checks the answer.
+
+**Consequences:** Losing the server key now also loses the files on the server's disk. Two servers that share a folder and delete a file in the
+moment the other one replaces it could bring it back; the moment is a rename long, and only while old files are converted.

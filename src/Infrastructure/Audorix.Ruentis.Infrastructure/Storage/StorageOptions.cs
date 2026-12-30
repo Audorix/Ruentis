@@ -47,6 +47,10 @@ public sealed class LocalStorageOptions
 /// <summary>Any S3-compatible service (AWS S3, MinIO, Cloudflare R2, Backblaze B2, ...). The bucket must be private.</summary>
 public sealed class S3StorageOptions
 {
+    public const string EncryptionNone = "None";
+    public const string EncryptionS3 = "AES256";
+    public const string EncryptionKms = "aws:kms";
+
     /// <summary>Service URL, for example <c>https://s3.eu-west-1.amazonaws.com</c> or <c>http://minio:9000</c>.</summary>
     public string Endpoint { get; set; } = string.Empty;
 
@@ -63,6 +67,24 @@ public sealed class S3StorageOptions
 
     /// <summary>Optional key prefix inside the bucket, for example <c>chatx/</c>.</summary>
     public string Prefix { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Phase 161: <c>AES256</c> or <c>aws:kms</c> asks the service to encrypt every upload that way, and refuses uploads it
+    /// does not confirm. <c>None</c> leaves it to the bucket: AWS S3 then encrypts too, some self-hosted services do not.
+    /// </summary>
+    public string ServerSideEncryption { get; set; } = EncryptionNone;
+
+    /// <summary>The key to use with <c>aws:kms</c>. Empty: the bucket's or the account's default key.</summary>
+    public string KmsKeyId { get; set; } = string.Empty;
+
+    /// <summary>Null when the value is not known.</summary>
+    internal static string? NormalizeEncryption(string? value) => value?.Trim().ToUpperInvariant() switch
+    {
+        null or "" or "NONE" => EncryptionNone,
+        "AES256" => EncryptionS3,
+        "AWS:KMS" => EncryptionKms,
+        _ => null,
+    };
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
 }
@@ -96,6 +118,17 @@ internal sealed class StorageOptionsValidator : IValidateOptions<StorageOptions>
                 if (string.IsNullOrWhiteSpace(s3.Region) || string.IsNullOrWhiteSpace(s3.AccessKeyId) || string.IsNullOrWhiteSpace(s3.SecretAccessKey))
                 {
                     errors.Add("Storage:S3:Region, AccessKeyId and SecretAccessKey are required for the S3 provider.");
+                }
+
+                var encryption = S3StorageOptions.NormalizeEncryption(s3.ServerSideEncryption);
+                if (encryption is null)
+                {
+                    errors.Add("Storage:S3:ServerSideEncryption must be None, AES256 or aws:kms.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(s3.KmsKeyId) && (encryption != S3StorageOptions.EncryptionKms || s3.KmsKeyId.Trim().Any(c => c is <= ' ' or > '~')))
+                {
+                    errors.Add("Storage:S3:KmsKeyId is only for ServerSideEncryption aws:kms, and must be a key id, alias or ARN.");
                 }
 
                 if (s3.Timeout <= TimeSpan.Zero)

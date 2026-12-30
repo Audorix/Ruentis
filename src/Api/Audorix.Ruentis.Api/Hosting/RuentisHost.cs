@@ -27,7 +27,7 @@ internal static class RuentisHost
     public const int UsageErrorExitCode = 64;
 
     public static bool IsCommand(string[] args) =>
-        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "DELETE-UNREADABLE-KEYS" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
+        args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "DELETE-UNREADABLE-KEYS" or "PROTECT-FILES" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
 
     public static async Task<int> RunAsync(WebApplication app, string[] args)
     {
@@ -45,6 +45,8 @@ internal static class RuentisHost
                     return await TurnOffTwoStepAsync(app, logger, args).ConfigureAwait(false);
                 case "DELETE-UNREADABLE-KEYS":
                     return await KeyCommands.DeleteUnreadableAsync(app, logger, args).ConfigureAwait(false);
+                case "PROTECT-FILES":
+                    return await FileCommands.RunAsync(app, logger, args).ConfigureAwait(false);
                 case "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE":
                     return await Recovery.RecoveryCommands.RunAsync(app, command, args, logger).ConfigureAwait(false);
             }

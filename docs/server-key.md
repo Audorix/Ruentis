@@ -6,9 +6,11 @@ them are in the same database, so a copy of the database is enough to read them.
 The **server key** closes that gap. It is a small file outside the database that encrypts those keys. Without the file, a copied
 database or backup does not reveal the secrets.
 
+It also encrypts the [files that people upload](encrypted-files.md), if they are stored on the server's own disk.
+
 It is optional but recommended for every server. Messages, contacts and settings in the database are not encrypted by it.
 
-> **Do not lose this file.** Without it the server does not start, and nobody can recover the secrets. Keep a second copy in a
+> **Do not lose this file.** Without it the server does not start, and nobody can recover the secrets or the files. Keep a second copy in a
 > safe place, such as your company's password manager, and **not** next to the backups of the database.
 
 ## Set it up
@@ -29,7 +31,7 @@ New and existing installations do the same. Nobody is signed out and no secret h
 
 3. Tell the server where it is, for example with an environment variable: `KeyProtection__KeyFile=/etc/ruentis/server.key`.
 4. Keep the second copy of the file.
-5. Restart the server. The log says how many keys are protected now.
+5. Restart the server. The log says how many keys are protected now, and later that all stored files are encrypted.
 
 **With Docker** (`docker/compose.production.yaml`)
 
@@ -65,7 +67,8 @@ Do this when someone who should not have it may have seen the file, or as often 
 2. Set `KeyProtection:KeyFile` to the new file and `KeyProtection:PreviousKeyFile` to the old one
    (Docker: `RUENTIS_SERVER_KEY_FILE` and `RUENTIS_PREVIOUS_SERVER_KEY_FILE`).
 3. Restart, and look for "protected with the server key" in the log.
-4. Remove `PreviousKeyFile`.
+4. Wait until the log says `All … stored file(s) are encrypted with the server key …`, or run
+   [`protect-files`](encrypted-files.md#on-the-servers-own-disk) to do it at once. Then remove `PreviousKeyFile`.
 5. **Keep the old file** for as long as you keep backups made with it. Write down which backups need it.
 
 If someone may have both the old key and a copy of the database, also replace the secrets as described above.
@@ -107,7 +110,8 @@ dotnet Audorix.Ruentis.Api.dll delete-unreadable-keys        # says what would b
 dotnet Audorix.Ruentis.Api.dll delete-unreadable-keys yes
 ```
 
-Messages, files, accounts and passwords stay. After it:
+Messages, accounts and passwords stay. **Files on the server's own disk that were encrypted with the lost key cannot be opened any more.**
+Keep them in case the key turns up: set it as `PreviousKeyFile` then. After the command:
 
 - everyone signs in again;
 - enter the saved secrets again (the list above), connect company drives again, and make new signing secrets;
@@ -117,5 +121,6 @@ Messages, files, accounts and passwords stay. After it:
 
 ## Going back to an earlier version
 
-Versions before this one cannot read protected keys. Restore the backup made before, or take the protection off first: leave
-`KeyProtection:KeyFile` empty, set `KeyProtection:PreviousKeyFile` to the key file, and start this version once.
+Versions before this one cannot read protected keys or encrypted files. Restore the backup made before, or take the protection off
+first: leave `KeyProtection:KeyFile` empty, set `KeyProtection:PreviousKeyFile` to the key file, and run
+[`protect-files`](encrypted-files.md#going-back-to-an-earlier-version) with this version.

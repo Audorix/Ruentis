@@ -55,8 +55,8 @@ provider; do not run several API instances against one SQLite file.
 
 | Key | Required | Notes |
 | --- | --- | --- |
-| `KeyProtection:KeyFile` | no | Path of the [server key](../server-key.md), which protects the keys in the database. Relative paths start at the server's folder. Empty: not protected, with a warning in the log. A missing or wrong file stops the start (exit code 2). |
-| `KeyProtection:PreviousKeyFile` | no | The old key while changing to another one. Without `KeyFile`, the protection is taken off. |
+| `KeyProtection:KeyFile` | no | Path of the [server key](../server-key.md), which protects the keys in the database and encrypts [files on the server's disk](../encrypted-files.md). Relative paths start at the server's folder. Empty: not protected, with a warning in the log. A missing or wrong file stops the start (exit code 2). |
+| `KeyProtection:PreviousKeyFile` | no | The old key while changing to another one, until all files are converted. Without `KeyFile`, the protection is taken off. |
 
 ## `Localization`
 
@@ -309,6 +309,8 @@ browsers, such as Firefox. Without any of them the web app's microphone button i
 | `Storage:S3:AccessKeyId`, `Storage:S3:SecretAccessKey` | | Secrets: environment variables or a secret store only. The key needs `PutObject`, `GetObject` and `DeleteObject` on the bucket (or prefix). |
 | `Storage:S3:ForcePathStyle` | `true` | Path-style URLs (`endpoint/bucket/key`), needed by most self-hosted services; `false` uses `bucket.endpoint`. |
 | `Storage:S3:Prefix` | | Optional key prefix inside the bucket. |
+| `Storage:S3:ServerSideEncryption` | `None` | `AES256` or `aws:kms` asks for encryption with every upload and refuses uploads the service does not confirm ([guide](../encrypted-files.md#s3-and-similar-services)). |
+| `Storage:S3:KmsKeyId` | | Key for `aws:kms`; empty = the default key. |
 | `Storage:S3:Timeout` | `00:01:40` | Per request. |
 
 ## `Scanning` (malware, Phase 7)

@@ -6,7 +6,7 @@ namespace Audorix.Ruentis.Infrastructure.KeyProtection;
 
 /// <summary>
 /// The server key (Phase 159): 32 random bytes in a file outside the database. It encrypts the Data Protection keys,
-/// which in turn protect saved secrets and sign-ins. Never used directly: each purpose has a key derived from it.
+/// which in turn protect saved secrets and sign-ins, and the files on the server's own disk (Phase 161). Never used directly: each purpose has a key derived from it.
 /// </summary>
 public sealed class ServerKey
 {
@@ -18,13 +18,16 @@ public sealed class ServerKey
     // Never change these texts: they go into the derived keys.
     private const string IdPurpose = "Ruentis.ServerKey.Id.v1";
     private const string DataKeysPurpose = "Ruentis.ServerKey.DataProtectionKeys.v1";
+    private const string FilesPurpose = "Ruentis.ServerKey.Files.v1";
 
     private readonly byte[] _dataKeys;
+    private readonly byte[] _files;
 
     private ServerKey(byte[] secret)
     {
         Id = Convert.ToHexStringLower(Derive(secret, IdPurpose, 8));
         _dataKeys = Derive(secret, DataKeysPurpose, KeyBytes);
+        _files = Derive(secret, FilesPurpose, KeyBytes);
     }
 
     /// <summary>Names the key in the database and in messages. It reveals nothing about the key.</summary>
@@ -109,6 +112,14 @@ public sealed class ServerKey
         var text = Encoding.UTF8.GetString(plain);
         CryptographicOperations.ZeroMemory(plain);
         return text;
+    }
+
+    /// <summary>The key of one stored file. The same salt and place give the same key.</summary>
+    internal byte[] DeriveFileKey(ReadOnlySpan<byte> salt, string storageKey)
+    {
+        var key = new byte[KeyBytes];
+        HKDF.DeriveKey(HashAlgorithmName.SHA256, _files, key, salt, Encoding.UTF8.GetBytes(storageKey));
+        return key;
     }
 
     private static byte[] Derive(byte[] secret, string purpose, int length) =>

@@ -209,6 +209,7 @@ public static class RuentisApiComposition
         });
         services.AddSingleton<KeyProtection.DataKeyState>();
         services.AddHostedService<KeyProtection.DataKeyWorker>();
+        services.AddHostedService<KeyProtection.FileProtectionWorker>();
 
         // Both adapters ship in the host; Database:Provider selects exactly one at runtime.
         services.AddRuentisDatabaseProviders(contentRoot);

@@ -124,6 +124,8 @@ grep -q 'docker/.env.production$' "$work/settings.list" && grep -q 'docker/secre
 age --decrypt --identity "$work/private.txt" "$folder/data.tgz.age" | tar -tzf - >"$work/data.list"
 if cat "$work/settings.list" "$work/data.list" | grep 'server\.key'; then die 'the server key is in the backup'; fi
 ok 'The settings are in it, the server key is not'
+if age --decrypt --identity "$work/private.txt" "$folder/data.tgz.age" | tar -xzOf - | grep -qa 'Content before the backup'; then die 'the uploaded file is not encrypted'; fi
+ok 'The uploaded file is encrypted with the server key, also inside the backup'
 
 # What goes wrong is reported, and leaves nothing half done.
 fails backup "$work/private.txt" || die 'a private key was accepted on the server'

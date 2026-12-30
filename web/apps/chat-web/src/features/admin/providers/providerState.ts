@@ -39,7 +39,7 @@ export const providerOf = (group: ProviderGroup) => {
 export const isOff = (name: string | null) => !name || ['none', 'disabled', 'off'].includes(name.toLowerCase());
 
 /** Outcomes that prove the service answered; "valid" only says the values are well formed. */
-export const succeeded = (outcome: string) => outcome === 'ok' || outcome === 'sent';
+export const succeeded = (outcome: string) => outcome === 'ok' || outcome === 'ok_encryption_unknown' || outcome === 'sent';
 export const inconclusive = (outcome: string) => outcome === 'valid' || outcome === 'disabled';
 
 /** What is known about a service. Only a test that succeeded, as saved, makes it operational. */

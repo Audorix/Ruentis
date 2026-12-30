@@ -54,6 +54,9 @@ public sealed class AttachmentService(
     public static string NewStorageKey(DateTimeOffset nowUtc) =>
         $"{nowUtc:yyyy}/{nowUtc:MM}/{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
 
+    /// <summary>For a small file that only tries the storage and is deleted at once.</summary>
+    public static string NewProbeKey() => $"probe/{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
+
     /// <summary>
     /// Uploads a file into a conversation the caller takes part in. Returns the attachment, which is
     /// ready unless scanning is enabled and the scanner is unavailable (then it stays quarantined).
