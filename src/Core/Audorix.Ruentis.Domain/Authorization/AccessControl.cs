@@ -50,7 +50,7 @@ public sealed class AccessRole
         return new AccessRole(RequiredId(id), name!.Trim(), normalized, NormalizeDescription(description), scope, organizationId, workspaceId, RequiredId(createdByUserId), RequiredUtc(nowUtc));
     }
 
-    public void Update(string? name, string? description, IEnumerable<RolePermissionDecision>? permissions)
+    public void Update(string? name, string? description, IEnumerable<RolePermissionDecision>? permissions, PermissionRegistry? registry = null)
     {
         var normalized = NormalizeName(name);
         if (Roles.Active.Contains(normalized, StringComparer.OrdinalIgnoreCase))
@@ -61,10 +61,11 @@ public sealed class AccessRole
         Name = name!.Trim();
         NormalizedName = normalized;
         Description = NormalizeDescription(description);
-        SetPermissions(permissions);
+        SetPermissions(permissions, registry);
     }
 
-    public void SetPermissions(IEnumerable<RolePermissionDecision>? permissions)
+    /// <param name="registry">The permissions of this server; without it, the built-in ones.</param>
+    public void SetPermissions(IEnumerable<RolePermissionDecision>? permissions, PermissionRegistry? registry = null)
     {
         var entries = (permissions ?? []).Select(permission => new RolePermissionDecision(permission.Key?.Trim() ?? string.Empty, permission.Effect))
             .ToList();
@@ -73,13 +74,18 @@ public sealed class AccessRole
             throw new DomainRuleException("permission_duplicate", "A role may define each permission only once.");
         }
 
-        var invalid = entries.FirstOrDefault(permission => PermissionCatalog.Find(permission.Key) is not { State: PermissionCatalog.Implemented } definition
-            || !string.Equals(definition.Scope, Scope, StringComparison.Ordinal)
+        // What a removed module left in the role may stay, so the role can still be changed.
+        var kept = Permissions.Select(p => p.PermissionKey).Where(Authorization.Permissions.IsOfModule).ToHashSet(StringComparer.Ordinal);
+        var invalid = entries.FirstOrDefault(permission => !(Find(permission.Key) is { State: PermissionCatalog.Implemented } definition
+                ? string.Equals(definition.Scope, Scope, StringComparison.Ordinal)
+                : kept.Contains(permission.Key))
             || permission.Effect is not (PermissionEffect.Allow or PermissionEffect.Deny));
         if (invalid is not null)
         {
             throw new DomainRuleException("permission_not_assignable", "The permission or decision is invalid, planned, or outside the role's scope.");
         }
+
+        PermissionDefinition? Find(string key) => registry is null ? PermissionCatalog.Find(key) : registry.Find(key);
 
         Permissions.Clear();
         Permissions.AddRange(entries.Select(permission => AccessRoleGrant.Create(Id, permission.Key, permission.Effect)));

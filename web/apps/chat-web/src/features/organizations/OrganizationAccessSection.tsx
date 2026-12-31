@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { OrganizationMembersResponse } from '../../shared/api/contracts';
 import { FormAlert } from '../../shared/components/Field';
 import * as api from './organizationsApi';
+import { getModules, type Modules } from '../admin/modules';
 
 export function OrganizationAccessSection({ organizationId, members }: { organizationId: string; members: OrganizationMembersResponse }) {
   const [roles, setRoles] = useState<api.OrganizationAccessRole[]>([]);
@@ -16,6 +17,8 @@ export function OrganizationAccessSection({ organizationId, members }: { organiz
   const [organizationMembersEffect, setOrganizationMembersEffect] = useState<'allow' | 'deny' | ''>('');
   const [organizationRolesEffect, setOrganizationRolesEffect] = useState<'allow' | 'deny' | ''>('');
   const [organizationWorkspacesEffect, setOrganizationWorkspacesEffect] = useState<'allow' | 'deny' | ''>('');
+  const [modulePermissions, setModulePermissions] = useState<Modules['organizationPermissions']>([]);
+  const [moduleEffects, setModuleEffects] = useState<Record<string, 'allow' | 'deny' | ''>>({});
   const [groupName, setGroupName] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
@@ -25,6 +28,7 @@ export function OrganizationAccessSection({ organizationId, members }: { organiz
   const reload = () => Promise.all([api.listOrganizationAccessRoles(organizationId), api.listOrganizationAccessGroups(organizationId)])
     .then(([r, g]) => { setRoles(r); setGroups(g); setSelectedRole((current) => current || r[0]?.id || ''); setSelectedGroup((current) => current || g[0]?.id || ''); }, setError);
   useEffect(() => { void reload(); }, [organizationId]);
+  useEffect(() => { void getModules().then((modules) => setModulePermissions(modules.organizationPermissions)); }, []);
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true); setError(null);
     try { await work(); await reload(); }
@@ -52,6 +56,7 @@ export function OrganizationAccessSection({ organizationId, members }: { organiz
               organizationMembersEffect ? { key: 'organization.members.manage', effect: organizationMembersEffect } : null,
               organizationRolesEffect ? { key: 'organization.roles.manage', effect: organizationRolesEffect } : null,
               organizationWorkspacesEffect ? { key: 'organization.workspaces.manage', effect: organizationWorkspacesEffect } : null,
+              ...modulePermissions.map(({ key }) => { const effect = moduleEffects[key]; return effect ? { key, effect } : null; }),
             ].filter((permission): permission is { key: string; effect: 'allow' | 'deny' } => permission !== null);
             void act(() => api.createOrganizationAccessRole(organizationId, roleName, permissions));
             setRoleName('');
@@ -95,6 +100,14 @@ export function OrganizationAccessSection({ organizationId, members }: { organiz
             <select id="org-workspaces-manage-effect" className="form-select mb-3" value={organizationWorkspacesEffect} onChange={(event) => setOrganizationWorkspacesEffect(event.target.value as 'allow' | 'deny' | '')}>
               <option value="">Unassigned</option><option value="allow">Allow</option><option value="deny">Deny</option>
             </select>
+            {modulePermissions.map(({ key, description }) => (
+              <div key={key}>
+                <label className="form-label" htmlFor={`org-${key}`}>{description}</label>
+                <select id={`org-${key}`} className="form-select mb-3" value={moduleEffects[key] ?? ''} onChange={(event) => setModuleEffects({ ...moduleEffects, [key]: event.target.value as 'allow' | 'deny' | '' })}>
+                  <option value="">Unassigned</option><option value="allow">Allow</option><option value="deny">Deny</option>
+                </select>
+              </div>
+            ))}
             <button type="submit" className="btn btn-primary" disabled={busy || !roleName.trim()}>Create role</button>
           </form>
           <div className="d-grid gap-2 mt-3">

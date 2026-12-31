@@ -55,8 +55,8 @@ Ready for a real server? Follow the [Docker deployment guide](docs/deployment-do
 
 ## Good to know
 
-- **Internet outages:** the standby works when your usual chat service is down. Working without any internet
-  connection is [planned, and not tested yet](ROADMAP.md#standby-chat).
+- **Internet outages:** the standby works when your usual chat service is down, and in your office network also
+  without internet. [The guide](docs/standby-chat.md) says what to prepare.
 - **Mobile app:** in development, not in the app stores yet. Today, use Ruentis in the phone's browser.
 - **License:** [MIT with one added condition](LICENSE): a small copyright notice stays visible. Version 1.2.1 and
   earlier are plain MIT.
@@ -147,6 +147,7 @@ A complete example with server-signed identities is in
 | Bots: programs that read and answer in chosen conversations | [bots.md](docs/bots.md) |
 | Encrypted files, on the server and in S3 or Azure | [encrypted-files.md](docs/encrypted-files.md) |
 | Server key: protect the saved secrets in the database | [server-key.md](docs/server-key.md) |
+| Optional modules: install one, or write your own | [modules.md](docs/modules.md) |
 | Database migrations | [database-migrations.md](docs/database-migrations.md) |
 | Configuration reference | [development/configuration.md](docs/development/configuration.md) |
 | Mobile app (Android and iOS) | [mobile.md](docs/mobile.md) |

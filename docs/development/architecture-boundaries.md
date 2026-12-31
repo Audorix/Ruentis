@@ -15,6 +15,7 @@ This page describes the **implemented** Phase 1 solution. Direction comes from
 | `Audorix.Ruentis.Persistence.PostgreSql` | `src/Infrastructure/` | PostgreSQL (Npgsql) adapter, its migrations and model snapshot, design-time factory. |
 | `Audorix.Ruentis.Api` | `src/Api/` | Composition root, HTTP pipeline, setup mode and wizard API, health/OpenAPI endpoints, the SignalR hub `/hubs/chat`, problem responses, localization resources, `migrate`/`grant-role` commands. |
 | `Audorix.Ruentis.FormerName` | `src/Api/` | Starts the server under its former file name `Audorix.ChatX.Api.dll`, until 3.0 (ADR-062). |
+| `Audorix.Ruentis.Modules` | `src/Api/` | The interfaces for optional modules (ADR-074). References nothing; a promise to other people's code. |
 | Test projects | `tests/` | `UnitTests`, `ArchitectureTests`, `IntegrationTests` (real SQLite/PostgreSQL). |
 
 ## Actual reference graph
@@ -27,6 +28,7 @@ flowchart LR
   Api --> Sqlite[Persistence.Sqlite]
   Api --> Pg[Persistence.PostgreSql]
   Api -. ships beside itself .-> FormerName
+  Api --> Modules
   Sqlite --> Infrastructure
   Pg --> Infrastructure
   Infrastructure --> Application
@@ -34,7 +36,7 @@ flowchart LR
   Application --> Domain
 ```
 
-- **Domain** and **Contracts** reference nothing (no projects, no packages).
+- **Domain**, **Contracts** and **Modules** reference nothing (no projects, no packages).
 - **Application** references Domain plus only `Microsoft.Extensions.*` abstractions (DI, Options,
   Localization). It knows nothing about ASP.NET Core Identity, EF Core or HTTP; it does not yet
   reference Contracts because the API maps application results to wire DTOs.
@@ -57,7 +59,8 @@ Adding an edge requires updating that test and this page.
 
 ## Modules
 
-Modules live as folders inside these projects (Architecture §3.1); no per-module assemblies.
+The server's own modules live as folders inside these projects (Architecture §3.1); no per-module assemblies.
+Optional modules that an operator installs are something else: see [the guide](../modules.md).
 Implemented so far: `Installations`, `Localization`, `Identity`/`Users`/`Sessions` (Phase 2),
 `Organizations` (organizations, memberships, invitations, workspaces) and `Contacts` (contacts,
 requests, blocks) in Phase 3, `Realtime` (presence, typing, destinations; Phase 4),

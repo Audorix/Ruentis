@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The interfaces an optional module builds against (Phase 173, docs/modules.md). No project and no package references:
+       everything here is a promise that only changes with a new ModuleApi.Version. -->
+  <PropertyGroup>
+    <RootNamespace>Audorix.Ruentis.Modules</RootNamespace>
+    <Description>Interfaces for optional modules of a Ruentis server</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

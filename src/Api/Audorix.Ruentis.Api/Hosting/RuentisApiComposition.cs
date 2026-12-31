@@ -52,6 +52,9 @@ public static class RuentisApiComposition
         Planning.PlanningSetup.AddRuentisPlanningDispatch(services);
         services.AddRuentisOpenApi("REST API of Ruentis. Application endpoints live under /api/v1/.");
 
+        // Phase 173, last: installed modules may add to what is there, never change it.
+        Modules.ModuleSetup.AddRuentisModules(services, builder.Configuration, builder.Environment.ContentRootPath);
+
         return builder;
     }
 
@@ -305,6 +308,7 @@ public static class RuentisApiComposition
         Integrations.BotEndpoints.MapBotApi(app);
         app.MapRuentisRealtime();
         app.MapRuentisWidgets();
+        Modules.ModuleSetup.MapRuentisModules(app);
 
         return app;
     }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The example of docs/modules.md. Its output folder can be installed as it is. -->
+  <PropertyGroup>
+    <RootNamespace>Audorix.Ruentis.SampleModule</RootNamespace>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The server has this library already, so the module must not bring its own copy. -->
+    <ProjectReference Include="..\..\src\Api\Audorix.Ruentis.Modules\Audorix.Ruentis.Modules.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="module.json;web\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

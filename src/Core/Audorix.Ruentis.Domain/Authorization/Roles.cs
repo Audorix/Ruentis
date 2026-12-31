@@ -45,6 +45,12 @@ public static class Permissions
 
     public const string AuditRead = "audit.read";
 
+    /// <summary>
+    /// Permissions of installed modules (Phase 173) are <c>module.{id}.{name}</c>. Installation administrators have them
+    /// unless a role denies them.
+    /// </summary>
+    public const string ModulePrefix = "module.";
+
     private static readonly Dictionary<string, string[]> RolePermissions = new(StringComparer.Ordinal)
     {
         [Roles.InstallationAdministrator] =
@@ -63,7 +69,10 @@ public static class Permissions
         RolePermissions.TryGetValue(role, out var permissions) ? permissions : [];
 
     public static bool IsGrantedBy(IEnumerable<string> roles, string permission) =>
-        roles.Any(role => ForRole(role).Contains(permission, StringComparer.Ordinal));
+        roles.Any(role => ForRole(role).Contains(permission, StringComparer.Ordinal)
+            || (role == Roles.InstallationAdministrator && IsOfModule(permission)));
+
+    public static bool IsOfModule(string permission) => permission.StartsWith(ModulePrefix, StringComparison.Ordinal);
 
     /// <summary>Resolves a permission while preserving its legacy policy until the new key is configured.</summary>
     public static bool IsEffectivelyGranted(

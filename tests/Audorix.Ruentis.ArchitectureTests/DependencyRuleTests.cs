@@ -20,6 +20,9 @@ public sealed class DependencyRuleTests
     /// <summary>Starts the server under its former file name, until 3.0 (Phase 153).</summary>
     private const string FormerName = "Audorix.Ruentis.FormerName";
 
+    /// <summary>The interfaces for optional modules (Phase 173). Without references, so modules never depend on the server's insides.</summary>
+    private const string Modules = "Audorix.Ruentis.Modules";
+
     /// <summary>The complete allowed project graph. Adding an edge requires updating this table and the docs.</summary>
     public static TheoryData<string, string[]> AllowedProjectReferences => new()
     {
@@ -30,7 +33,8 @@ public sealed class DependencyRuleTests
         { Sqlite, [Infrastructure] },
         { PostgreSql, [Infrastructure] },
         { FormerName, [] },
-        { Api, [Application, Contracts, Infrastructure, Sqlite, PostgreSql, FormerName] },
+        { Modules, [] },
+        { Api, [Application, Contracts, Infrastructure, Sqlite, PostgreSql, FormerName, Modules] },
     };
 
     [Theory]
@@ -54,6 +58,7 @@ public sealed class DependencyRuleTests
     [Theory]
     [InlineData(Domain)]
     [InlineData(Contracts)]
+    [InlineData(Modules)]
     public void Inner_projects_have_no_package_references(string project) =>
         Assert.Empty(ReadProject(project).PackageReferences);
 

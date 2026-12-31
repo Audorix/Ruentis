@@ -54,6 +54,6 @@ internal static class TwoStepRuleMiddleware
         var unmet = await context.RequestServices.GetRequiredService<TwoStepRuleService>()
             .FindBlockingAsync(userId, sessionId, context.RequestAborted).ConfigureAwait(false);
         return unmet is not null
-            && (unmet.AppBlocked || authorize.Any(a => a.Policy is { } policy && Permissions.All.Contains(policy)));
+            && (unmet.AppBlocked || authorize.Any(a => a.Policy is { } policy && (Permissions.All.Contains(policy) || Permissions.IsOfModule(policy))));
     }
 }

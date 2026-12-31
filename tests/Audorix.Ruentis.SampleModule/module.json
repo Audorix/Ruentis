@@ -1,0 +1,7 @@
+{
+  "id": "notes",
+  "name": "Notes",
+  "version": "1.0.0",
+  "api": 1,
+  "assembly": "Audorix.Ruentis.SampleModule.dll"
+}

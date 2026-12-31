@@ -10,7 +10,8 @@ export const adminPermissions = ['installation.read', 'users.read', 'organizatio
 
 /** Whether the user may open the administration at all. */
 export function canAdminister(permissions: readonly string[] | undefined): boolean {
-  return adminPermissions.some((p) => permissions?.includes(p));
+  // Also with nothing but the page of a module (Phase 173).
+  return !!permissions?.some((p) => (adminPermissions as readonly string[]).includes(p) || p.startsWith('module.'));
 }
 
 /** Organizations whose support inbox the user works (support agent, or organization manager). */

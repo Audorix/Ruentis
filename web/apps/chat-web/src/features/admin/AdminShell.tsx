@@ -9,6 +9,7 @@ import { savePreferences } from '../auth/authApi';
 import { useNotifications } from '../notifications/NotificationsContext';
 import * as api from './adminApi';
 import { adminUrl, tabGroups, type Tab } from './adminRoute';
+import { modulePageUrl, type ModulePage } from './modules';
 
 const tabIcons: Record<Tab, NavIconName> = {
   overview: 'grid', users: 'user', organizations: 'building', groups: 'people', roles: 'shield',
@@ -28,8 +29,9 @@ const readCollapsed = () => {
  * The frame of the administration (redesign 2026-12): the pages in three groups on the left (a
  * drawer on small screens), a bar with the place, the environment and the theme, and the page.
  */
-export function AdminShell({ tab, available, readOnly, showInstallation, children }: {
-  tab: Tab; available: readonly Tab[]; readOnly: boolean; showInstallation: boolean; children: ReactNode;
+export function AdminShell({ tab, modulePage, modulePages, available, readOnly, showInstallation, children }: {
+  /** Null while a page of a module is open. */
+  tab: Tab | null; modulePage: ModulePage | undefined; modulePages: readonly ModulePage[]; available: readonly Tab[]; readOnly: boolean; showInstallation: boolean; children: ReactNode;
 }) {
   const { t } = useTranslation();
   const { openReports } = useNotifications();
@@ -46,14 +48,15 @@ export function AdminShell({ tab, available, readOnly, showInstallation, childre
   }, [showInstallation]);
 
   // Another page: the drawer closes, and the keyboard and screen readers start at the page.
-  const shown = useRef(tab);
+  const current = modulePage?.script ?? tab;
+  const shown = useRef(current);
   useEffect(() => {
-    if (shown.current === tab) return;
-    shown.current = tab;
+    if (shown.current === current) return;
+    shown.current = current;
     setOpen(false);
     content.current?.focus({ preventScroll: true });
     window.scrollTo?.(0, 0);
-  }, [tab]);
+  }, [current]);
   useEffect(() => {
     if (open) side.current?.querySelector<HTMLElement>('a[aria-current]')?.focus();
   }, [open]);
@@ -112,6 +115,17 @@ export function AdminShell({ tab, available, readOnly, showInstallation, childre
                 </div>
               );
             })}
+            {modulePages.length > 0 && (
+              <div role="group" aria-labelledby="admin-nav-modules">
+                <p id="admin-nav-modules" className="cx-adm-side-group">{t('admin.modules.title')}</p>
+                {modulePages.map((page) => (
+                  <Link key={page.script + page.name} to={modulePageUrl(page)} aria-current={page === modulePage ? 'page' : undefined} onClick={() => { if (page === modulePage && open) close(); }}>
+                    <NavIcon name="layers" size={18} />
+                    <span>{page.title}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </nav>
         </div>
       </aside>
@@ -132,7 +146,7 @@ export function AdminShell({ tab, available, readOnly, showInstallation, childre
             <NavIcon name="chevron-right" size={13} />
             <span>{t('admin.title')}</span>
             <NavIcon name="chevron-right" size={13} />
-            <strong aria-current="page">{t(`admin.tabs.${tab}`)}</strong>
+            <strong aria-current="page">{modulePage?.title ?? t(`admin.tabs.${tab}`)}</strong>
           </nav>
           <div className="cx-adm-topbar-end">
             {readOnly && <span className="cx-adm-pill">{t('admin.readOnly')}</span>}

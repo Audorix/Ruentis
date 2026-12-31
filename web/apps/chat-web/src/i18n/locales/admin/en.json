@@ -418,6 +418,7 @@
       "scope": "Scope",
       "state": "Availability",
       "areas": {
+        "modules": "Modules",
         "privateChats": "Private chats",
         "installation": "Installation",
         "support": "Support",
@@ -1030,6 +1031,33 @@
       "howTo": "A key covers the domains it was issued for; localhost and .test addresses accept any valid key for testing. To get one, contact Audorix at audorix.com.",
       "previewTitle": "What people see",
       "previewHidden": "No notice is shown."
+    },
+    "modules": {
+      "title": "Modules",
+      "subtitle": "Optional parts that the operator installed on this server.",
+      "version": "Version {{version}}",
+      "pageFailed": "This page of the module could not be shown.",
+      "tryAgain": "Try again",
+      "states": {
+        "running": "Works",
+        "starting": "Starting",
+        "needs_database_update": "Waiting",
+        "database_error": "Waiting",
+        "failed": "Switched off"
+      },
+      "hints": {
+        "needs_database_update": "Its tables are not up to date. Run the migrate command.",
+        "database_error": "Its tables could not be checked. The server tries again by itself; the log has the details."
+      },
+      "problems": {
+        "manifest": "Its module.json is missing or not valid.",
+        "version": "It was made for another version of Ruentis.",
+        "duplicate": "Another module has the same id.",
+        "load": "Its code could not be loaded. The server log has the details.",
+        "definition": "Something in the module is not valid. The server log has the details.",
+        "services": "It could not start. The server log has the details.",
+        "routes": "It could not start. The server log has the details."
+      }
     },
     "shell": {
       "groups": {

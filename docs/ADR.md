@@ -1279,3 +1279,30 @@ service accounts (ADR-049) only read support cases. AI participants (Phase 96) w
 See the [guide](bots.md) and the [Phase 170 record](releases/phase-170-bots.md).
 
 **Consequences:** Programs have to keep asking. They do not hear about edits and deletions. An old mobile app does not know the label.
+
+## ADR-074: Optional modules are folders that only the operator installs
+
+**Context:** Others should be able to add to a Ruentis server without changing its code (Phase 173). Until now, the server and the web app
+were each built as one piece.
+
+**Decision:**
+
+- *A folder on the server, no upload.* A module can do whatever the server can. An upload in the administration would turn every stolen
+  administrator account into control over the server.
+- *A small library of interfaces with its own version.* It refers to nothing else of Ruentis, so the server's insides can change
+  freely. A module names the version it was built for, and is refused if it does not match.
+- *The same process, not a separate service.* A second service would need its own sign-in and permission checks. The price is that a module is not
+  locked in: it is trusted code, and only mistakes are caught.
+- *Mistakes stay in the module.* Services are taken back after an error, addresses are built before the server accepts them, workers start again,
+  and hosted services are refused, because an error in one stops the server.
+- *`migrate` succeeds even if a module fails.* The server starts after it in Docker Compose; chat must not wait for a module.
+- *Its own tables in the same database.* So backups contain them, and removing a module leaves the server's tables as they were.
+- *Always with a sign-in.* A module cannot open an address to strangers, so the list of open addresses stays complete.
+- *Pages are scripts from the server itself*, put into an empty element. The strict policy for the browser stays the same. A frame would
+  need an exception in that policy and would not look like the rest.
+- *Administrators have a module's permissions from the start.* Otherwise the page of a new module would be visible to nobody.
+
+See the [guide](modules.md) and the [Phase 173 record](releases/phase-173-modules.md).
+
+**Consequences:** The interfaces are a promise. A module with bad intentions, or one that uses up memory, can still harm the server. A module's data
+is not deleted together with an organization.

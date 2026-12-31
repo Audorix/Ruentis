@@ -29,7 +29,8 @@ internal static class RuentisHost
     public static bool IsCommand(string[] args) =>
         args.Length > 0 && args[0].ToUpperInvariant() is "MIGRATE" or "GRANT-ROLE" or "TURN-OFF-TWO-STEP" or "DELETE-UNREADABLE-KEYS" or "PROTECT-FILES" or "REPORT-BACKUP" or "VERIFY-RESTORE" or "REPORT-RESTORE";
 
-    public static async Task<int> RunAsync(WebApplication app, string[] args)
+    /// <param name="afterSetup">The first start after the setup wizard: it created the server's tables, not those of modules.</param>
+    public static async Task<int> RunAsync(WebApplication app, string[] args, bool afterSetup = false)
     {
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Audorix.Ruentis.Startup");
         try
@@ -52,6 +53,7 @@ internal static class RuentisHost
             }
 
             await PrepareSchemaAsync(app, logger).ConfigureAwait(false);
+            await PrepareModulesAsync(app, afterSetup).ConfigureAwait(false);
             if (!await KeyCommands.ProtectAsync(app.Services, logger, CancellationToken.None).ConfigureAwait(false))
             {
                 return ConfigurationErrorExitCode;
@@ -97,6 +99,8 @@ internal static class RuentisHost
                 "Migration completed: {Count} migration(s) applied; installation {State}.",
                 result.AppliedMigrations.Count,
                 result.InstallationCreated ? "initialized" : "unchanged");
+            // A module that fails is logged and stays off. The command still succeeds: the server has to start after it.
+            await Modules.ModuleDatabases.UpdateAsync(app.Services, lifetime.ApplicationStopping).ConfigureAwait(false);
             return await KeyCommands.ProtectAsync(app.Services, logger, lifetime.ApplicationStopping).ConfigureAwait(false) ? 0 : ConfigurationErrorExitCode;
         }
         catch (Exception ex) when (ex is not OptionsValidationException)
@@ -214,6 +218,11 @@ internal static class RuentisHost
             logger.LogWarning("The database schema could not be checked at startup ({ExceptionType}); see /health/ready.", ex.GetType().Name);
         }
     }
+
+    private static Task PrepareModulesAsync(WebApplication app, bool afterSetup) =>
+        afterSetup || app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.MigrateOnStartup
+            ? Modules.ModuleDatabases.UpdateAsync(app.Services, CancellationToken.None)
+            : Modules.ModuleDatabases.CheckAsync(app.Services, CancellationToken.None);
 
     private static void WarnAboutUnsafeSettings(WebApplication app, ILogger logger)
     {

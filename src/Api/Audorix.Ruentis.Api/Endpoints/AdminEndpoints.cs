@@ -381,7 +381,7 @@ internal static class AdminEndpoints
             return TypedResults.Ok(roles);
         }).RequireAuthorization("roles.read").WithSummary("Installation roles and their permissions.");
 
-        admin.MapGet("/permissions/catalog", () => TypedResults.Ok(PermissionCatalog.All
+        admin.MapGet("/permissions/catalog", (PermissionRegistry registry) => TypedResults.Ok(registry.All
             .Select(permission => new AdminPermissionDefinitionResponse(permission.Key, permission.Area, permission.Scope, permission.State, permission.Description))
             .ToList()))
             .RequireAuthorization("permissions.read")
@@ -435,12 +435,12 @@ internal static class AdminEndpoints
             TypedResults.Ok(ToResponse(await service.RemoveMemberAsync(http.User.RequireUserId(), groupId, userId, ct).ConfigureAwait(false))))
             .RequireAuthorization("groups.manage");
 
-        users.MapGet("/{userId:guid}/effective-permissions", async (Guid userId, ScopedAccessControlService service, IUserAccountManager accounts, CancellationToken ct) =>
+        users.MapGet("/{userId:guid}/effective-permissions", async (Guid userId, ScopedAccessControlService service, IUserAccountManager accounts, PermissionRegistry registry, CancellationToken ct) =>
         {
             var account = await accounts.FindByIdAsync(userId, ct).ConfigureAwait(false)
                 ?? throw new ResourceNotFoundException("user_not_found");
             var custom = await service.GetEffectivePermissionsAsync(userId, ct).ConfigureAwait(false);
-            var granted = Permissions.All.Where(permission => Permissions.IsEffectivelyGranted(
+            var granted = registry.Installation.Where(permission => Permissions.IsEffectivelyGranted(
                     account.Roles, permission, custom.Allowed, custom.Denied, custom.Configured ?? []))
                 .Order(StringComparer.Ordinal).ToList();
             return TypedResults.Ok(new EffectivePermissionsResponse(userId, granted, custom.Denied));
@@ -465,7 +465,7 @@ internal static class AdminEndpoints
             return TypedResults.Ok(contexts);
         }).RequireAuthorization("permissions.read").WithSummary("Installation, organization, and workspace contexts available for reviewing this user's effective access.");
 
-        users.MapGet("/{userId:guid}/access-review", async (Guid userId, string? scope, Guid? organizationId, Guid? workspaceId, ScopedAccessControlService service, IUserAccountManager accounts, IOrganizationStore organizationStore, CancellationToken ct) =>
+        users.MapGet("/{userId:guid}/access-review", async (Guid userId, string? scope, Guid? organizationId, Guid? workspaceId, ScopedAccessControlService service, IUserAccountManager accounts, IOrganizationStore organizationStore, PermissionRegistry registry, CancellationToken ct) =>
         {
             var account = await accounts.FindByIdAsync(userId, ct).ConfigureAwait(false)
                 ?? throw new ResourceNotFoundException("user_not_found");
@@ -522,7 +522,7 @@ internal static class AdminEndpoints
                 PermissionScopes.Organization => new[] { PermissionScopes.Installation, PermissionScopes.Organization },
                 _ => new[] { PermissionScopes.Installation, PermissionScopes.Organization, PermissionScopes.Workspace }
             };
-            var permissionKeys = PermissionCatalog.All.Where(item => reviewScopes.Contains(item.Scope, StringComparer.Ordinal) && item.State == PermissionCatalog.Implemented)
+            var permissionKeys = registry.All.Where(item => reviewScopes.Contains(item.Scope, StringComparer.Ordinal) && item.State == PermissionCatalog.Implemented)
                 .Select(item => item.Key).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
             var permissionRows = permissionKeys.Select(key =>
             {
@@ -530,7 +530,7 @@ internal static class AdminEndpoints
                 var deny = decisions.Any(item => item.Effect == PermissionEffect.Deny);
                 var allow = decisions.Any(item => item.Effect == PermissionEffect.Allow);
                 var customConfigured = configured.Contains(key);
-                var definition = PermissionCatalog.Find(key);
+                var definition = registry.Find(key);
                 var legacyGrant = definition?.Scope == PermissionScopes.Installation
                     ? Permissions.IsGrantedBy(account.Roles, key) || (definition?.LegacyFallbackKey is { } legacyFallback && Permissions.IsGrantedBy(account.Roles, legacyFallback))
                     : GetLegacyScopedGrant(key, orgMember, workspaceMember);
@@ -707,7 +707,7 @@ internal static class AdminEndpoints
         "organization.workspaces.manage" => organizationMember?.Can(OrganizationPermission.ManageWorkspaces) == true,
         "channels.create" or "channels.manage" => workspaceMember is { IsActive: true, Role: WorkspaceRole.Administrator }
             || organizationMember?.Can(OrganizationPermission.ManageWorkspaces) == true,
-        _ => false,
+        _ => Permissions.IsOfModule(key) && organizationMember is { IsActive: true } && organizationMember.Can(OrganizationPermission.Manage),
     };
 
     private static AdminOrganizationResponse ToResponse(AdminOrganizationView o) => new(o.Id, o.Name, o.CreatedAtUtc, o.Members, o.Owners,

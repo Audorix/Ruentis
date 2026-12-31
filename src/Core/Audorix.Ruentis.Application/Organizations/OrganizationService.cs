@@ -573,6 +573,16 @@ public sealed class OrganizationService(
         await RequirePermissionAsync(userId, organizationId, membership, "organization.roles.manage", OrganizationPermission.ManageRoles, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// A permission that an installed module adds to organizations (Phase 173): whoever manages the organization has it until a
+    /// role decides about it. False for people outside, and for guests.
+    /// </summary>
+    public async Task<bool> HasModulePermissionAsync(Guid userId, Guid organizationId, string permissionKey, CancellationToken cancellationToken) =>
+        await store.FindMemberAsync(organizationId, userId, cancellationToken).ConfigureAwait(false) is { IsActive: true } membership
+        && await store.FindOrganizationAsync(organizationId, cancellationToken).ConfigureAwait(false) is not null
+        && await CanDiscoverAsync(userId, organizationId, cancellationToken).ConfigureAwait(false)
+        && await HasPermissionAsync(userId, organizationId, membership, permissionKey, OrganizationPermission.Manage, cancellationToken).ConfigureAwait(false);
+
     internal async Task<bool> HasPermissionAsync(Guid userId, Guid organizationId, OrganizationMember membership, string permissionKey,
         OrganizationPermission legacyPermission, CancellationToken cancellationToken)
     {

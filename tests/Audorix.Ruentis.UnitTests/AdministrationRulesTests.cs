@@ -142,4 +142,30 @@ public sealed class AdministrationRulesTests
     [Fact]
     public void Unknown_registration_modes_are_invalid() =>
         Assert.Contains(new AccountSettings { RegistrationMode = "sometimes" }.Validate(), e => e.Contains("RegistrationMode", StringComparison.Ordinal));
+
+    [Fact]
+    public void Permissions_of_modules_belong_to_administrators_unless_a_role_denies_them()
+    {
+        const string key = "module.notes.read";
+        Assert.True(Permissions.IsEffectivelyGranted([Roles.InstallationAdministrator], key, [], [], [key]));
+        Assert.False(Permissions.IsEffectivelyGranted([Roles.InstallationAdministrator], key, [key], [key], [key]));
+        Assert.False(Permissions.IsEffectivelyGranted([Roles.Auditor], key, [], [], []));
+        Assert.True(Permissions.IsEffectivelyGranted([], key, [key], [], [key]));
+
+        Assert.Equal(PermissionCatalog.All, new PermissionRegistry([]).All);
+        Assert.Equal(Permissions.All, new PermissionRegistry([]).Installation);
+        var registry = new PermissionRegistry([
+            new(key, "modules", PermissionScopes.Installation, PermissionCatalog.Implemented, "Read"),
+            new("module.notes.write", "modules", PermissionScopes.Organization, PermissionCatalog.Implemented, "Write"),
+        ]);
+        Assert.Equal([.. Permissions.All, key], registry.Installation);
+
+        var role = AccessRole.Create(Guid.NewGuid(), "Readers", null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        RolePermissionDecision[] allow = [new(key, PermissionEffect.Allow)];
+        Assert.Throws<DomainRuleException>(() => role.SetPermissions(allow));
+        Assert.Throws<DomainRuleException>(() => role.SetPermissions([new("module.notes.write", PermissionEffect.Allow)], registry));
+        role.SetPermissions(allow, registry);
+        role.SetPermissions([.. allow, new("users.read", PermissionEffect.Allow)]); // The module is gone; its entry may stay.
+        Assert.Equal(2, role.Permissions.Count);
+    }
 }

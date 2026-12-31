@@ -418,6 +418,7 @@
       "scope": "Ámbito",
       "state": "Disponibilidad",
       "areas": {
+        "modules": "Módulos",
         "privateChats": "Chats privados",
         "installation": "Instalación",
         "support": "Soporte",
@@ -1030,6 +1031,33 @@
       "howTo": "Una clave cubre los dominios para los que se emitió; las direcciones localhost y .test aceptan cualquier clave válida para pruebas. Para obtener una, contacta con Audorix en audorix.com.",
       "previewTitle": "Lo que ven las personas",
       "previewHidden": "No se muestra ningún aviso."
+    },
+    "modules": {
+      "title": "Módulos",
+      "subtitle": "Partes opcionales que el operador instaló en este servidor.",
+      "version": "Versión {{version}}",
+      "pageFailed": "No se pudo mostrar esta página del módulo.",
+      "tryAgain": "Intentar de nuevo",
+      "states": {
+        "running": "Funciona",
+        "starting": "Iniciando",
+        "needs_database_update": "En espera",
+        "database_error": "En espera",
+        "failed": "Desactivado"
+      },
+      "hints": {
+        "needs_database_update": "Sus tablas no están actualizadas. Ejecute el comando migrate.",
+        "database_error": "No se pudieron comprobar sus tablas. El servidor lo intenta de nuevo por sí mismo; el registro tiene los detalles."
+      },
+      "problems": {
+        "manifest": "Su module.json falta o no es válido.",
+        "version": "Se hizo para otra versión de Ruentis.",
+        "duplicate": "Otro módulo tiene el mismo identificador.",
+        "load": "No se pudo cargar su código. El registro del servidor tiene los detalles.",
+        "definition": "Algo en el módulo no es válido. El registro del servidor tiene los detalles.",
+        "services": "No pudo iniciarse. El registro del servidor tiene los detalles.",
+        "routes": "No pudo iniciarse. El registro del servidor tiene los detalles."
+      }
     },
     "shell": {
       "groups": {

@@ -1,0 +1,4 @@
+<Project>
+  <!-- An example of a module, not a test project. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+</Project>

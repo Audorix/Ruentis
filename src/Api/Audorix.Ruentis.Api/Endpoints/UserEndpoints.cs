@@ -176,7 +176,7 @@ internal static class UserEndpoints
             .FindUnmetAsync(user.Account.Id, sessionId ?? context.User.RequireSessionId(), cancellationToken).ConfigureAwait(false);
         var permissions = await services.GetRequiredService<IEffectivePermissionReader>()
             .GetEffectivePermissionsAsync(user.Account.Id, cancellationToken).ConfigureAwait(false);
-        return ToResponse(user, permissions) with { TwoStepRule = unmet is null ? null : ToResponse(unmet) };
+        return ToResponse(user, permissions, services.GetRequiredService<PermissionRegistry>()) with { TwoStepRule = unmet is null ? null : ToResponse(unmet) };
     }
 
     private static TwoStepRuleResponse ToResponse(UnmetTwoStepRules unmet) => new(
@@ -188,7 +188,7 @@ internal static class UserEndpoints
         unmet.Rules.Where(r => r.OrganizationId is not null)
             .Select(r => new TwoStepRuleOrganizationResponse(r.OrganizationId!.Value, r.OrganizationName!, r.From, r.Due)).ToList());
 
-    private static CurrentUserResponse ToResponse(CurrentUser user, Application.Administration.EffectivePermissionSet? scopedPermissions) => new(
+    private static CurrentUserResponse ToResponse(CurrentUser user, Application.Administration.EffectivePermissionSet? scopedPermissions, PermissionRegistry registry) => new(
         user.Account.Id,
         user.Account.Email,
         user.Account.EmailConfirmed,
@@ -204,7 +204,7 @@ internal static class UserEndpoints
         user.Account.HasPassword,
         user.Account.ExternalProviders.Select(p => ExternalProviders.FindByScheme(p)?.Name ?? p.ToLowerInvariant()).ToList(),
         user.Account.Roles,
-        Permissions.All.Where(permission => Permissions.IsEffectivelyGranted(
+        registry.Installation.Where(permission => Permissions.IsEffectivelyGranted(
             user.Account.Roles,
             permission,
             scopedPermissions?.Allowed ?? [],

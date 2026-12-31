@@ -46,7 +46,7 @@ public interface IEffectivePermissionReader
 }
 
 /// <summary>Admin operations for installation-level custom roles and groups. Every change is audited.</summary>
-public sealed class ScopedAccessControlService(IScopedAccessStore store, IUserAccountManager accounts, AuditService audit, TimeProvider time)
+public sealed class ScopedAccessControlService(IScopedAccessStore store, IUserAccountManager accounts, AuditService audit, TimeProvider time, PermissionRegistry registry)
 {
     public Task<IReadOnlyList<AccessRoleView>> ListRolesAsync(CancellationToken ct) => store.ListRolesAsync(PermissionScopes.Installation, null, null, ct);
     public Task<IReadOnlyList<AccessGroupView>> ListGroupsAsync(CancellationToken ct) => store.ListGroupsAsync(PermissionScopes.Installation, null, null, ct);
@@ -60,7 +60,7 @@ public sealed class ScopedAccessControlService(IScopedAccessStore store, IUserAc
     {
         var now = time.GetUtcNow();
         var role = AccessRole.Create(Guid.CreateVersion7(now), name, description, actorId, now, scope, organizationId, workspaceId);
-        role.SetPermissions(permissions);
+        role.SetPermissions(permissions, registry);
         if (await store.RoleNameExistsAsync(role.NormalizedName, scope, organizationId, workspaceId, null, ct).ConfigureAwait(false))
         {
             throw new ConflictException("role_name_taken");
@@ -76,7 +76,7 @@ public sealed class ScopedAccessControlService(IScopedAccessStore store, IUserAc
         string scope = PermissionScopes.Installation, Guid? organizationId = null, Guid? workspaceId = null)
     {
         var role = await RequireRoleEntityAsync(roleId, scope, organizationId, workspaceId, ct).ConfigureAwait(false);
-        role.Update(name, description, permissions);
+        role.Update(name, description, permissions, registry);
         if (await store.RoleNameExistsAsync(role.NormalizedName, role.Scope, role.OrganizationId, role.WorkspaceId, role.Id, ct).ConfigureAwait(false))
         {
             throw new ConflictException("role_name_taken");

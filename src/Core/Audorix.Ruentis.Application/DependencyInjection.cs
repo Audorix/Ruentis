@@ -15,6 +15,7 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<InstallationService>();
+        services.TryAddSingleton(new Domain.Authorization.PermissionRegistry([])); // Modules bring theirs (Phase 173).
         services.AddScoped<AccountService>();
         services.AddScoped<TwoStepService>();
         services.AddScoped<PasskeyService>();

@@ -8,6 +8,8 @@ import './admin.css';
 import { AdminShell } from './AdminShell';
 import { tabPermission, tabs, type Tab } from './adminRoute';
 import { AuditPage } from './AuditPage';
+import { ModulePageView } from './ModulePageView';
+import { findModulePage, getModules } from './modules';
 import { BrandingPage } from './BrandingPage';
 import { GroupsPage } from './GroupsPage';
 import { OrganizationsPage } from './OrganizationsPage';
@@ -18,6 +20,7 @@ import { ReportsPage } from './ReportsPage';
 import { RolesPage } from './RolesPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
+import { Loading, useLoad } from './ui';
 
 /**
  * Installation administration. Pages and actions follow the signed-in user's permissions; the
@@ -44,8 +47,13 @@ function Administration() {
   const available = tabs.filter((tab) => can(tabPermission[tab]));
   const requested = query.get('tab') as Tab | null;
   const tab = requested && available.includes(requested) ? requested : available[0];
+  // The server names only the pages this person may open.
+  const { data: modules } = useLoad(getModules, []);
+  const modulePages = modules?.pages ?? [];
+  const modulePage = query.get('tab') === 'module' || !tab ? findModulePage(modulePages, query.get('page')) ?? (tab ? undefined : modulePages[0]) : undefined;
 
-  if (!tab) {
+  if (!tab && !modulePage) {
+    if (!modules && permissions.some((p) => p.startsWith('module.'))) return <Loading />;
     return (
       <section className="cx-card m-4">
         <h1 className="cx-card-title">{t('admin.title')}</h1>
@@ -58,6 +66,7 @@ function Administration() {
   if (user!.twoStepRule?.administrationBlocked) return <TwoStepRuleGate scope="administration" />;
 
   const page = () => {
+    if (modulePage) return <ModulePageView key={modulePage.script} page={modulePage} />;
     switch (tab) {
       case 'overview': return <OverviewPage available={available} canManage={can('installation.manage')} />;
       case 'users': return <UsersPage canManage={can('users.manage')} canReadPermissions={can('permissions.read')} currentUserId={user!.id} />;
@@ -73,7 +82,7 @@ function Administration() {
     }
   };
   return (
-    <AdminShell tab={tab} available={available} readOnly={!can('installation.manage') && !can('users.manage')} showInstallation={can('installation.read')}>
+    <AdminShell tab={modulePage ? null : tab!} modulePage={modulePage} modulePages={modulePages} available={available} readOnly={!can('installation.manage') && !can('users.manage')} showInstallation={can('installation.read')}>
       {page()}
     </AdminShell>
   );

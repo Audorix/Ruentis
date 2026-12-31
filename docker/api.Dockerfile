@@ -16,6 +16,7 @@ COPY src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/Audorix.Ruentis.Persi
 COPY src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/Audorix.Ruentis.Persistence.PostgreSql.csproj src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/
 COPY src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj src/Api/Audorix.Ruentis.Api/
 COPY src/Api/Audorix.Ruentis.FormerName/Audorix.Ruentis.FormerName.csproj src/Api/Audorix.Ruentis.FormerName/
+COPY src/Api/Audorix.Ruentis.Modules/Audorix.Ruentis.Modules.csproj src/Api/Audorix.Ruentis.Modules/
 RUN dotnet restore src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj
 
 COPY src/ src/

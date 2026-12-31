@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\Infrastructure\Audorix.Ruentis.Infrastructure\Audorix.Ruentis.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Audorix.Ruentis.Persistence.Sqlite\Audorix.Ruentis.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Audorix.Ruentis.Persistence.PostgreSql\Audorix.Ruentis.Persistence.PostgreSql.csproj" />
+    <!-- What optional modules build against (Phase 173). -->
+    <ProjectReference Include="..\Audorix.Ruentis.Modules\Audorix.Ruentis.Modules.csproj" />
   </ItemGroup>
 
   <ItemGroup>

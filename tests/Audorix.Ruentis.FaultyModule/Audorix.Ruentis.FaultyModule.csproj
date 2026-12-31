@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A module with a fault, for ModuleTests: each copy of its output folder gets another one. -->
+  <PropertyGroup>
+    <RootNamespace>Audorix.Ruentis.FaultyModule</RootNamespace>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The server has this library already, so the module must not bring its own copy. -->
+    <ProjectReference Include="..\..\src\Api\Audorix.Ruentis.Modules\Audorix.Ruentis.Modules.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

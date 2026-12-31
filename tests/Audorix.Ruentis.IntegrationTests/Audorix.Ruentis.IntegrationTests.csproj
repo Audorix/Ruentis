@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Api\Audorix.Ruentis.Api\Audorix.Ruentis.Api.csproj" />
+    <!-- Installed like by an operator, from its output folder (ModuleTests), so only built here. -->
+    <ProjectReference Include="..\Audorix.Ruentis.SampleModule\Audorix.Ruentis.SampleModule.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Audorix.Ruentis.FaultyModule\Audorix.Ruentis.FaultyModule.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

@@ -59,6 +59,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Ready for an outage (Phase 172).** Ruentis was tested in a network without internet: signing in with a password, messages, files, search
   and website chat work. [The guide](docs/standby-chat.md) prepares the office network and the people, with a checklist for a practice run.
   Administrators can list the accounts without a password or passkey, which depend on another sign-in service.
+- **Optional modules (Phase 173).** Whoever runs the server can install modules that add pages to the administration, permissions,
+  addresses, tables and background work. A faulty module is switched off and shown in the overview; the server keeps running. Without
+  modules nothing changes. See [the guide](docs/modules.md), also for writing one.
 
 ### Security
 

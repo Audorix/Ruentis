@@ -18,6 +18,7 @@ internal static class RuentisProgram
             return await KeyCommands.CreateAsync(args).ConfigureAwait(false); // Needs no configuration.
         }
 
+        var afterSetup = false;
         while (true)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -41,6 +42,7 @@ internal static class RuentisProgram
                 var (restart, exitCode) = await SetupMode.RunAsync(setupApp).ConfigureAwait(false);
                 if (restart)
                 {
+                    afterSetup = true;
                     continue;
                 }
 
@@ -50,7 +52,7 @@ internal static class RuentisProgram
             builder.AddRuentisApi();
             var app = builder.Build();
             app.UseRuentisApi();
-            return await RuentisHost.RunAsync(app, args).ConfigureAwait(false);
+            return await RuentisHost.RunAsync(app, args, afterSetup).ConfigureAwait(false);
         }
     }
 }

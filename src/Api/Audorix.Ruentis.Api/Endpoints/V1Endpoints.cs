@@ -58,6 +58,7 @@ internal static class V1Endpoints
         Notifications.NotificationSetup.MapNotificationEndpoints(group);
         Planning.PlanningSetup.MapPlanningEndpoints(group);
         group.MapChangeEndpoints();
+        Modules.ModuleEndpoints.MapModuleEndpoints(group);
         return group;
     }
 

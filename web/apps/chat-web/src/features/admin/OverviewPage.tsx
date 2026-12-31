@@ -6,6 +6,7 @@ import { errorMessage } from '../auth/errors';
 import * as api from './adminApi';
 import type { Tab } from './adminRoute';
 import { AppCrashesPanel } from './AppCrashesPanel';
+import { ModulesPanel } from './ModulesPanel';
 import { RecoveryPanel } from './RecoveryPanel';
 import { AdminLink, Banner, databaseName, Footnote, IconTile, Loading, PageHead, Panel, Status, useLoad } from './ui';
 
@@ -73,6 +74,7 @@ export function OverviewPage({ available, canManage }: { available: readonly Tab
               </dl>
             </Panel>
           </div>
+          <ModulesPanel />
           <RecoveryPanel />
           <AppCrashesPanel canManage={canManage} />
           {shortcuts.some((item) => available.includes(item.tab)) && (

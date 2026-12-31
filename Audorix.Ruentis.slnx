@@ -3,6 +3,7 @@
   <Folder Name="/src/Api/">
     <Project Path="src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj" />
     <Project Path="src/Api/Audorix.Ruentis.FormerName/Audorix.Ruentis.FormerName.csproj" />
+    <Project Path="src/Api/Audorix.Ruentis.Modules/Audorix.Ruentis.Modules.csproj" />
   </Folder>
   <Folder Name="/src/Core/">
     <Project Path="src/Core/Audorix.Ruentis.Application/Audorix.Ruentis.Application.csproj" />
@@ -20,7 +21,9 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Audorix.Ruentis.ArchitectureTests/Audorix.Ruentis.ArchitectureTests.csproj" />
+    <Project Path="tests/Audorix.Ruentis.FaultyModule/Audorix.Ruentis.FaultyModule.csproj" />
     <Project Path="tests/Audorix.Ruentis.IntegrationTests/Audorix.Ruentis.IntegrationTests.csproj" />
+    <Project Path="tests/Audorix.Ruentis.SampleModule/Audorix.Ruentis.SampleModule.csproj" />
     <Project Path="tests/Audorix.Ruentis.UnitTests/Audorix.Ruentis.UnitTests.csproj" />
   </Folder>
 </Solution>

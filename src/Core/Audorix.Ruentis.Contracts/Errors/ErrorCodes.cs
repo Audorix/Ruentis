@@ -50,6 +50,9 @@ public static class ErrorCodes
     public const string DeviceNotFound = "device_not_found";
     public const string SessionNotFound = "session_not_found";
 
+    /// <summary>503: an installed module waits for its database or is still starting (Phase 173).</summary>
+    public const string ModuleUnavailable = "module_unavailable";
+
     // Setup wizard
     public const string SetupRequired = "setup_required";
     public const string SetupTokenInvalid = "setup_token_invalid";

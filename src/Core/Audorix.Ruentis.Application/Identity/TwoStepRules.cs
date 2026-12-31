@@ -213,11 +213,12 @@ public sealed class TwoStepRuleService(
         return rules;
     }
 
-    /// <summary>Any installation permission counts, also from a custom role. Translating messages is not administration.</summary>
+    /// <summary>Any installation permission counts, also of a module and from a custom role. Translating messages is not administration.</summary>
     private async Task<bool> AdministersAsync(Guid userId, IReadOnlyList<string> roles, CancellationToken cancellationToken)
     {
         var scoped = await permissions.GetEffectivePermissionsAsync(userId, cancellationToken).ConfigureAwait(false);
         return Permissions.All.Any(p => p != Permissions.MessagesTranslate
-            && Permissions.IsEffectivelyGranted(roles, p, scoped.Allowed, scoped.Denied, scoped.Configured ?? []));
+            && Permissions.IsEffectivelyGranted(roles, p, scoped.Allowed, scoped.Denied, scoped.Configured ?? []))
+            || scoped.Allowed.Any(p => Permissions.IsOfModule(p) && !scoped.Denied.Contains(p, StringComparer.Ordinal));
     }
 }
