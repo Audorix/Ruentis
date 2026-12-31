@@ -34,6 +34,7 @@ public sealed class OpenEndpointTests
         "POST /api/v1/auth/register",
         "POST /api/v1/auth/resend-confirmation",
         "POST /api/v1/auth/reset-password",
+        "POST /api/v1/incoming/{secret}",
         "POST /api/v1/support/email/inbound",
         "POST /api/v1/widget/{widgetId:guid}/sessions",
     ];

@@ -2364,5 +2364,25 @@
       "passkey_sign_in_first": "Primero inicie sesión con su llave de acceso.",
       "passkeys_unavailable": "Las llaves de acceso no funcionan en esta dirección o en este navegador."
     }
+  },
+  "incoming": {
+    "title": "Mensajes de otros sistemas",
+    "hint": "Otro sistema, como la supervisión o una tienda en línea, puede publicar en este canal. Cree una dirección, introdúzcala allí y elija JSON con el campo «text». Quien tenga la dirección puede publicar, pero no leer nada.",
+    "once": "Esta es la dirección de {{name}}. Introdúzcala ahora en el otro sistema: no se volverá a mostrar.",
+    "name": "Nombre",
+    "nameHint": "Se muestra como remitente. No se puede cambiar después.",
+    "namePlaceholder": "Por ejemplo: Supervisión",
+    "add": "Crear dirección",
+    "ending": "La dirección termina en {{ending}}",
+    "lastUsed": "Último uso: {{date}}",
+    "neverUsed": "Nunca usada",
+    "replace": "Nueva dirección",
+    "replaceNamed": "Nueva dirección para {{name}}",
+    "replaceTitle": "¿Crear una nueva dirección para {{name}}?",
+    "replaceText": "La dirección actual deja de funcionar enseguida. Introduzca la nueva en el otro sistema.",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {{name}}",
+    "removeTitle": "¿Quitar {{name}}?",
+    "removeText": "Su dirección deja de funcionar enseguida. Los mensajes ya publicados se conservan."
   }
 }

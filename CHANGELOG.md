@@ -49,6 +49,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   Microsoft has no export to download, so you run a script on your own computer that only reads and makes the ZIP file. Files stay in
   SharePoint, and chats between people are not read. Not tried with a real Microsoft 365 tenant yet. The mobile app needs a new build
   to name Teams. See [the guide](docs/teams-import.md).
+- **Messages from other systems (Phase 169).** Monitoring, a shop or a script can post in a channel through a secret web address, without an
+  account. Channel managers create, replace and remove addresses on the channel's page. The messages carry the name you choose and the mark
+  "automatic". The mobile app needs a new build to show the mark. If you have your own reverse proxy, keep these addresses out of its
+  log. See [the guide](docs/incoming-messages.md).
 
 ### Security
 

@@ -163,6 +163,7 @@ export function MessageBubble({
           {formatTime(entry.createdAtUtc)}
           {entry.editedAtUtc && !deleted ? ` · ${t.edited}` : ''}
           {entry.importedFrom && !deleted ? ` · ${t.imported(entry.importedFrom)}` : ''}
+          {entry.automated && !deleted ? ` · ${t.automated}` : ''}
           {receipt ? ` · ${receipt}` : ''}
         </Text>
       </Pressable>

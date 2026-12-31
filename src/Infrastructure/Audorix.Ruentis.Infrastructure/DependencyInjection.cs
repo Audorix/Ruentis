@@ -89,6 +89,7 @@ public static class DependencyInjection
         services.AddScoped<Application.DirectorySync.IDirectoryStore, EfDirectoryStore>();
         // Phase 85: service accounts and webhooks. A connection is checked when it is opened, so there is no proxy and no redirect.
         services.AddScoped<Application.Integrations.IIntegrationStore, EfIntegrationStore>();
+        services.AddScoped<Application.Integrations.IIncomingAddressStore, EfIncomingAddressStore>();
         services.AddSingleton<Application.Integrations.IWebhookSecretProtector, Integrations.WebhookSecretProtector>();
         services.AddSingleton<Application.Integrations.IWebhookSender, Integrations.WebhookSender>();
         services.AddHttpClient(Integrations.WebhookSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10))

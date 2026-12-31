@@ -999,6 +999,11 @@ public sealed class ConversationEvent
     /// <summary>Whether the entry belongs in the main timeline (everything except thread replies that are not echoed).</summary>
     public bool InMainTimeline => ThreadRootId is null || ShownInConversation;
 
+    /// <summary>Another system posted the message through a secret address (Phase 169). Shown with it, so it is not taken for a person's.</summary>
+    public bool Automated { get; private set; }
+
+    public void MarkAutomated() => Automated = true;
+
     // ---- Imports (Phase 80) ------------------------------------------------------------------
 
     public const int ImportedFromMaxLength = 16;

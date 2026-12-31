@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ServiceAccountResponse, WebhookDeliveryResponse, WebhookEvent, WebhookResponse } from '../../shared/api/contracts';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { Field, FormAlert } from '../../shared/components/Field';
+import { ShownOnce } from '../../shared/components/ShownOnce';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
 import * as api from './integrationsApi';
@@ -41,25 +42,6 @@ export function OrganizationIntegrationsSection({ organizationId }: { organizati
       <ServiceAccounts organizationId={organizationId} />
       <Webhooks organizationId={organizationId} />
     </section>
-  );
-}
-
-/** A key or secret, visible until the person says it is saved. */
-function ShownOnce({ text, value, onDone }: { text: string; value: string; onDone: () => void }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="alert alert-info" role="status">
-      <p className="mb-2">{text}</p>
-      <code className="d-block text-break mb-2">{value}</code>
-      <div className="d-flex flex-wrap align-items-center gap-2">
-        <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => void navigator.clipboard.writeText(value).then(() => setCopied(true), () => undefined)}>
-          {t('integrations.copy')}
-        </button>
-        <button type="button" className="btn btn-sm btn-primary" onClick={onDone}>{t('integrations.done')}</button>
-        {copied && <span>{t('integrations.copied')}</span>}
-      </div>
-    </div>
   );
 }
 

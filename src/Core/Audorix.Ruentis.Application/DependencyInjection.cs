@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<Drives.FileMoveService>();
         services.AddScoped<Drives.FileMover>();
         services.AddScoped<Integrations.IntegrationService>();
+        services.AddScoped<Integrations.IncomingMessageService>();
         services.AddScoped<DirectorySync.DirectoryConnectionService>();
         services.AddScoped<DirectorySync.DirectoryPeopleService>();
         services.AddScoped<DirectorySync.DirectoryGroupsService>();

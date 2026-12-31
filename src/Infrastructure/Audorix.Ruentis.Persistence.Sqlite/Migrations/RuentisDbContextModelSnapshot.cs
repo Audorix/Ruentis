@@ -1031,6 +1031,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("actor_user_id");
 
+                    b.Property<bool>("Automated")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("automated");
+
                     b.Property<string>("Body")
                         .HasMaxLength(20000)
                         .HasColumnType("TEXT")
@@ -2336,6 +2340,73 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         {
                             t.HasCheckConstraint("ck_installation_singleton", "singleton = 1");
                         });
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.IncomingAddress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long?>("LastUsedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("last_used_at_ticks");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("organization_id");
+
+                    b.Property<long?>("RemovedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("removed_at_ticks");
+
+                    b.Property<string>("SecretEnding")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("secret_ending");
+
+                    b.Property<string>("SecretHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("secret_hash");
+
+                    b.Property<Guid>("SenderUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("sender_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_incoming_addresses");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_incoming_addresses_conversation_id");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_incoming_addresses_organization_id");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_incoming_addresses_secret_hash");
+
+                    b.ToTable("incoming_addresses", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.ServiceAccount", b =>
@@ -6091,6 +6162,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_workspace_imports_users_user_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.IncomingAddress", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_incoming_addresses_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.ServiceAccount", b =>

@@ -468,8 +468,26 @@ export interface ConversationEntryResponse {
   saved?: boolean | null;
   /** Phase 80: the product the message was imported from ("slack"). */
   importedFrom?: string | null;
+  /** Phase 169: another system posted it; the actor is the name of the address it used. */
+  automated?: boolean;
   /** Phase 81: documents on company drives the message links to. */
   documents?: LinkedDocumentResponse[] | null;
+}
+
+/** Phase 169: a secret address another system posts to, without the secret. */
+export interface IncomingAddressResponse {
+  id: string;
+  name: string;
+  /** The last characters of the address. */
+  ending: string;
+  createdAtUtc: string;
+  lastUsedAtUtc: string | null;
+}
+
+/** The whole address, given only once. */
+export interface IncomingAddressSecretResponse {
+  address: IncomingAddressResponse;
+  url: string;
 }
 
 /** Phases 81 and 82: the company drives. */

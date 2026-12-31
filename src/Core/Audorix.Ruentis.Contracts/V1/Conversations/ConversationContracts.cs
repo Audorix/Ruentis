@@ -83,6 +83,7 @@ public sealed record ConversationDetailResponse(
 /// <param name="Version">Increases with every edit or deletion; keep the highest.</param>
 /// <param name="ImportedFrom">The product the message was imported from, <c>slack</c> or <c>teams</c> (Phases 80 and 168); null for messages written here.</param>
 /// <param name="TranslatedTo">A support reply that was translated into this language before it was sent (Phase 90). The team reads the original at <c>/conversations/{id}/originals</c>.</param>
+/// <param name="Automated">Another system posted it through a secret address of the channel (Phase 169); the actor is the name given to that address.</param>
 public sealed record ConversationEntryResponse(
     Guid Id,
     long Sequence,
@@ -108,7 +109,8 @@ public sealed record ConversationEntryResponse(
     bool? Saved = null,
     string? ImportedFrom = null,
     IReadOnlyList<LinkedDocumentResponse>? Documents = null,
-    string? TranslatedTo = null);
+    string? TranslatedTo = null,
+    bool Automated = false);
 
 /// <summary>A document on a company drive (Phase 81): name and type as they were when it was linked. Opening it needs the reader's own access there.</summary>
 /// <param name="Provider"><c>microsoft</c> or <c>google</c>.</param>

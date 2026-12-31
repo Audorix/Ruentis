@@ -128,6 +128,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
     // Phase 85: service accounts, webhooks and their deliveries.
     public DbSet<Domain.Integrations.ServiceAccount> ServiceAccounts => Set<Domain.Integrations.ServiceAccount>();
 
+    public DbSet<Domain.Integrations.IncomingAddress> IncomingAddresses => Set<Domain.Integrations.IncomingAddress>();
+
     public DbSet<Domain.Integrations.Webhook> Webhooks => Set<Domain.Integrations.Webhook>();
 
     public DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries => Set<Domain.Integrations.WebhookDelivery>();

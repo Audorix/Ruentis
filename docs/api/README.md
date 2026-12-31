@@ -138,6 +138,12 @@ has the `status` (`checking`, `checked`, `importing`, `completed` or `failed`), 
 continues a failed import and `DELETE …/imports/{importId}` removes one. Imported messages have
 `importedFrom: "slack"` or `"teams"`, like the `source` of the import.
 
+Other systems can post in a channel through a secret address (Phase 169, [guide](../incoming-messages.md)). Channel managers use
+`GET` and `POST /api/v1/channels/{id}/incoming-addresses` (`{name}`), `POST …/{addressId}/secret` to replace and `DELETE …/{addressId}` to
+remove one. The whole `url` is only in the answer that makes or replaces it. `POST /api/v1/incoming/{secret}` takes `{"text": "…"}`, a form with
+`text`, or plain text, and answers 204. It needs no sign-in and no antiforgery token. These messages have `automated: true`, and their
+`actor` is the name of the address.
+
 Members can link documents from OneDrive and SharePoint (`microsoft`, Phase 81) and Google Drive (`google`,
 Phase 82) once the organization has set it up. `/api/v1/organizations/{id}/drives` has the status of each
 drive. `/drives/{provider}` below it has `/settings` for owners and administrators, and `/items`, `/sites` (only

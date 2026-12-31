@@ -128,6 +128,17 @@ server {
         proxy_read_timeout 120s;
     }
 
+    # Messages from other systems (Phase 169): the address is the secret, so it stays out of the logs.
+    location /api/v1/incoming/ {
+        access_log off;
+        error_log /dev/null;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
     # Imports from Slack and Teams (Phase 80): larger uploads, in line with Imports:MaxFileBytes (1 GB by default).
     location ~ ^/api/v1/organizations/[^/]+/imports$ {
         client_max_body_size 1025m;

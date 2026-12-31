@@ -23,10 +23,14 @@ public sealed class IntegrationSettings
     /// <summary>Requests per minute and address to the API for service accounts.</summary>
     public int RequestsPerMinute { get; set; } = 300;
 
+    /// <summary>Messages per minute another system can post to one secret address of a channel (Phase 169).</summary>
+    public int IncomingMessagesPerMinute { get; set; } = 60;
+
     public bool IsValid() =>
         RetryWindow >= TimeSpan.FromMinutes(1) && RetryWindow <= TimeSpan.FromDays(14)
         && HistoryRetention >= RetryWindow && HistoryRetention <= TimeSpan.FromDays(365)
-        && RequestsPerMinute is >= 1 and <= 100_000;
+        && RequestsPerMinute is >= 1 and <= 100_000
+        && IncomingMessagesPerMinute is >= 1 and <= 10_000;
 }
 
 /// <param name="Error">Null when it was delivered; a code from <see cref="WebhookErrors"/> otherwise.</param>

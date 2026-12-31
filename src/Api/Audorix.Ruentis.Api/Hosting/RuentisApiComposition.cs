@@ -301,6 +301,7 @@ public static class RuentisApiComposition
         app.UseRuentisOpenApi();
         app.MapGroup("/api/v1").MapRuentisV1Endpoints();
         app.MapRuentisScim();
+        Integrations.IncomingMessageEndpoints.MapIncomingMessages(app);
         app.MapRuentisRealtime();
         app.MapRuentisWidgets();
 

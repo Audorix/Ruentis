@@ -2364,5 +2364,25 @@
       "passkey_sign_in_first": "Sign in with your passkey first.",
       "passkeys_unavailable": "Passkeys do not work at this address or in this browser."
     }
+  },
+  "incoming": {
+    "title": "Messages from other systems",
+    "hint": "Another system, such as monitoring or an online shop, can post in this channel. Create an address, enter it there, and choose JSON with the field \"text\". Whoever has the address can post, but can read nothing.",
+    "once": "This is the address of {{name}}. Enter it in the other system now: it will not be shown again.",
+    "name": "Name",
+    "nameHint": "Shown as the sender. It cannot be changed later.",
+    "namePlaceholder": "For example: Monitoring",
+    "add": "Create address",
+    "ending": "Address ends in {{ending}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "replace": "New address",
+    "replaceNamed": "New address for {{name}}",
+    "replaceTitle": "Make a new address for {{name}}?",
+    "replaceText": "The current address stops working at once. Enter the new one in the other system.",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "Its address stops working at once. Messages already posted stay."
   }
 }

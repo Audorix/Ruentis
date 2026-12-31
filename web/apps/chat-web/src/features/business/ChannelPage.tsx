@@ -13,6 +13,7 @@ import { RequireUser } from '../auth/RequireUser';
 import { getOrganization, listWorkspaceMembers } from '../organizations/organizationsApi';
 import * as api from './businessApi';
 import { ChannelMark } from './ChannelMark';
+import { IncomingAddresses } from './IncomingAddresses';
 
 /** One channel: settings, members, teams and, in partner rooms, guests (managers), or just who is in it. */
 export function ChannelPage() {
@@ -162,6 +163,8 @@ function Channel() {
       </section>
 
       {c.partnerRoom && <RoomGuests detail={detail} canInvite={c.canManage && guestsAllowed && !c.archivedAtUtc} onRemove={removeGuest} onChange={setDetail} />}
+
+      {c.canManage && <IncomingAddresses key={c.id} channelId={c.id} archived={!!c.archivedAtUtc} />}
     </div>
   );
 }

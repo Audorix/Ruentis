@@ -1604,6 +1604,7 @@ function MessageItem({
           </time>
           {entry.editedAtUtc && !deleted && <span>· {t('messages.edited')}</span>}
           {entry.importedFrom && !deleted && <span title={t('messages.importedHint')}>· {t('messages.imported', { source: importSource(entry.importedFrom) })}</span>}
+          {entry.automated && !deleted && <span title={t('messages.automatedHint')}>· {t('messages.automated')}</span>}
           {entry.pinned && !deleted && <span>· {t('tools.pinnedLabel')}</span>}
           {entry.saved && !deleted && <span>· {t('tools.savedLabel')}</span>}
         </div>

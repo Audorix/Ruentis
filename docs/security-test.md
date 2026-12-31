@@ -82,7 +82,7 @@ administrator of an organization one of the installation? Can `operator` read a 
 **Website chat.** Can a visitor see another visitor's case? Can a website that is not allowed use the chat? Can a visitor's message or
 file harm the person who answers it? Are identity tokens checked properly?
 
-**What comes from outside.** Messages with formatting, names, files and their previews, Slack and Teams exports, incoming email, link addresses, and
+**What comes from outside.** Messages with formatting, names, files and their previews, Slack and Teams exports, texts posted to a channel's secret address (`/api/v1/incoming/…`), incoming email, link addresses, and
 answers of identity providers, webhooks and AI providers: can they run code, read files, or stop the server?
 
 **Requests the server makes.** Webhooks, company sign-in, web push, AI providers and connected drives: can they reach the server's own

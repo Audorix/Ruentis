@@ -1,6 +1,8 @@
 import type {
   ChannelDetailResponse,
   ChannelResponse,
+  IncomingAddressResponse,
+  IncomingAddressSecretResponse,
   ChannelVisibility,
   GuestInvitationResponse,
   GuestResponse,
@@ -69,6 +71,25 @@ export const removeChannelMember = (channelId: string, userId: string) => sendJs
 
 export async function setChannelManager(channelId: string, userId: string, manager: boolean): Promise<ChannelDetailResponse> {
   return (await sendJson<ChannelDetailResponse>('PUT', `/api/v1/channels/${id(channelId)}/members/${id(userId)}`, { manager }))!;
+}
+
+// Phase 169: secret addresses other systems post to.
+const incoming = (channelId: string) => `/api/v1/channels/${id(channelId)}/incoming-addresses`;
+
+export async function listIncomingAddresses(channelId: string): Promise<IncomingAddressResponse[]> {
+  return (await getJson<IncomingAddressResponse[]>(incoming(channelId))).body ?? [];
+}
+
+export async function createIncomingAddress(channelId: string, name: string): Promise<IncomingAddressSecretResponse> {
+  return (await sendJson<IncomingAddressSecretResponse>('POST', incoming(channelId), { name }))!;
+}
+
+export async function replaceIncomingAddress(channelId: string, addressId: string): Promise<IncomingAddressSecretResponse> {
+  return (await sendJson<IncomingAddressSecretResponse>('POST', `${incoming(channelId)}/${id(addressId)}/secret`))!;
+}
+
+export async function removeIncomingAddress(channelId: string, addressId: string): Promise<void> {
+  await sendJson('DELETE', `${incoming(channelId)}/${id(addressId)}`);
 }
 
 export async function unlinkTeam(channelId: string, teamId: string): Promise<ChannelDetailResponse> {

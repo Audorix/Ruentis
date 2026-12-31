@@ -468,6 +468,10 @@ public sealed partial class ConversationService
         return visible ? new ChannelAccess(channel, me, canManage, isWorkspaceMember) : throw new ResourceNotFoundException(ChannelNotFound);
     }
 
+    /// <summary>The channel, if the person may manage it (Phase 169); as strict as changing its settings.</summary>
+    internal async Task<Conversation> RequireManagerOfAsync(Guid userId, Guid channelId, CancellationToken cancellationToken) =>
+        (await RequireManagedChannelAsync(userId, channelId, cancellationToken).ConfigureAwait(false)).Channel;
+
     private async Task<ChannelAccess> RequireManagedChannelAsync(Guid userId, Guid channelId, CancellationToken cancellationToken)
     {
         var access = await RequireChannelAsync(userId, channelId, cancellationToken).ConfigureAwait(false);

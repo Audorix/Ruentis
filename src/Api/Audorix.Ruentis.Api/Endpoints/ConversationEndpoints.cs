@@ -400,7 +400,8 @@ internal static class ConversationEndpoints
         view.Saved,
         view.Entry.ImportedFrom,
         ToDocuments(view.Entry.Documents),
-        view.Entry.TranslatedTo);
+        view.Entry.TranslatedTo,
+        view.Entry.Automated);
 
     private static List<LinkedDocumentResponse>? ToDocuments(IReadOnlyList<Domain.Conversations.LinkedDocument> documents) =>
         documents.Count == 0 ? null : documents.Select(d => new LinkedDocumentResponse(d.Provider, d.Name, d.ContentType, d.Size, d.Url, d.CopyId is not null)).ToList();

@@ -6,6 +6,29 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/incoming/{secret}": {
+      "post": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Posts a message in the channel the secret address belongs to: JSON with \"text\", a form with the field text, or plain text.",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/support/email/inbound": {
       "post": {
         "tags": [
@@ -13943,6 +13966,152 @@
         }
       }
     },
+    "/api/v1/channels/{channelId}/incoming-addresses": {
+      "get": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "The secret web addresses other systems post to, without the secrets (managers).",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncomingAddressResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Makes an address (managers). The whole address is shown only in this answer.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncomingAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingAddressSecretResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{channelId}/incoming-addresses/{addressId}/secret": {
+      "post": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Replaces an address (managers). The previous one stops working at once.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingAddressSecretResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{channelId}/incoming-addresses/{addressId}": {
+      "delete": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Removes an address (managers). Its messages stay.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/widgets": {
       "get": {
         "tags": [
@@ -17881,6 +18050,10 @@
               "null",
               "string"
             ]
+          },
+          "automated": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -18547,6 +18720,20 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CreateIncomingAddressRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20445,6 +20632,54 @@
             "items": {
               "$ref": "#/components/schemas/ImportResponse"
             }
+          }
+        }
+      },
+      "IncomingAddressResponse": {
+        "required": [
+          "id",
+          "name",
+          "ending",
+          "createdAtUtc",
+          "lastUsedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ending": {
+            "type": "string"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "IncomingAddressSecretResponse": {
+        "required": [
+          "address",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/IncomingAddressResponse"
+          },
+          "url": {
+            "type": "string"
           }
         }
       },
@@ -26986,6 +27221,9 @@
   },
   "tags": [
     {
+      "name": "Channels"
+    },
+    {
       "name": "Support email"
     },
     {
@@ -27062,9 +27300,6 @@
     },
     {
       "name": "Private chats"
-    },
-    {
-      "name": "Channels"
     },
     {
       "name": "Teams"

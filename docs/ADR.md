@@ -1230,3 +1230,26 @@ give files made for lawyers.
 See the [guide](teams-import.md) and the [Phase 168 record](releases/phase-168-microsoft-teams-import.md).
 
 **Consequences:** Someone has to use PowerShell once. If Microsoft changes its answers, the reader has to follow.
+
+## ADR-072: Other systems post through a secret address
+
+**Context:** Monitoring, shops and build servers should be able to post in a channel without programming (Phase 169). Most of them can send a
+text to a web address and nothing more. Service accounts (ADR-049) need a header, and only read.
+
+**Decision:**
+
+- *The address is the secret.* It has 256 random bits, is shown once and stored as a hash. Unknown, replaced and removed addresses give
+  the same answer. The address must not be logged: our request log names routes only, and nginx logs nothing for this path.
+- *One address, one channel, posting only.* Who gets hold of it can write there until it is replaced, and cannot read. The managers of the channel
+  decide, as they do about its members.
+- *Each address has its own stand-in sender*, like imported authors (ADR-044): no email, no sign-in, no membership. The person who made
+  the address is not shown as the author. A bot that reads and answers is something else and comes with Phase 170.
+- *Messages are marked.* The name is free text, so it could be a person's. The mark "automatic" cannot be left out.
+- *The name is fixed.* A new name would also change old messages.
+- *No mentions.* Otherwise a badly set up system could reach people who muted the channel.
+- *Removed addresses keep their row* without the hash, so the stand-in is deleted together with the organization.
+- *Two limits:* messages per address, and requests per client address, which also slows down guessing.
+
+See the [guide](incoming-messages.md) and the [Phase 169 record](releases/phase-169-incoming-messages.md).
+
+**Consequences:** A reverse proxy in front can still log the address; the guide says how to prevent it. Repeated requests post twice.
