@@ -16,6 +16,8 @@ This page describes the **implemented** Phase 1 solution. Direction comes from
 | `Audorix.Ruentis.Api` | `src/Api/` | Composition root, HTTP pipeline, setup mode and wizard API, health/OpenAPI endpoints, the SignalR hub `/hubs/chat`, problem responses, localization resources, `migrate`/`grant-role` commands. |
 | `Audorix.Ruentis.FormerName` | `src/Api/` | Starts the server under its former file name `Audorix.ChatX.Api.dll`, until 3.0 (ADR-062). |
 | `Audorix.Ruentis.Modules` | `src/Api/` | The interfaces for optional modules (ADR-074). References nothing; a promise to other people's code. |
+| `Audorix.Ruentis.PhonePush` | `src/Infrastructure/` | Sending to phones through Google and Apple, for the server and the push gateway. |
+| `Audorix.Ruentis.PushGateway` | `src/Gateway/` | The service Audorix runs (ADR-079). References only Application and PhonePush: no database model, no accounts. |
 | Test projects | `tests/` | `UnitTests`, `ArchitectureTests`, `IntegrationTests` (real SQLite/PostgreSQL). |
 
 ## Actual reference graph
@@ -33,6 +35,10 @@ flowchart LR
   Pg --> Infrastructure
   Infrastructure --> Application
   Infrastructure --> Domain
+  Infrastructure --> PhonePush
+  PhonePush --> Application
+  PushGateway --> PhonePush
+  PushGateway --> Application
   Application --> Domain
 ```
 

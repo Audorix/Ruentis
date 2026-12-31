@@ -148,6 +148,7 @@ A complete example with server-signed identities is in
 | Bots: programs that read and answer in chosen conversations | [bots.md](docs/bots.md) |
 | Encrypted files, on the server and in S3 or Azure | [encrypted-files.md](docs/encrypted-files.md) |
 | Server key: protect the saved secrets in the database | [server-key.md](docs/server-key.md) |
+| Push gateway: how phones get notifications from every server | [push-gateway.md](docs/push-gateway.md) |
 | Optional modules: install one, or write your own | [modules.md](docs/modules.md) |
 | Database migrations | [database-migrations.md](docs/database-migrations.md) |
 | Configuration reference | [development/configuration.md](docs/development/configuration.md) |
@@ -170,6 +171,7 @@ src/Core/Audorix.Ruentis.Application              use cases and ports
 src/Core/Audorix.Ruentis.Contracts                wire DTOs and error codes
 src/Infrastructure/Audorix.Ruentis.Infrastructure EF Core model, Identity, email, storage adapters
 src/Infrastructure/Audorix.Ruentis.Persistence.*  SQLite and PostgreSQL adapters with migrations
+src/Gateway/Audorix.Ruentis.PushGateway           push gateway, run by Audorix for the published app
 tests/                                          unit, architecture and integration tests
 web/apps/chat-web                               React web app, embedded chat page, widget loader
 web/packages/chat-embed                         React integration for the website chat

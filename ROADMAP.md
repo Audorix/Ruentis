@@ -483,7 +483,7 @@ of whoever published the app, so today only servers that hold those credentials 
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 125 | Push gateway: a small service run by Audorix that passes notifications from customers' servers to Google and Apple; it gets a device token and a message ID, never message text or names; each server has its own key and limits, and tokens that no longer work are reported back | Planned |
+| 125 | Push gateway: a small service run by Audorix that passes notifications from customers' servers to Google and Apple; it gets a device token and a message ID, never message text or names; each server has its own key and limits, and tokens that no longer work are reported back ([guide](docs/push-gateway.md), [record](docs/releases/phase-125-push-gateway.md)) | **Built, not running yet**. Open for the owner: the limit for free use, Google and Apple credentials, and a server for `push.ruentis.app` |
 | 126 | Servers use the gateway: administrators choose the gateway, their own credentials (for their own build of the app) or no push, and see what each choice sends where; the phone gets the text from its own server, and shows "New message" when it cannot | Planned |
 | 127 | Setup without typing: the web app shows a QR code and an "Open in the app" link that fill in the server address, or lead to the store when the app is not installed; the person confirms the server before signing in | Planned |
 | 128 | Several servers in one app: add, switch and remove servers, with separate sign-ins, drafts and unsent messages, and notifications from all of them | Planned |

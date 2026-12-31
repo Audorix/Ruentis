@@ -82,6 +82,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Website chat in Romanian (Phase 178).** Visitors with a Romanian browser see it by themselves, or choose it in the settings. The line under
   emailed answers now follows the customer's language too. The app for your team stays in English and Spanish. See
   [Phase 178](docs/releases/phase-178-website-chat-in-romanian.md).
+- **Push gateway (Phase 125).** A small service that Audorix will run, so that every company's server can notify phones. It never gets a text or a
+  name. Servers and the app start using it with the next phase; nothing changes for you yet. See [the guide](docs/push-gateway.md) and
+  [Phase 125](docs/releases/phase-125-push-gateway.md).
 
 ### Security
 

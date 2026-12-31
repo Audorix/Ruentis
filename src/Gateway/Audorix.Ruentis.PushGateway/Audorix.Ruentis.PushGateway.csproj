@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Audorix.Ruentis.PushGateway</RootNamespace>
+    <!-- Local data of a gateway started from this folder. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);data/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\Audorix.Ruentis.Application\Audorix.Ruentis.Application.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\Audorix.Ruentis.PhonePush\Audorix.Ruentis.PhonePush.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Audorix.Ruentis.UnitTests" />
+  </ItemGroup>
+
+</Project>

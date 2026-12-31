@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Audorix.Ruentis.Infrastructure.Notifications;
 using Audorix.Ruentis.IntegrationTests.Support;
+using Audorix.Ruentis.PhonePush;
 using Microsoft.Extensions.DependencyInjection;
 using static Audorix.Ruentis.IntegrationTests.Support.ApiSession;
 using static Audorix.Ruentis.IntegrationTests.Support.TestUsers;
@@ -36,8 +37,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Settings(google, apple), s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -156,8 +157,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Fast, s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -184,8 +185,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Settings(google, apple), s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -227,8 +228,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Settings(google, apple), s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -270,8 +271,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Settings(google, apple), s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -332,8 +333,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync("Sqlite");
         await using var api = await StartAsync(db, settings, s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, benId) = await SignedInAsync(api, "ben@example.org", "Ben");
@@ -380,8 +381,8 @@ public sealed class NativePushTests
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var api = await StartAsync(db, Settings(google, apple), s =>
         {
-            s.AddHttpClient(NativePushSender.FcmClientName).ConfigurePrimaryHttpMessageHandler(() => services);
-            s.AddHttpClient(NativePushSender.ApnsClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(FcmClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
+            s.AddHttpClient(ApnsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => services);
         });
         var (ana, _) = await SignedInAsync(api, "ana@example.org", "Ana");
         var (ben, _) = await SignedInAsync(api, "ben@example.org", "Ben");

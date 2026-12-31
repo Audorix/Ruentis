@@ -1,0 +1,45 @@
+# The push gateway for the published app, run by Audorix. See docs/push-gateway.md. Customers' servers do not need it.
+#
+#   docker compose -f docker/compose.push-gateway.yaml up -d --build
+#
+# Put the keys into the folder docker/secrets/push-gateway (git ignores it), readable for user 1654 of the container:
+#   firebase.json   the Firebase service account      apns.p8   the Apple key
+# and the two numbers into docker/push-gateway.env:
+#   Notifications__Apns__KeyId=...
+#   Notifications__Apns__TeamId=...
+name: ruentis-push-gateway
+
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: docker/push-gateway.Dockerfile
+    image: ruentis-push-gateway
+    env_file: push-gateway.env
+    environment:
+      Gateway__DatabasePath: /app/data/push-gateway.db
+      Notifications__Fcm__ServiceAccountFile: /run/push/firebase.json
+      Notifications__Apns__KeyFile: /run/push/apns.p8
+      # The proxy on this computer reaches the container through this network.
+      Gateway__TrustedProxies__0: 172.30.125.0/24
+    volumes:
+      - data:/app/data
+      - ./secrets/push-gateway:/run/push:ro
+    networks: [gateway]
+    ports:
+      # Only for the HTTPS proxy on this computer.
+      - "127.0.0.1:8085:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  gateway:
+    ipam:
+      config:
+        - subnet: 172.30.125.0/24
+
+volumes:
+  data:

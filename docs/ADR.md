@@ -1404,3 +1404,26 @@ cannot check whether it is true.
 See the [guide](service-accounts.md) and the [Phase 177 record](releases/phase-177-service-accounts-post.md).
 
 **Consequences:** There are three ways to post from outside. The guide says which one fits. New channels have to be chosen one by one.
+
+## ADR-079: One push gateway run by Audorix, which learns no texts and is open source
+
+**Context:** Google and Apple accept notifications only with the credentials of whoever published the app. Handing them to every company would
+let each notify the phones of all others (Phase 125).
+
+**Decision:**
+
+- *A program of its own.* It references no server code except the part that talks to Google and Apple, so it cannot come to read accounts or
+  messages. That part is shared with servers that have their own credentials.
+- *Only a token and an id pass through.* The phone asks its own server for the text. Encrypting the text for the phone would also hide it,
+  but needs keys on each phone and shows its length.
+- *Public code.* The promise that no text passes can be checked. The credentials are files outside the repository.
+- *Servers register themselves.* Waiting for a person would keep every new installation without notifications. A key is worth little alone:
+  without the tokens of phones it reaches nobody. Limits and blocking answer misuse.
+- *A server is a number.* The gateway asks for no company, address or contact.
+- *A phone counts once Google or Apple took a notification for it*, so invented tokens fill neither the file nor a limit.
+- *One process with an SQLite file.* Its rows are few and can be made again. A second gateway would need shared limits.
+
+See the [guide](push-gateway.md) and the [Phase 125 record](releases/phase-125-push-gateway.md).
+
+**Consequences:** Notifications of the published app depend on a service of Audorix; while it is down, phones show new messages only when the app
+is opened. Google and Apple still learn when a phone gets a notification, and from which number.

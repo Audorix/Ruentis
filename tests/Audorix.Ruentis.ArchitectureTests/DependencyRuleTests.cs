@@ -23,13 +23,21 @@ public sealed class DependencyRuleTests
     /// <summary>The interfaces for optional modules (Phase 173). Without references, so modules never depend on the server's insides.</summary>
     private const string Modules = "Audorix.Ruentis.Modules";
 
+    /// <summary>Sending to phones through Google and Apple, for the server and the push gateway (Phase 125).</summary>
+    private const string PhonePush = "Audorix.Ruentis.PhonePush";
+
+    /// <summary>The service Audorix runs. It knows nothing of the server's database or accounts, so it cannot come to use them.</summary>
+    private const string PushGateway = "Audorix.Ruentis.PushGateway";
+
     /// <summary>The complete allowed project graph. Adding an edge requires updating this table and the docs.</summary>
     public static TheoryData<string, string[]> AllowedProjectReferences => new()
     {
         { Domain, [] },
         { Contracts, [] },
         { Application, [Domain] },
-        { Infrastructure, [Application, Domain] },
+        { PhonePush, [Application] },
+        { PushGateway, [Application, PhonePush] },
+        { Infrastructure, [Application, Domain, PhonePush] },
         { Sqlite, [Infrastructure] },
         { PostgreSql, [Infrastructure] },
         { FormerName, [] },

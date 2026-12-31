@@ -38,6 +38,7 @@ dist/
 docker/.env
 docker/secrets/
 docker/server-key/
+docker/push-gateway.env
 *.key
 # Exported Docker image archives (large local build artifacts)
 docker/dist/

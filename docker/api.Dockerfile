@@ -12,6 +12,7 @@ COPY src/Core/Audorix.Ruentis.Domain/Audorix.Ruentis.Domain.csproj src/Core/Audo
 COPY src/Core/Audorix.Ruentis.Application/Audorix.Ruentis.Application.csproj src/Core/Audorix.Ruentis.Application/
 COPY src/Core/Audorix.Ruentis.Contracts/Audorix.Ruentis.Contracts.csproj src/Core/Audorix.Ruentis.Contracts/
 COPY src/Infrastructure/Audorix.Ruentis.Infrastructure/Audorix.Ruentis.Infrastructure.csproj src/Infrastructure/Audorix.Ruentis.Infrastructure/
+COPY src/Infrastructure/Audorix.Ruentis.PhonePush/Audorix.Ruentis.PhonePush.csproj src/Infrastructure/Audorix.Ruentis.PhonePush/
 COPY src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/Audorix.Ruentis.Persistence.Sqlite.csproj src/Infrastructure/Audorix.Ruentis.Persistence.Sqlite/
 COPY src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/Audorix.Ruentis.Persistence.PostgreSql.csproj src/Infrastructure/Audorix.Ruentis.Persistence.PostgreSql/
 COPY src/Api/Audorix.Ruentis.Api/Audorix.Ruentis.Api.csproj src/Api/Audorix.Ruentis.Api/
