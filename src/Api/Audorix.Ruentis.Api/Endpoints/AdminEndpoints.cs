@@ -325,7 +325,7 @@ internal static class AdminEndpoints
             var page = await service.SearchAsync(q, filter, skip ?? 0, take ?? 25, ct, role, sort);
             return TypedResults.Ok(new AdminUserPageResponse(page.Items.Select(ToResponse).ToList(), page.Total));
         }).RequireAuthorization(Permissions.UsersRead)
-            .WithSummary("Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff (or a role name); role: a role name or none; sort: nameAsc, nameDesc.");
+            .WithSummary("Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff, noPassword (or a role name); role: a role name or none; sort: nameAsc, nameDesc.");
         users.MapGet("/{userId:guid}", async (Guid userId, UserAdministrationService service, CancellationToken ct) =>
             TypedResults.Ok(ToResponse(await service.GetAsync(userId, ct)))).RequireAuthorization(Permissions.UsersRead);
         users.MapPost("/{userId:guid}/disable", async (Guid userId, HttpContext http, UserAdministrationService service, IServiceProvider services, CancellationToken ct) =>

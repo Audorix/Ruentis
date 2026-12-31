@@ -253,7 +253,8 @@
         "disabled": "Status: Disabled",
         "unconfirmed": "Status: Email not confirmed",
         "twoStepOn": "Two-step sign-in: On",
-        "twoStepOff": "Two-step sign-in: Off"
+        "twoStepOff": "Two-step sign-in: Off",
+        "noPassword": "No password or passkey"
       },
       "roleLabel": "Role",
       "roleFilter": {
@@ -278,6 +279,7 @@
       "disableAccount": "Disable account",
       "deleteAccount": "Delete account",
       "enabled": "Enabled",
+      "noPasswordHint": "They can sign in only through another service, such as Google or your company's sign-in. When that service is out of reach, they cannot sign in. Each of them can add a password with \"Forgot your password?\" on the sign-in page. This needs email, so do it before an outage.",
       "unconfirmedShort": "Unconfirmed",
       "plainUser": "User",
       "detailsFor": "Details of {{name}}",

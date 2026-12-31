@@ -5,8 +5,10 @@ using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Application.Realtime;
 using Audorix.Ruentis.Domain.Authorization;
+using Audorix.Ruentis.Infrastructure.Persistence;
 using Audorix.Ruentis.IntegrationTests.Support;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Audorix.Ruentis.IntegrationTests.Support.ApiSession;
 using static Audorix.Ruentis.IntegrationTests.Support.TestUsers;
@@ -168,6 +170,20 @@ public sealed class TwoStepRuleTests
         AssertStatus(HttpStatusCode.Forbidden, await cleo.PostAsync(reset));
         Assert.Equal("cannot_reset_own_two_step", await ErrorCodeAsync(await ada.PostAsync($"/api/v1/admin/users/{adaId}/reset-two-step")));
         Assert.Equal("two_step_not_on", await ErrorCodeAsync(await ada.PostAsync($"/api/v1/admin/users/{cleoId}/reset-two-step")));
+
+        // Phase 172: who depends on an outside sign-in service. A disabled account cannot sign in anyway.
+        Assert.Empty(await NamesAsync(ada, "noPassword"));
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<RuentisDbContext>().Users.Where(u => u.Id == cleoId)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.PasswordHash, (string?)null), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["Cleo"], await NamesAsync(ada, "noPassword"));
+        AssertStatus(HttpStatusCode.OK, await ada.PostAsync($"/api/v1/admin/users/{cleoId}/disable"));
+        Assert.Empty(await NamesAsync(ada, "noPassword"));
+        AssertStatus(HttpStatusCode.OK, await ada.PostAsync($"/api/v1/admin/users/{cleoId}/enable"));
+
         Assert.Equal("off", (await JsonAsync(await ada.PostAsync(reset))).GetProperty("twoStep").GetString());
         AssertStatus(HttpStatusCode.Unauthorized, await ben.GetAsync("/api/v1/users/me"));
         Assert.Single(api.Emails.To(Ben, "two-step-reset"));

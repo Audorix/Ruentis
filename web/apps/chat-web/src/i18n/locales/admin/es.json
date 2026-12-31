@@ -253,7 +253,8 @@
         "disabled": "Estado: desactivadas",
         "unconfirmed": "Estado: correo sin confirmar",
         "twoStepOn": "Verificación en dos pasos: Activada",
-        "twoStepOff": "Verificación en dos pasos: Desactivada"
+        "twoStepOff": "Verificación en dos pasos: Desactivada",
+        "noPassword": "Sin contraseña ni llave de acceso"
       },
       "roleLabel": "Rol",
       "roleFilter": {
@@ -278,6 +279,7 @@
       "disableAccount": "Desactivar cuenta",
       "deleteAccount": "Eliminar cuenta",
       "enabled": "Activa",
+      "noPasswordHint": "Solo pueden iniciar sesión con otro servicio, como Google o el inicio de sesión de su empresa. Cuando ese servicio no está disponible, no pueden iniciar sesión. Cada persona puede añadir una contraseña con «¿Olvidó su contraseña?» en la página de inicio de sesión. Para ello hace falta el correo, así que hágalo antes de una interrupción.",
       "unconfirmedShort": "Sin confirmar",
       "plainUser": "Usuario",
       "detailsFor": "Detalles de {{name}}",

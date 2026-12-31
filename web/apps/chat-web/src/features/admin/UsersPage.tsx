@@ -88,7 +88,7 @@ export function UsersPage({ canManage, canReadPermissions, currentUserId }: { ca
           <SearchBox id="admin-user-search" label={t('admin.users.search')} value={query} onChange={setQuery} />
           <label className="visually-hidden" htmlFor="admin-user-status">{t('admin.users.statusLabel')}</label>
           <select id="admin-user-status" className="form-select" value={status} onChange={(e) => filterBy(setStatus)(e.target.value)}>
-            {['all', 'enabled', 'disabled', 'unconfirmed', 'twoStepOn', 'twoStepOff'].map((f) => <option key={f} value={f}>{t(`admin.users.status.${f}`)}</option>)}
+            {['all', 'enabled', 'disabled', 'unconfirmed', 'twoStepOn', 'twoStepOff', 'noPassword'].map((f) => <option key={f} value={f}>{t(`admin.users.status.${f}`)}</option>)}
           </select>
           <button type="submit" className="btn btn-primary">{t('admin.search')}</button>
           <label className="visually-hidden" htmlFor="admin-user-sort">{t('admin.sortLabel')}</label>
@@ -96,6 +96,7 @@ export function UsersPage({ canManage, canReadPermissions, currentUserId }: { ca
             {['nameAsc', 'nameDesc'].map((s) => <option key={s} value={s}>{t(`admin.sort.${s}`)}</option>)}
           </select>
         </form>
+        {status === 'noPassword' && <p className="cx-adm-note cx-muted">{t('admin.users.noPasswordHint')}</p>}
         {!data ? (
           error === null && <Loading />
         ) : data.items.length === 0 ? (

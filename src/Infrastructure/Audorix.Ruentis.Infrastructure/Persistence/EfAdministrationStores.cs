@@ -173,6 +173,10 @@ internal sealed class EfAdminDirectory(RuentisDbContext db, TimeProvider time) :
             case "twostepoff":
                 users = users.Where(x => !x.User.TwoFactorEnabled && x.User.PasswordHash != null && !db.UserPasskeys.Any(p => p.UserId == x.User.Id));
                 break;
+            case "nopassword":
+                // Phase 172: who cannot sign in while an outside sign-in service is out of reach.
+                users = users.Where(x => x.User.DisabledAtUtc == null && x.User.PasswordHash == null && !db.UserPasskeys.Any(p => p.UserId == x.User.Id));
+                break;
             default:
                 var filterRole = Domain.Authorization.Roles.Active.FirstOrDefault(r => string.Equals(r, filter, StringComparison.OrdinalIgnoreCase)) ?? filter;
                 users = users.Where(x => db.UserRoles.Any(ur => ur.UserId == x.User.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == filterRole)));

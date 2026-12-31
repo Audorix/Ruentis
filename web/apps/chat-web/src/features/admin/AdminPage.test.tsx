@@ -77,6 +77,7 @@ describe('AdminPage', () => {
       'GET /api/v1/admin/overview': () => json(503, {}),
       'GET /api/v1/admin/users?filter=all&skip=0&take=8': list,
       'GET /api/v1/admin/users?filter=twoStepOn&skip=0&take=8': list,
+      'GET /api/v1/admin/users?filter=noPassword&skip=0&take=8': () => json(200, { items: [{ ...ana(false), twoStep: 'provider' }], total: 1 }),
       'POST /api/v1/admin/users/u-ana/reset-two-step': () => json(200, { ...ana(false), twoStep: 'off', activeSessions: 0 }),
       'GET /api/v1/admin/settings': () => json(200, twoStepSettings),
       'PUT /api/v1/admin/settings': (init) => {
@@ -88,7 +89,10 @@ describe('AdminPage', () => {
     window.history.replaceState(null, '', '/admin?tab=users');
     const { unmount } = render(<AuthProvider><AdminPage /></AuthProvider>);
     await screen.findByText('ana@example.org');
+    await user.selectOptions(screen.getByLabelText('Status'), 'No password or passkey');
+    expect(await screen.findByText(/This needs email, so do it before an outage/)).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Status'), 'Two-step sign-in: On');
+    expect(screen.queryByText(/so do it before an outage/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Manage Ana' }));
     const panel = screen.getByRole('dialog', { name: 'Details of Ana' });
     expect(within(panel).getByText('Two-step sign-in').nextElementSibling).toHaveTextContent('On');

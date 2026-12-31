@@ -30,7 +30,8 @@ public sealed record AdminOrganizationDetail(AdminOrganizationView Organization,
 /// <summary>Read model for administration screens.</summary>
 public interface IAdminDirectory
 {
-    /// <param name="filter"><c>all</c>, <c>enabled</c>, <c>disabled</c>, <c>unconfirmed</c>, <c>twoStepOn</c>, <c>twoStepOff</c> or a role name (older clients).</param>
+    /// <param name="filter"><c>all</c>, <c>enabled</c>, <c>disabled</c>, <c>unconfirmed</c>, <c>twoStepOn</c>, <c>twoStepOff</c>,
+    /// <c>noPassword</c> (enabled, with neither a password nor a passkey) or a role name (older clients).</param>
     /// <param name="role">Redesign 2026-11: an installation role name, or <c>none</c> for accounts without one.</param>
     /// <param name="sort"><c>nameAsc</c> (default) or <c>nameDesc</c>.</param>
     Task<AdminUserPage> SearchUsersAsync(
