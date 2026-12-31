@@ -17,7 +17,7 @@ internal static class IntegrationSetup
     public static IServiceCollection AddRuentisIntegrations(this IServiceCollection services)
     {
         services.AddOptions<IntegrationSettings>().BindConfiguration(IntegrationSettings.SectionName)
-            .Validate(s => s.IsValid(), "Integrations: RetryWindow must be 1 minute to 14 days, HistoryRetention between RetryWindow and 365 days, and RequestsPerMinute 1 to 100000, and IncomingMessagesPerMinute 1 to 10000.")
+            .Validate(s => s.IsValid(), "Integrations: RetryWindow must be 1 minute to 14 days, HistoryRetention between RetryWindow and 365 days, RequestsPerMinute 1 to 100000, and IncomingMessagesPerMinute and BotMessagesPerMinute 1 to 10000.")
             .ValidateOnStart();
         services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ServiceAccountAuthenticationHandler>(ServiceAccountAuthenticationHandler.SchemeName, null);
         services.AddAuthorizationBuilder()
@@ -33,6 +33,7 @@ internal static class IntegrationSetup
             return RateLimitPartition.Get($"integration|{address}|{limit}", _ => new ScaleOut.CounterRateLimiter(counter, $"integration:{address}", limit, TimeSpan.FromMinutes(1)));
         }));
         IncomingMessageEndpoints.AddRateLimit(services);
+        services.AddBots();
         services.AddHostedService<WebhookWorker>();
         return services;
     }

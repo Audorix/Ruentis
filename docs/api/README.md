@@ -144,6 +144,13 @@ remove one. The whole `url` is only in the answer that makes or replaces it. `PO
 `text`, or plain text, and answers 204. It needs no sign-in and no antiforgery token. These messages have `automated: true`, and their
 `actor` is the name of the address.
 
+Bots take part in conversations (Phase 170, [guide](../bots.md)). Administrators of an organization use `GET` and `POST
+/api/v1/organizations/{id}/bots`, `PUT` and `DELETE …/{botId}` and `POST …/{botId}/key`; the `key` is only in the answers that make one.
+`GET …/bots/available` lists what a member can chat with or add, and `POST /api/v1/conversations/{id}/bots` (`{botId}`) adds one to a group or
+channel. It is removed like any member. The bot itself sends `Authorization: Bearer rtbot_…` and uses only `/api/v1/bot`: `GET /messages`,
+`GET /conversations`, `POST /conversations/{id}/messages` and `POST /conversations/{id}/confirm`. People in all answers have `bot: true` when they
+are one.
+
 Members can link documents from OneDrive and SharePoint (`microsoft`, Phase 81) and Google Drive (`google`,
 Phase 82) once the organization has set it up. `/api/v1/organizations/{id}/drives` has the status of each
 drive. `/drives/{provider}` below it has `/settings` for owners and administrators, and `/items`, `/sites` (only

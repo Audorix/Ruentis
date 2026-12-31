@@ -8,7 +8,7 @@ import { dueReminders, unreadConversations } from '@/activity';
 import { ReminderList, SavedList, ScheduledList } from '@/PlanningLists';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { isHidden } from '@/blocking';
-import { errorText, formatTime, hiddenText, planningTexts, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, namedWithBot, planningTexts, t } from '@/i18n';
 import { conversationName, excerpt, messageTarget } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -180,7 +180,7 @@ export default function ActivityScreen() {
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                   <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.text }}>
-                    <Text style={{ fontWeight: '700' }}>{item.entry.actor?.displayName ?? t.someone}</Text>
+                    <Text style={{ fontWeight: '700' }}>{namedWithBot(item.entry.actor?.displayName ?? t.someone, item.entry.actor)}</Text>
                     <Text style={{ color: palette.muted }}>
                       {' · '}
                       {item.conversationType === 'direct' ? t.directMessage : conversationName({ type: item.conversationType as ConversationSummaryResponse['type'], title: item.conversationTitle ?? '', counterpart: null })}
@@ -216,7 +216,7 @@ export default function ActivityScreen() {
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                     <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.text, fontWeight: '700' }}>
-                      {conversationName(item)}
+                      {namedWithBot(conversationName(item), item.counterpart)}
                       {item.muted ? <Text style={{ color: palette.muted, fontWeight: '400' }}> · {t.muted}</Text> : null}
                     </Text>
                     <Text style={{ color: palette.muted, fontSize: 12 }}>{formatTime(item.lastActivityAtUtc)}</Text>
@@ -251,7 +251,7 @@ export default function ActivityScreen() {
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                   <Text numberOfLines={2} style={{ flexShrink: 1, color: palette.text }}>
-                    <Text style={{ fontWeight: '700' }}>{item.entry.actor?.displayName ?? t.someone}</Text>
+                    <Text style={{ fontWeight: '700' }}>{namedWithBot(item.entry.actor?.displayName ?? t.someone, item.entry.actor)}</Text>
                     <Text style={{ color: palette.muted }}> {t.reason[item.reason] ?? ''}</Text>
                     {item.reason !== 'direct' && (
                       <Text style={{ fontWeight: '600' }}>

@@ -195,7 +195,7 @@ public sealed partial class ConversationService
         }
 
         var next = (await store.ListActiveParticipantsAsync(room.Id, cancellationToken).ConfigureAwait(false))
-            .Where(p => p.UserId != leavingUserId && !p.IsGuest && p.IsActive)
+            .Where(p => p.UserId != leavingUserId && !p.IsGuest && !p.IsBot && p.IsActive)
             .OrderByDescending(p => p.Role).ThenBy(p => p.JoinedAtUtc).FirstOrDefault();
         if (next is null)
         {

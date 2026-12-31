@@ -5,6 +5,11 @@
     "description": "REST API of Ruentis. Application endpoints live under /api/v1/.",
     "version": "v1"
   },
+  "servers": [
+    {
+      "url": "http://localhost:5080/"
+    }
+  ],
   "paths": {
     "/api/v1/incoming/{secret}": {
       "post": {
@@ -532,6 +537,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportAppCrashRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/bots": {
+      "post": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "Adds a bot to a group or channel the caller manages. It reads from then on. It is removed like any other member.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBotRequest"
               }
             }
           },
@@ -10135,7 +10174,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": { }
               }
             }
           }
@@ -10236,7 +10275,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": { }
               }
             }
           }
@@ -10264,7 +10303,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": { }
               }
             }
           }
@@ -10292,7 +10331,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": { }
               }
             }
           }
@@ -14112,6 +14151,234 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/bots": {
+      "get": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "The organization's bots, without their keys (owners and administrators).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "Makes a bot (owners and administrators). Its key is in this answer only.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/bots/available": {
+      "get": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "The bots a member can chat with or add to groups and channels they manage.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvailableBotResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/bots/{botId}": {
+      "put": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "Changes what a bot is allowed, or pauses or resumes it. This takes effect at once.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "botId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "Withdraws a bot for good: its key stops working and it leaves every group and channel. Its messages stay.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "botId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/bots/{botId}/key": {
+      "post": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "Makes a new key. The previous one stops working at once.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "botId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/widgets": {
       "get": {
         "tags": [
@@ -14959,6 +15226,170 @@
         }
       }
     },
+    "/api/v1/bot": {
+      "get": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "The bot the key belongs to, also while it is paused.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotSelfResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bot/conversations": {
+      "get": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "The conversations the bot is in now.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotConversationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bot/messages": {
+      "get": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "Messages the bot has not confirmed yet, oldest first in each conversation: limit (1-100, default 50), wait (up to 25 seconds for the next one). Without the bot's own and other bots' messages.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotMessagesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bot/conversations/{conversationId}/confirm": {
+      "post": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "Confirms everything in the conversation up to the sequence. It is not delivered again, and people see it as read.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBotMessagesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/bot/conversations/{conversationId}/messages": {
+      "post": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "Sends a message as the bot, optionally as a reply or in a thread. @everyone notifies nobody extra.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendBotMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentBotMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/widget/{widgetId}/config": {
       "get": {
         "tags": [
@@ -15583,6 +16014,18 @@
           },
           "requiresPassword": {
             "type": "boolean"
+          }
+        }
+      },
+      "AddBotRequest": {
+        "required": [
+          "botId"
+        ],
+        "type": "object",
+        "properties": {
+          "botId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -17174,6 +17617,42 @@
           }
         }
       },
+      "AvailableBotResponse": {
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "description",
+          "directChats",
+          "mayAdd"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "directChats": {
+            "type": "boolean"
+          },
+          "mayAdd": {
+            "type": "boolean"
+          }
+        }
+      },
       "AvatarResponse": {
         "required": [
           "initials"
@@ -17291,6 +17770,275 @@
           }
         }
       },
+      "BotAuthorResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BotConversationResponse": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "person",
+          "confirmedSequence"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "person": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmedSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "BotKeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "BotMessageResponse": {
+        "required": [
+          "id",
+          "conversationId",
+          "conversationType",
+          "conversationTitle",
+          "sequence",
+          "author",
+          "text",
+          "sentAtUtc",
+          "mentionsBot",
+          "replyToId",
+          "threadId",
+          "automated",
+          "files"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationType": {
+            "type": "string"
+          },
+          "conversationTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "author": {
+            "$ref": "#/components/schemas/BotAuthorResponse"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mentionsBot": {
+            "type": "boolean"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "automated": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationFileResponse"
+            }
+          }
+        }
+      },
+      "BotMessagesResponse": {
+        "required": [
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotMessageResponse"
+            }
+          }
+        }
+      },
+      "BotResponse": {
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "description",
+          "managersMayAdd",
+          "directChats",
+          "paused",
+          "keyEnding",
+          "rooms",
+          "createdAtUtc",
+          "lastUsedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "managersMayAdd": {
+            "type": "boolean"
+          },
+          "directChats": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "keyEnding": {
+            "type": "string"
+          },
+          "rooms": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "BotSelfResponse": {
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "organizationId",
+          "paused"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        }
+      },
       "CaptchaConfigurationResponse": {
         "required": [
           "provider",
@@ -17339,6 +18087,32 @@
                 "$ref": "#/components/schemas/ExternalTicketResponse"
               }
             ]
+          }
+        }
+      },
+      "ChangeBotRequest": {
+        "required": [
+          "description",
+          "managersMayAdd",
+          "directChats",
+          "paused"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "managersMayAdd": {
+            "type": "boolean"
+          },
+          "directChats": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
           }
         }
       },
@@ -17660,6 +18434,22 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ConfirmBotMessagesRequest": {
+        "required": [
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -18564,6 +19354,35 @@
             "items": {
               "$ref": "#/components/schemas/AccessControlPermissionRequest"
             }
+          }
+        }
+      },
+      "CreateBotRequest": {
+        "required": [
+          "name",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "managersMayAdd": {
+            "type": "boolean",
+            "default": false
+          },
+          "directChats": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -20983,7 +21802,7 @@
           }
         }
       },
-      "JsonElement": {},
+      "JsonElement": { },
       "LinkedDocumentResponse": {
         "required": [
           "provider",
@@ -22284,7 +23103,7 @@
           "kind": {
             "type": "string"
           },
-          "value": {},
+          "value": { },
           "hasValue": {
             "type": "boolean"
           },
@@ -23222,7 +24041,7 @@
           "kind": {
             "type": "string"
           },
-          "value": {},
+          "value": { },
           "source": {
             "type": "string"
           },
@@ -23794,6 +24613,50 @@
           }
         }
       },
+      "SendBotMessageRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientMessageId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "mentionUserIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "SendContactRequest": {
         "required": [
           "userId"
@@ -23938,6 +24801,37 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "SentBotMessageResponse": {
+        "required": [
+          "id",
+          "conversationId",
+          "sequence",
+          "sentAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "sentAtUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -26395,6 +27289,10 @@
           "deleted": {
             "type": "boolean",
             "default": false
+          },
+          "bot": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -27251,6 +28149,9 @@
       "name": "App"
     },
     {
+      "name": "Bots"
+    },
+    {
       "name": "Search"
     },
     {
@@ -27324,6 +28225,9 @@
     },
     {
       "name": "Realtime"
+    },
+    {
+      "name": "Bot API"
     },
     {
       "name": "Widget (visitors)"

@@ -41,7 +41,7 @@ page, not the order of the work; each section says what comes first.
 | **155-158** | [Two-step sign-in](#two-step-sign-in) | Protect accounts with codes from an app, recovery codes and passkeys. |
 | **159-163** | [Encryption and security review](#encryption-and-security-review) | Protect stored secrets, files and backups, and have outside experts test the product. |
 | **164-167** | [Company accounts and compliance](#company-accounts-and-compliance) | Access that ends when someone leaves the company, personal data requests and legal hold. |
-| **168-171** | [Imports, bots and desktop app](#imports-bots-and-desktop-app) | Moving from Microsoft Teams and messages from other systems are done. Bots in chosen conversations are planned. An app for Windows and Mac is a candidate, not scheduled yet. |
+| **168-171** | [Imports, bots and desktop app](#imports-bots-and-desktop-app) | Moving from Microsoft Teams and messages from other systems and bots in chosen conversations are done. An app for Windows and Mac is a candidate, not scheduled yet. |
 | **172** | [Standby chat](#standby-chat) | Keep a company talking on its own server when its usual chat service is down. |
 | **173-178** | [AI Agent Studio](#ai-agent-studio-separate-commercial-product) | Public groundwork for optional modules, and a separate commercial product for AI agents. |
 | | [Branding removal](#branding-removal) | A paid key that hides the copyright notice the license requires. |
@@ -657,12 +657,12 @@ events (Phase 85). The rest would extend this.
 | --- | --- | --- |
 | 168 | Import from Microsoft Teams, with the same dry run, report and safe retries as the Slack import. Microsoft has no export to download, so a script the company runs makes the file ([guide](docs/teams-import.md), [record](docs/releases/phase-168-microsoft-teams-import.md)). Not tried with a real Microsoft 365 tenant yet | **Done** |
 | 169 | Incoming messages: a secret web address per channel, so that another system can post there without programming; limits, a clear sender name, and a way to replace or remove the address ([guide](docs/incoming-messages.md), [record](docs/releases/phase-169-incoming-messages.md)) | **Done** |
-| 170 | Bots: an account marked as a bot that is added to chosen conversations, reads and answers only there, and is approved by an administrator ([scope](#what-bots-will-include)) | Planned |
+| 170 | Bots: an account marked as a bot that is added to chosen conversations, reads and answers only there, and is approved by an administrator ([scope](#what-bots-include), [guide](docs/bots.md), [record](docs/releases/phase-170-bots.md)) | **Done** |
 | 171 | Desktop app for Windows and Mac: start with the computer, notifications and an unread count, several servers, and automatic updates. The installable web app covers much of this today | Candidate |
 
-### What bots will include
+### What bots include
 
-Phase 170 is not built yet. It comes after the mobile app release and before Phase 96. Its scope:
+Built in Phase 170, before Phase 96:
 
 - **Account.** A bot is its own kind of account, not a person. It cannot sign in like one and is always
   shown with a **Bot** label. An administrator approves it and can pause or withdraw it.

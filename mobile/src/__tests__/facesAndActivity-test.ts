@@ -44,6 +44,10 @@ describe('receipts', () => {
     expect([3, 4, 5, 6].map((sequence) => receiptText(receiptOf({ sequence }, all, 'me', 'group'), 'en'))).toEqual(['Read by 1 of 2', 'Delivered to 2 of 2', 'Delivered to 1 of 2', 'Sent']);
     expect(receiptText(receiptOf({ sequence: 3 }, two, 'me', 'group'), 'es')).toBe('Leído por 1 de 1');
     expect(receiptText(receiptOf({ sequence: 1 }, [all[0]!], 'me', 'direct'), 'en')).toBe('Sent');
+    const bot = person('bot', 9, 9);
+    bot.user.bot = true;
+    expect(receiptText(receiptOf({ sequence: 3 }, [...all, bot], 'me', 'group'), 'en')).toBe('Read by 1 of 2');
+    expect(receiptText(receiptOf({ sequence: 3 }, [all[0]!, bot], 'me', 'direct'), 'en')).toBe('Read');
   });
 
   it('only moves forward, and reading includes receiving', () => {

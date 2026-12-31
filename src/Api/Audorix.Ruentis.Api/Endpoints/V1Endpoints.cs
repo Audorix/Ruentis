@@ -52,6 +52,7 @@ internal static class V1Endpoints
         group.MapAdminEndpoints();
         group.MapBusinessEndpoints();
         Integrations.IncomingMessageEndpoints.MapIncomingAddressEndpoints(group);
+        Integrations.BotEndpoints.MapBotEndpoints(group);
         Widgets.WidgetEndpoints.MapWidgetAdminEndpoints(group);
         Search.SearchSetup.MapSearchEndpoints(group);
         Notifications.NotificationSetup.MapNotificationEndpoints(group);

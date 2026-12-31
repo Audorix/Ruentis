@@ -429,7 +429,8 @@ public sealed partial class ConversationService(
     IOptionsSnapshot<ConversationSettings> settings,
     Attachments.IAttachmentStore attachments,
     IScopedAccessStore? scopedAccess = null,
-    Realtime.PresenceDirectory? presence = null)
+    Realtime.PresenceDirectory? presence = null,
+    Integrations.IBotStore? bots = null)
 {
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 100;
@@ -453,7 +454,8 @@ public sealed partial class ConversationService(
             await RequireOrganizationMemberAsync(userId, orgId, cancellationToken).ConfigureAwait(false);
         }
 
-        if (!await MayIncludeAsync(userId, otherUserId, organizationId, cancellationToken).ConfigureAwait(false))
+        var withBot = await MayChatWithBotAsync(otherUserId, organizationId, cancellationToken).ConfigureAwait(false);
+        if (!withBot && !await MayIncludeAsync(userId, otherUserId, organizationId, cancellationToken).ConfigureAwait(false))
         {
             throw new ResourceNotFoundException("user_not_found");
         }
@@ -502,7 +504,9 @@ public sealed partial class ConversationService(
             store.Add(conversation);
             store.Add(created);
             store.Add(ConversationParticipant.Join(Guid.CreateVersion7(now), conversation.Id, userId, ParticipantRole.Member, created.Sequence, now));
-            store.Add(ConversationParticipant.Join(Guid.CreateVersion7(now), conversation.Id, otherUserId, ParticipantRole.Member, created.Sequence, now));
+            store.Add(withBot
+                ? ConversationParticipant.JoinBot(Guid.CreateVersion7(now), conversation.Id, otherUserId, created.Sequence, now)
+                : ConversationParticipant.Join(Guid.CreateVersion7(now), conversation.Id, otherUserId, ParticipantRole.Member, created.Sequence, now));
             if (await store.TrySaveChangesAsync(cancellationToken).ConfigureAwait(false))
             {
                 await NotifyAsync([userId, otherUserId], conversation, "created", cancellationToken).ConfigureAwait(false);
@@ -1092,7 +1096,7 @@ public sealed partial class ConversationService(
             store.Add(ConversationEvent.Record(Guid.CreateVersion7(now), conversation, ConversationEventKind.MemberLeft, userId, null, null, now));
 
             var remaining = (await store.ListActiveParticipantsAsync(conversationId, cancellationToken).ConfigureAwait(false))
-                .Where(p => p.UserId != userId)
+                .Where(p => p.UserId != userId && !p.IsBot)
                 .ToList();
             if (wasOwner && remaining.Count > 0 && remaining.All(p => p.Role != ParticipantRole.Owner))
             {
@@ -1171,11 +1175,16 @@ public sealed partial class ConversationService(
 
     /// <summary>
     /// The organization side of access for an active participant: website visitors (Phase 10) need
-    /// nothing more; guests (Phase 11) an active guest record in an organization that allows guests;
+    /// nothing more; bots (Phase 170) their administrator's permission; guests (Phase 11) an active guest record in an organization that allows guests;
     /// everyone else active membership, plus active workspace membership for channels.
     /// </summary>
     private async Task<bool> MayUseAsync(Conversation conversation, ConversationParticipant participant, CancellationToken cancellationToken)
     {
+        if (participant.IsBot)
+        {
+            return await MayUseAsBotAsync(participant, cancellationToken).ConfigureAwait(false);
+        }
+
         if (conversation.OrganizationId is not { } org || participant.IsVisitor)
         {
             return true;

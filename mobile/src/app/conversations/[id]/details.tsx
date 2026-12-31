@@ -9,7 +9,7 @@ import { afterSheetMs } from '@/chat/useAfterSheet';
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SheetBack, SheetMenu } from '@/components';
 import { ConversationFace, Face, useOnline } from '@/Face';
 import { memberActions, placeOf, type Member } from '@/groups';
-import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, onlineText, privateTexts, roleText, t } from '@/i18n';
+import { archiveChannelText, channelText, channelVisibility, confirmText, countText, errorText, groupText, levelTexts, namedWithBot, onlineText, privateTexts, roleText, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -194,7 +194,7 @@ export default function DetailsScreen() {
               <ConversationFace conversation={c} size={64} online={here} />
               <View style={{ flex: 1 }}>
                 <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: '700' }}>
-                  {c.title}
+                  {namedWithBot(c.title, c.counterpart)}
                 </Text>
                 {here && <Text style={muted}>{onlineText}</Text>}
               </View>
@@ -253,9 +253,9 @@ export default function DetailsScreen() {
                   <Face user={member.user} online={online.has(member.user.id)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: palette.text, fontSize: 16 }}>
-                      {member.user.displayName}
+                      {namedWithBot(member.user.displayName, member.user)}
                     </Text>
-                    <Text style={{ color: palette.muted, fontSize: 13 }}>{[roleText(member.role), online.has(member.user.id) && onlineText, member.host && channelText('host')].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: palette.muted, fontSize: 13 }}>{[!member.user.bot && roleText(member.role), online.has(member.user.id) && onlineText, member.host && channelText('host')].filter(Boolean).join(' · ')}</Text>
                   </View>
                   {(actions.remove || actions.roles.length > 0) && (
                     <Pressable
@@ -278,7 +278,7 @@ export default function DetailsScreen() {
           {c.type === 'website' && c.organizationId && (
             <OutlineButton title={t.supportOpenCase} onPress={() => router.push({ pathname: '/support/[id]', params: { id, org: c.organizationId! } })} />
           )}
-          {c.type === 'direct' && c.counterpart && !c.counterpart.deleted && (
+          {c.type === 'direct' && c.counterpart && !c.counterpart.deleted && !c.counterpart.bot && (
             <OutlineButton
               title={privateTexts.menuItem}
               onPress={() => router.push({ pathname: '/private/new', params: { userId: c.counterpart!.id, name: c.counterpart!.displayName, ...(c.organizationId ? { org: c.organizationId } : {}) } })}

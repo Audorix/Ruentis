@@ -5,7 +5,7 @@ import pagesEs from '../../web/apps/chat-web/src/i18n/locales/pages/es.json';
 import reportsEn from '../../web/apps/chat-web/src/i18n/locales/moderation/en.json';
 import reportsEs from '../../web/apps/chat-web/src/i18n/locales/moderation/es.json';
 import languageNames from '../../web/apps/chat-web/src/shared/translationLanguages.json';
-import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse, ReportReason } from '@contracts';
+import type { AiReceiver, ConversationEntryResponse, ConversationSummaryResponse, ReportReason, UserSummary } from '@contracts';
 import { ApiError } from './api/client';
 import type { Receipt } from './receipts';
 
@@ -855,6 +855,11 @@ function importSource(source: string | null | undefined): string {
 type EntryForText = Pick<ConversationEntryResponse, 'kind' | 'actor' | 'subject' | 'text' | 'replyTo'>;
 const webEntries: Record<Language, Record<string, string>> = { en: webEn.conversations.entries, es: webEs.conversations.entries };
 const webRoles: Record<Language, Record<string, string>> = { en: webEn.conversations.roles, es: webEs.conversations.roles };
+
+/** Phase 170: a name, with a label when it belongs to a program and not to a person. */
+export function namedWithBot(name: string, user: Pick<UserSummary, 'bot'> | null | undefined, lang: Language = language): string {
+  return user?.bot ? `${name} · ${(lang === 'es' ? webEs : webEn).conversations.bot}` : name;
+}
 
 /** One readable line for a timeline event, with the web app's texts ("Ana pinned a message: …"). */
 export function describeEntry(entry: EntryForText, type: ConversationSummaryResponse['type'] | undefined, lang: Language = language): string {

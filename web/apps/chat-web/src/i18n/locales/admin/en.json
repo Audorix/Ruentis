@@ -932,7 +932,13 @@
         "organization_ai_switched_off": "AI switched off",
         "auth_passkey_added": "Passkey added",
         "auth_passkey_removed": "Passkey removed",
-        "auth_organization_sso_connected": "Organization sign-in connected"
+        "auth_organization_sso_connected": "Organization sign-in connected",
+        "organization_bot_created": "Bot created",
+        "organization_bot_changed": "Bot changed",
+        "organization_bot_paused": "Bot paused",
+        "organization_bot_resumed": "Bot resumed",
+        "organization_bot_key_replaced": "Bot key replaced",
+        "organization_bot_withdrawn": "Bot withdrawn"
       }
     },
     "searchIndex": {

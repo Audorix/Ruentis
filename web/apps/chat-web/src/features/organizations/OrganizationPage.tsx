@@ -21,6 +21,7 @@ import * as api from './organizationsApi';
 import { OrganizationMark, organizationInitials } from './OrganizationMark';
 import { OrganizationDomainsSection } from './OrganizationDomainsSection';
 import { OrganizationDriveSection } from './OrganizationDriveSection';
+import { OrganizationBotsSection } from './OrganizationBotsSection';
 import { OrganizationFileStoreSection } from './OrganizationFileStoreSection';
 import { OrganizationDirectorySection } from './OrganizationDirectorySection';
 import { OrganizationIntegrationsSection } from './OrganizationIntegrationsSection';
@@ -310,6 +311,7 @@ function Organization() {
             {canManage && <OrganizationDriveSection organizationId={organization.id} provider="google" />}
             {canManage && <OrganizationFileStoreSection organizationId={organization.id} />}
             {canManage && <OrganizationIntegrationsSection organizationId={organization.id} />}
+            {canManage && <OrganizationBotsSection organizationId={organization.id} />}
             {canManage && <OrganizationTicketsSection organizationId={organization.id} />}
             {canManage && <OrganizationAiSection organizationId={organization.id} />}
             {canManage && <OrganizationSpeechSection organizationId={organization.id} />}

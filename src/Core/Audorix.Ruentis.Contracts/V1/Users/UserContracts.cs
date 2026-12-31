@@ -28,7 +28,8 @@ public sealed record TwoStepRuleOrganizationResponse(Guid Id, string Name, DateO
 
 /// <summary>Another user as shown to the caller. Never includes the email address.</summary>
 /// <param name="Deleted">The account was deleted; show a localized "Deleted user" instead of <paramref name="DisplayName"/>.</param>
-public sealed record UserSummaryResponse(Guid Id, string DisplayName, AvatarResponse Avatar, bool Deleted = false);
+/// <param name="Bot">Not a person but a bot of the organization; show a "Bot" label with the name (Phase 170).</param>
+public sealed record UserSummaryResponse(Guid Id, string DisplayName, AvatarResponse Avatar, bool Deleted = false, bool Bot = false);
 
 /// <summary>Two-step sign-in of the signed-in account (Phase 155).</summary>
 /// <param name="Available">False for accounts without a password: they use the second step of their sign-in provider.</param>

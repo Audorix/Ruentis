@@ -428,7 +428,7 @@ internal static class OrganizationEndpoints
     }
 
     internal static UserSummaryResponse ToUser(UserSummary user) =>
-        new(user.Id, user.DisplayName, new AvatarResponse(user.Initials, UserEndpoints.PhotoUrl(user.Id, user.PhotoVersion), user.GeneratedAvatarStyle, user.GeneratedAvatarSeed), user.Deleted);
+        new(user.Id, user.DisplayName, new AvatarResponse(user.Initials, UserEndpoints.PhotoUrl(user.Id, user.PhotoVersion), user.GeneratedAvatarStyle, user.GeneratedAvatarSeed), user.Deleted, user.Bot);
 
     private static OrganizationResponse ToResponse(OrganizationView view) => new(
         view.Organization.Id,

@@ -1321,6 +1321,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
 
+                    b.Property<bool>("IsBot")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_bot");
+
                     b.Property<bool>("IsGuest")
                         .HasColumnType("boolean")
                         .HasColumnName("is_guest");
@@ -2345,6 +2349,83 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         {
                             t.HasCheckConstraint("ck_installation_singleton", "singleton = 1");
                         });
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.Bot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("DirectChats")
+                        .HasColumnType("boolean")
+                        .HasColumnName("direct_chats");
+
+                    b.Property<string>("KeyEnding")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("key_ending");
+
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key_hash");
+
+                    b.Property<long?>("LastUsedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_used_at_ticks");
+
+                    b.Property<bool>("ManagersMayAdd")
+                        .HasColumnType("boolean")
+                        .HasColumnName("managers_may_add");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bots");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bots_key_hash");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_bots_organization_id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bots_user_id");
+
+                    b.ToTable("bots", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.IncomingAddress", b =>
@@ -6179,6 +6260,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_workspace_imports_users_user_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.Bot", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bots_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.IncomingAddress", b =>

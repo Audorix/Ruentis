@@ -8,7 +8,7 @@ import { ruentis, type ScheduledMessageResponse } from './api/ruentis';
 import { isHidden } from './blocking';
 import { TimeSheet } from './chat/TimeSheet';
 import { ErrorText, LinkButton, OutlineButton } from './components';
-import { errorText, failureText, fileCount, fill, formatTime, hiddenText, messageText, planningTexts as texts, savedTexts, sessionTime, t } from './i18n';
+import { errorText, failureText, fileCount, fill, formatTime, hiddenText, messageText, namedWithBot, planningTexts as texts, savedTexts, sessionTime, t } from './i18n';
 import { conversationName, excerpt, messageTarget } from './search';
 import { useSession } from './session';
 import { usePalette } from './theme';
@@ -124,7 +124,7 @@ function MessageRow({ conversationId, type, title, entry, when, due, children }:
       <Pressable accessibilityRole="button" onPress={() => router.push(messageTarget(conversationId, entry))} style={{ gap: 4 }}>
         <Text style={{ color: due ? palette.primary : palette.muted, fontSize: 13, fontWeight: due ? '700' : '400' }}>{when}</Text>
         <Text numberOfLines={1} style={{ color: palette.text }}>
-          <Text style={{ fontWeight: '700' }}>{entry.actor?.displayName ?? t.someone}</Text>
+          <Text style={{ fontWeight: '700' }}>{namedWithBot(entry.actor?.displayName ?? t.someone, entry.actor)}</Text>
           <Text style={{ color: palette.muted }}>
             {' · '}
             {placeOf(type, title)}

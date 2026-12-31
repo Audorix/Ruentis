@@ -53,6 +53,7 @@ import { isRetryable, readLocalDraft, readOutbox, writeLocalDraft, writeOutbox }
 import { ReactionBar, ReactionPicker, ThreadPanel, ThreadSummary, upsertEntry, withReactions } from './reactionsAndThreads';
 import * as business from '../business/businessApi';
 import { ChannelMark } from '../business/ChannelMark';
+import { BotTag } from '../../shared/components/BotTag';
 import { startPrivateChat } from '../private/privateChatsApi';
 
 /** Opened now and then: loaded with their texts when they are. */
@@ -823,11 +824,11 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
   const reportOf = (entry: ConversationEntryResponse) => {
     const author = entry.actor;
     if (isWebsite || !author || author.id === me || entry.deletedAtUtc) return undefined;
-    return () => report({ person: author, conversationId: c.id, messageId: entry.id, organizationName: c.organizationName, canBlock: !blocked.has(author.id) });
+    return () => report({ person: author, conversationId: c.id, messageId: entry.id, organizationName: c.organizationName, canBlock: !author.bot && !blocked.has(author.id) });
   };
   const blockOf = (entry: ConversationEntryResponse) => {
     const author = entry.actor;
-    if (isWebsite || !author || author.id === me) return undefined;
+    if (isWebsite || !author || author.id === me || author.bot) return undefined;
     if (blocked.has(author.id)) return () => void unblockUser(author.id).catch(setError);
     return () =>
       void confirm({
@@ -884,10 +885,12 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
       if (other.lastDeliveredSequence >= entry.sequence) return t('messages.delivered');
       return t('messages.sent');
     }
-    const read = others.filter((p) => p.lastReadSequence >= entry.sequence).length;
-    if (read > 0) return t('messages.readBy', { count: read, total: others.length });
-    const delivered = others.filter((p) => p.lastDeliveredSequence >= entry.sequence).length;
-    return delivered > 0 ? t('messages.deliveredTo', { count: delivered, total: others.length }) : t('messages.sent');
+    // Phase 170: how many people; a bot is not one.
+    const people = others.filter((p) => !p.user.bot);
+    const read = people.filter((p) => p.lastReadSequence >= entry.sequence).length;
+    if (read > 0) return t('messages.readBy', { count: read, total: people.length });
+    const delivered = people.filter((p) => p.lastDeliveredSequence >= entry.sequence).length;
+    return delivered > 0 ? t('messages.deliveredTo', { count: delivered, total: people.length }) : t('messages.sent');
   };
 
   return (
@@ -923,7 +926,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
         )}
         <div className="min-w-0 flex-grow-1">
           <h2 id="conversation-title" className="cx-card-title text-truncate">
-            {isChannel && <ChannelMark visibility={c.visibility} />} {c.title || t('conversations.unknownPerson')}
+            {isChannel && <ChannelMark visibility={c.visibility} />} {c.title || t('conversations.unknownPerson')} <BotTag user={c.counterpart} />
           </h2>
           <p className="cx-meta mb-0">
             {isWebsite && <span className="badge cx-website-badge me-1">{t('conversations.types.website')}</span>}
@@ -963,7 +966,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
               </button>
             </>
           )}
-          {!isGroup && c.counterpart && !c.counterpart.deleted && (
+          {!isGroup && c.counterpart && !c.counterpart.deleted && !c.counterpart.bot && (
             <button
               type="button"
               className="btn btn-sm cx-private-start"
@@ -997,8 +1000,8 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
               isWebsite
                 ? []
                 : !isGroup && !isChannel
-                  ? c.counterpart && !c.counterpart.deleted ? [c.counterpart] : []
-                  : detail.participants.map((p) => p.user).filter((u) => u.id !== me && !u.deleted)
+                  ? c.counterpart && !c.counterpart.deleted && !c.counterpart.bot ? [c.counterpart] : []
+                  : detail.participants.map((p) => p.user).filter((u) => u.id !== me && !u.deleted && !u.bot)
             }
             onStartPrivate={(person) =>
               void act(async () => {
@@ -1598,7 +1601,7 @@ function MessageItem({
       {!mine && entry.actor && <Avatar user={entry.actor} size="sm" />}
       <div className="cx-message-stack">
         <div className="cx-message-head">
-          {(showAuthor || !mine) && !mine && <span className="cx-message-author">{entry.actor?.displayName ?? t('conversations.someone')}</span>}
+          {(showAuthor || !mine) && !mine && <span className="cx-message-author">{entry.actor?.displayName ?? t('conversations.someone')} <BotTag user={entry.actor} /></span>}
           <time dateTime={entry.createdAtUtc} title={formatDateTime(entry.createdAtUtc, language)}>
             {new Date(entry.createdAtUtc).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}
           </time>

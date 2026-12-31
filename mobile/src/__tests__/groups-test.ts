@@ -31,6 +31,11 @@ describe('memberActions', () => {
     expect(memberActions(group('administrator'), member('b', 'member'), 'me')).toEqual({ roles: [], remove: true });
     expect(memberActions(group('administrator'), member('b', 'administrator'), 'me')).toEqual({ roles: [], remove: false });
     expect(memberActions(group('member'), member('b', 'member'), 'me')).toEqual({ roles: [], remove: false });
+    // Phase 170: a bot never gets a role.
+    const bot = member('b', 'member');
+    bot.user.bot = true;
+    expect(memberActions(group('owner'), bot, 'me')).toEqual({ roles: [], remove: true });
+    expect(memberActions(group('member'), bot, 'me')).toEqual({ roles: [], remove: false });
   });
 
   it('offers managers of a channel to make others managers, but not guests or the host', () => {

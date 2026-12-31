@@ -1253,3 +1253,29 @@ text to a web address and nothing more. Service accounts (ADR-049) need a header
 See the [guide](incoming-messages.md) and the [Phase 169 record](releases/phase-169-incoming-messages.md).
 
 **Consequences:** A reverse proxy in front can still log the address; the guide says how to prevent it. Repeated requests post twice.
+
+## ADR-073: Bots are marked accounts that ask for their messages
+
+**Context:** A program should be able to read and answer in chosen conversations (Phase 170). Incoming addresses (ADR-072) only post, and
+service accounts (ADR-049) only read support cases. AI participants (Phase 96) will need the same kind of account.
+
+**Decision:**
+
+- *A bot belongs to one organization.* Its administrators create it, which is the approval, and decide who may add it. There are no bots across
+  the installation: their operator would read conversations of organizations that never agreed.
+- *Its account is a stand-in without email or sign-in*, like imported authors (ADR-044). The key opens only `/api/v1/bot`, never the API for
+  people, and a session never opens `/api/v1/bot`.
+- *The label comes from the table of bots, not from the name*, and the row stays after withdrawal. So old messages keep it, and nobody can leave
+  it out.
+- *Membership is the only right to read.* A bot is a participant like others, and sees messages after its joining. Before a message is
+  posted, the server checks this again while it holds the lock of the conversation, so removal also stops a message on its way.
+- *The bot asks; Ruentis does not call it.* A request can wait up to 25 seconds. A program behind a firewall works without an address of its own,
+  and nothing has to be repeated or signed. What it has not confirmed is delivered again.
+- *Confirming is its read position.* Sending does not move it, or a bot would skip messages that arrived in between.
+- *Bots do not get messages of bots*, so they cannot answer each other for ever.
+- *A bot never manages anything*, does not become the owner when the last person leaves, and is not counted under "Read by".
+- *No personal groups, private chats or website chats.* Nobody there could approve a bot for everyone, or visitors would not know about it.
+
+See the [guide](bots.md) and the [Phase 170 record](releases/phase-170-bots.md).
+
+**Consequences:** Programs have to keep asking. They do not hear about edits and deletions. An old mobile app does not know the label.

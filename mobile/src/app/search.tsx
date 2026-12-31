@@ -6,7 +6,7 @@ import type { SearchResultResponse } from '@contracts';
 import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { isHidden } from '@/blocking';
-import { errorText, formatTime, hiddenText, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, namedWithBot, t } from '@/i18n';
 import { conversationName, excerpt, highlight, messageTarget, queryTerms, searchable } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -136,7 +136,7 @@ export default function SearchScreen() {
                 </Text>
                 <Text style={{ color: palette.muted, fontSize: 12 }}>{formatTime(m.createdAtUtc)}</Text>
               </View>
-              <Text style={{ color: palette.muted, fontSize: 13 }}>{m.actor?.displayName ?? t.someone}</Text>
+              <Text style={{ color: palette.muted, fontSize: 13 }}>{namedWithBot(m.actor?.displayName ?? t.someone, m.actor)}</Text>
               {!!text && (
                 <Text numberOfLines={3} style={{ color: palette.text }}>
                   {highlight(text, terms).map((part, i) =>

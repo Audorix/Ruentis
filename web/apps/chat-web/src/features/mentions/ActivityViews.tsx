@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsHidden } from '../moderation/reporting';
 import { navigate } from '../../app/router';
 import type { AwaitingReplyItemResponse, ConversationSummaryResponse } from '../../shared/api/contracts';
+import { BotTag } from '../../shared/components/BotTag';
 import { Avatar } from '../../shared/components/Avatar';
 import { FormAlert } from '../../shared/components/Field';
 import { NavIcon } from '../../shared/components/NavIcon';
@@ -105,6 +106,7 @@ export function UnreadList({ onMarkAll, onChanged }: { onMarkAll: (action: (() =
                 <div className="cx-mention-content">
                   <div className="cx-mention-line">
                     <strong>{name(c)}</strong>
+                    <BotTag user={c.counterpart} />
                     <span className="cx-tab-count" aria-label={t('activity.unread.count', { count: c.unreadCount })}>{c.unreadCount}</span>
                     {c.organizationName && <span className="cx-muted">· {c.organizationName}</span>}
                     {c.muted && <span className="cx-muted">· {t('activity.unread.muted')}</span>}

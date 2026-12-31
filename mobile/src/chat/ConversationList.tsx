@@ -8,7 +8,7 @@ import { isHidden } from '@/blocking';
 import { isUnreachable } from '@/api/client';
 import { ruentis, type DraftResponse } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
-import { channelText, contactText, countText, errorText, fill, formatTime, hiddenText, onlineText, privateTexts, support, t } from '@/i18n';
+import { channelText, contactText, countText, errorText, fill, formatTime, hiddenText, namedWithBot, onlineText, privateTexts, support, t } from '@/i18n';
 import { ConversationFace, useOnline } from '@/Face';
 import { incomingRequests } from '@/people';
 import { invitationsIn } from '@/privateChats';
@@ -278,7 +278,7 @@ export function ConversationList({ archive = false, visits, open = router.push, 
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={[item.title, isOnline(item) && onlineText, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && t.unreadCount(item.unreadCount), summary(item), formatTime(item.lastActivityAtUtc)].filter(Boolean).join(', ')}
+            accessibilityLabel={[namedWithBot(item.title, item.counterpart), isOnline(item) && onlineText, item.partnerRoom && t.partnerRoom, item.unreadCount > 0 && t.unreadCount(item.unreadCount), summary(item), formatTime(item.lastActivityAtUtc)].filter(Boolean).join(', ')}
             accessibilityState={{ selected: item.id === openId }}
             onPress={() => item.id !== openId && open({ pathname: '/conversations/[id]', params: { id: item.id, title: item.title } })}
             style={({ pressed }) => ({
@@ -296,7 +296,7 @@ export function ConversationList({ archive = false, visits, open = router.push, 
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text numberOfLines={1} style={{ flexShrink: 1, color: palette.text, fontSize: 16, fontWeight: item.unreadCount > 0 ? '700' : '500' }}>
-                  {item.title}
+                  {namedWithBot(item.title, item.counterpart)}
                   {item.partnerRoom && <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '600' }}>{`  ${t.partnerRoom}`}</Text>}
                 </Text>
                 <Text style={{ color: palette.muted, fontSize: 12 }}>{formatTime(item.lastActivityAtUtc)}</Text>

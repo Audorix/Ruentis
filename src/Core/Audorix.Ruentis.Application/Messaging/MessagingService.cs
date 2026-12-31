@@ -218,6 +218,7 @@ public sealed partial class MessagingService(
             var saved = false;
             await using (var appendLock = await store.LockForAppendAsync(conversation, cancellationToken).ConfigureAwait(false))
             {
+                await conversations.RequireStillAllowedAsync(me, cancellationToken).ConfigureAwait(false);
                 var now = time.GetUtcNow();
                 entry = ConversationEvent.Post(Guid.CreateVersion7(now), conversation, userId, key, body ?? string.Empty, replyTo, options.MaxLength, now,
                     allowEmptyBody: files.Count > 0 || linked is { Count: > 0 });
@@ -269,7 +270,8 @@ public sealed partial class MessagingService(
                 }
 
                 // The sender has obviously read their own message; a thread reply moves only the thread's read position.
-                if (entry.InMainTimeline)
+                // A bot confirms what it has read itself (Phase 170): others may have written meanwhile.
+                if (entry.InMainTimeline && !me.IsBot)
                 {
                     me.MarkRead(entry.Sequence, conversation.LastSequence);
                 }
@@ -656,7 +658,8 @@ public sealed partial class MessagingService(
             throw new RequestValidationException("mentionUserIds", "too_many_mentions");
         }
 
-        var broadcast = (everyone || here) && conversation.Type is ConversationType.Group or ConversationType.Channel;
+        // From a bot, @everyone stays text (Phase 170), as in messages from other systems.
+        var broadcast = (everyone || here) && !me.IsBot && conversation.Type is ConversationType.Group or ConversationType.Channel;
         if (named.Count == 0 && !broadcast)
         {
             return [];
@@ -670,7 +673,7 @@ public sealed partial class MessagingService(
             throw new RequestValidationException("mentionUserIds", "mention_invalid");
         }
 
-        if (broadcast && participants.Count > settings.Value.EveryoneMentionLimit && me.Role == ParticipantRole.Member)
+        if (broadcast && participants.Count(p => !p.IsBot) > settings.Value.EveryoneMentionLimit && me.Role == ParticipantRole.Member)
         {
             throw new ForbiddenException("mention_everyone_forbidden");
         }
@@ -679,7 +682,7 @@ public sealed partial class MessagingService(
         if (broadcast)
         {
             var seen = named.ToHashSet();
-            var others = participants.Where(p => p.UserId != me.UserId && !seen.Contains(p.UserId)).ToList();
+            var others = participants.Where(p => p.UserId != me.UserId && !p.IsBot && !seen.Contains(p.UserId)).ToList();
             var online = everyone ? null : await presence.OnlineAmongAsync(others.Select(p => p.UserId).ToList(), cancellationToken).ConfigureAwait(false);
             foreach (var p in others)
             {
@@ -771,8 +774,9 @@ public sealed partial class MessagingService(
             return;
         }
 
-        var others = (await store.ListActiveParticipantsAsync(conversation.Id, cancellationToken).ConfigureAwait(false))
-            .Where(p => p.UserId != userId).Select(p => p.UserId).ToList();
+        var participants = (await store.ListActiveParticipantsAsync(conversation.Id, cancellationToken).ConfigureAwait(false))
+            .Where(p => p.UserId != userId).ToList();
+        var others = participants.Select(p => p.UserId).ToList();
         var blocks = await contacts.ListBlockPartnersAsync(userId, cancellationToken).ConfigureAwait(false);
         if (others.Any(blocks.Contains))
         {
@@ -783,6 +787,12 @@ public sealed partial class MessagingService(
         if (summaries.Values.Any(s => s.Deleted))
         {
             throw new ForbiddenException("recipient_deleted");
+        }
+
+        if (participants.FirstOrDefault(p => p.IsBot) is { } bot
+            && !await conversations.MayChatWithBotAsync(bot.UserId, conversation.OrganizationId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ForbiddenException("bot_unavailable");
         }
     }
 }

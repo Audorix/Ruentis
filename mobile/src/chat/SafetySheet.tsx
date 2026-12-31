@@ -40,7 +40,7 @@ function Sheet({ target, onClose }: { target: SafetyTarget; onClose: () => void 
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const name = target.person.displayName;
-  const canBlock = !blocked.has(target.person.id);
+  const canBlock = !target.person.bot && !blocked.has(target.person.id);
   const text = { color: palette.text, fontSize: 16 };
   const muted = { color: palette.muted };
 

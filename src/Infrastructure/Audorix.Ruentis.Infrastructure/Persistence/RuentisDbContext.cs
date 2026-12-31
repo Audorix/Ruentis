@@ -130,6 +130,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Integrations.IncomingAddress> IncomingAddresses => Set<Domain.Integrations.IncomingAddress>();
 
+    public DbSet<Domain.Integrations.Bot> Bots => Set<Domain.Integrations.Bot>();
+
     public DbSet<Domain.Integrations.Webhook> Webhooks => Set<Domain.Integrations.Webhook>();
 
     public DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries => Set<Domain.Integrations.WebhookDelivery>();

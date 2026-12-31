@@ -34,12 +34,20 @@ describe('texts of the up-front download', () => {
   it('the chat and the frame around it use no text that only pages load', () => {
     const files = startFiles(resolve(import.meta.dirname, '../main.tsx'));
     expect(files.size).toBeGreaterThan(50);
-    const later = keysOf(pages, '');
+    // Error codes are not named one by one in the code: they have their own check below.
+    const later = keysOf(pages, '').filter((key) => !key.startsWith('errors.'));
     const missing = [...files].flatMap(([path, code]) =>
       [...code.matchAll(/['"`]([a-zA-Z]+\.[\w.]*)/g)].map(([, key]) => key!)
         .filter((key) => later.some((text) => text === key || (key.endsWith('.') && text.startsWith(key))))
         .map((key) => `${path.replace(/\\/g, '/').split('/src/')[1]}: ${key}`));
     expect(missing).toEqual([]);
+  });
+
+  // The chat shows an error by its code. Only errors of the settings pages may wait for `pages`.
+  it('error texts that load later belong to pages', () => {
+    const ofPages = /^(widget|webhook|service_account|incoming_address|file_store|file_move|imports?|domain|directory|organization_(sso|domain)|branding|(disable_)?automatic_enrollment|remove_organization_sso|bots?)_/;
+    expect(Object.keys(pages.errors).filter((code) => !ofPages.test(code.replace(/^webhooks_/, 'webhook_').replace(/^(service_account|incoming_address)(e?s)_/, '$1_')))).toEqual([]);
+    expect(Object.keys(start.errors)).toContain('bot_unavailable');
   });
 
   it('no text is in both files', () => {

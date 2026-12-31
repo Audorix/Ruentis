@@ -736,6 +736,13 @@ public sealed class ConversationParticipant
     public bool IsGuest { get; private set; }
 
     /// <summary>
+    /// A bot of the organization (Phase 170): takes part by its administrator's permission instead of
+    /// a membership, which is checked at every read and write. Never a manager. Its read position is
+    /// what it has confirmed itself.
+    /// </summary>
+    public bool IsBot { get; private set; }
+
+    /// <summary>
     /// Phase 76: when a guest's access to this room ends; null for everyone else. A guest also needs
     /// an active <see cref="OrganizationGuest"/> record.
     /// </summary>
@@ -768,6 +775,12 @@ public sealed class ConversationParticipant
 
     public static ConversationParticipant Join(Guid id, Guid conversationId, Guid userId, ParticipantRole role, long visibleFromSequence, DateTimeOffset nowUtc) =>
         new(Require.Id(id), Require.Id(conversationId), Require.Id(userId), Require.Defined(role), RequireSequence(visibleFromSequence), Require.Utc(nowUtc));
+
+    public static ConversationParticipant JoinBot(Guid id, Guid conversationId, Guid botUserId, long visibleFromSequence, DateTimeOffset nowUtc) =>
+        new(Require.Id(id), Require.Id(conversationId), Require.Id(botUserId), ParticipantRole.Member, RequireSequence(visibleFromSequence), Require.Utc(nowUtc))
+        {
+            IsBot = true,
+        };
 
     public static ConversationParticipant JoinVisitor(Guid id, Guid conversationId, Guid visitorUserId, long visibleFromSequence, DateTimeOffset nowUtc) =>
         new(Require.Id(id), Require.Id(conversationId), Require.Id(visitorUserId), ParticipantRole.Member, RequireSequence(visibleFromSequence), Require.Utc(nowUtc))
@@ -811,6 +824,11 @@ public sealed class ConversationParticipant
         if (IsGuest && role != ParticipantRole.Member)
         {
             throw new DomainRuleException("guest_role_fixed", "Guests cannot manage conversations.");
+        }
+
+        if (IsBot && role != ParticipantRole.Member)
+        {
+            throw new DomainRuleException("bot_role_fixed", "Bots cannot manage conversations.");
         }
 
         Role = Require.Defined(role);

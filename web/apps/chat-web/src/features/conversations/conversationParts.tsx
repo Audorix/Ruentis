@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { navigate } from '../../app/router';
 import type { ConversationDetailResponse, ConversationEntryResponse, ParticipantRole, UserSummary } from '../../shared/api/contracts';
+import { loadTextSections } from '../../i18n/i18n';
 import { Avatar } from '../../shared/components/Avatar';
+import { BotTag } from '../../shared/components/BotTag';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { Field } from '../../shared/components/Field';
 import { useAuth } from '../auth/AuthContext';
@@ -11,14 +13,23 @@ import { listContacts } from '../contacts/contactsApi';
 import { listMembers } from '../organizations/organizationsApi';
 import * as api from './conversationsApi';
 
+const AddBot = lazy(async () => ({ default: (await Promise.all([import('../bots/AddBot'), loadTextSections('pages')]))[0].AddBot }));
+
+/** Bots of the organization that take part in direct chats (Phase 170). */
+const chattingBots = (organizationId: string): Promise<UserSummary[]> =>
+  import('../bots/botsApi').then((bots) => bots.listAvailableBots(organizationId)).then(
+    (list) => list.filter((b) => b.directChats).map((b) => ({ id: b.userId, displayName: b.name, avatar: { initials: b.name.slice(0, 1).toUpperCase() }, bot: true })),
+    () => [],
+  );
+
 /** Pieces shared by the conversation list and the conversation view. */
-export function useCandidates(organizationId: string) {
+export function useCandidates(organizationId: string, withBots = false) {
   const { user } = useAuth();
   const [people, setPeople] = useState<UserSummary[]>([]);
   useEffect(() => {
     let current = true;
     const load = organizationId
-      ? listMembers(organizationId).then((m) => m.members.map((x) => x.user))
+      ? Promise.all([listMembers(organizationId), withBots ? chattingBots(organizationId) : []]).then(([m, bots]) => [...m.members.map((x) => x.user), ...bots])
       : listContacts().then((c) => c.map((x) => x.user));
     load.then(
       (list) => current && setPeople(list.filter((p) => p.id !== user?.id)),
@@ -27,7 +38,7 @@ export function useCandidates(organizationId: string) {
     return () => {
       current = false;
     };
-  }, [organizationId, user?.id]);
+  }, [organizationId, withBots, user?.id]);
   return people;
 }
 
@@ -64,6 +75,7 @@ export function PeoplePicker({
               />
               <Avatar user={p} size="sm" />
               <span className="text-truncate">{p.displayName}</span>
+              <BotTag user={p} />
             </label>
           ))}
         </div>
@@ -122,9 +134,10 @@ export function GroupDetails({
               <span className="d-flex align-items-center gap-2 min-w-0">
                 <Avatar user={p.user} size="sm" />
                 <span className="text-truncate">{p.user.displayName}</span>
+                <BotTag user={p.user} />
               </span>
               <span className="d-flex gap-2 flex-wrap justify-content-end align-items-center">
-                {isOwner && !self ? (
+                {isOwner && !self && !p.user.bot ? (
                   <select
                     className="form-select form-select-sm w-auto"
                     aria-label={t('conversations.roleFor', { name: p.user.displayName })}
@@ -138,7 +151,7 @@ export function GroupDetails({
                     ))}
                   </select>
                 ) : (
-                  <span className="cx-meta">{t(`conversations.roles.${p.role}`)}</span>
+                  !p.user.bot && <span className="cx-meta">{t(`conversations.roles.${p.role}`)}</span>
                 )}
                 {canRemove && (
                   <button
@@ -174,6 +187,11 @@ export function GroupDetails({
             {t('conversations.addPeople')}
           </button>
         </form>
+      )}
+      {canManage && c.organizationId && (
+        <Suspense fallback={null}>
+          <AddBot organizationId={c.organizationId} conversationId={c.id} members={detail.participants.map((p) => p.user)} onAdded={() => void act(() => Promise.resolve())} />
+        </Suspense>
       )}
 
       <button

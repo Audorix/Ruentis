@@ -14,7 +14,8 @@ export function receiptOf(
   userId: string,
   type: ConversationSummaryResponse['type'],
 ): Receipt {
-  const others = participants.filter((p) => p.user.id !== userId);
+  // Phase 170: a group counts people; a bot is not one.
+  const others = participants.filter((p) => p.user.id !== userId && (type === 'direct' || !p.user.bot));
   const read = others.filter((p) => p.lastReadSequence >= entry.sequence).length;
   const delivered = others.filter((p) => p.lastDeliveredSequence >= entry.sequence).length;
   const of = others.length <= 1 && type !== 'group' ? null : others.length;

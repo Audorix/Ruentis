@@ -109,6 +109,51 @@ describe('ConversationView', () => {
     expect(historyLoads).toBe(loadsBefore);
   });
 
+  it('labels a bot and counts only people as readers (Phase 170)', async () => {
+    const helper = { id: 'u-bot', displayName: 'Helper', avatar: { initials: 'H' }, bot: true };
+    const group = { ...conversation, type: 'group', scope: 'organization', organizationId: 'o1', organizationName: 'Acme', title: 'Project', counterpart: null, myRole: 'owner', lastSequence: 3, lastReadSequence: 3 };
+    const joined = '2026-11-22T09:00:00Z';
+    mockFetch({
+      'GET /api/v1/auth/config': () => json(200, authConfig),
+      'GET /api/v1/users/me': () => json(200, me),
+      'GET /api/v1/conversations/c1/translation': () => json(200, { available: false, reason: 'ai_not_allowed', receiver: null, automatic: false }),
+      'GET /api/v1/conversations/c1': () => json(200, {
+        conversation: group,
+        description: null,
+        participants: [
+          { user: ana, role: 'owner', joinedAtUtc: joined, lastDeliveredSequence: 3, lastReadSequence: 3 },
+          { user: ben, role: 'member', joinedAtUtc: joined, lastDeliveredSequence: 3, lastReadSequence: 3 },
+          { user: helper, role: 'member', joinedAtUtc: joined, lastDeliveredSequence: 3, lastReadSequence: 3 },
+        ],
+      }),
+      'GET /api/v1/conversations/c1/history': () => json(200, {
+        ...history,
+        items: [
+          { id: 'm2', sequence: 2, kind: 'message', actor: helper, subject: null, text: null, body: 'Ready.', createdAtUtc: joined, version: 1, clientMessageId: 'h-1' },
+          { id: 'm3', sequence: 3, kind: 'message', actor: ana, subject: null, text: null, body: 'Thanks', createdAtUtc: joined, version: 1, clientMessageId: 'a-1' },
+        ],
+      }),
+      'GET /api/v1/organizations/o1/members': () => json(200, { members: [], invitations: [] }),
+      'GET /api/v1/organizations/o1/bots/available': () => json(200, []),
+    });
+    const user = userEvent.setup();
+    render(
+      <AuthProvider>
+        <RealtimeProvider factory={() => new FakeHub().asHub()}>
+          <ConversationView conversationId="c1" onChanged={() => undefined} />
+        </RealtimeProvider>
+      </AuthProvider>,
+    );
+
+    const message = (await screen.findByText('Ready.')).closest('li')!;
+    expect(within(message).getByText('Bot')).toBeInTheDocument();
+    expect(screen.getByText(/Read by 1 of 1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByLabelText('Role for Ben')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Role for Helper')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Helper from the conversation' })).toBeInTheDocument();
+  });
+
   describe('translation (Phases 88 and 89)', () => {
     const receiver = { provider: 'Anthropic', host: 'api.anthropic.com', local: false, shared: false };
     const asked: string[] = [];

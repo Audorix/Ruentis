@@ -259,7 +259,7 @@ export function useMessageTools(
     ...(options.inThread ? {} : { openThread }),
     ...(selected && translator.canTranslate(selected) && !translator.find(selected)?.text ? { translate: { language: translator.language, run: translation.translate } } : {}),
     ...(canPin ? { togglePin, toggleFilePin } : {}),
-    ...(reportable ? { report: aboutAuthor('report'), ...(blocked.has(selected.actor!.id) ? { unblock } : { block: aboutAuthor('block') }) } : {}),
+    ...(reportable ? { report: aboutAuthor('report'), ...(blocked.has(selected.actor!.id) ? { unblock } : selected.actor!.bot ? {} : { block: aboutAuthor('block') }) } : {}),
   };
 
   return {

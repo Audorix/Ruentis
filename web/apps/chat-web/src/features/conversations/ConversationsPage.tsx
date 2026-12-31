@@ -14,6 +14,7 @@ import { useRealtime } from '../realtime/RealtimeContext';
 import * as api from './conversationsApi';
 import { listDrafts } from '../planning/planningApi';
 import { useIsHidden } from '../moderation/reporting';
+import { BotTag } from '../../shared/components/BotTag';
 import { PeoplePicker, useCandidates } from './conversationParts';
 import { ConversationView } from './ConversationView';
 
@@ -255,7 +256,7 @@ function Conversations() {
         <ConversationAvatar item={item} />
         <span className="cx-conversation-text">
           <span className="cx-conversation-top">
-            <span className="cx-conversation-name">{item.title || t('conversations.unknownPerson')}</span>
+            <span className="cx-conversation-name">{item.title || t('conversations.unknownPerson')} <BotTag user={item.counterpart} /></span>
             <time className="cx-conversation-time" dateTime={item.lastMessage?.createdAtUtc ?? item.lastActivityAtUtc}>
               {listTime(item.lastMessage?.createdAtUtc ?? item.lastActivityAtUtc, i18n.language, t)}
             </time>
@@ -367,7 +368,7 @@ function Conversations() {
 
 function ConversationAvatar({ item }: { item: ConversationSummaryResponse }) {
   const { presence } = useRealtime();
-  if (item.counterpart) return <Avatar user={item.counterpart} size="sm" presence={presence.get(item.counterpart.id)} />;
+  if (item.counterpart) return <Avatar user={item.counterpart} size="sm" presence={item.counterpart.bot ? undefined : presence.get(item.counterpart.id)} />;
   const initials = item.title.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   return <Avatar user={{ id: item.id, avatar: { initials } }} size="sm" />;
 }
@@ -381,7 +382,7 @@ function NewConversation({ onCreated, onCancel }: { onCreated: (id: string) => v
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const people = useCandidates(organizationId);
+  const people = useCandidates(organizationId, kind === 'direct');
 
   useEffect(() => {
     listOrganizations().then(setOrganizations, () => setOrganizations([]));

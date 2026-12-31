@@ -22,7 +22,7 @@ internal sealed class EfNotificationStore(RuentisDbContext db, TimeProvider time
             where e.Kind == ConversationEventKind.Message && e.DeletedAtUtc == null
                   && EF.Property<long>(e, RuentisDbContext.CreatedAtTicks) > after && EF.Property<long>(e, RuentisDbContext.CreatedAtTicks) <= before
             join p in db.ConversationParticipants.AsNoTracking() on e.ConversationId equals p.ConversationId
-            where p.Status == ParticipantStatus.Active && p.NotificationLevel != NotificationLevel.Nothing && !p.IsVisitor && p.UserId != e.ActorUserId
+            where p.Status == ParticipantStatus.Active && p.NotificationLevel != NotificationLevel.Nothing && !p.IsVisitor && !p.IsBot && p.UserId != e.ActorUserId
                   && e.Sequence > p.LastNotifiedSequence && e.Sequence >= p.VisibleFromSequence
             let mentioned = db.MessageMentions.Any(m => m.EntryId == e.Id && m.UserId == p.UserId)
             // Main timeline: unread in the conversation. Thread replies kept in the thread (Phase 16):

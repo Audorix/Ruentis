@@ -448,7 +448,7 @@ public sealed class NotificationService(
                 var followers = entry.InMainTimeline ? null : (await conversations.ListThreadFollowerIdsAsync(entry.ThreadRootId!.Value, cancellationToken).ConfigureAwait(false)).ToHashSet();
                 var mentioned = mentionsByEntry.TryGetValue(entry.Id, out var ids) ? ids.ToHashSet() : [];
                 var candidates = participants
-                    .Where(p => p.UserId != entry.ActorUserId && !p.IsVisitor && entry.Sequence >= p.VisibleFromSequence)
+                    .Where(p => p.UserId != entry.ActorUserId && !p.IsVisitor && !p.IsBot && entry.Sequence >= p.VisibleFromSequence)
                     .Where(p => mentioned.Contains(p.UserId)
                         ? p.WantsNotification(mentioned: true)
                         : p.WantsNotification(mentioned: false) && (followers is null || followers.Contains(p.UserId)))

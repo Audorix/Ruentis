@@ -8,6 +8,7 @@ import type {
   ConversationDetailResponse, ConversationEntryResponse, ConversationSummaryResponse, MessageContextResponse, SearchCountsResponse,
   SearchResultResponse, UserSummary,
 } from '../../shared/api/contracts';
+import { BotTag } from '../../shared/components/BotTag';
 import { Avatar } from '../../shared/components/Avatar';
 import { FormAlert } from '../../shared/components/Field';
 import { NavIcon } from '../../shared/components/NavIcon';
@@ -464,7 +465,7 @@ function ResultCard({ item, terms, asFile, selected, onSelect, onToggleSaved }: 
             {asFile && files.length > 0 ? (
               <strong><Marked text={files.map((f) => f.fileName).join(', ')} terms={terms} /></strong>
             ) : (
-              <strong>{author}</strong>
+              <><strong>{author}</strong> <BotTag user={message.actor} /></>
             )}
             <time dateTime={message.createdAtUtc} title={formatDateTime(message.createdAtUtc, i18n.language)}>{resultTime(message.createdAtUtc, i18n.language, t)}</time>
           </span>
@@ -586,7 +587,7 @@ function ContextEntry({ entry, direct, separator, target, terms }: { direct: boo
         {entry.actor && <Avatar user={entry.actor} size="sm" />}
         <div className="cx-context-content">
           <div className="cx-context-head">
-            <strong>{entry.actor?.displayName ?? t('conversations.someone')}</strong>
+            <strong>{entry.actor?.displayName ?? t('conversations.someone')}</strong> <BotTag user={entry.actor} />
             <time dateTime={entry.createdAtUtc}>{new Date(entry.createdAtUtc).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}</time>
           </div>
           {entry.deletedAtUtc ? (

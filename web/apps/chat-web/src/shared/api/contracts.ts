@@ -210,6 +210,8 @@ export interface UserSummary {
   avatar: AvatarResponse;
   /** The account was deleted (Phase 13); the client shows a localized "Deleted user". */
   deleted?: boolean;
+  /** Phase 170: a program, not a person. Always shown with a label. */
+  bot?: boolean;
 }
 
 /** A message found by search (Phase 14), with its conversation. */
@@ -475,6 +477,33 @@ export interface ConversationEntryResponse {
 }
 
 /** Phase 169: a secret address another system posts to, without the secret. */
+/** Phase 170: an account for a program, as its administrators see it. */
+export interface BotResponse {
+  id: string;
+  userId: string;
+  name: string;
+  description: string | null;
+  /** Whoever manages a group or channel may add it there; otherwise only administrators. */
+  managersMayAdd: boolean;
+  directChats: boolean;
+  paused: boolean;
+  keyEnding: string;
+  /** In how many groups and channels it is. */
+  rooms: number;
+  createdAtUtc: string;
+  lastUsedAtUtc: string | null;
+}
+
+/** A bot a member can chat with or add to a conversation they manage. */
+export interface AvailableBotResponse {
+  id: string;
+  userId: string;
+  name: string;
+  description: string | null;
+  directChats: boolean;
+  mayAdd: boolean;
+}
+
 export interface IncomingAddressResponse {
   id: string;
   name: string;

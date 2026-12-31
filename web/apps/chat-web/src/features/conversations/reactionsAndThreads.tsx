@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { useTranslation } from 'react-i18next';
 import type { ConversationEntryResponse, ReactionResponse } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
+import { BotTag } from '../../shared/components/BotTag';
 import { FormAlert } from '../../shared/components/Field';
 import { formatDateTime } from '../../shared/format';
 import { AttachmentList } from '../attachments/Attachments';
@@ -424,7 +425,7 @@ export function ThreadPanel({
         {entry.actor && <Avatar user={entry.actor} size="sm" />}
         <div className="min-w-0 flex-grow-1">
           <div className="cx-message-author">
-            {(showAuthor || !mine) && (entry.actor?.displayName ?? t('conversations.someone'))}{' '}
+            {(showAuthor || !mine) && (entry.actor?.displayName ?? t('conversations.someone'))} <BotTag user={entry.actor} />{' '}
             <time className="cx-meta" dateTime={entry.createdAtUtc}>
               {formatDateTime(entry.createdAtUtc, language)}
             </time>

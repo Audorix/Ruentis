@@ -43,6 +43,8 @@ export function placeOf(detail: ConversationDetailResponse, channel: ChannelDeta
 /** What you may do with one person: the roles to offer, and whether you may remove them. */
 export function memberActions(place: Pick<Place, 'kind' | 'myRole' | 'canManage'>, member: Member, meId: string | undefined): { roles: Member['role'][]; remove: boolean } {
   if (!place.canManage || member.user.id === meId) return { roles: [], remove: false };
+  // Phase 170: a bot never manages anything; whoever manages the place can take it out.
+  if (member.user.bot) return { roles: [], remove: true };
   if (place.kind === 'channel') {
     return { roles: member.role === 'guest' || member.host ? [] : [member.role === 'manager' ? 'member' : 'manager'], remove: true };
   }

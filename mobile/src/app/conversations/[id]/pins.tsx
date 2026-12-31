@@ -10,7 +10,7 @@ import { canPinIn } from '@/chat/rules';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { showFile } from '@/chat/showFile';
 import { formatSize } from '@/files';
-import { errorText, formatTime, hiddenText, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, namedWithBot, t } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 
@@ -65,7 +65,7 @@ export default function PinsScreen() {
         {!!messages?.length && <Text style={heading}>{t.pinnedMessages}</Text>}
         {messages?.map((pin) => (
           <View key={pin.entry.id} style={card}>
-            <Text style={{ color: palette.primary, fontWeight: '700' }}>{pin.entry.actor?.displayName ?? t.someone}</Text>
+            <Text style={{ color: palette.primary, fontWeight: '700' }}>{namedWithBot(pin.entry.actor?.displayName ?? t.someone, pin.entry.actor)}</Text>
             <Text style={{ color: palette.text }} selectable>
               {pin.entry.deletedAtUtc ? t.deleted : isHidden(blocked, type, pin.entry.actor) ? hiddenText.hidden : toPlainText(pin.entry.body) || t.fileOnly}
             </Text>

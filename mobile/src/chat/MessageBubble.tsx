@@ -5,7 +5,7 @@ import { linksIn, type RichTextMentions } from '@shared/messageFormat';
 import { type Author, withoutQuote } from '@/blocking';
 import { Face } from '@/Face';
 import { formatSize, isImage } from '@/files';
-import { describeEntry, errorText, formatTime, hiddenText, languageName, restoreText, t, toolText, webText } from '@/i18n';
+import { describeEntry, errorText, formatTime, hiddenText, languageName, namedWithBot, restoreText, t, toolText, webText } from '@/i18n';
 import { usePalette } from '@/theme';
 import { AudioPlayer, PlayGlyph } from './AudioPlayer';
 import { RichText } from './RichText';
@@ -88,7 +88,7 @@ export function MessageBubble({
   const receipt = mine && !deleted ? actions.receipt?.(entry) : undefined;
   const face = !mine && !ours && actions.faces ? entry.actor : null;
   const side = mine || ours ? 'flex-end' : 'flex-start';
-  const name = entry.actor?.displayName ?? t.someone;
+  const name = namedWithBot(entry.actor?.displayName ?? t.someone, entry.actor);
   const translated = actions.translation?.(entry);
   const parts = !deleted && (files.length > 0 || documents.length > 0 || !!entry.replyTo || !!translated?.text || linksIn(entry.body ?? '').length > 0 || /```/.test(entry.body ?? ''));
   const message = (

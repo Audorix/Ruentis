@@ -39,7 +39,7 @@ public sealed partial class ConversationService
                 if (conversation.Type == ConversationType.Group && wasOwner)
                 {
                     var remaining = (await store.ListActiveParticipantsAsync(conversationId, cancellationToken).ConfigureAwait(false))
-                        .Where(p => p.UserId != userId)
+                        .Where(p => p.UserId != userId && !p.IsBot)
                         .ToList();
                     if (remaining.Count > 0 && remaining.All(p => p.Role != ParticipantRole.Owner))
                     {

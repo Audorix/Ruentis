@@ -19,7 +19,7 @@ import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
 import { useTyping } from '@/chat/useTyping';
 import { CopyrightNotice, ErrorText, LinkButton, NoticeText } from '@/components';
 import { ConversationFace, useOnline } from '@/Face';
-import { errorText, groupText, onlineText, planningTexts, removedNotice, t } from '@/i18n';
+import { errorText, groupText, namedWithBot, onlineText, planningTexts, removedNotice, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -286,12 +286,13 @@ function ChatTitle({ conversation }: { conversation: ConversationSummaryResponse
   const palette = usePalette();
   const online = useOnline();
   const here = !!conversation.counterpart && online.has(conversation.counterpart.id);
+  const title = namedWithBot(conversation.title, conversation.counterpart);
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={here ? `${conversation.title}, ${onlineText}` : conversation.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+    <View accessible accessibilityRole="header" accessibilityLabel={here ? `${title}, ${onlineText}` : title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
       <ConversationFace conversation={conversation} size={34} online={here} />
       <View style={{ flexShrink: 1 }}>
         <Text numberOfLines={1} style={{ color: palette.text, fontSize: 17, fontWeight: '600' }}>
-          {conversation.title}
+          {title}
         </Text>
         {here && <Text style={{ color: palette.muted, fontSize: 12 }}>{onlineText}</Text>}
       </View>

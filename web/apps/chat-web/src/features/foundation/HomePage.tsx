@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next';
 import { Link } from '../../app/router';
 import { canAdminister } from '../../app/navigationRules';
 import type { ConversationSummaryResponse, OrganizationResponse, WorkspaceResponse } from '../../shared/api/contracts';
+import { BotTag } from '../../shared/components/BotTag';
 import { Avatar } from '../../shared/components/Avatar';
 import { BrandMark } from '../../shared/components/BrandMark';
 import { NavIcon, type NavIconName } from '../../shared/components/NavIcon';
@@ -376,7 +377,7 @@ function RecentRow({ conversation: c, me }: { conversation: ConversationSummaryR
           <span className="cx-home-tile is-round" aria-hidden="true">{channel ? '#' : c.title.slice(0, 1).toUpperCase()}</span>
         )}
         <span className="cx-home-recent-who">
-          <strong className="d-block text-truncate">{channel ? `# ${c.title}` : c.title}</strong>
+          <strong className="d-block text-truncate">{channel ? `# ${c.title}` : c.title} <BotTag user={c.counterpart} /></strong>
           <span className="cx-muted small">{subtitle}</span>
         </span>
         <span className="cx-home-recent-text">{author}{excerpt}</span>

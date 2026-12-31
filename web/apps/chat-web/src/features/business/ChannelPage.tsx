@@ -7,9 +7,11 @@ import {
 } from '../../shared/api/contracts';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { Field, FormAlert } from '../../shared/components/Field';
+import { BotTag } from '../../shared/components/BotTag';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
+import { AddBot } from '../bots/AddBot';
 import { getOrganization, listWorkspaceMembers } from '../organizations/organizationsApi';
 import * as api from './businessApi';
 import { ChannelMark } from './ChannelMark';
@@ -132,18 +134,18 @@ function Channel() {
           {people.map((m) => (
             <li key={m.user.id} className="cx-session">
               <span>
-                {m.user.displayName} <span className="cx-meta">· {t(`channels.roles.${m.role}`)}</span>
+                {m.user.displayName} {m.user.bot ? <BotTag user={m.user} /> : <span className="cx-meta">· {t(`channels.roles.${m.role}`)}</span>}
                 {c.hostUserId === m.user.id && <span className="cx-tag is-accent ms-1">{t('channels.host')}</span>}
               </span>
               {c.canManage && (m.user.id !== user.id || (c.partnerRoom && c.hostUserId !== m.user.id)) && (
                 <span className="d-flex gap-2">
-                  {c.partnerRoom && c.hostUserId !== m.user.id && m.role !== 'guest' && (
+                  {c.partnerRoom && c.hostUserId !== m.user.id && m.role !== 'guest' && !m.user.bot && (
                     <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={t('channels.makeHostNamed', { name: m.user.displayName })}
                       onClick={() => void act(() => api.setPartnerRoomHost(c.id, m.user.id))}>
                       {t('channels.makeHost')}
                     </button>
                   )}
-                  {m.user.id !== user.id && m.role !== 'guest' && c.hostUserId !== m.user.id && (
+                  {m.user.id !== user.id && !m.user.bot && m.role !== 'guest' && c.hostUserId !== m.user.id && (
                     <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => void act(() => api.setChannelManager(c.id, m.user.id, m.role !== 'manager'))}>
                       {m.role === 'manager' ? t('channels.makeMember') : t('channels.makeManager')}
                     </button>
@@ -160,6 +162,7 @@ function Channel() {
           ))}
         </ul>
         {c.canManage && <AddMembers detail={detail} onAdded={setDetail} />}
+        {c.canManage && !c.archivedAtUtc && <AddBot organizationId={c.organizationId} conversationId={c.id} members={detail.members.map((m) => m.user)} onAdded={reload} />}
       </section>
 
       {c.partnerRoom && <RoomGuests detail={detail} canInvite={c.canManage && guestsAllowed && !c.archivedAtUtc} onRemove={removeGuest} onChange={setDetail} />}

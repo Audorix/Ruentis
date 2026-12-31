@@ -79,6 +79,9 @@ app's sign-in or a password reset? Does a session end everywhere when it should?
 notifications or error messages? What does someone still get after leaving or being removed? Can a member become an administrator, or an
 administrator of an organization one of the installation? Can `operator` read a conversation without leaving a trace?
 
+**Bots.** Can a [bot](bots.md) read or write where it is not, or see messages from before it was added? Does its key open anything besides
+`/api/v1/bot`? Does anything still go through after it was removed, paused or withdrawn? Can its label be avoided?
+
 **Website chat.** Can a visitor see another visitor's case? Can a website that is not allowed use the chat? Can a visitor's message or
 file harm the person who answers it? Are identity tokens checked properly?
 

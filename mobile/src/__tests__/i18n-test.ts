@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client';
-import { describeEntry, deviceLanguage, errorText } from '../i18n';
+import { describeEntry, deviceLanguage, errorText, namedWithBot } from '../i18n';
 
 describe('i18n', () => {
   it('picks Spanish for Spanish devices and English otherwise', () => {
@@ -13,6 +13,12 @@ describe('i18n', () => {
     expect(errorText(new ApiError('network'), 'en')).toMatch(/could not be reached/);
     expect(errorText(new Error('boom'), 'es')).toBe('Algo salió mal. Vuelva a intentarlo.');
   });
+});
+
+it('labels a program, and nobody else', () => {
+  expect(namedWithBot('Helper', { bot: true }, 'es')).toBe('Helper · Bot');
+  expect(namedWithBot('Ana', {}, 'en')).toBe('Ana');
+  expect(namedWithBot('general', null, 'en')).toBe('general');
 });
 
 describe('describeEntry', () => {
