@@ -34,9 +34,9 @@ internal static class ModuleEndpoints
             .RequireAuthorization(Permissions.InstallationRead).WithTags("Modules")
             .WithSummary("Installed modules and whether they work.");
 
-        group.MapGet("/module-files/{id}/{**path}", async Task<IResult> (string id, string path, HttpContext http, ModuleCatalog catalog, IAuthorizationService authorization) =>
+        group.MapGet("/module-files/{id}/{**path}", async Task<IResult> (string id, string? path, HttpContext http, ModuleCatalog catalog, IAuthorizationService authorization) =>
         {
-            if (catalog.Find(id) is not { State: ModuleState.Running } module || !ModuleRules.WebFile().IsMatch(path))
+            if (catalog.Find(id) is not { State: ModuleState.Running } module || !ModuleRules.WebFile().IsMatch(path ?? string.Empty))
             {
                 return TypedResults.NotFound();
             }
@@ -48,7 +48,7 @@ internal static class ModuleEndpoints
                     continue;
                 }
 
-                var file = new FileInfo(Path.Combine(module.WebFolder, path));
+                var file = new FileInfo(Path.Combine(module.WebFolder, path!));
                 if (!file.Exists)
                 {
                     return TypedResults.NotFound();

@@ -88,7 +88,9 @@ public enum ModulePermissionScope
 }
 
 /// <param name="Name">Up to 40 lower-case letters, digits, dots or underscores, for example <c>read</c>. The full key is <c>module.{id}.{name}</c>.</param>
+#pragma warning disable CA1711 // "Permission" is the domain term, as for OrganizationPermission.
 public sealed record ModulePermission(string Name, ModulePermissionScope Scope, ModuleText Description);
+#pragma warning restore CA1711
 
 /// <summary>
 /// A page in the administration. Its files lie in the module's <c>web</c> folder. The script is a JavaScript module that

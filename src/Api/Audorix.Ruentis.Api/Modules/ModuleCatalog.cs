@@ -121,7 +121,7 @@ internal static partial class ModuleRules
     public static partial Regex PageName();
 
     /// <summary>A file in the module's web folder: no steps up, no hidden files, only kinds a page needs.</summary>
-    [GeneratedRegex(@"^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:js|css|json|svg|png|jpg|webp|woff2)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:js|css|json|svg|png|jpg|webp|woff2)\z", RegexOptions.CultureInvariant)]
     public static partial Regex WebFile();
 
     public static string Text(ModuleText text) =>

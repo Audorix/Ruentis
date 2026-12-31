@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormAlert } from '../../shared/components/Field';
 import { apiUrl } from '../../shared/api/httpClient';
 import { loader, moduleContext, type ModulePage } from './modules';
 import { Loading } from './ui';
@@ -47,10 +46,10 @@ export function ModulePageView({ page }: { page: ModulePage }) {
     <section aria-label={page.title}>
       {state === 'loading' && <Loading />}
       {state === 'failed' && (
-        <FormAlert tone="danger">
+        <div className="alert alert-danger py-2" role="alert">
           {t('admin.modules.pageFailed')}{' '}
-          <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>{t('admin.modules.tryAgain')}</button>
-        </FormAlert>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setAttempt((n) => n + 1)}>{t('admin.modules.tryAgain')}</button>
+        </div>
       )}
       <div ref={place} hidden={state === 'failed'} />
     </section>

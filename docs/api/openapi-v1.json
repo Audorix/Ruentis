@@ -700,6 +700,49 @@
         }
       }
     },
+    "/api/v1/modules": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Administration pages of installed modules that you may open, and the permissions they add to organization roles.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModulesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/modules": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Installed modules and whether they work.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstalledModuleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/config": {
       "get": {
         "tags": [
@@ -21523,6 +21566,36 @@
           }
         }
       },
+      "InstalledModuleResponse": {
+        "required": [
+          "id",
+          "name",
+          "version",
+          "state",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "IntegrationCaseResponse": {
         "required": [
           "id",
@@ -22093,6 +22166,72 @@
           },
           "hasNewer": {
             "type": "boolean"
+          }
+        }
+      },
+      "ModulePageResponse": {
+        "required": [
+          "module",
+          "name",
+          "title",
+          "script",
+          "style"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "style": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ModulePermissionResponse": {
+        "required": [
+          "key",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ModulesResponse": {
+        "required": [
+          "pages",
+          "organizationPermissions"
+        ],
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModulePageResponse"
+            }
+          },
+          "organizationPermissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModulePermissionResponse"
+            }
           }
         }
       },
@@ -28156,6 +28295,9 @@
     },
     {
       "name": "Drafts"
+    },
+    {
+      "name": "Modules"
     },
     {
       "name": "Authentication"

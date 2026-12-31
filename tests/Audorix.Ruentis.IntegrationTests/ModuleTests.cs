@@ -76,7 +76,7 @@ public sealed class ModuleTests
         Assert.Equal(1, (await JsonAsync(await ben.GetAsync("/api/v1/modules/notes/count"))).GetProperty("count").GetInt32());
         AssertStatus(HttpStatusCode.Forbidden, await ben.GetAsync("/api/v1/admin/overview"));
 
-        var entry = (await JsonAsync(await admin.GetAsync("/api/v1/admin/audit?action=module.notes.note.created"))).GetProperty("entries")[0];
+        var entry = (await JsonAsync(await admin.GetAsync("/api/v1/admin/audit?action=module.notes.note.created"))).GetProperty("items")[0];
         Assert.Equal(adminId, entry.GetProperty("actorUserId").GetGuid());
     }
 

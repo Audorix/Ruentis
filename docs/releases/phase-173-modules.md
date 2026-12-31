@@ -27,3 +27,8 @@ worker that ends with an error starts again after a pause.
 - Two-step rules for administrators also cover permissions and addresses of modules.
 - Somebody whose only right is a page of a module can open the administration and sees just that page.
 
+## How it was checked
+
+- `ModuleTests`, on SQLite and PostgreSQL: the example module with its permissions, table, page and audit entry; the `migrate` command while the
+  server runs; removing the module; and a server with 17 faulty modules at once that keeps working.
+- The example in the browser, on desktop and phone width and with the strict page policy, and the same server without modules.
