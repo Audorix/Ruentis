@@ -120,6 +120,37 @@ public sealed class TwoStepTests
     }
 
     [Fact]
+    public async Task An_accepted_code_signs_in_even_when_another_request_changes_the_account_meanwhile()
+    {
+        await using var db = new SqliteTestDatabase();
+        var clock = new Clock();
+        await using var api = await StartAsync(db, clock);
+        var userId = await CreateConfirmedUserAsync(api);
+        using var laptop = new ApiSession(api.CreateHttpsClient());
+        var (_, codes) = await EnableAsync(laptop, clock);
+        Assert.Equal("two_step_code_invalid", await ErrorCodeAsync(await SignInAsync(laptop, Password, "AAAAA-AAAAA")));
+
+        // Right after the code is used up, a request with the same code counts its failure.
+        await using var scope = api.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<RuentisDbContext>();
+        var interfered = 0;
+        context.SavedChanges += (_, _) =>
+        {
+            if (interfered++ == 0)
+            {
+                using var other = api.Services.CreateScope();
+                other.ServiceProvider.GetRequiredService<RuentisDbContext>().Users.Where(u => u.Id == userId)
+                    .ExecuteUpdate(u => u.SetProperty(x => x.AccessFailedCount, 2).SetProperty(x => x.ConcurrencyStamp, "changed"));
+            }
+        };
+        Assert.Equal(TwoStepCheck.AcceptedRecoveryCode, await scope.ServiceProvider.GetRequiredService<ITwoStepCredentials>().CheckCodeAsync(userId, codes[0], Ct));
+        Assert.Equal(1, interfered);
+
+        // The sign-in goes on to save the session with the same context: nothing outdated may be left in it.
+        await context.SaveChangesAsync(Ct);
+    }
+
+    [Fact]
     public async Task Wrong_codes_lock_the_account_and_a_new_password_does_not_skip_the_code()
     {
         await using var db = new SqliteTestDatabase();

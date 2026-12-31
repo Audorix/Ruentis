@@ -70,7 +70,8 @@ internal sealed class IdentityTwoStepCredentials(
             return await FailAsync(user).ConfigureAwait(false);
         }
 
-        await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
+        // A request that lost with the same code may have counted its failure meanwhile. The code was accepted all the same.
+        Saved(await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false));
         return isAppCode ? TwoStepCheck.Accepted : TwoStepCheck.AcceptedRecoveryCode;
     }
 
