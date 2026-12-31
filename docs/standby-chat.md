@@ -30,6 +30,7 @@ Install Ruentis in the office as in [Deploying with Docker](deployment-docker.md
 - Put the server, the switches, the Wi-Fi and the router that answers names on an uninterruptible power supply.
 - Give the server a fixed address in the office network, for example `192.168.10.20`.
 - Download updates while the internet works. The images are then on the server, and it starts without downloading anything.
+- If you use a mail server in the office, people can also set new passwords during an outage, unless Turnstile is on.
 
 ## 2. A name that works in the office
 
@@ -92,7 +93,8 @@ During an outage nobody can set a new password by email. Prepare this:
 3. Let everybody sign in once and stay signed in, on the computer and in the app.
 4. Have at least two administrators with a password.
 
-A sign-in service that runs in your office works during an outage too. A passkey works if it is on the same device, in its password
+A sign-in service that runs in your office works during an outage too. It needs
+[`Integrations:AllowPrivateNetworks`](development/configuration.md). A passkey works if it is on the same device, in its password
 manager or on a hardware key. Using the passkey of a phone on a computer needs internet.
 
 ## 6. Tell people

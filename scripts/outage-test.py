@@ -93,11 +93,11 @@ class Live:
             time.sleep(0.02)
 
 
-def timed(what, action):
+def timed(what, action, limit=LIMIT):
     start = time.time()
     result = action()
     took = time.time() - start
-    check(took < LIMIT, f'{what}: took {took:.1f} seconds')
+    check(took < limit, f'{what}: took {took:.1f} seconds')
     print(f'  {what:<62} {took:5.2f} s')
     return result
 
@@ -131,7 +131,8 @@ def before():
                                                           'attachmentIds': [olive.upload(group, 'phones.txt', earlier)]})
     member = state['people']['Ben']['id']
     olive.json('PUT', f'/organizations/{company}/members/{member}/support-agent', {'supportAgent': True})
-    widget = olive.json('POST', f'/organizations/{company}/widgets', {'name': 'Shop'})['id']
+    widget = olive.json('POST', f'/organizations/{company}/widgets', {'name': 'Shop'})
+    widget = widget.get('widget', widget)['id']
     olive.json('PUT', f'/organizations/{company}/widgets/{widget}', {'allowedOrigins': ['https://shop.office.test'], 'responderIds': [member], 'enabled': True})
     state.update(company=company, group=group, widget=widget, earlier=hashlib.sha256(earlier).hexdigest(), cookies=ben.cookies)
     with open(STATE, 'w') as file:
@@ -177,7 +178,7 @@ def outage():
     olive.json('POST', f'/conversations/{group}/messages', {'clientMessageId': 'f', 'body': 'The plan', 'attachmentIds': [file]})
     got = timed('Open it as somebody else', lambda: ben.call('GET', f'/api/v1/attachments/{file}/content'))
     check(got[0] == 200 and got[1] == content, 'the file is not the same')
-    items = timed('Read the conversation', lambda: ben.json('GET', f'/conversations/{group}/messages'))
+    items = timed('Read the conversation', lambda: ben.json('GET', f'/conversations/{group}/history'))
     earlier = next(a['id'] for m in (items['items'] if 'items' in items else items['messages']) for a in m.get('attachments') or [] if a['fileName'] == 'phones.txt')
     got = timed('Open a file from before the outage', lambda: ben.call('GET', f'/api/v1/attachments/{earlier}/content'))
     check(hashlib.sha256(got[1]).hexdigest() == state['earlier'], 'the earlier file is not the same')
@@ -201,13 +202,25 @@ def outage():
     # What needs the internet says so soon, instead of hanging.
     nobody = Person()
     refused = timed('New password by email: refused with a reason', lambda: nobody.json(
-        'POST', '/auth/forgot-password', {'email': 'ben@office.test', 'captchaToken': 'token'}, expect=(503,)))
+        'POST', '/auth/forgot-password', {'email': 'ben@office.test', 'captchaToken': 'token'}, expect=(503,)), limit=15)  # Captcha:Turnstile:Timeout is 10 seconds.
     check(refused.get('code') == 'captcha_unavailable' or 'captcha_unavailable' in json.dumps(refused), f'other reason: {refused}')
     ready = Person().call('GET', '/health/ready')
     check(ready[0] == 200, f'the server says it is not ready: {ready[1][:300]!r}')
 
 
+def silent():
+    """Accepts connections on the ports of mail and HTTPS and never answers."""
+    kept = []
+
+    def listen(port):
+        server = socket.create_server(('', port))
+        while True:
+            kept.append(server.accept())
+    threading.Thread(target=listen, args=(443,)).start()
+    listen(1025)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'ready':
         sys.exit(0 if Person().call('GET', '/health/ready', timeout=5)[0] == 200 else 1)
-    {'before': before, 'outage': outage}[sys.argv[1]]()
+    {'before': before, 'outage': outage, 'silent': silent}[sys.argv[1]]()

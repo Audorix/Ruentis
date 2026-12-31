@@ -52,7 +52,10 @@ public sealed class DeviceService(
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(400);
 
     /// <summary>A mail server that does not answer must not keep the person from signing in.</summary>
-    private static readonly TimeSpan EmailTimeLimit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan EmailWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>A slow mail server gets this long, while the person is already signed in (Phase 172).</summary>
+    private static readonly TimeSpan EmailTimeLimit = TimeSpan.FromMinutes(1);
 
     /// <summary>The first sign-in to a new account is not news.</summary>
     private static readonly TimeSpan NewAccount = TimeSpan.FromDays(30);
@@ -159,19 +162,23 @@ public sealed class DeviceService(
             return;
         }
 
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(EmailTimeLimit);
+        // Composed here: the sending may outlast the request, and must not need anything that ends with it.
+        var message = composer.NewDevice(account.Email, profile.DisplayName, profile.UiLanguage, device.Description, device.CreatedAtUtc, new Uri(urls.Value.BaseUri, "account?tab=sessions"));
+        await Task.WhenAny(SendAsync(message), Task.Delay(EmailWait, cancellationToken)).ConfigureAwait(false);
+    }
+
+    private async Task SendAsync(EmailMessage message)
+    {
+        using var limit = new CancellationTokenSource(EmailTimeLimit);
         try
         {
-            await email.SendAsync(
-                composer.NewDevice(account.Email, profile.DisplayName, profile.UiLanguage, device.Description, device.CreatedAtUtc, new Uri(urls.Value.BaseUri, "account?tab=sessions")),
-                limit.Token).ConfigureAwait(false);
+            await email.SendAsync(message, limit.Token).ConfigureAwait(false);
         }
         catch (EmailDeliveryException)
         {
             // Signing in still has to work without email.
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             // The mail server did not answer in time.
         }

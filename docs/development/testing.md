@@ -118,6 +118,12 @@ configured but unreachable and reports it in readiness.
 PostgreSQL service container. The integration tests run there in four parts side by side
 (`scripts/integration-tests-part.sh`), because together they came close to the time limit on a slow machine.
 
+## Outage test
+
+`scripts/outage-test.sh` builds a throwaway installation in a Docker network without a way out and checks it the way browsers use it, with
+files on disk and on an S3-compatible server ([Phase 172](../releases/phase-172-standby-chat.md)). For your own code, build both images
+and name them in `RUENTIS_API_IMAGE` and `RUENTIS_WEB_IMAGE`.
+
 ## Restore drill
 
 `scripts/backup-drill.sh` does the same for [encrypted backups](../encrypted-backups.md) with Docker, `age` and a server key. It needs

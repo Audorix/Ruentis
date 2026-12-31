@@ -218,6 +218,30 @@ public sealed class RememberedDeviceTests
     }
 
     [Fact]
+    public async Task A_mail_server_that_does_not_answer_does_not_hold_up_the_sign_in()
+    {
+        await using var db = new SqliteTestDatabase();
+        await using var api = await TwoStepTests.StartAsync(db, new TwoStepTests.Clock());
+        var (laptop, _) = await SignedInAsync(api, Ada, "Ada");
+        using var _1 = laptop;
+        using var phone = new ApiSession(api.CreateHttpsClient());
+        var answer = new TaskCompletionSource();
+        api.Emails.Answer = answer.Task;
+        AssertStatus(HttpStatusCode.OK, await LoginAsync(phone)); // Would never return if it waited.
+        AssertStatus(HttpStatusCode.OK, await phone.Client.GetAsync(new Uri("/api/v1/users/me", UriKind.Relative), Ct));
+        Assert.Empty(api.Emails.To(Ada, "new-device"));
+
+        // The email still goes out when the mail server is slow, although the request is long over.
+        answer.SetResult();
+        for (var i = 0; i < 100 && api.Emails.To(Ada, "new-device").Count == 0; i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.Single(api.Emails.To(Ada, "new-device"));
+    }
+
+    [Fact]
     public async Task The_email_can_be_switched_off()
     {
         await using var db = new SqliteTestDatabase();

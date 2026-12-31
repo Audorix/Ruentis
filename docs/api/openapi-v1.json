@@ -10662,7 +10662,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff (or a role name); role: a role name or none; sort: nameAsc, nameDesc.",
+        "summary": "Searches accounts by email or name; filter: all, enabled, disabled, unconfirmed, twoStepOn, twoStepOff, noPassword (or a role name); role: a role name or none; sort: nameAsc, nameDesc.",
         "parameters": [
           {
             "name": "q",

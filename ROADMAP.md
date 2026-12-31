@@ -685,7 +685,7 @@ backup of data.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 172 | Ready for an outage: a test of sign-in, messages, files and support with the internet cut, with attachments on the server's own disk and on an S3-compatible server in the office; a setup guide for the office network, with addresses and HTTPS certificates that work without internet; administrators see who can sign in only through an outside service and has no password; a checklist for a practice run | Planned |
+| 172 | Ready for an outage: a test of sign-in, messages, files and support with the internet cut, with attachments on the server's own disk and on an S3-compatible server in the office; a setup guide for the office network, with addresses and HTTPS certificates that work without internet; administrators see who can sign in only through an outside service and has no password; a checklist for a practice run | [Done](docs/releases/phase-172-standby-chat.md) |
 
 **What to expect.** While the internet works, Ruentis does not depend on the other chat service.
 Without internet, phones get messages only while the app is open on the office network, because
@@ -695,10 +695,11 @@ so is Ruentis; keep it apart from the systems it stands in for.
 
 **Attachments.** Both ways of keeping files in the office exist already. The server's own disk is enough
 for one server; an S3-compatible server suits several Ruentis servers or many files, and needs its
-own backup. The guide explains when to choose which. Documents kept on a company drive, or in cloud
+own backup. The [guide](docs/standby-chat.md) explains when to choose which. Documents kept on a company drive, or in cloud
 storage, do not open without internet.
 
-**Order.** Early: it is small. Working without internet is not promised before this test has passed.
+**Tested.** `scripts/outage-test.sh` checks this on throwaway data without any way to the internet. A practice run
+in the real office network is still needed; the guide has a checklist.
 
 ## AI Agent Studio (separate commercial product)
 

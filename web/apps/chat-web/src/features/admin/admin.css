@@ -688,6 +688,10 @@
   border-bottom: 1px solid var(--cx-border);
 }
 
+.cx-adm-toolbar + .cx-adm-note {
+  margin: 1rem;
+}
+
 .cx-adm-toolbar .cx-adm-search {
   flex: 1 1 14rem;
 }

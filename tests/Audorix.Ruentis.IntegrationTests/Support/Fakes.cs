@@ -13,15 +13,18 @@ public sealed partial class FakeEmailSender : IEmailSender
 
     public bool Fail { get; set; }
 
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    /// <summary>The mail server answers only when this ends.</summary>
+    public Task Answer { get; set; } = Task.CompletedTask;
+
+    public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
         if (Fail)
         {
             throw new EmailDeliveryException("Simulated delivery failure.");
         }
 
+        await Answer.WaitAsync(cancellationToken);
         _sent.Enqueue(message);
-        return Task.CompletedTask;
     }
 
     public IReadOnlyList<EmailMessage> To(string address, string tag) =>

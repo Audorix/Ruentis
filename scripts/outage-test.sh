@@ -26,7 +26,7 @@ secret() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
 compose() { docker compose -p "$project" -f "$work/compose.yaml" "$@"; }
 finish() {
   local status=$?
-  [ "$status" = 0 ] || compose logs --no-color --tail 40 api 2>/dev/null | cut -c1-400 >&2 || true
+  [ "$status" = 0 ] || compose logs --no-color api 2>/dev/null | grep -E '"Level":"(Error|Fatal)"|responded [45]' | tail -n 8 | cut -c1-600 >&2 || true
   compose --profile s3 --profile client down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf -- "${work:?}"
   exit "$status"
@@ -117,6 +117,12 @@ services:
     command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/s3.json", "-ip.bind=0.0.0.0"]
     volumes: ["./s3.json:/etc/s3.json:ro"]
     profiles: [s3]
+  # Outside services as they often look during an outage: a connection starts, and then nothing ever comes.
+  outside:
+    image: python:3-alpine
+    command: ["python", "/client.py", "silent"]
+    volumes: ["./client.py:/client.py:ro"]
+    networks: { default: { aliases: [smtp.example.com, challenges.cloudflare.com, fcm.googleapis.com, accounts.google.com, oauth2.googleapis.com] } }
   client:
     image: python:3-alpine
     command: ["sleep", "3600"]
@@ -141,7 +147,7 @@ for kind in $kinds; do
   profiles=(--profile client)
   [ "$kind" = local ] || profiles+=(--profile s3)
   settings "$kind" before >"$work/api.env"
-  compose "${profiles[@]}" pull -q --policy missing
+  compose "${profiles[@]}" pull -q --policy missing 2>/dev/null
   compose "${profiles[@]}" up -d --quiet-pull --wait postgres >/dev/null 2>&1
   compose "${profiles[@]}" run --rm --no-deps -T migrate >"$work/migrate.log" 2>&1 || { tail -n 20 "$work/migrate.log" >&2; exit 1; }
   if [ "$kind" = s3 ]; then
@@ -152,7 +158,7 @@ for kind in $kinds; do
       sleep 1
     done
   fi
-  compose "${profiles[@]}" up -d mailpit api web proxy client >/dev/null 2>&1
+  compose "${profiles[@]}" up -d mailpit outside api web proxy client >/dev/null 2>&1
   ready
   client before
   # The server restarts during the outage, now with outside services that it cannot reach.

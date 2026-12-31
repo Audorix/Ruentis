@@ -96,7 +96,7 @@ export function UsersPage({ canManage, canReadPermissions, currentUserId }: { ca
             {['nameAsc', 'nameDesc'].map((s) => <option key={s} value={s}>{t(`admin.sort.${s}`)}</option>)}
           </select>
         </form>
-        {status === 'noPassword' && <p className="cx-adm-note cx-muted">{t('admin.users.noPasswordHint')}</p>}
+        {status === 'noPassword' && <p className="cx-adm-note">{t('admin.users.noPasswordHint')}</p>}
         {!data ? (
           error === null && <Loading />
         ) : data.items.length === 0 ? (

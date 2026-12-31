@@ -56,6 +56,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Bots (Phase 170).** A program can have its own account, always shown with the label "Bot". It reads and answers only in the groups,
   channels and direct chats it was added to, from then on. Administrators of an organization create, pause and withdraw bots; managers can add
   them if allowed. The mobile app needs a new build to show the label. See [the guide](docs/bots.md).
+- **Ready for an outage (Phase 172).** Ruentis was tested in a network without internet: signing in with a password, messages, files, search
+  and website chat work. [The guide](docs/standby-chat.md) prepares the office network and the people, with a checklist for a practice run.
+  Administrators can list the accounts without a password or passkey, which depend on another sign-in service.
 
 ### Security
 
@@ -75,6 +78,8 @@ Found in our own review before the outside test. **Please update.** What changes
 
 ### Fixed
 
+- **Signing in on a new device** no longer waits up to 10 seconds when the mail server does not answer.
+- **Recovery codes:** a sign-in no longer ends in a server error when the same code is sent twice at the same moment.
 - **Mobile app on Android:** signing out from the page about required two-step sign-in, or about an old version, no longer closes the app
   now and then.
 - **Links to a tab of My profile** open that tab after signing in.
