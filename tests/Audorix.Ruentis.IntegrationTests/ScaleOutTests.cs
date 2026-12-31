@@ -82,7 +82,7 @@ public sealed class ScaleOutTests
     public async Task Sign_in_limits_are_shared_between_instances(string provider)
     {
         var counter = new LocalRateCounter(TimeProvider.System); // stands in for the shared Redis counter
-        var limited = new Dictionary<string, string?>(Fast) { ["RateLimiting:AuthPermitLimit"] = "4" };
+        var limited = new Dictionary<string, string?>(Fast) { ["RateLimiting:AuthPermitLimit"] = "4", ["RateLimiting:AuthWindow"] = "01:00:00" }; // The second instance can take a minute to start.
         await using var db = await TestDatabase.CreateAsync(provider);
         await using var first = await StartAsync(db, limited, s => s.AddSingleton<IRateCounter>(counter));
         await using var second = await StartAsync(db, limited, s => s.AddSingleton<IRateCounter>(counter));
