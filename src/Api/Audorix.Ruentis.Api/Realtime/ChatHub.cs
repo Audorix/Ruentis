@@ -191,7 +191,7 @@ internal sealed class SignalRRealtimePublisher(IHubContext<ChatHub, IChatClient>
 
     private static Task SendMessage(IChatClient clients, Application.Messaging.MessageChanged e)
     {
-        var payload = new MessageEvent(RealtimeContract.Version, e.EventId, e.Message.Entry.ConversationId, Endpoints.ConversationEndpoints.ToEntry(e.Message));
+        var payload = new MessageEvent(RealtimeContract.Version, e.EventId, e.Message.Entry.ConversationId, Endpoints.ConversationEndpoints.ToEntry(e.Message), e.Silent);
         return e.Type switch
         {
             Application.Messaging.OutboxMessage.MessageCreated => clients.MessageCreated(payload),

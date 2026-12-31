@@ -319,6 +319,8 @@ public sealed class ImportTests
             broken.Off ? inner!.CreateAsync(userId, displayName, language, cancellationToken) : throw new InvalidOperationException("Not now.");
 
         public Task RenameAsync(Guid userId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<string> GetLanguageAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static string? Body(JsonElement entry) => Find(entry, "body");

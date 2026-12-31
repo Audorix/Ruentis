@@ -38,6 +38,11 @@ internal static class WidgetEndpoints
             TypedResults.Ok((await service.ListAsync(http.User.RequireUserId(), organizationId, ct)).Select(ToResponse).ToList()))
             .WithSummary("The organization's website widgets (owners and administrators).");
 
+        widgets.MapGet("/assistants", async (Guid organizationId, HttpContext http, WidgetService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListAssistantsAsync(http.User.RequireUserId(), organizationId, ct))
+                .Select(a => new WidgetAssistantOptionResponse(a.Id, a.Name, a.Description)).ToList()))
+            .WithSummary("Assistants that optional modules of this server bring for the website chat (Phase 176). Empty without such a module.");
+
         widgets.MapPost(string.Empty, async (Guid organizationId, CreateWidgetRequest request, HttpContext http, WidgetService service, CancellationToken ct) =>
         {
             var created = await service.CreateAsync(http.User.RequireUserId(), organizationId, request.Name, ct);
@@ -56,7 +61,7 @@ internal static class WidgetEndpoints
                 request.BusinessHours is { } hours
                     ? new BusinessHoursChange(hours.Enabled, hours.TimeZone, hours.Days?.Select(d => (d.Day, d.Opens, d.Closes)).ToList())
                     : null,
-                request.InboundEmail);
+                request.InboundEmail, request.Assistant is { } assistant ? new AssistantChange(assistant.Id, assistant.Name) : null);
             return TypedResults.Ok(ToResponse(await service.UpdateAsync(http.User.RequireUserId(), organizationId, widgetId, changes, ct)));
         }).WithSummary("Changes a widget. Null fields stay unchanged. Switching it on needs an allowed origin and a responder.");
 
@@ -91,7 +96,8 @@ internal static class WidgetEndpoints
             await visitors.ReportPageViewAsync(w, origin, ct);
             var now = time.GetUtcNow();
             return TypedResults.Ok(new WidgetConfigResponse(w.Id, w.Title, w.WelcomeMessage, w.AccentColor, PositionName(w.Position), w.DefaultLanguage, w.AllowAnonymous,
-                attachments.Value.Enabled ? attachments.Value.MaxFileSize : 0, w.IsOpenAt(now), w.NextOpeningAfter(now), branding.Evaluate().Removed));
+                attachments.Value.Enabled ? attachments.Value.MaxFileSize : 0, w.IsOpenAt(now), w.NextOpeningAfter(now), branding.Evaluate().Removed,
+                await visitors.FindAssistantNameAsync(w, ct)));
         }).WithSummary("Public appearance of an enabled widget. Contains no secrets. With origin (the embedding page), allowed websites are marked as seen for the install check.");
 
         group.MapGet("/{widgetId:guid}/frame-policy", async (Guid widgetId, HttpContext http, IWidgetStore store, IOptionsSnapshot<WidgetSettings> settings, CancellationToken ct) =>
@@ -121,6 +127,16 @@ internal static class WidgetEndpoints
             await visitors.EndSessionAsync(VisitorAuthenticationHandler.RequireVisitor(http.User), VisitorAuthenticationHandler.CurrentToken(http) ?? string.Empty, ct);
             return TypedResults.NoContent();
         }).WithSummary("Ends the visitor session (the conversation stays for the organization).");
+
+        visitor.MapPut("/identity", async (VisitorIdentityRequest request, HttpContext http, VisitorService visitors, CancellationToken ct) =>
+        {
+            await visitors.RefreshIdentityAsync(VisitorAuthenticationHandler.RequireVisitor(http.User), request.IdentityToken, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Updates the name, address and details of the signed-in visitor from a newer token for the same person (Phase 176).");
+
+        visitor.MapPost("/person", async (HttpContext http, VisitorService visitors, CancellationToken ct) =>
+            TypedResults.Ok(ToResponse(await visitors.AskForPersonAsync(VisitorAuthenticationHandler.RequireVisitor(http.User), ct))))
+            .WithSummary("The visitor would rather talk to a person: the assistant leaves for good and the case waits for the team (Phase 176).");
 
         visitor.MapGet("/conversation", async (string? before, HttpContext http, VisitorService visitors, CancellationToken ct) =>
         {
@@ -216,12 +232,12 @@ internal static class WidgetEndpoints
             new WidgetBusinessHoursResponse(w.Hours is not null, w.TimeZone,
                 (w.Hours?.Days ?? []).Select(d => new WidgetBusinessDay(d.Day.ToString().ToLowerInvariant(), d.OpensText, d.ClosesText)).ToList()),
             view.SeenOn.OrderBy(i => i.Origin, StringComparer.Ordinal).Select(i => new WidgetInstallationResponse(i.Origin, i.FirstSeenAtUtc, i.LastSeenAtUtc)).ToList(),
-            w.InboundEmail);
+            w.InboundEmail, w.AssistantModule is { } module ? new WidgetAssistantResponse(module, view.AssistantName ?? string.Empty, view.AssistantReady) : null);
     }
 
     private static VisitorCaseResponse ToResponse(VisitorCaseView view) =>
         new(view.CaseNumber, Endpoints.BusinessEndpoints.StatusName(view.Status), view.AssignedTo is null ? null : OrganizationEndpoints.ToUser(view.AssignedTo),
-            view.QueuePosition, view.ReplyEmail);
+            view.QueuePosition, view.ReplyEmail, view.AssistantAnswers);
 
     private static string PositionName(WidgetPosition position) => position == WidgetPosition.Left ? "left" : "right";
 

@@ -551,7 +551,7 @@ internal sealed class EfConversationStore(RuentisDbContext db, TimeProvider time
     {
         var rows = await db.Conversations.AsNoTracking()
             .Where(c => c.OrganizationId == organizationId && c.Type == ConversationType.Website
-                && c.SupportStatus == SupportStatus.Open && c.AssignedToUserId == null)
+                && c.SupportStatus == SupportStatus.Open && c.AssignedToUserId == null && c.AssistantUserId == null)
             .Select(c => new { c.Id, c.CreatedAtUtc, c.SupportPriority })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
@@ -566,10 +566,36 @@ internal sealed class EfConversationStore(RuentisDbContext db, TimeProvider time
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task QueueAssistantTurnAsync(Guid conversationId, long sequence, CancellationToken cancellationToken)
+    {
+        if (await db.AssistantTurns.FirstOrDefaultAsync(t => t.ConversationId == conversationId, cancellationToken).ConfigureAwait(false) is { } waiting)
+        {
+            waiting.Extend(sequence);
+        }
+        else
+        {
+            db.AssistantTurns.Add(AssistantTurn.Create(conversationId, sequence, time.GetUtcNow()));
+        }
+    }
+
+    public async Task QueueMessageAlertAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken)
+    {
+        var newest = await db.ConversationEvents.AsNoTracking()
+            .Where(e => e.ConversationId == conversationId && e.ActorUserId == authorUserId && e.Kind == ConversationEventKind.Message && e.DeletedAtUtc == null)
+            .OrderByDescending(e => e.Sequence).Select(e => (Guid?)e.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (newest is { } entryId)
+        {
+            db.PushQueue.Add(new Notifications.PushQueueItem { EntryId = entryId, EnqueuedAtTicks = time.GetUtcNow().UtcTicks });
+        }
+    }
+
+    public Task<int> CountMessagesOfAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken) =>
+        db.ConversationEvents.CountAsync(e => e.ConversationId == conversationId && e.ActorUserId == authorUserId && e.Kind == ConversationEventKind.Message, cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> ListOrganizationsWithQueuedSupportAsync(CancellationToken cancellationToken) =>
         await db.Conversations.AsNoTracking()
             .Where(c => c.Type == ConversationType.Website && c.OrganizationId != null
-                && c.SupportStatus == SupportStatus.Open && c.AssignedToUserId == null)
+                && c.SupportStatus == SupportStatus.Open && c.AssignedToUserId == null && c.AssistantUserId == null)
             .Select(c => c.OrganizationId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);

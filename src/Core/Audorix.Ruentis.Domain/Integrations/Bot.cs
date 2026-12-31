@@ -62,10 +62,23 @@ public sealed class Bot
 
     public long CreatedAtTicks { get; private set; }
 
+    /// <summary>
+    /// Phase 176: the assistant of this website chat. It has no key, is in no list, and only writes in
+    /// the conversations it answers at that moment.
+    /// </summary>
+    public Guid? WidgetId { get; private set; }
+
     public long? LastUsedAtTicks { get; private set; }
 
     public static Bot Create(Guid id, Guid organizationId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc) =>
         new(id, organizationId, userId, IntegrationName.Check(name, NameMaxLength), createdByUserId, nowUtc.UtcTicks);
+
+    public static Bot CreateAssistant(Guid id, Guid organizationId, Guid widgetId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc)
+    {
+        var bot = Create(id, organizationId, userId, name, createdByUserId, nowUtc);
+        bot.WidgetId = widgetId;
+        return bot;
+    }
 
     public void Change(string? description, bool managersMayAdd, bool directChats)
     {

@@ -23,6 +23,7 @@ internal sealed class WidgetConfiguration : IEntityTypeConfiguration<Widget>
         builder.Property(w => w.DefaultLanguage).HasMaxLength(8).IsRequired();
         builder.Property(w => w.AllowedOrigins).HasMaxLength(4000).IsRequired();
         builder.Property(w => w.ProtectedSecret).HasMaxLength(1000).IsRequired();
+        builder.Property(w => w.AssistantModule).HasMaxLength(Widget.AssistantModuleMaxLength);
         builder.Property(w => w.TimeZone).HasMaxLength(Widget.TimeZoneMaxLength).IsRequired();
         builder.Property(w => w.BusinessHours).HasMaxLength(200);
         builder.Ignore(w => w.Hours);
@@ -67,6 +68,8 @@ internal sealed class VisitorConfiguration : IEntityTypeConfiguration<Visitor>
         builder.Property(v => v.DisplayName).HasMaxLength(80).IsRequired();
         builder.Property(v => v.Email).HasMaxLength(254);
         builder.HasIndex(v => new { v.WidgetId, v.Email });
+        builder.Property(v => v.StoredDetails).HasColumnName("details").HasMaxLength(VisitorDetail.StoredMaxLength);
+        builder.Ignore(v => v.Details);
         builder.Ignore(v => v.IsIdentified);
 
         // One identified visitor per widget and host subject (NULL for anonymous visitors, which may repeat).

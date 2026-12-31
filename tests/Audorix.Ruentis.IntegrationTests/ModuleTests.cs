@@ -154,6 +154,7 @@ public sealed class ModuleTests
             ["page"] = ("failed", "definition"),
             ["task"] = ("failed", "definition"),
             ["ai"] = ("failed", "definition"),
+            ["website"] = ("failed", "definition"),
             ["services"] = ("failed", "services"),
             ["hosted"] = ("failed", "services"),
             ["removes"] = ("failed", "services"),

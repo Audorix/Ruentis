@@ -108,6 +108,14 @@ public interface IConversationStore
     /// <summary>Phase 141: has the available agents who are not connected told that the case waits.</summary>
     Task QueueWaitingCaseAlertAsync(Guid conversationId, CancellationToken cancellationToken);
 
+    /// <summary>Phase 176: has the assistant answer up to this message. Saved with it by the caller.</summary>
+    Task QueueAssistantTurnAsync(Guid conversationId, long sequence, CancellationToken cancellationToken);
+
+    /// <summary>Phase 176: has the people of the conversation notified of this author's newest message. Saved by the caller.</summary>
+    Task QueueMessageAlertAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken);
+
+    Task<int> CountMessagesOfAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken);
+
     /// <summary>Organizations with at least one open, unassigned website conversation (Phase 55).</summary>
     Task<IReadOnlyList<Guid>> ListOrganizationsWithQueuedSupportAsync(CancellationToken cancellationToken);
 
@@ -567,7 +575,7 @@ public sealed partial class ConversationService(
     /// </summary>
     public async Task<Conversation> CreateWebsiteConversationAsync(
         Guid organizationId, Guid widgetId, Guid visitorUserId, string visitorName, IReadOnlyCollection<Guid> responderIds, CancellationToken cancellationToken,
-        bool isTest = false)
+        bool isTest = false, Guid? assistantUserId = null)
     {
         var responders = new List<Guid>();
         foreach (var id in responderIds.Distinct())
@@ -594,6 +602,12 @@ public sealed partial class ConversationService(
         store.Add(conversation);
         store.Add(created);
         store.Add(ConversationParticipant.JoinVisitor(Guid.CreateVersion7(now), conversation.Id, visitorUserId, created.Sequence, now));
+        if (assistantUserId is { } assistant)
+        {
+            conversation.BeginWithAssistant(assistant);
+            store.Add(ConversationParticipant.JoinBot(Guid.CreateVersion7(now), conversation.Id, assistant, created.Sequence, now));
+        }
+
         foreach (var responder in responders)
         {
             store.Add(ConversationParticipant.Join(Guid.CreateVersion7(now), conversation.Id, responder, ParticipantRole.Member, created.Sequence, now));

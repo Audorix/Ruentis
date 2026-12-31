@@ -26,7 +26,7 @@ const event = (conversationId: string, body: string, extra: object = {}) => ({
 
 describe('banners while the app is open (Phase 138)', () => {
   const chats = [chat('d'), chat('g', { type: 'group', title: 'Team' }), chat('quiet', { type: 'group', title: 'Quiet', muted: true, notificationLevel: 'mentions' })];
-  const banner = (e: ReturnType<typeof event>, place: ReturnType<typeof placeOf> = null, who = me, blocked = nobody) => messageBanner(e, chats, who, blocked, place);
+  const banner = (e: ReturnType<typeof event> & { silent?: boolean }, place: ReturnType<typeof placeOf> = null, who = me, blocked = nobody) => messageBanner(e, chats, who, blocked, place);
 
   it('says who wrote, where and what', () => {
     expect(banner(event('d', '**Hi** there'))).toMatchObject({ id: 'd', title: 'Ana', body: 'Hi there', data: { conversationId: 'd', sequence: 7 } });
@@ -44,6 +44,8 @@ describe('banners while the app is open (Phase 138)', () => {
     expect(banner(inThread, placeOf('/conversations/d/thread/r'))).toBeNull();
     expect(banner(event('d', 'Hi', { actor: { id: 'me' } }))).toBeNull();
     expect(banner(event('quiet', 'Hi'))).toBeNull();
+    // An assistant answers this website conversation (Phase 176).
+    expect(banner({ ...event('d', 'Hi'), silent: true })).toBeNull();
     expect(banner(event('quiet', '@me', { mentions: { userIds: ['me'], everyone: false, here: false } }))).not.toBeNull();
     expect(banner(event('g', 'Hi'), null, me, new Set(['ana']))).toBeNull();
     expect(banner(event('d', 'Hi'), null, withPreferences({ quietHours: { enabled: true, start: '00:00', end: '23:59', timeZone: 'UTC' } }))).toBeNull();

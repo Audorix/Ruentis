@@ -9179,6 +9179,9 @@ button.cx-person:hover .cx-person-name {
 /* Phase 86: the case's ticket in another system. */
 .cx-case-ticket { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin: 0 1.25rem 0.5rem; font-size: 0.85rem; }
 .cx-case-ticket .btn-sm { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+.cx-case-customer { margin: 0 1.25rem 0.5rem; font-size: 0.85rem; }
+.cx-case-customer dt { font-weight: 600; }
+.cx-support-chat-pane .cx-case-customer { margin: 0 0.7rem 0.35rem; }
 .cx-ticket-status { padding: 0 0.5rem; border: 1px solid var(--cx-border); border-radius: 999px; font-size: 0.8rem; background: var(--cx-surface-2, rgba(127, 127, 127, 0.15)); }
 .cx-ticket-dialog { padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .cx-ticket-also { font-size: 0.9rem; margin-bottom: 0.4rem; }

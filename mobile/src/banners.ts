@@ -47,7 +47,7 @@ export function messageBanner(
 ): Banner | null {
   const { conversationId, entry } = event;
   const conversation = conversations.find((c) => c.id === conversationId);
-  if (quiet(me.preferences, now) || !wantsNotification(entry, conversation, me.id, blocked)) return null;
+  if (event.silent || quiet(me.preferences, now) || !wantsNotification(entry, conversation, me.id, blocked)) return null;
   const threadRootId = entry.threadRootId && !entry.shownInConversation ? entry.threadRootId : null;
   if (isAt(place, { conversationId, threadRootId })) return null;
   const author = entry.actor?.displayName ?? bannerText('someone');

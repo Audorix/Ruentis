@@ -110,7 +110,17 @@ public sealed record SupportConversationResponse(
     IReadOnlyList<string>? Tags = null,
     DateTimeOffset? FirstResponseAtUtc = null,
     DateTimeOffset? FirstResponseDueAtUtc = null,
-    bool ViaEmail = false);
+    bool ViaEmail = false,
+    bool AssistantAnswers = false);
+
+/// <summary>
+/// Phase 176: what the website says about the customer of a case. Only with <paramref name="Verified"/>
+/// did its server sign it; otherwise there is nothing but, for cases by email, the sender's address.
+/// </summary>
+/// <param name="CustomerId">The customer's id at the website.</param>
+public sealed record SupportCustomerResponse(bool Verified, string? CustomerId, string? Email, IReadOnlyList<SupportCustomerDetail> Details);
+
+public sealed record SupportCustomerDetail(string Name, string Value);
 
 /// <summary>First-response targets per priority in minutes (Phase 59; 1 minute to 7 days, wall-clock time).</summary>
 public sealed record SupportTargetsResponse(int Low, int Normal, int High, int Urgent);
@@ -173,7 +183,7 @@ public sealed record SupportPreviewResponse(string Text, bool FromCustomer, Date
 public sealed record SupportInboxItemResponse(SupportConversationResponse Conversation, string? Title, SupportPreviewResponse? LastMessage);
 
 /// <summary>Conversations per status under the other filters (assignment, search).</summary>
-public sealed record SupportInboxCountsResponse(int Open, int Pending, int Closed, int All, int UnassignedOpen = 0);
+public sealed record SupportInboxCountsResponse(int Open, int Pending, int Closed, int All, int UnassignedOpen = 0, int AssistantOpen = 0);
 
 public sealed record SupportInboxPageResponse(IReadOnlyList<SupportInboxItemResponse> Items, int Total, SupportInboxCountsResponse Counts);
 

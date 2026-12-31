@@ -180,7 +180,7 @@ internal sealed class EfIntegrationStore(RuentisDbContext db, TimeProvider time)
             test = conversation.IsTest,
             createdAt = conversation.CreatedAtUtc,
             messageId = item.MessageId,
-            from = item.MessageId is null ? null : item.FromCustomer ? "customer" : "team",
+            from = item.MessageId is null ? null : item.FromCustomer ? "customer" : item.FromAssistant ? "assistant" : "team",
         },
     }, Json);
 

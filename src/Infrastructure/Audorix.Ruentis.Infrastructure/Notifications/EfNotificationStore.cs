@@ -46,6 +46,8 @@ internal sealed class EfNotificationStore(RuentisDbContext db, TimeProvider time
                         || db.WorkspaceMembers.Any(w => w.WorkspaceId == c.WorkspaceId && w.UserId == p.UserId && w.Status == Domain.Organizations.MembershipStatus.Active))
                     && (c.Type != ConversationType.Website || !refused.Any(r => r.OrganizationId == c.OrganizationId && r.UserId == p.UserId)))
             where !c.IsDemo && (c.Type != ConversationType.Website || c.AssignedToUserId == null || c.AssignedToUserId == p.UserId)
+            // Phase 176: nobody is told while the assistant answers. When it hands over, what is still unread counts.
+            where c.AssistantUserId == null
             // Phase 131: people you blocked send you no notifications.
             where c.Type == ConversationType.Website || !db.UserBlocks.Any(b => b.BlockerId == p.UserId && b.BlockedId == e.ActorUserId)
             join profile in db.UserProfiles.AsNoTracking() on p.UserId equals profile.UserId

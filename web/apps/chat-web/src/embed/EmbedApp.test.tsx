@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n, { initI18n } from '../i18n/i18n';
 import { header, json, mockFetch } from '../test/fetchRoutes';
@@ -90,6 +90,81 @@ describe('EmbedApp', () => {
 
     await user.click(screen.getByRole('button', { name: 'Close chat' }));
     expect(await screen.findByRole('button', { name: 'Open chat' })).toBeInTheDocument();
+  });
+
+  it('says that an assistant answers and leads to a person (Phase 176)', async () => {
+    const nora = { id: 'u-nora', displayName: 'Nora', avatar: { initials: 'N' }, bot: true };
+    const supportCase = { caseNumber: 7, status: 'open', assignedTo: null, queuePosition: null as number | null, replyEmail: null, assistantAnswers: true };
+    let thread = { conversationId: null as string | null, visitorUserId: 'v-user', items: [] as unknown[], nextCursor: null, hasMore: false, responders: [] as unknown[], lastReadSequence: 0, case: null as unknown };
+    mockFetch({
+      // The team is away; the assistant is not.
+      [`GET /api/v1/widget/${widgetId}/config?origin=${encodeURIComponent(shop)}`]: () => json(200, { ...config, open: false, assistantName: 'Nora' }),
+      [`POST /api/v1/widget/${widgetId}/sessions`]: () => json(200, { token: 'tok-1', expiresAtUtc: '2099-01-01T00:00:00Z', visitorId: 'v-1', displayName: 'Visitor 1A2B', identified: false }),
+      'GET /api/v1/widget/visitor/conversation': () => json(200, thread),
+      'POST /api/v1/widget/visitor/messages': (init) => {
+        const sent = entry(1, 'v-user', (JSON.parse(String(init?.body)) as { body: string }).body);
+        thread = { ...thread, conversationId: 'c-1', items: [sent, { ...entry(2, 'u-nora', 'Two days.'), actor: nora }], responders: [ben, nora], case: supportCase };
+        return json(201, sent);
+      },
+      'POST /api/v1/widget/visitor/read': () => json(200, {}),
+      'POST /api/v1/widget/visitor/person': () => {
+        const waiting = { ...supportCase, assistantAnswers: false, queuePosition: 1 };
+        thread = { ...thread, responders: [ben], case: waiting };
+        return json(200, waiting);
+      },
+    });
+    const user = userEvent.setup();
+    render(<EmbedApp widgetId={widgetId} parentOrigin={shop} language="en" bridge={fakeBridge().bridge} realtimeFactory={fakeRealtime} />);
+    await user.click(await screen.findByRole('button', { name: 'Open chat' }));
+    expect(await screen.findByText('An automatic assistant answers first, not a person. You can ask for a person at any time.')).toBeInTheDocument();
+    expect(screen.queryByText(/We are away/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Your email/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Write a message'), 'How long is shipping?{Enter}');
+    expect(await screen.findByText('Nora · automatic assistant')).toBeInTheDocument();
+    expect(screen.getByText(/An automatic assistant is answering you, not a person/)).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for an agent/)).not.toBeInTheDocument();
+
+    // Then people, who are away: the visitor learns that and can leave an address.
+    await user.click(screen.getByRole('button', { name: 'Talk to a person' }));
+    expect(await screen.findByText(/We are away right now/)).toBeInTheDocument();
+    expect(await screen.findByText('You are talking to Ben')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Your email/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
+    expect(screen.getByText('Nora · automatic assistant')).toBeInTheDocument();
+  });
+
+  it('starts one session when the page signs the visitor in and opens the chat at once', async () => {
+    let sessions = 0;
+    const token = `x.${btoa(JSON.stringify({ sub: 'customer-1' }))}.y`;
+    mockFetch({
+      [`GET /api/v1/widget/${widgetId}/config?origin=${encodeURIComponent(shop)}`]: () => json(200, config),
+      [`POST /api/v1/widget/${widgetId}/sessions`]: () => {
+        sessions++;
+        return json(200, { token: 'tok-1', expiresAtUtc: '2099-01-01T00:00:00Z', visitorId: 'v-1', displayName: 'Dora', identified: true });
+      },
+      'PUT /api/v1/widget/visitor/identity': (init) => {
+        refreshed.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: 204 });
+      },
+      'GET /api/v1/widget/visitor/conversation': () =>
+        json(200, { conversationId: null, visitorUserId: 'v-user', items: [], nextCursor: null, hasMore: false, responders: [], lastReadSequence: 0 }),
+    });
+    const refreshed: unknown[] = [];
+    const { bridge, command } = fakeBridge();
+    render(<EmbedApp widgetId={widgetId} parentOrigin={shop} language="en" bridge={bridge} realtimeFactory={fakeRealtime} />);
+    await screen.findByRole('button', { name: 'Open chat' });
+    act(() => {
+      command({ type: 'identify', identityToken: token });
+      command({ type: 'open' });
+    });
+    expect(await screen.findByText(/Signed in as Dora/)).toBeInTheDocument();
+    expect(sessions).toBe(1);
+    // The same person again: the session stays, and their details are brought up to date (Phase 176).
+    act(() => command({ type: 'identify', identityToken: token }));
+    await waitFor(() => expect(refreshed).toEqual([{ identityToken: token }]));
+    expect(sessions).toBe(1);
   });
 
   it('marks an answer that was translated (Phase 90)', async () => {

@@ -11,7 +11,7 @@ namespace Audorix.Ruentis.Infrastructure.Persistence;
 internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
 {
     public async Task<IReadOnlyList<Bot>> ListAsync(Guid organizationId, CancellationToken cancellationToken) =>
-        await db.Bots.Where(b => b.OrganizationId == organizationId && b.State != BotState.Withdrawn)
+        await db.Bots.Where(b => b.OrganizationId == organizationId && b.State != BotState.Withdrawn && b.WidgetId == null)
             .OrderBy(b => b.CreatedAtTicks).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<Bot?> FindByKeyAsync(string keyHash, CancellationToken cancellationToken) =>
@@ -19,6 +19,9 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
 
     public Task<Bot?> FindByUserAsync(Guid botUserId, CancellationToken cancellationToken) =>
         db.Bots.AsNoTracking().FirstOrDefaultAsync(b => b.UserId == botUserId, cancellationToken);
+
+    public Task<Bot?> FindAssistantAsync(Guid widgetId, string name, CancellationToken cancellationToken) =>
+        db.Bots.AsNoTracking().FirstOrDefaultAsync(b => b.WidgetId == widgetId && b.Name == name, cancellationToken);
 
     public Task<bool> MayUseAsync(Guid botUserId, Guid conversationId, CancellationToken cancellationToken) =>
         Usable(botUserId).AnyAsync(u => u.Conversation.Id == conversationId, cancellationToken);
@@ -112,7 +115,8 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
 
     /// <summary>
     /// The one rule for what a bot may read and write: it is active, takes part, and the conversation
-    /// is a group, a channel or an allowed direct chat of its own organization.
+    /// is a group, a channel or an allowed direct chat of its own organization. An assistant (Phase 176)
+    /// has only the website conversations it answers now, so it stops the moment a person takes over.
     /// </summary>
     private IQueryable<UsableConversation> Usable(Guid botUserId) =>
         from b in db.Bots.AsNoTracking()
@@ -121,7 +125,8 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
         where p.IsBot && p.Status == ParticipantStatus.Active
         join c in db.Conversations.AsNoTracking() on p.ConversationId equals c.Id
         where c.OrganizationId == b.OrganizationId
-            && (c.Type == ConversationType.Group || c.Type == ConversationType.Channel || (c.Type == ConversationType.Direct && b.DirectChats))
+            && (c.Type == ConversationType.Group || c.Type == ConversationType.Channel || (c.Type == ConversationType.Direct && b.DirectChats)
+                || (c.Type == ConversationType.Website && c.AssistantUserId == b.UserId))
         select new UsableConversation { Participant = p, Conversation = c };
 
     private IQueryable<ConversationParticipant> Rooms() =>
@@ -151,6 +156,7 @@ internal sealed class BotConfiguration : IEntityTypeConfiguration<Bot>
         builder.Property(b => b.KeyEnding).HasMaxLength(8);
         builder.HasIndex(b => b.KeyHash).IsUnique();
         builder.HasIndex(b => b.UserId).IsUnique();
+        builder.HasIndex(b => new { b.WidgetId, b.Name }).IsUnique();
         builder.HasIndex(b => b.OrganizationId);
         builder.HasOne<Organization>().WithMany().HasForeignKey(b => b.OrganizationId).OnDelete(DeleteBehavior.Cascade);
     }

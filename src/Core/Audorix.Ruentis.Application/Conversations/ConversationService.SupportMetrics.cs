@@ -70,12 +70,12 @@ public sealed partial class ConversationService
 
         var period = all.Where(c => c.CreatedAtUtc >= from).ToList();
         var answered = period.Where(c => c.FirstResponseAtUtc is not null).ToList();
-        var times = answered.Select(c => c.FirstResponseAtUtc!.Value - c.CreatedAtUtc).Order().ToList();
+        var times = answered.Select(c => c.FirstResponseAtUtc!.Value - c.TeamExpectedSinceUtc).Order().ToList();
         TimeSpan? median = times.Count == 0 ? null
             : times.Count % 2 == 1 ? times[times.Count / 2]
             : (times[(times.Count / 2) - 1] + times[times.Count / 2]) / 2;
-        var withinTarget = answered.Count(c => c.FirstResponseAtUtc!.Value - c.CreatedAtUtc <= organization.SupportTargetFor(c.SupportPriority));
-        var abandoned = period.Count(c => c.FirstResponseAtUtc is null
+        var withinTarget = answered.Count(c => c.FirstResponseAtUtc!.Value - c.TeamExpectedSinceUtc <= organization.SupportTargetFor(c.SupportPriority));
+        var abandoned = period.Count(c => c.FirstResponseAtUtc is null && c.AssistantUserId is null
             && (c.SupportStatus == SupportStatus.Closed || now - c.LastActivityAtUtc >= AbandonedAfter));
 
         // Handoffs: an assignment that moves a case from one person to another.
@@ -98,10 +98,10 @@ public sealed partial class ConversationService
             return count;
         });
 
-        var waiting = all.Where(c => c.SupportStatus == SupportStatus.Open && c.AssignedToUserId is null).ToList();
+        var waiting = all.Where(c => c.WaitsForAgent).ToList();
         var overdue = all.Count(c => FirstResponseDue(c, organization) is { } due && due < now);
         return new SupportMetricsView(from, now, period.Count, answered.Count, median, withinTarget, abandoned, handoffs,
-            waiting.Count, waiting.Count == 0 ? null : waiting.Min(c => c.CreatedAtUtc), overdue,
+            waiting.Count, waiting.Count == 0 ? null : waiting.Min(c => c.TeamExpectedSinceUtc), overdue,
             Enum.GetValues<SupportPriority>().ToDictionary(p => p, p => waiting.Count(c => c.SupportPriority == p)),
             TargetsOf(organization));
     }
@@ -139,9 +139,9 @@ public sealed partial class ConversationService
 
     /// <summary>When the team's first reply is due: open or pending cases nobody answered yet; otherwise null.</summary>
     internal static DateTimeOffset? FirstResponseDue(Conversation conversation, Organization? organization) =>
-        organization is not null && !conversation.IsTest && conversation.FirstResponseAtUtc is null
+        organization is not null && !conversation.IsTest && conversation.FirstResponseAtUtc is null && conversation.AssistantUserId is null
             && conversation.SupportStatus is SupportStatus.Open or SupportStatus.Pending
-            ? conversation.CreatedAtUtc + organization.SupportTargetFor(conversation.SupportPriority)
+            ? conversation.TeamExpectedSinceUtc + organization.SupportTargetFor(conversation.SupportPriority)
             : null;
 
     private static SupportTargetsView TargetsOf(Organization organization) =>

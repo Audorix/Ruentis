@@ -94,6 +94,7 @@ requests, blocks) in Phase 3, `Realtime` (presence, typing, destinations; Phase 
   `MessagingService` and `AttachmentService` with the visitor's stand-in account),
   `IdentityTokens` (HS256 verification), `VisitorRateLimiter` and the ports `IWidgetStore`,
   `IWidgetSecretProtector` (Data Protection) and `IVisitorAccounts` (Identity stand-in accounts).
+  `WebsiteAssistantService` asks an assistant (Phase 176, ADR-077); `IWebsiteAssistants` is implemented in the API, where the modules are.
 - API `Widgets/`: the `Visitor` authentication scheme (bearer session tokens; never a cookie, so the
   `/api/v1/widget` group sits outside the antiforgery-filtered v1 group), `WidgetEndpoints`,
   `WidgetHub` (`/hubs/widget`) and `WidgetConnectionSweeper`. `SignalRRealtimePublisher` sends to

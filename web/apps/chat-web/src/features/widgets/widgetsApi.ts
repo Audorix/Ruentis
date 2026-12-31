@@ -1,4 +1,4 @@
-import type { UpdateWidgetRequest, VisitorSessionResponse, WidgetResponse, WidgetSecretResponse } from '../../shared/api/contracts';
+import type { UpdateWidgetRequest, WidgetAssistantOption, VisitorSessionResponse, WidgetResponse, WidgetSecretResponse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
 /** Typed calls to /api/v1/organizations/{id}/widgets (owners and administrators). */
@@ -15,6 +15,11 @@ export async function createWidget(organizationId: string, name: string): Promis
 
 export async function updateWidget(organizationId: string, widgetId: string, changes: UpdateWidgetRequest): Promise<WidgetResponse> {
   return (await sendJson<WidgetResponse>('PUT', `${base(organizationId)}/${encodeURIComponent(widgetId)}`, changes))!;
+}
+
+/** Phase 176: assistants that modules of this server bring; empty without one. */
+export async function listAssistants(organizationId: string): Promise<WidgetAssistantOption[]> {
+  return (await getJson<WidgetAssistantOption[]>(`${base(organizationId)}/assistants`)).body ?? [];
 }
 
 export async function getWidget(organizationId: string, widgetId: string): Promise<WidgetResponse> {

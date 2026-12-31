@@ -10,6 +10,7 @@ import type {
   OrganizationResponse,
   ConversationHistoryResponse,
   SupportConversationResponse,
+  SupportCustomerResponse,
   SupportInboxPageResponse,
   SupportNoteResponse,
   SavedReplyResponse,
@@ -228,7 +229,8 @@ export async function assignSupportConversation(conversationId: string, assignee
 export interface SupportInboxFilters {
   status: SupportStatus | 'all';
   mine: boolean;
-  assignment: 'anyone' | 'assigned' | 'unassigned';
+  /** Phase 176: 'assistant' lists the cases an assistant answers. */
+  assignment: 'anyone' | 'assigned' | 'unassigned' | 'assistant';
   q: string;
   /** Phase 58: "priority" is most urgent first, then longest waiting. */
   sort: 'oldest' | 'newest' | 'priority';
@@ -251,6 +253,11 @@ export async function getSupportInbox(organizationId: string, filters: SupportIn
 }
 
 const supportConversation = (conversationId: string) => `/api/v1/support/conversations/${id(conversationId)}`;
+
+/** Phase 176: what the website's server signed about the customer. */
+export async function getSupportCustomer(conversationId: string): Promise<SupportCustomerResponse> {
+  return (await getJson<SupportCustomerResponse>(`${supportConversation(conversationId)}/customer`)).body!;
+}
 
 /** The whole history for support staff, taking part or not. */
 export async function getSupportHistory(conversationId: string, before?: string): Promise<ConversationHistoryResponse> {

@@ -93,6 +93,12 @@ export const widgetApi = {
       language,
     }),
 
+  /** Phase 176: a newer token of the same person, for their current name and details. */
+  refreshIdentity: (token: string, identityToken: string) => call<void>('PUT', '/api/v1/widget/visitor/identity', { token, body: { identityToken } }),
+
+  /** Phase 176: from now on people answer, not the assistant. */
+  askForPerson: (token: string) => call<VisitorCaseResponse>('POST', '/api/v1/widget/visitor/person', { token }),
+
   endSession: (token: string) => call<void>('DELETE', '/api/v1/widget/visitor/session', { token }),
 
   conversation: (token: string, before?: string) =>

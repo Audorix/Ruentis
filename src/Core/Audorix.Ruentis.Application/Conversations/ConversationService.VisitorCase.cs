@@ -12,7 +12,7 @@ namespace Audorix.Ruentis.Application.Conversations;
 /// <summary>Phase 60: one of a visitor's cases with its first message (the visitor's question).</summary>
 public sealed record VisitorCaseSummary(Conversation Conversation, string? FirstMessage);
 
-public sealed record VisitorCaseView(long? CaseNumber, SupportStatus Status, UserSummary? AssignedTo, int? QueuePosition, string? ReplyEmail);
+public sealed record VisitorCaseView(long? CaseNumber, SupportStatus Status, UserSummary? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false);
 
 public sealed partial class ConversationService
 {
@@ -22,7 +22,7 @@ public sealed partial class ConversationService
         var (conversation, _) = await RequireAccessAsync(visitorUserId, conversationId, cancellationToken).ConfigureAwait(false);
         conversation.RequireWebsite();
         int? position = null;
-        if (conversation is { SupportStatus: SupportStatus.Open, AssignedToUserId: null, OrganizationId: { } organizationId })
+        if (conversation is { WaitsForAgent: true, OrganizationId: { } organizationId })
         {
             var queue = await store.ListQueuedSupportConversationsAsync(organizationId, int.MaxValue, cancellationToken).ConfigureAwait(false);
             var index = queue.ToList().IndexOf(conversation.Id);
@@ -32,7 +32,8 @@ public sealed partial class ConversationService
         var assignee = conversation.AssignedToUserId is { } id
             ? (await directory.GetSummariesAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id)
             : null;
-        return new VisitorCaseView(conversation.CaseNumber, conversation.SupportStatus ?? SupportStatus.Open, assignee, position, conversation.ReplyEmail);
+        return new VisitorCaseView(conversation.CaseNumber, conversation.SupportStatus ?? SupportStatus.Open, assignee, position, conversation.ReplyEmail,
+            conversation.AssistantUserId is not null);
     }
 
     /// <summary>The visitor leaves (or, with null, removes) an address to be answered at; support staff are told.</summary>

@@ -867,6 +867,15 @@
     }
   },
   "widgets": {
+    "assistant": {
+      "label": "Quién responde primero",
+      "none": "Personas de tu equipo",
+      "missing": "{{id}} (ahora no funciona)",
+      "defaultName": "Asistente",
+      "name": "Nombre del asistente para los visitantes",
+      "hint": "Un asistente responde a las conversaciones nuevas hasta que el visitante pide hablar con una persona, el asistente no puede ayudar o alguien de tu equipo escribe o toma el caso. Los visitantes siempre ven que es un asistente automático.",
+      "notReady": "Su módulo no funciona ahora en este servidor. Mientras tanto responden personas."
+    },
     "hours": {
       "title": "Horario de atención",
       "enabled": "Responder solo en horario de atención",
@@ -928,7 +937,7 @@
     "embedTitle": "Añádelo a tu sitio web",
     "embedHint": "Pega esto antes de la etiqueta </body> de cada página que deba mostrar el chat.",
     "snippet": "Código para incrustar",
-    "identityHint": "Para reconocer a clientes con sesión iniciada, tu servidor firma un token (JWT HS256 con el secreto de firma; claims sub, name, email, aud = {{id}}, iat, exp de una hora como máximo) y tu página llama a ChatXWidget.identify(token). Llama a ChatXWidget.logout() cuando cierren sesión.",
+    "identityHint": "Para reconocer a clientes con sesión iniciada, tu servidor firma un token (JWT HS256 con el secreto de firma; claims sub, name, email, aud = {{id}}, iat, exp de una hora como máximo y, si quieres, details: un objeto con otros datos para tu equipo, por ejemplo el plan) y tu página llama a ChatXWidget.identify(token). Llama a ChatXWidget.logout() cuando cierren sesión.",
     "copy": "Copiar",
     "copied": "Copiado",
     "install": {
@@ -955,6 +964,13 @@
     "inboundEmailHint": "Los correos a esta dirección se convierten en casos de este chat, y las respuestas a clientes que dejaron un correo se envían con ella como dirección de respuesta. Tu proveedor de correo debe reenviar el correo entrante a esta instalación; consulta la guía del piloto de correo."
   },
   "embed": {
+    "assistant": {
+      "subtitle": "Asistente automático",
+      "first": "Primero responde un asistente automático, no una persona. Puedes pedir hablar con una persona en cualquier momento.",
+      "answers": "Te responde un asistente automático, no una persona.",
+      "person": "Hablar con una persona",
+      "author": "{{name}} · asistente automático"
+    },
     "open": "Abrir el chat",
     "openWithUnread_one": "Abrir el chat, {{count}} mensaje sin leer",
     "openWithUnread_other": "Abrir el chat, {{count}} mensajes sin leer",
@@ -1143,6 +1159,14 @@
     "newIn": "En el espacio de trabajo {{workspace}}."
   },
   "support": {
+    "assistant": "Asistente",
+    "assistantHint": "Responde un asistente. Deja de hacerlo en cuanto alguien escribe al cliente o toma el caso.",
+    "customer": {
+      "title": "Datos del cliente",
+      "id": "ID del cliente",
+      "email": "Correo",
+      "hint": "Tu sitio web envió estos datos con el inicio de sesión."
+    },
     "desktop": {
       "chatCount": "Chats por vista",
       "showChats": "Mostrar {{count}} chats",
@@ -2497,6 +2521,7 @@
     "widget_test_needs_enabled": "Activa el widget y guarda para probarlo.",
     "widget_portal_identified_only": "Inicia sesión en el sitio web para ver tus conversaciones anteriores.",
     "widget_case_not_resumable": "Esta conversación se resolvió hace demasiado tiempo para continuarla. Empieza una nueva.",
+    "widget_assistant_not_available": "Este asistente no funciona ahora en este servidor. Elige otro o ninguno.",
     "widget_inbound_email_invalid": "Escribe una dirección de correo como soporte@ejemplo.org.",
     "widget_inbound_email_taken": "Otro chat de sitio web ya usa esta dirección de correo.",
     "branding_key_invalid": "No es una clave válida de Audorix para quitar la marca. Comprueba que se pegó completa.",

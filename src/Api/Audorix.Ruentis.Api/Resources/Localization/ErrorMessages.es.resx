@@ -35,6 +35,8 @@
   <data name="support_target_invalid" xml:space="preserve"><value>Los objetivos deben estar entre 1 minuto y 7 días.</value></data>
   <data name="widget_portal_identified_only" xml:space="preserve"><value>Inicia sesión en el sitio web para ver tus conversaciones anteriores.</value></data>
   <data name="widget_case_not_resumable" xml:space="preserve"><value>Esta conversación se resolvió hace demasiado tiempo para continuarla. Empieza una nueva.</value></data>
+  <data name="widget_assistant_not_available" xml:space="preserve"><value>Este asistente no funciona ahora en este servidor. Elige otro o ninguno.</value></data>
+  <data name="widget_secret_unreadable" xml:space="preserve"><value>Ya no se puede leer el secreto de firma de este chat de sitio web. Un propietario debe reemplazarlo.</value></data>
   <data name="widget_inbound_email_invalid" xml:space="preserve"><value>Escribe una dirección de correo como soporte@ejemplo.org.</value></data>
   <data name="widget_inbound_email_taken" xml:space="preserve"><value>Otro chat de sitio web ya usa esta dirección de correo.</value></data>
   <data name="widget_test_needs_enabled" xml:space="preserve"><value>Activa el widget y guarda para probarlo.</value></data>

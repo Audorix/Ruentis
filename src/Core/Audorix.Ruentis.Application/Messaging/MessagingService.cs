@@ -113,7 +113,8 @@ public sealed class OutboxMessage
 }
 
 /// <summary>A message was created, edited or deleted. <see cref="EventId"/> is stable across redeliveries.</summary>
-public sealed record MessageChanged(Guid EventId, string Type, HistoryEntryView Message) : IRealtimeEvent;
+/// <param name="Silent">Phase 176: an assistant answers the conversation, so people see the message but are not told.</param>
+public sealed record MessageChanged(Guid EventId, string Type, HistoryEntryView Message, bool Silent = false) : IRealtimeEvent;
 
 /// <summary>A support reply sent as a translation (Phase 90): what the agent wrote, and the language it was translated into.</summary>
 public sealed record TranslatedReply(string Text, string Language);
@@ -220,6 +221,12 @@ public sealed partial class MessagingService(
             {
                 await conversations.RequireStillAllowedAsync(me, cancellationToken).ConfigureAwait(false);
                 var now = time.GetUtcNow();
+                if (conversation.Type == ConversationType.Website && !me.IsVisitor && !me.IsBot)
+                {
+                    // Phase 176: a person answers, so the assistant is done.
+                    await conversations.EndAssistantAsync(conversation, now, cancellationToken).ConfigureAwait(false);
+                }
+
                 entry = ConversationEvent.Post(Guid.CreateVersion7(now), conversation, userId, key, body ?? string.Empty, replyTo, options.MaxLength, now,
                     allowEmptyBody: files.Count > 0 || linked is { Count: > 0 });
                 if (linked is { Count: > 0 })
@@ -233,11 +240,16 @@ public sealed partial class MessagingService(
                 }
 
                 mentions = await ResolveMentionsAsync(conversation, me, entry, mentionUserIds, cancellationToken).ConfigureAwait(false);
-                if (!me.IsVisitor)
+                if (!me.IsVisitor && !me.IsBot)
                 {
                     // Phase 59: the team's first reply to a website case (saved with the message).
                     conversation.RecordFirstResponse(now);
                 }
+                else if (me.IsVisitor && conversation.AssistantUserId is not null)
+                {
+                    await store.QueueAssistantTurnAsync(conversationId, entry.Sequence, cancellationToken).ConfigureAwait(false);
+                }
+
                 if (forwardedFromUserId is { } originalAuthor)
                 {
                     entry.MarkForwarded(originalAuthor);
@@ -255,7 +267,7 @@ public sealed partial class MessagingService(
                 outbox = OutboxMessage.Create(Guid.CreateVersion7(now), entry, OutboxMessage.MessageCreated, now, options.OutboxRetryDelay);
                 store.Add(entry);
                 store.Add(outbox);
-                if (conversation.Type == ConversationType.Website && !me.IsVisitor && conversation.ReplyEmail is not null && root is null)
+                if (conversation.Type == ConversationType.Website && !me.IsVisitor && !me.IsBot && conversation.ReplyEmail is not null && root is null)
                 {
                     // Phase 61: the reply is emailed too (if the widget has a support address; checked when sending).
                     store.Add(SupportEmailOutbox.Create(Guid.CreateVersion7(now), entry, now));
@@ -293,7 +305,7 @@ public sealed partial class MessagingService(
                 // Phase 23: describe the new message once and publish that same view, instead of
                 // re-reading the outbox row and the message and describing it twice.
                 var view = await conversations.DescribeNewAsync(entry, files.Count > 0, mentions.Count > 0, cancellationToken).ConfigureAwait(false);
-                await PublishNowAsync(outbox, entry, view, cancellationToken).ConfigureAwait(false);
+                await PublishNowAsync(outbox, entry, view, conversation.AssistantUserId is not null, cancellationToken).ConfigureAwait(false);
                 return (view, true);
             }
 
@@ -316,14 +328,14 @@ public sealed partial class MessagingService(
     /// Publishes a just-committed message with its view already built (the outbox row stays as the
     /// safety net if publishing fails, exactly like <see cref="DispatchAsync"/>).
     /// </summary>
-    private async Task PublishNowAsync(OutboxMessage row, ConversationEvent entry, HistoryEntryView view, CancellationToken cancellationToken)
+    private async Task PublishNowAsync(OutboxMessage row, ConversationEvent entry, HistoryEntryView view, bool silent, CancellationToken cancellationToken)
     {
         try
         {
             var recipients = await store.ListRecipientsAsync(row.ConversationId, entry.Sequence, cancellationToken).ConfigureAwait(false);
             if (recipients.Count > 0)
             {
-                await publisher.PublishToUsersAsync(recipients, new MessageChanged(row.Id, row.Type, view), cancellationToken).ConfigureAwait(false);
+                await publisher.PublishToUsersAsync(recipients, new MessageChanged(row.Id, row.Type, view, silent), cancellationToken).ConfigureAwait(false);
             }
 
             store.Remove(row);
@@ -551,7 +563,8 @@ public sealed partial class MessagingService(
                 if (recipients.Count > 0)
                 {
                     var view = await ViewAsync(entry, cancellationToken).ConfigureAwait(false);
-                    await publisher.PublishToUsersAsync(recipients, new MessageChanged(row.Id, row.Type, view), cancellationToken).ConfigureAwait(false);
+                    var silent = await store.FindAsync(row.ConversationId, cancellationToken).ConfigureAwait(false) is { AssistantUserId: not null };
+                    await publisher.PublishToUsersAsync(recipients, new MessageChanged(row.Id, row.Type, view, silent), cancellationToken).ConfigureAwait(false);
                 }
             }
 

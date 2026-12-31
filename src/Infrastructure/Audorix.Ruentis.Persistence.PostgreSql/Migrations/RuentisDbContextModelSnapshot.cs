@@ -829,6 +829,37 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.AssistantTurn", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("EnqueuedTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("enqueued_ticks");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_token");
+
+                    b.Property<long>("LeaseUntilTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lease_until_ticks");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.HasKey("ConversationId")
+                        .HasName("pk_assistant_turns");
+
+                    b.HasIndex("EnqueuedTicks")
+                        .HasDatabaseName("ix_assistant_turns_enqueued_ticks");
+
+                    b.ToTable("assistant_turns", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -842,6 +873,14 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<Guid?>("AssignedToUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("assigned_to_user_id");
+
+                    b.Property<DateTimeOffset?>("AssistantEndedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assistant_ended_at_utc");
+
+                    b.Property<Guid?>("AssistantUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assistant_user_id");
 
                     b.Property<long?>("CaseNumber")
                         .HasColumnType("bigint")
@@ -2412,6 +2451,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<Guid?>("WidgetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("widget_id");
+
                     b.HasKey("Id")
                         .HasName("pk_bots");
 
@@ -2425,6 +2468,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.HasIndex("UserId")
                         .IsUnique()
                         .HasDatabaseName("ix_bots_user_id");
+
+                    b.HasIndex("WidgetId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bots_widget_id_name");
 
                     b.ToTable("bots", (string)null);
                 });
@@ -2570,6 +2617,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
+
+                    b.Property<bool>("FromAssistant")
+                        .HasColumnType("boolean")
+                        .HasColumnName("from_assistant");
 
                     b.Property<bool>("FromCustomer")
                         .HasColumnType("boolean")
@@ -4838,6 +4889,11 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at_utc");
 
+                    b.Property<string>("StoredDetails")
+                        .HasMaxLength(20000)
+                        .HasColumnType("character varying(20000)")
+                        .HasColumnName("details");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
@@ -4937,6 +4993,15 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("allowed_origins");
+
+                    b.Property<string>("AssistantModule")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("assistant_module");
+
+                    b.Property<Guid?>("AssistantUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assistant_user_id");
 
                     b.Property<string>("BusinessHours")
                         .HasMaxLength(200)
@@ -6020,6 +6085,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_blocks_users_blocker_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.AssistantTurn", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assistant_turns_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.Conversation", b =>

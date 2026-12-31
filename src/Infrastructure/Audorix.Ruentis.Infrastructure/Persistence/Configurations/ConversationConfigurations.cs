@@ -30,6 +30,8 @@ internal sealed class ConversationConfiguration : IEntityTypeConfiguration<Conve
         builder.Property(c => c.DirectKey).HasMaxLength(120);
         builder.Property(c => c.CustomerLanguage).HasMaxLength(Conversation.LanguageMaxLength);
         builder.Property(c => c.ReplyEmail).HasMaxLength(Conversation.ReplyEmailMaxLength);
+        builder.Ignore(c => c.TeamExpectedSinceUtc);
+        builder.Ignore(c => c.WaitsForAgent);
 
         // Case numbers (Phase 56) are unique per organization; conversations without one (NULL) repeat.
         builder.HasIndex(c => new { c.OrganizationId, c.CaseNumber }).IsUnique().HasDatabaseName("ux_conversations_case_number");
@@ -387,6 +389,18 @@ internal sealed class ScheduledMessageFileConfiguration : IEntityTypeConfigurati
         builder.HasIndex(f => f.AttachmentId);
         builder.HasOne<ScheduledMessage>().WithMany().HasForeignKey(f => f.ScheduledMessageId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Domain.Attachments.Attachment>().WithMany().HasForeignKey(f => f.AttachmentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AssistantTurnConfiguration : IEntityTypeConfiguration<AssistantTurn>
+{
+    public void Configure(EntityTypeBuilder<AssistantTurn> builder)
+    {
+        builder.ToTable("assistant_turns");
+        builder.HasKey(t => t.ConversationId);
+        builder.Property(t => t.ConversationId).ValueGeneratedNever();
+        builder.HasIndex(t => t.EnqueuedTicks);
+        builder.HasOne<Conversation>().WithMany().HasForeignKey(t => t.ConversationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

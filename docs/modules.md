@@ -60,6 +60,18 @@ switches them on**, under **Organization → Settings → AI assistants** and **
 These sections appear only when an installed module uses AI. The installation's own provider is set up under **Admin → Providers**.
 Claude has no search by meaning; choose a service compatible with OpenAI, or Ollama, for that.
 
+## Assistants for the website chat
+
+A module can answer visitors of the [website chat](api/README.md#website-chat-widget) until a person takes over. **An owner chooses it for each chat**, under
+**Organization → Website chat → Configure → Who answers first**, and gives it a name. The choice appears only when such a module is installed.
+
+- Visitors always see that an automatic assistant answers, and can choose **Talk to a person** at any time.
+- It stops for good when they do, when somebody of the team writes or takes the case, and when it cannot help.
+- Until then the case waits for nobody and nobody is notified. Your team finds it in the support desk under **Assistant**.
+- A case the assistant answered stays open until somebody closes it.
+
+What it answers from, and whether it sends anything to an AI provider, is up to the module. Owners read this before they choose it.
+
 ## Who may use it
 
 - **Permissions for the whole server** belong to installation administrators from the start. Give them to others under
@@ -70,7 +82,7 @@ Claude has no search by meaning; choose a service compatible with OpenAI, or Oll
 ## Write a module
 
 [`tests/Audorix.Ruentis.SampleModule`](../tests/Audorix.Ruentis.SampleModule) is a complete example with a table, two permissions, three
-addresses, a page, a worker and an assistant that answers questions. Its build output is a module folder you can install.
+addresses, a page, a worker, an assistant that answers questions and one for the website chat. Its build output is a module folder you can install.
 
 A module is a .NET library with one public class that inherits from `RuentisModule`. It refers to the project
 [`Audorix.Ruentis.Modules`](../src/Api/Audorix.Ruentis.Modules) and to nothing else of Ruentis. The comments there describe every member.
@@ -120,6 +132,17 @@ Schemas may use `type`, `description`, `properties`, `required`, `additionalProp
 
 **Treat every answer as a stranger's text.** Messages and documents can contain instructions meant for the model. Show answers as
 text, not as HTML, and ask a person before a tool changes or sends something.
+
+### An assistant for the website chat
+
+Set `WebsiteAssistant` to a description in English and Spanish, and a class that implements `IModuleWebsiteAssistant`. The server calls it for
+every new message of a visitor and gives it the last messages and what the website signed about the customer.
+
+- **Say only what every visitor may know.** Only `CustomerId` and `Details` are signed by the website. Anything a visitor writes can be untrue.
+- **`Answer`** sends a text. **`HandOver`** lets people answer from now on, with a last text if you like. An empty answer, an error or more than
+  90 seconds hands over too, so when in doubt, hand over.
+- **The same question can come again** when a server stops in the middle. The visitor still gets one answer.
+- Nobody of the team watches while it answers. Do not promise anything, and do not change anything a person should decide.
 
 ### Pages
 

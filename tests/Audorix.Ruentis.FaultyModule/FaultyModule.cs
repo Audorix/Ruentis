@@ -29,6 +29,14 @@ public sealed class FaultyModule : RuentisModule
 
     public override IReadOnlyList<ModuleAiUse> AiUses => _fault == "ai" ? [new(ModuleAiFunction.Assistants, new("Answers.", ""))] : [];
 
+    public override ModuleWebsiteAssistant? WebsiteAssistant =>
+        _fault switch
+        {
+            "website" => new(new("Answers.", "Responde."), typeof(FailingWorker)),
+            "answers" => new(new("Answers wrongly.", "Responde mal."), typeof(FailingAssistant)),
+            _ => null,
+        };
+
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {
         services.AddSingleton(new Trace(_fault));
@@ -78,4 +86,33 @@ public sealed class FailingHostedService : IHostedService
     public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("This would stop the server.");
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>Does what the last message says.</summary>
+public sealed class FailingAssistant : IModuleWebsiteAssistant
+{
+    public async Task<ModuleWebsiteReply> AnswerAsync(ModuleWebsiteQuestion question, CancellationToken cancellationToken)
+    {
+        switch (question.Messages[^1].Text)
+        {
+            case "slow":
+                await Task.Delay(Timeout.Infinite, CancellationToken.None); // Does not listen.
+                break;
+            case "long":
+                return ModuleWebsiteReply.Answer(new string('x', 5000));
+            case "empty":
+                return ModuleWebsiteReply.Answer("  ");
+            case "null":
+                return null!;
+            case "wait":
+                await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken);
+                return ModuleWebsiteReply.Answer("Too late.");
+            case "who":
+                return ModuleWebsiteReply.Answer($"{question.Visitor.CustomerId ?? "nobody"} {string.Join(", ", question.Visitor.Details.Select(d => $"{d.Key}={d.Value}"))} {question.Language} {question.IsTest} {question.Messages.Count}");
+            case "fail":
+                throw new InvalidOperationException("The visitor wrote: secret.");
+        }
+
+        return ModuleWebsiteReply.Answer("Answer: " + question.Messages[^1].Text);
+    }
 }

@@ -495,7 +495,7 @@ describe('business communication', () => {
       title: `Question from ${name}`,
       lastMessage: { text: `Message from ${name}`, fromCustomer: true, sentAtUtc: '2026-11-27T10:01:00Z' },
     }));
-    const page = (list = items) => json(200, { items: list, total: list.length, counts: { open: 4, pending: 3, closed: 0, all: 7, unassignedOpen: 2 } });
+    const page = (list = items) => json(200, { items: list, total: list.length, counts: { open: 4, pending: 3, closed: 0, all: 7, unassignedOpen: 2, assistantOpen: 1 } });
     const history = { items: [{ id: 'event-1', sequence: 1, kind: 'message', actor: ana, subject: null, text: null, body: 'How can I help?', createdAtUtc: '2026-11-27T10:00:00Z', attachments: [] }], nextCursor: null, hasMore: false };
     const routes: Record<string, Route> = {
       ...signedIn,
@@ -505,6 +505,9 @@ describe('business communication', () => {
       'GET /api/v1/organizations/o-1/support/inbox?status=all&skip=0&take=100&mine=true&assignment=assigned&sort=newest': () => page(),
       'GET /api/v1/organizations/o-1/support/inbox?status=open&skip=0&take=1&mine=true&assignment=assigned&sort=newest': () => page(),
       'GET /api/v1/organizations/o-1/support/inbox?status=all&skip=0&take=1&sort=newest': () => page(),
+      // Phase 176: a case that an assistant answers.
+      'GET /api/v1/organizations/o-1/support/inbox?status=open&skip=0&take=20&assignment=assistant': () =>
+        page([{ ...items[0]!, title: 'With the assistant', conversation: { ...items[0]!.conversation, conversationId: 'desk-5', visitorName: 'Fay', assignedTo: null, assistantAnswers: true } } as unknown as (typeof items)[0]]),
       'GET /api/v1/attachments/limits': () => json(200, { maxFileSize: 10485760, maxPerMessage: 10, allowedExtensions: ['pdf', 'png'] }),
     };
     for (const id of ids) {
@@ -562,6 +565,11 @@ describe('business communication', () => {
       window.dispatchEvent(new Event('resize'));
       await vi.waitFor(() => expect(screen.queryByText('Showing 2 stacked')).not.toBeInTheDocument());
       expect(screen.getByLabelText('Reply to Diego')).toHaveValue('Keep this draft while the layout changes');
+
+      await user.click(screen.getByRole('button', { name: /^Assistant ?1$/ }));
+      const inbox = screen.getByRole('complementary', { name: 'Conversation inbox' });
+      expect(await within(inbox).findByText('With the assistant')).toBeInTheDocument();
+      expect(within(inbox).getByText('Assistant')).toBeInTheDocument();
     } finally {
       HTMLElement.prototype.getBoundingClientRect = originalRect;
       Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });

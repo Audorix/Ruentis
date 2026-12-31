@@ -26,7 +26,8 @@ An organization can have 20 bots.
 - **Group of the organization:** choose **Details** in the group, then the bot and **Add bot**.
 - **Direct chat:** choose **New conversation**, then the organization. Bots are in the list of people.
 
-A bot cannot be in personal groups, temporary private chats or website chats. It never manages a group or channel.
+A bot cannot be in personal groups, temporary private chats or website chats. For website chats there are
+[assistants](modules.md#assistants-for-the-website-chat). It never manages a group or channel.
 
 ## What it sees
 

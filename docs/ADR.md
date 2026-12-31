@@ -1357,3 +1357,28 @@ See the [guide](modules.md#ai) and the [Phase 175 record](releases/phase-175-ai-
 
 **Consequences:** Answers arrive whole, not word by word. A purpose is a promise of the module: the server cannot check what a module sends,
 just as it cannot limit what a module reads (ADR-074).
+
+## ADR-077: An assistant begins a website conversation, and people end its part for good
+
+**Context:** Visitors of the website chat should get an answer at once, also when nobody is there (Phase 176). They have to know that no
+person is answering, and the team has to be able to trust that a case that needs them reaches them.
+
+**Decision:**
+
+- *Ruentis hosts assistants, but brings none.* A module supplies the answers. An owner chooses one for each website chat.
+- *A labelled account of its own, not a bot in the conversation.* It is a stand-in account with the bot mark that belongs to one chat. Bots of
+  programs (ADR-073) stay out of website chats. A new name is a new account, so earlier answers keep theirs.
+- *The handover goes one way.* An assistant that comes back between two people confuses everybody. It is removed from the conversation in the
+  same save, so an answer that comes too late cannot be written.
+- *Every doubt ends with people.* An error, a time limit, too many answers, a missing module or a message without text all hand over.
+- *Until then it is not work of the team.* The case waits in no queue, counts in no figure and notifies nobody. The apps get live messages
+  marked `silent`. The time for a first reply starts with the handover. The desk has a list of its own for these cases, so they are not hidden.
+- *One waiting turn for each conversation, in a table.* Several quick messages get one answer. A server that stops gives the turn to another,
+  and the message id made from it prevents a second answer.
+- *Details are signed, and few.* The website signs them in the token it already has, so a visitor cannot invent them. Only short values, because
+  they are for reading. An assistant gets them, but neither name nor email address.
+
+See the [guide](modules.md#assistants-for-the-website-chat) and the [Phase 176 record](releases/phase-176-website-assistants.md).
+
+**Consequences:** Cases the assistant solved stay open until somebody closes them. What an assistant says is up to its module; the server
+cannot check whether it is true.

@@ -327,7 +327,8 @@ internal static class ConversationEndpoints
             ArchivedAtUtc: c.ArchivedAtUtc,
             PartnerRoom: c.IsPartnerRoom,
             AccessExpiresAtUtc: view.Me.IsGuest ? view.Me.AccessExpiresAtUtc : null,
-            PersonallyArchived: view.Me.ArchivedAtUtc is not null);
+            PersonallyArchived: view.Me.ArchivedAtUtc is not null,
+            AssistantAnswers: c.AssistantUserId is not null);
     }
 
     internal static string LevelName(NotificationLevel level) => level switch

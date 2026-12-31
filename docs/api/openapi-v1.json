@@ -13452,7 +13452,7 @@
         "tags": [
           "Support"
         ],
-        "summary": "One page of the support inbox: status (open/pending/closed/all), mine=true, assignment (anyone/assigned/unassigned), q (customer name, subject, tag or #case), priority (low/normal/high/urgent), tag, sort (oldest: longest waiting first, newest, or priority: most urgent first, then longest waiting), skip and take (1-100). Includes totals per status and each conversation's newest message.",
+        "summary": "One page of the support inbox: status (open/pending/closed/all), mine=true, assignment (anyone/assigned/unassigned, or assistant: an automatic assistant answers), q (customer name, subject, tag or #case), priority (low/normal/high/urgent), tag, sort (oldest: longest waiting first, newest, or priority: most urgent first, then longest waiting), skip and take (1-100). Includes totals per status and each conversation's newest message.",
         "parameters": [
           {
             "name": "organizationId",
@@ -13876,6 +13876,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportConversationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/customer": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "What the website's server signed about the customer: their id, address and details (Phase 176). For people who may read the case.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportCustomerResponse"
                 }
               }
             }
@@ -14713,6 +14744,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WidgetSecretResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/widgets/assistants": {
+      "get": {
+        "tags": [
+          "Widgets"
+        ],
+        "summary": "Assistants that optional modules of this server bring for the website chat (Phase 176). Empty without such a module.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WidgetAssistantOptionResponse"
+                  }
                 }
               }
             }
@@ -15959,6 +16024,49 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/visitor/identity": {
+      "put": {
+        "tags": [
+          "Widget (visitors)"
+        ],
+        "summary": "Updates the name, address and details of the signed-in visitor from a newer token for the same person (Phase 176).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitorIdentityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/visitor/person": {
+      "post": {
+        "tags": [
+          "Widget (visitors)"
+        ],
+        "summary": "The visitor would rather talk to a person: the assistant leaves for good and the case waits for the team (Phase 176).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorCaseResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -19774,6 +19882,10 @@
             "format": "date-time"
           },
           "personallyArchived": {
+            "type": "boolean",
+            "default": false
+          },
+          "assistantAnswers": {
             "type": "boolean",
             "default": false
           }
@@ -26627,6 +26739,57 @@
           "viaEmail": {
             "type": "boolean",
             "default": false
+          },
+          "assistantAnswers": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SupportCustomerDetail": {
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "SupportCustomerResponse": {
+        "required": [
+          "verified",
+          "customerId",
+          "email",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportCustomerDetail"
+            }
           }
         }
       },
@@ -26672,6 +26835,15 @@
             "format": "int32"
           },
           "unassignedOpen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "assistantOpen": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -27966,6 +28138,16 @@
               "null",
               "string"
             ]
+          },
+          "assistant": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetAssistantRequest"
+              }
+            ]
           }
         }
       },
@@ -28094,6 +28276,10 @@
               "null",
               "string"
             ]
+          },
+          "assistantAnswers": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -28208,6 +28394,20 @@
               {
                 "$ref": "#/components/schemas/VisitorCaseResponse"
               }
+            ]
+          }
+        }
+      },
+      "VisitorIdentityRequest": {
+        "required": [
+          "identityToken"
+        ],
+        "type": "object",
+        "properties": {
+          "identityToken": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -28517,6 +28717,65 @@
           }
         }
       },
+      "WidgetAssistantOptionResponse": {
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "WidgetAssistantRequest": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WidgetAssistantResponse": {
+        "required": [
+          "id",
+          "name",
+          "ready"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        }
+      },
       "WidgetBusinessDay": {
         "required": [
           "day",
@@ -28646,6 +28905,12 @@
           "brandingRemoved": {
             "type": "boolean",
             "default": false
+          },
+          "assistantName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28781,6 +29046,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "assistant": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetAssistantResponse"
+              }
             ]
           }
         }

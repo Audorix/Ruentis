@@ -372,13 +372,14 @@ inbox; responders see the conversations they take part in.
 
 - `GET /api/v1/organizations/{id}/support/inbox` returns one page: `{ items, total, counts }`.
   Filters: `status` (`open`, `pending`, `closed`, `all`), `mine=true`, `assignment` (`anyone`,
-  `assigned`, `unassigned`), `q` (customer name or subject), `sort` (`oldest`, the longest waiting
+  `assigned`, `unassigned`, or `assistant` for cases an assistant answers), `q` (customer name or subject), `sort` (`oldest`, the longest waiting
   first, or `newest`), `skip` and `take` (1–100, default 25). `counts` gives `open`, `pending`,
   `closed` and `all` under the other filters, plus `unassignedOpen` for visible open conversations
-  with no assignee. Each item has the `conversation`, a `title` (the
+  with no assignee that wait for a person, and `assistantOpen` for those an assistant answers. Each item has the `conversation`, a `title` (the
   subject, or the first line of the first message) and the `lastMessage`
   (`{ text, fromCustomer, sentAtUtc }`). The older `GET …/support` list stays.
 - `GET /api/v1/support/conversations/{id}` gives one case as in the inbox (Phase 141), to whoever may read its history.
+- `GET /api/v1/support/conversations/{id}/customer` gives what the website signed about the customer (Phase 176).
 - `GET /api/v1/support/conversations/{id}/history` gives support staff the whole history, whether
   or not they take part (same shape as the conversation history). `POST …/join` joins to reply
   without changing the assignment; `POST …/claim` takes an unassigned conversation
@@ -732,9 +733,14 @@ These endpoints are for the embedded chat. Most integrations need only the loade
   → `{ token, expiresAtUtc, … }`. Send the token as `Authorization: Bearer` to the `/api/v1/widget/visitor/*`
   endpoints, and as `access_token` to the hub `/hubs/widget`.
 - **Identity tokens** are HS256 JWTs your **server** signs with the widget's signing secret.
-  - Required claims: `sub`, `aud` (= the widget id), `iat`, `exp`. Optional: `name`, `email`.
+  - Required claims: `sub`, `aud` (= the widget id), `iat`, `exp`. Optional: `name`, `email`, `details`.
+  - `details` (Phase 176) is what your team should see about the customer, for example `{ "Plan": "Business", "Seats": 12 }`: up to 12
+    texts, numbers or yes/no values, names up to 40 and values up to 200 characters. More are left out. An assistant gets them too.
   - Validity: at most 1 hour by default.
   - Never send the secret to a browser.
+- `PUT /api/v1/widget/visitor/identity` with `{ identityToken }` brings the details up to date with a newer token of the same person.
+- `POST /api/v1/widget/visitor/person` (Phase 176) asks for a person when an assistant answers. `case.assistantAnswers` says whether it does,
+  and `assistantName` in the configuration whether one answers first. Messages of an assistant have an `actor` with `bot: true`.
 - Limits: 20 messages per minute per session; 5 new anonymous sessions per hour per address.
 
 ## Rate limits

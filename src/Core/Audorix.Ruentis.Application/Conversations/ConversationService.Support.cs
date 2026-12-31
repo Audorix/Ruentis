@@ -13,15 +13,16 @@ public sealed record SupportItemView(Conversation Conversation, bool Participati
 /// <param name="Status">Null for every status.</param>
 /// <param name="Search">Matched against the customer's name, the subject, the tags and the case number (<c>1042</c> or <c>#1042</c>).</param>
 /// <param name="OldestFirst">Longest-waiting first (least recent activity); otherwise most recent first.</param>
-/// <param name="Assigned">True: assigned to someone; false: unassigned; null: either.</param>
+/// <param name="Assigned">True: assigned to someone; false: unassigned, without those an assistant answers; null: either.</param>
 /// <param name="Priority">Phase 58: only cases of this priority.</param>
 /// <param name="Tag">Phase 58: only cases with this tag.</param>
 /// <param name="PriorityFirst">Phase 58: more urgent cases first, then by <paramref name="OldestFirst"/>.</param>
+/// <param name="WithAssistant">Phase 176: only cases an assistant answers.</param>
 public sealed record SupportInboxQuery(SupportStatus? Status, bool AssignedToMe, string? Search, bool OldestFirst, int Skip, int Take, bool? Assigned = null,
-    SupportPriority? Priority = null, string? Tag = null, bool PriorityFirst = false);
+    SupportPriority? Priority = null, string? Tag = null, bool PriorityFirst = false, bool WithAssistant = false);
 
 /// <summary>Conversations per status under the other filters (assignment, search).</summary>
-public sealed record SupportInboxCounts(int Open, int Pending, int Closed, int All, int UnassignedOpen = 0);
+public sealed record SupportInboxCounts(int Open, int Pending, int Closed, int All, int UnassignedOpen = 0, int AssistantOpen = 0);
 
 /// <param name="LastMessage">The newest message, for the preview; null when there is none.</param>
 /// <param name="FirstMessage">The first message, shown as the title while there is no subject.</param>
@@ -118,17 +119,19 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
             .Where(c => query.Priority is null || c.SupportPriority == query.Priority)
             .Where(c => tag.Length == 0 || c.Tags.Contains(tag, StringComparer.Ordinal))
             .ToList();
-        var unassignedOpen = visible.Count(c => c.SupportStatus == SupportStatus.Open && c.AssignedToUserId is null);
+        var unassignedOpen = visible.Count(c => c.WaitsForAgent);
         var matching = visible
             .Where(c => !query.AssignedToMe || c.AssignedToUserId == userId)
-            .Where(c => query.Assigned is null || (c.AssignedToUserId is not null) == query.Assigned)
+            .Where(c => !query.WithAssistant || c.AssistantUserId is not null)
+            .Where(c => query.Assigned is null || (query.Assigned.Value ? c.AssignedToUserId is not null : c.AssignedToUserId is null && c.AssistantUserId is null))
             .ToList();
         var counts = new SupportInboxCounts(
             matching.Count(c => c.SupportStatus == SupportStatus.Open),
             matching.Count(c => c.SupportStatus == SupportStatus.Pending),
             matching.Count(c => c.SupportStatus == SupportStatus.Closed),
             matching.Count,
-            unassignedOpen);
+            unassignedOpen,
+            visible.Count(c => c.SupportStatus == SupportStatus.Open && c.AssistantUserId is not null));
 
         var filtered = matching.Where(c => query.Status is null || c.SupportStatus == query.Status).ToList();
         var byPriority = query.PriorityFirst
@@ -351,6 +354,11 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
 
             if (tracked.Assign(assigneeId))
             {
+                if (assigneeId is not null)
+                {
+                    await EndAssistantAsync(tracked, now, cancellationToken).ConfigureAwait(false);
+                }
+
                 store.Add(ConversationEvent.Record(Guid.CreateVersion7(now), tracked, ConversationEventKind.Assigned, userId, assigneeId, null, now));
                 alerted = assigneeId is { } assignee && assignee != userId ? assignee : null;
                 if (note is not null)

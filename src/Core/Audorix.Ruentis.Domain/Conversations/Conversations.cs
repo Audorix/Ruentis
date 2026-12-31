@@ -304,7 +304,38 @@ public sealed class Conversation
         }
     }
 
-    /// <summary>Phase 59: when the team first replied (a message from someone other than the visitor).</summary>
+    /// <summary>Phase 176: the assistant that answers the visitor now. Null: people do, as in every conversation without one.</summary>
+    public Guid? AssistantUserId { get; private set; }
+
+    /// <summary>When the assistant handed over to people; from then on the visitor waits for them.</summary>
+    public DateTimeOffset? AssistantEndedAtUtc { get; private set; }
+
+    /// <summary>Since when the team has been expected to answer.</summary>
+    public DateTimeOffset TeamExpectedSinceUtc => AssistantEndedAtUtc ?? CreatedAtUtc;
+
+    /// <summary>Open, and nobody has it: neither a person nor an assistant.</summary>
+    public bool WaitsForAgent => SupportStatus == Domain.Conversations.SupportStatus.Open && AssignedToUserId is null && AssistantUserId is null;
+
+    /// <summary>A new website conversation begins with the assistant.</summary>
+    public void BeginWithAssistant(Guid assistantUserId)
+    {
+        RequireWebsite();
+        AssistantUserId = Require.Id(assistantUserId);
+    }
+
+    /// <summary>For good: the assistant does not come back into this conversation. True when there was one.</summary>
+    public bool EndAssistant(DateTimeOffset nowUtc)
+    {
+        if (AssistantUserId is null)
+        {
+            return false;
+        }
+
+        (AssistantUserId, AssistantEndedAtUtc) = (null, Require.Utc(nowUtc));
+        return true;
+    }
+
+    /// <summary>Phase 59: when the team first replied (a message from a person other than the visitor).</summary>
     public DateTimeOffset? FirstResponseAtUtc { get; private set; }
 
     /// <summary>Records the team's first reply to a website conversation; true the first time.</summary>

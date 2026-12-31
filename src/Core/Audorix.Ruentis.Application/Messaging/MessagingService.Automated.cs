@@ -43,7 +43,7 @@ public sealed partial class MessagingService
             if (saved)
             {
                 var view = await conversations.DescribeNewAsync(entry, hasFiles: false, hasMentions: false, cancellationToken).ConfigureAwait(false);
-                await PublishNowAsync(outbox, entry, view, cancellationToken).ConfigureAwait(false);
+                await PublishNowAsync(outbox, entry, view, silent: false, cancellationToken).ConfigureAwait(false);
                 return;
             }
 

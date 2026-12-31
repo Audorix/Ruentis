@@ -14,6 +14,7 @@ import type {
   UserSummary,
 } from '../../shared/api/contracts';
 import { Avatar } from '../../shared/components/Avatar';
+import { BotTag } from '../../shared/components/BotTag';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { SupportAgents } from './SupportAgents';
 import { FormAlert } from '../../shared/components/Field';
@@ -34,6 +35,7 @@ import { ReactionPicker } from '../conversations/reactionsAndThreads';
 import { listMembers, listOrganizations } from '../organizations/organizationsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 import * as api from './businessApi';
+import { CaseCustomer } from './CaseCustomer';
 import { CaseTicket } from './CaseTicket';
 import { CaseTags, fillSavedReply, PriorityChip, PrioritySelect, SavedReplies } from './CaseTools';
 import { DueChip, SupportOverview } from './SupportOverview';
@@ -268,6 +270,7 @@ function MobileSupport() {
             <label className="visually-hidden" htmlFor="support-assignment">{t('support.assignment.label')}</label>
             <select id="support-assignment" className="form-select cx-support-select" value={assignment} onChange={(e) => setAssignment(e.target.value as Assignment)}>
               {(['anyone', 'unassigned', 'assigned'] as const).map((a) => <option key={a} value={a}>{t(`support.assignment.${a}`)}</option>)}
+              {(!!counts?.assistantOpen || assignment === 'assistant') && <option value="assistant">{t('support.assistant')}</option>}
             </select>
             <div className="form-check cx-support-mine">
               <input id="support-mine" className="form-check-input" type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
@@ -335,7 +338,7 @@ function MobileSupport() {
   );
 }
 
-type DesktopQueue = 'mine' | 'waiting' | 'pending';
+type DesktopQueue = 'mine' | 'waiting' | 'pending' | 'assistant';
 type DesktopSettings = { preferredChatCount: 2 | 4; inboxExpanded: boolean; paneIds: string[]; focusedId: string | null; maximizedId?: string | null };
 
 // A pane needs enough room for its status, assignment, resolve actions, and a usable composer.
@@ -433,7 +436,9 @@ function DesktopSupport() {
       ? { status: 'open', mine: true, assignment: assignment === 'anyone' ? 'assigned' : assignment }
       : queue === 'waiting'
         ? { status: 'open', mine: false, assignment: assignment === 'anyone' ? 'unassigned' : assignment }
-        : { status: 'pending', mine: false, assignment };
+        : queue === 'assistant'
+          ? { status: 'open', mine: false, assignment: 'assistant' }
+          : { status: 'pending', mine: false, assignment };
     return { ...base, q: applied, sort, skip: 0, take: PAGE_SIZE } satisfies api.SupportInboxFilters;
   }, [queue, assignment, applied, sort]);
 
@@ -611,13 +616,15 @@ function DesktopSupport() {
       </header>
 
       <div className="cx-support-desk-toolbar" role="toolbar" aria-label={t('support.desktop.queues')}>
-        {(['mine', 'waiting', 'pending'] as const).map((value) => {
-          const count = value === 'mine' ? mineCount : value === 'waiting' ? queueCounts?.unassignedOpen ?? 0 : queueCounts?.pending ?? 0;
+        {(['mine', 'waiting', 'pending', 'assistant'] as const).map((value) => {
+          // Most teams have no assistant (Phase 176).
+          if (value === 'assistant' && !queueCounts?.assistantOpen && queue !== 'assistant') return null;
+          const count = value === 'mine' ? mineCount : value === 'waiting' ? queueCounts?.unassignedOpen ?? 0 : value === 'pending' ? queueCounts?.pending ?? 0 : queueCounts?.assistantOpen ?? 0;
           return (
             <button key={value} type="button" className={`cx-support-desk-queue${queue === value ? ' is-active' : ''}`}
               aria-pressed={queue === value} onClick={() => chooseQueue(value)}>
-              <NavIcon name={value === 'mine' ? 'user' : value === 'waiting' ? 'list' : 'clock'} size={17} />
-              <span>{t(`support.desktop.${value}`)}</span><span className="cx-support-queue-count">{count}</span>
+              <NavIcon name={value === 'mine' ? 'user' : value === 'waiting' ? 'list' : value === 'pending' ? 'clock' : 'chats'} size={17} />
+              <span>{t(value === 'assistant' ? 'support.assistant' : `support.desktop.${value}`)}</span><span className="cx-support-queue-count">{count}</span>
             </button>
           );
         })}
@@ -644,10 +651,12 @@ function DesktopSupport() {
                 </label>
               </form>
               <div className="cx-support-desk-inbox-filters">
+                {queue !== 'assistant' && <>
                 <label className="visually-hidden" htmlFor="support-desk-assignment">{t('support.assignment.label')}</label>
                 <select id="support-desk-assignment" className="form-select" value={assignment} onChange={(event) => setAssignment(event.target.value as Assignment)}>
                   {(['anyone', 'assigned', 'unassigned'] as const).map((value) => <option key={value} value={value}>{t(`support.assignment.${value}`)}</option>)}
                 </select>
+                </>}
                 <label className="visually-hidden" htmlFor="support-desk-sort">{t('support.sort.label')}</label>
                 <select id="support-desk-sort" className="form-select" value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
                   {(['oldest', 'newest', 'priority'] as const).map((value) => <option key={value} value={value}>{t(`support.sort.${value}`)}</option>)}
@@ -755,9 +764,9 @@ function SupportListItem({ item, selected, onOpen, onClaim }: {
               <NavIcon name={channelIcon(c.widgetName)} size={14} />
               {c.widgetName ?? t('support.website')}
             </span>
-            <span className="cx-support-chip">
+            <span className="cx-support-chip" title={c.assistantAnswers ? t('support.assistantHint') : undefined}>
               <NavIcon name="user" size={14} />
-              {c.assignedTo ? (c.assignedTo.id === user?.id ? t('support.assignedToYou') : c.assignedTo.displayName) : t('support.unassigned')}
+              {c.assignedTo ? (c.assignedTo.id === user?.id ? t('support.assignedToYou') : c.assignedTo.displayName) : t(c.assistantAnswers ? 'support.assistant' : 'support.unassigned')}
             </span>
             {(c.tags ?? []).slice(0, 3).map((tag) => <span key={tag} className="cx-support-chip cx-support-tag-chip">{tag}</span>)}
             <DueChip due={c.firstResponseDueAtUtc} />
@@ -874,7 +883,7 @@ function SupportConversation({
       if (entry.kind === 'message') {
         if (entry.threadRootId && !entry.shownInConversation) continue;
         all.push({ kind: 'message', at: entry.createdAtUtc, key: entry.id, entry });
-      } else if (entry.kind === 'assigned' || entry.kind === 'status_changed' || entry.kind === 'member_added') {
+      } else if (entry.kind === 'assigned' || entry.kind === 'status_changed' || entry.kind === 'member_added' || (entry.kind === 'member_left' && entry.actor?.bot)) {
         all.push({ kind: 'event', at: entry.createdAtUtc, key: entry.id, entry });
       }
     }
@@ -960,6 +969,7 @@ function SupportConversation({
             {c.isTest ? <span className="cx-support-test ms-2" title={t('support.testHint')}>{t('support.test')}</span> : null}
             {c.viaEmail ? <span className="cx-support-email-chip ms-2">{t('support.viaEmail')}</span> : null}
           </p>
+          {c.assistantAnswers && <p className="cx-muted small mb-0">{t('support.assistantHint')}</p>}
           {c.replyEmail && (
             <p className="cx-muted small mb-0 cx-support-reply-email">
               {t('support.replyEmail')} <a href={`mailto:${c.replyEmail}`}>{c.replyEmail}</a>
@@ -1025,6 +1035,7 @@ function SupportConversation({
       </div>
       <CaseTags organizationId={organizationId} tags={c.tags ?? []} onChange={(tags) => act(() => api.setSupportTags(id, tags))} />
       <CaseTicket key={id} conversationId={id} />
+      <CaseCustomer key={`customer-${id}`} conversationId={id} />
 
       {transferTo && (
         <ConfirmDialog
@@ -1078,7 +1089,7 @@ function SupportConversation({
                   ) : line.kind === 'event' ? (
                     <p className="cx-support-event">{describeEntry(line.entry, 'website', t)}</p>
                   ) : (
-                    <MessageLine entry={line.entry} transcription={transcription} fromCustomer={!!line.entry.actor && !memberIds.has(line.entry.actor.id) && memberIds.size > 0} />
+                    <MessageLine entry={line.entry} transcription={transcription} fromCustomer={!!line.entry.actor && !line.entry.actor.bot && !memberIds.has(line.entry.actor.id) && memberIds.size > 0} />
                   )}
                 </div>
               );
@@ -1133,6 +1144,7 @@ function MessageLine({ entry, fromCustomer, transcription }: { entry: Conversati
       <div className="cx-support-msg-body">
         <div className="cx-support-msg-meta">
           <span className="cx-meta">{entry.actor.displayName}</span>
+          <BotTag user={entry.actor} />
           <time className="cx-meta" dateTime={entry.createdAtUtc}>{time}</time>
         </div>
         {body && <div className="cx-support-bubble">{body}</div>}

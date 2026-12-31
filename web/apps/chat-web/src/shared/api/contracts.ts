@@ -361,6 +361,8 @@ export interface ConversationSummaryResponse {
   accessExpiresAtUtc?: string | null;
   /** Phase 77: in your own archive. `archivedAtUtc` is the archive of a whole channel. */
   personallyArchived?: boolean;
+  /** Phase 176: a website conversation that an assistant answers now. */
+  assistantAnswers?: boolean;
 }
 
 /** Excerpt is plain text; empty for a message with only files; null when deleted. */
@@ -1063,6 +1065,23 @@ export interface WidgetResponse {
   installations?: WidgetInstallation[];
   /** Phase 61: the support email address customers write to; null: no email. */
   inboundEmail?: string | null;
+  /** Phase 176: answers new conversations first; null: people do. */
+  assistant?: WidgetAssistant | null;
+}
+
+/** Phase 176. `ready` false: its module does not work now, so people answer. */
+export interface WidgetAssistant {
+  id: string;
+  /** What visitors see, with a label. */
+  name: string;
+  ready: boolean;
+}
+
+/** Phase 176: an assistant that an optional module of this server brings. */
+export interface WidgetAssistantOption {
+  id: string;
+  name: string;
+  description: string;
 }
 
 /** Phase 57, install check: reported by the visitor's browser when the chat loads; refreshed every few minutes. */
@@ -1110,6 +1129,8 @@ export interface UpdateWidgetRequest {
   businessHours?: { enabled: boolean; timeZone?: string; days?: WidgetBusinessDay[] };
   /** Phase 61: "" removes it. */
   inboundEmail?: string;
+  /** Phase 176: an empty id switches it off for new conversations. */
+  assistant?: { id: string; name?: string };
 }
 
 export interface WidgetConfigResponse {
@@ -1128,6 +1149,8 @@ export interface WidgetConfigResponse {
   brandingRemoved?: boolean;
   /** Phase 56: the next opening while closed. */
   opensAtUtc?: string | null;
+  /** Phase 176: an assistant with this name answers first, not a person. */
+  assistantName?: string | null;
 }
 
 /** Phase 60: one of a signed-in visitor's cases (customer portal). */
@@ -1154,6 +1177,8 @@ export interface VisitorCaseResponse {
   /** While waiting for an agent: 1 for the next to be assigned. */
   queuePosition: number | null;
   replyEmail: string | null;
+  /** Phase 176: an assistant answers now, not a person. */
+  assistantAnswers?: boolean;
 }
 
 export interface VisitorSessionResponse {
@@ -1293,6 +1318,14 @@ export interface SavedReplyResponse {
   updatedAtUtc: string;
 }
 
+/** Phase 176: what the website says about the customer; with `verified` its server signed it. */
+export interface SupportCustomerResponse {
+  verified: boolean;
+  customerId: string | null;
+  email: string | null;
+  details: { name: string; value: string }[];
+}
+
 export interface SupportConversationResponse {
   conversationId: string;
   visitorName: string;
@@ -1320,6 +1353,8 @@ export interface SupportConversationResponse {
   firstResponseAtUtc?: string | null;
   /** Phase 59: when the first reply is due, while nobody has answered. */
   firstResponseDueAtUtc?: string | null;
+  /** Phase 176: an assistant answers now; it stops when somebody of the team writes or takes the case. */
+  assistantAnswers?: boolean;
   /** Phase 61: the case started with an email. */
   viaEmail?: boolean;
 }
@@ -1356,7 +1391,7 @@ export interface SupportInboxItemResponse {
 export interface SupportInboxPageResponse {
   items: SupportInboxItemResponse[];
   total: number;
-  counts: { open: number; pending: number; closed: number; all: number; unassignedOpen?: number };
+  counts: { open: number; pending: number; closed: number; all: number; unassignedOpen?: number; assistantOpen?: number };
 }
 
 /** An internal note: visible to the support team, never to the customer. */

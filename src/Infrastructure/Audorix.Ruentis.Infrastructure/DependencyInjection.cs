@@ -127,6 +127,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Administration.IEffectivePermissionReader>(sp => sp.GetRequiredService<EfScopedAccessStore>());
         services.AddScoped<Application.Identity.IRegistrationInvitations, EfRegistrationInvitations>();
         services.AddScoped<Application.Widgets.IWidgetStore, EfWidgetStore>();
+        services.AddScoped<Application.Widgets.IAssistantTurnStore, EfAssistantTurnStore>();
         services.AddScoped<IAccountErasure, EfAccountErasure>();
         services.AddScoped<Application.Demo.IDemoDataStore, EfDemoDataStore>();
         services.AddScoped<Application.Notifications.INotificationStore, Notifications.EfNotificationStore>();

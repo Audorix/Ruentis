@@ -223,22 +223,23 @@ internal static class BusinessEndpoints
                 "newest" => false,
                 _ => throw new RequestValidationException("sort", "sort_invalid"),
             };
-            bool? assigned = assignment?.Trim().ToLowerInvariant() switch
+            var normalizedAssignment = assignment?.Trim().ToLowerInvariant();
+            bool? assigned = normalizedAssignment switch
             {
-                null or "" or "anyone" => null,
+                null or "" or "anyone" or "assistant" => null,
                 "assigned" => true,
                 "unassigned" => false,
                 _ => throw new RequestValidationException("assignment", "value_invalid"),
             };
             var page = await service.ListInboxPageAsync(http.User.RequireUserId(), organizationId,
                 new SupportInboxQuery(ParseStatus(status), mine == true, q, oldest, skip ?? 0, take ?? 25, assigned,
-                    ParsePriority(priority), tag, PriorityFirst: normalizedSort == "priority"), ct);
+                    ParsePriority(priority), tag, PriorityFirst: normalizedSort == "priority", WithAssistant: normalizedAssignment == "assistant"), ct);
             var names = (await widgets.ListForOrganizationAsync(organizationId, ct)).ToDictionary(w => w.Id, w => w.Name);
             return TypedResults.Ok(new SupportInboxPageResponse(
                 page.Items.Select(i => ToResponse(i, names)).ToList(),
                 page.Total,
-                new SupportInboxCountsResponse(page.Counts.Open, page.Counts.Pending, page.Counts.Closed, page.Counts.All, page.Counts.UnassignedOpen)));
-        }).WithSummary("One page of the support inbox: status (open/pending/closed/all), mine=true, assignment (anyone/assigned/unassigned), q (customer name, subject, tag or #case), priority (low/normal/high/urgent), tag, sort (oldest: longest waiting first, newest, or priority: most urgent first, then longest waiting), skip and take (1-100). Includes totals per status and each conversation's newest message.");
+                new SupportInboxCountsResponse(page.Counts.Open, page.Counts.Pending, page.Counts.Closed, page.Counts.All, page.Counts.UnassignedOpen, page.Counts.AssistantOpen)));
+        }).WithSummary("One page of the support inbox: status (open/pending/closed/all), mine=true, assignment (anyone/assigned/unassigned, or assistant: an automatic assistant answers), q (customer name, subject, tag or #case), priority (low/normal/high/urgent), tag, sort (oldest: longest waiting first, newest, or priority: most urgent first, then longest waiting), skip and take (1-100). Includes totals per status and each conversation's newest message.");
 
         support.MapGet("/metrics", async (Guid organizationId, int? days, HttpContext http, ConversationService service, CancellationToken ct) =>
         {
@@ -285,6 +286,12 @@ internal static class BusinessEndpoints
         conversation.MapGet("", async (Guid conversationId, HttpContext http, ConversationService service, IWidgetStore widgets, CancellationToken ct) =>
             TypedResults.Ok(await RespondAsync(await service.GetSupportCaseAsync(http.User.RequireUserId(), conversationId, ct), widgets, ct)))
             .WithSummary("One support case as in the inbox (for support staff and people taking part): used when it is opened from a notification.");
+        conversation.MapGet("/customer", async (Guid conversationId, HttpContext http, VisitorService visitors, CancellationToken ct) =>
+        {
+            var visitor = await visitors.FindForStaffAsync(http.User.RequireUserId(), conversationId, ct);
+            return TypedResults.Ok(new SupportCustomerResponse(visitor?.IsIdentified == true, visitor?.ExternalSubject, visitor?.Email,
+                (visitor?.Details ?? []).Select(d => new SupportCustomerDetail(d.Name, d.Value)).ToList()));
+        }).WithSummary("What the website's server signed about the customer: their id, address and details (Phase 176). For people who may read the case.");
         conversation.MapPost("/claim", async (Guid conversationId, HttpContext http, ConversationService service, IWidgetStore widgets, CancellationToken ct) =>
             TypedResults.Ok(await RespondAsync(await service.ClaimAsync(http.User.RequireUserId(), conversationId, ct), widgets, ct)))
             .WithSummary("Takes an unassigned conversation: assigns it to the caller, who joins it with the whole history. 409 support_case_already_claimed when someone else has it.");
@@ -382,7 +389,7 @@ internal static class BusinessEndpoints
             c.WidgetId is { } w ? widgetNames.GetValueOrDefault(w) : null,
             StatusName(c.SupportStatus),
             item.Assignee is null ? null : ToUser(item.Assignee), item.Participating, item.UnreadCount, c.CreatedAtUtc, c.LastActivityAtUtc, c.Subject,
-            c.CaseNumber, c.ReplyEmail, c.IsTest, PriorityName(c.SupportPriority), c.Tags, c.FirstResponseAtUtc, item.FirstResponseDueAtUtc, c.StartedByEmail);
+            c.CaseNumber, c.ReplyEmail, c.IsTest, PriorityName(c.SupportPriority), c.Tags, c.FirstResponseAtUtc, item.FirstResponseDueAtUtc, c.StartedByEmail, c.AssistantUserId is not null);
     }
 
     internal static string PriorityName(SupportPriority priority) => priority switch
@@ -423,7 +430,7 @@ internal static class BusinessEndpoints
         var title = conversation.Subject ?? FirstLine(item.FirstMessage?.Body);
         return new SupportInboxItemResponse(ToResponse(item.Item, widgetNames), title,
             item.LastMessage is { } last
-                ? new SupportPreviewResponse(last.Body ?? string.Empty, last.ActorUserId == conversation.CreatedByUserId, last.CreatedAtUtc)
+                ? new SupportPreviewResponse(MessageText.Excerpt(last.Body, 300) ?? string.Empty, last.ActorUserId == conversation.CreatedByUserId, last.CreatedAtUtc)
                 : null);
     }
 

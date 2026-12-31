@@ -11,7 +11,8 @@ namespace Audorix.Ruentis.SampleModule;
 
 /// <summary>
 /// The example of docs/modules.md: short notes for each organization, with one table, two permissions, a page in the
-/// administration, a worker that deletes old notes, a recurring task that each organization can set up, and an assistant (NotesAssistant.cs).
+/// administration, a worker that deletes old notes, a recurring task that each organization can set up, an assistant (NotesAssistant.cs)
+/// and one for the website chat (NotesWebsiteAssistant.cs).
 /// </summary>
 public sealed class NotesModule : RuentisModule
 {
@@ -35,6 +36,10 @@ public sealed class NotesModule : RuentisModule
         new(ModuleAiFunction.Assistants, new("Answers questions about notes. The question and matching notes are sent.", "Responde preguntas sobre las notas. Se envían la pregunta y las notas que coinciden.")),
         new(ModuleAiFunction.Embeddings, new("Finds notes by their meaning. All notes are sent.", "Busca notas por su significado. Se envían todas las notas.")),
     ];
+
+    public override ModuleWebsiteAssistant WebsiteAssistant { get; } = new(
+        new("Answers from your notes, without AI. Write only notes that every visitor may read.", "Responde con tus notas, sin IA. Escribe solo notas que pueda leer cualquier visitante."),
+        typeof(NotesWebsiteAssistant));
 
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {

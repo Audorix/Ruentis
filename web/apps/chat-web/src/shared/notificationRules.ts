@@ -26,9 +26,9 @@ export function wantsNotification(
   return !entry.threadRootId || !!entry.shownInConversation || mentioned;
 }
 
-/** Unread messages in conversations that are neither muted nor in your archive: the number in the tab title and on the app icon. */
+/** Unread messages in conversations that are neither muted nor in your archive, nor with an assistant (Phase 176): the number in the tab title and on the app icon. */
 export const unreadTotal = (conversations: readonly ConversationSummaryResponse[]): number =>
-  conversations.filter((c) => !c.muted && !c.personallyArchived).reduce((sum, c) => sum + c.unreadCount, 0);
+  conversations.filter((c) => !c.muted && !c.personallyArchived && !c.assistantAnswers).reduce((sum, c) => sum + c.unreadCount, 0);
 
 /** Minutes after midnight for "HH:mm", or null. */
 function minutesOf(time: string): number | null {

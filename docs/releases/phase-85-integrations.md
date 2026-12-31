@@ -44,7 +44,7 @@ Knock Twice posts each chosen event as JSON to an `https` address.
 | `case.assigned` | It was assigned to someone, or to no one |
 | `case.status_changed` | Opened, waiting or closed |
 | `case.priority_changed`, `case.tags_changed` | As the name says |
-| `case.message_added` | The customer or the team wrote. `messageId` and `from` (`customer` or `team`) say which |
+| `case.message_added` | The customer or the team wrote. `messageId` and `from` (`customer`, `team`, or `assistant` since Phase 176) say which |
 | `webhook.test` | Sent with **Send test** |
 
 ```json

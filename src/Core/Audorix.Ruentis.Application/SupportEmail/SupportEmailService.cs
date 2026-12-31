@@ -155,6 +155,8 @@ public sealed partial class SupportEmailService(
             await widgets.SetCurrentConversationAsync(visitor.Id, created.Id, cancellationToken).ConfigureAwait(false);
         }
 
+        // Phase 176: an assistant only answers in the chat, which this customer has left.
+        await conversations.HandOverToPeopleAsync(conversationId.Value, cancellationToken).ConfigureAwait(false);
         var (_, isNew) = await messaging.SendAsync(visitor.UserId, conversationId.Value, clientId, text, null, cancellationToken).ConfigureAwait(false);
         await conversations.RecordInboundEmailAsync(conversationId.Value, email.FromAddress, email.Subject, email.MessageId, startsCase: existing is null, cancellationToken)
             .ConfigureAwait(false);

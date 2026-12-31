@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { BusinessHoursEditor, hoursForm, hoursRequest } from './BusinessHoursEditor';
+import { WidgetAssistantField, assistantForm } from './WidgetAssistantField';
 import { InstallCheck, WidgetTestPanel } from './WidgetInstallCheck';
 import { useTranslation } from 'react-i18next';
 import type { UserSummary, WidgetLanguage, WidgetPosition, WidgetResponse } from '../../shared/api/contracts';
@@ -141,6 +142,7 @@ function WidgetEditor({
     enabled: widget.enabled,
     hours: hoursForm(widget.businessHours),
     inboundEmail: widget.inboundEmail ?? '',
+    assistant: assistantForm(widget.assistant),
   }));
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
@@ -167,6 +169,7 @@ function WidgetEditor({
         enabled: form.enabled,
         businessHours: hoursRequest(form.hours),
         inboundEmail: form.inboundEmail.trim(),
+        ...(form.assistant.id ? { assistant: form.assistant } : widget.assistant ? { assistant: { id: '' } } : {}),
       });
       onSaved(result);
       setForm((current) => ({ ...current, origins: result.allowedOrigins.join('\n'), enabled: result.enabled, inboundEmail: result.inboundEmail ?? '' }));
@@ -294,6 +297,8 @@ function WidgetEditor({
           </div>
         ))}
       </fieldset>
+
+      <WidgetAssistantField organizationId={organizationId} current={widget.assistant ?? null} value={form.assistant} onChange={(assistant) => set('assistant', assistant)} />
 
       <BusinessHoursEditor value={form.hours} onChange={(hours) => set('hours', hours)} />
 

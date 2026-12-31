@@ -270,6 +270,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Conversations.MessageDraft> MessageDrafts => Set<Domain.Conversations.MessageDraft>();
 
+    public DbSet<Domain.Conversations.AssistantTurn> AssistantTurns => Set<Domain.Conversations.AssistantTurn>();
+
     public DbSet<Domain.Recurring.RecurringTask> RecurringTasks => Set<Domain.Recurring.RecurringTask>();
 
     public DbSet<Domain.Recurring.RecurringRun> RecurringRuns => Set<Domain.Recurring.RecurringRun>();
@@ -432,8 +434,9 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
     }
 
     private static bool StartedWaiting(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Domain.Conversations.Conversation> entry) =>
-        entry.Entity is { SupportStatus: Domain.Conversations.SupportStatus.Open, AssignedToUserId: null }
-        && (entry.Property(c => c.SupportStatus).OriginalValue != Domain.Conversations.SupportStatus.Open || entry.Property(c => c.AssignedToUserId).OriginalValue is not null);
+        entry.Entity.WaitsForAgent
+        && (entry.Property(c => c.SupportStatus).OriginalValue != Domain.Conversations.SupportStatus.Open || entry.Property(c => c.AssignedToUserId).OriginalValue is not null
+            || entry.Property(c => c.AssistantUserId).OriginalValue is not null);
 
     private static IEnumerable<string> ChangedIn(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Domain.Conversations.Conversation> entry)
     {

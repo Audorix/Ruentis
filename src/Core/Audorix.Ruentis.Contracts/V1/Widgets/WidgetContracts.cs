@@ -24,7 +24,23 @@ public sealed record WidgetResponse(
     DateTimeOffset UpdatedAtUtc,
     WidgetBusinessHoursResponse? BusinessHours = null,
     IReadOnlyList<WidgetInstallationResponse>? Installations = null,
-    string? InboundEmail = null);
+    string? InboundEmail = null,
+    WidgetAssistantResponse? Assistant = null);
+
+/// <summary>
+/// Phase 176: the assistant that answers new conversations first. <paramref name="Name"/> is what
+/// visitors see, with a label. <paramref name="Ready"/> false: its module does not work, so people answer.
+/// </summary>
+public sealed record WidgetAssistantResponse(string Id, string Name, bool Ready);
+
+/// <summary>Phase 176: an assistant an optional module brings. <paramref name="Name"/> is the module's name.</summary>
+public sealed record WidgetAssistantOptionResponse(string Id, string Name, string Description);
+
+/// <summary>Phase 176. An empty <paramref name="Id"/> switches the assistant off for new conversations.</summary>
+public sealed record WidgetAssistantRequest(string? Id, string? Name);
+
+/// <summary>Phase 176: a newer token for the person of this session (see <see cref="VisitorSessionRequest"/>).</summary>
+public sealed record VisitorIdentityRequest(string? IdentityToken);
 
 /// <summary>
 /// Phase 57, install check: the widget loaded on this allowed website (reported by the visitor's
@@ -73,23 +89,26 @@ public sealed record UpdateWidgetRequest(
     bool? Enabled,
     IReadOnlyList<Guid>? ResponderIds,
     WidgetBusinessHoursRequest? BusinessHours = null,
-    string? InboundEmail = null);
+    string? InboundEmail = null,
+    WidgetAssistantRequest? Assistant = null);
 
 /// <summary>Public widget configuration for the embedded chat. Contains no secrets.</summary>
 /// <param name="Open">Phase 56: inside business hours (always true without them).</param>
 /// <param name="OpensAtUtc">Phase 56: the next opening while closed.</param>
+/// <param name="AssistantName">Phase 176: an assistant with this name answers first, not a person.</param>
 /// <param name="BrandingRemoved">A branding removal key covers this installation: hide the copyright notice.</param>
 public sealed record WidgetConfigResponse(
     Guid Id, string Title, string? WelcomeMessage, string AccentColor, string Position, string DefaultLanguage, bool AllowAnonymous, long MaxFileSize,
-    bool Open = true, DateTimeOffset? OpensAtUtc = null, bool BrandingRemoved = false);
+    bool Open = true, DateTimeOffset? OpensAtUtc = null, bool BrandingRemoved = false, string? AssistantName = null);
 
 /// <summary>
 /// The visitor's case (Phase 56). <paramref name="CaseNumber"/>: shown as <c>#1042</c>.
 /// <paramref name="Status"/>: <c>open</c>, <c>pending</c> or <c>closed</c>. <paramref name="QueuePosition"/>:
 /// while waiting for an agent, 1 for the next to be assigned. <paramref name="ReplyEmail"/>: where the
-/// visitor asked to be answered by email.
+/// visitor asked to be answered by email. <paramref name="AssistantAnswers"/>: an assistant answers now,
+/// until the visitor asks for a person or somebody of the team takes over.
 /// </summary>
-public sealed record VisitorCaseResponse(long? CaseNumber, string Status, UserSummaryResponse? AssignedTo, int? QueuePosition, string? ReplyEmail);
+public sealed record VisitorCaseResponse(long? CaseNumber, string Status, UserSummaryResponse? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false);
 
 /// <summary>Phase 56: an address to be answered at by email; null or empty removes it.</summary>
 public sealed record VisitorReplyEmailRequest(string? Email);
@@ -97,7 +116,7 @@ public sealed record VisitorReplyEmailRequest(string? Email);
 /// <summary>Origins allowed to frame the widget (used by the web server for <c>frame-ancestors</c>).</summary>
 public sealed record WidgetFramePolicyResponse(IReadOnlyList<string> FrameAncestors);
 
-/// <param name="IdentityToken">A JWT your server signed with the widget's secret (HS256; sub, name, email, aud = widget id, iat, exp). Omit for an anonymous visitor.</param>
+/// <param name="IdentityToken">A JWT your server signed with the widget's secret (HS256; sub, name, email, details, aud = widget id, iat, exp). Omit for an anonymous visitor.</param>
 /// <param name="ParentOrigin">The origin of the page embedding the widget, as the browser reports it to the frame.</param>
 public sealed record VisitorSessionRequest(string? IdentityToken, string? ParentOrigin, string? Language);
 

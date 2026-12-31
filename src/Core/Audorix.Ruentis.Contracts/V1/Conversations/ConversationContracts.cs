@@ -36,7 +36,8 @@ public sealed record ConversationSummaryResponse(
     DateTimeOffset? ArchivedAtUtc = null,
     bool PartnerRoom = false,
     DateTimeOffset? AccessExpiresAtUtc = null,
-    bool PersonallyArchived = false);
+    bool PersonallyArchived = false,
+    bool AssistantAnswers = false);
 
 /// <summary>
 /// The newest message of the conversation's main timeline the caller may see (list endpoints only;

@@ -10,6 +10,8 @@ export interface MessageEvent {
   eventId: string;
   conversationId: string;
   entry: ConversationEntryResponse;
+  /** Phase 176: an assistant answers the conversation; show no notification. */
+  silent?: boolean;
 }
 
 export interface ConversationUpdatedEvent {

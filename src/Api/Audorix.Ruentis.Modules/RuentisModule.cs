@@ -39,6 +39,9 @@ public abstract class RuentisModule
     /// <summary>What the module uses AI for. Owners read it before they switch it on; <see cref="IModuleAi{TModule}"/> refuses anything else.</summary>
     public virtual IReadOnlyList<ModuleAiUse> AiUses => [];
 
+    /// <summary>An assistant for the website chat, or null.</summary>
+    public virtual ModuleWebsiteAssistant? WebsiteAssistant => null;
+
     /// <summary>
     /// Adds the module's own services. Services of the server cannot be replaced, and hosted services are refused: an error
     /// in one of them would stop the server. Use <see cref="Workers"/>.

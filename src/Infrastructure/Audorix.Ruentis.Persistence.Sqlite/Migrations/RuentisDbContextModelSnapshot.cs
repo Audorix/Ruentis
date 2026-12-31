@@ -824,6 +824,37 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.AssistantTurn", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("EnqueuedTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("enqueued_ticks");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("lease_token");
+
+                    b.Property<long>("LeaseUntilTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("lease_until_ticks");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sequence");
+
+                    b.HasKey("ConversationId")
+                        .HasName("pk_assistant_turns");
+
+                    b.HasIndex("EnqueuedTicks")
+                        .HasDatabaseName("ix_assistant_turns_enqueued_ticks");
+
+                    b.ToTable("assistant_turns", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -837,6 +868,14 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<Guid?>("AssignedToUserId")
                         .HasColumnType("TEXT")
                         .HasColumnName("assigned_to_user_id");
+
+                    b.Property<DateTimeOffset?>("AssistantEndedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("assistant_ended_at_utc");
+
+                    b.Property<Guid?>("AssistantUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("assistant_user_id");
 
                     b.Property<long?>("CaseNumber")
                         .HasColumnType("INTEGER")
@@ -2407,6 +2446,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("user_id");
 
+                    b.Property<Guid?>("WidgetId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("widget_id");
+
                     b.HasKey("Id")
                         .HasName("pk_bots");
 
@@ -2420,6 +2463,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.HasIndex("UserId")
                         .IsUnique()
                         .HasDatabaseName("ix_bots_user_id");
+
+                    b.HasIndex("WidgetId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bots_widget_id_name");
 
                     b.ToTable("bots", (string)null);
                 });
@@ -2565,6 +2612,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("TEXT")
                         .HasColumnName("conversation_id");
+
+                    b.Property<bool>("FromAssistant")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("from_assistant");
 
                     b.Property<bool>("FromCustomer")
                         .HasColumnType("INTEGER")
@@ -4833,6 +4884,11 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("last_seen_at_utc");
 
+                    b.Property<string>("StoredDetails")
+                        .HasMaxLength(20000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("details");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("TEXT")
                         .HasColumnName("user_id");
@@ -4932,6 +4988,15 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT")
                         .HasColumnName("allowed_origins");
+
+                    b.Property<string>("AssistantModule")
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("assistant_module");
+
+                    b.Property<Guid?>("AssistantUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("assistant_user_id");
 
                     b.Property<string>("BusinessHours")
                         .HasMaxLength(200)
@@ -6003,6 +6068,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_blocks_users_blocker_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.AssistantTurn", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assistant_turns_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Conversations.Conversation", b =>

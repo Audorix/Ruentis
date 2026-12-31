@@ -71,6 +71,8 @@ internal sealed class InstalledModule(string id, string name, string version, st
 
     public IReadOnlyList<ModuleAiUse> AiUses { get; private set; } = [];
 
+    public ModuleWebsiteAssistant? WebsiteAssistant { get; private set; }
+
     public ModuleState State { get => _state; set => _state = value; }
 
     public string? Problem { get; private set; }
@@ -78,8 +80,8 @@ internal sealed class InstalledModule(string id, string name, string version, st
     public string Key(string permission) => $"{Domain.Authorization.Permissions.ModulePrefix}{Id}.{permission}";
 
     public void Loaded(RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers, IReadOnlyList<ModuleTask> tasks,
-        IReadOnlyList<ModuleAiUse> aiUses) =>
-        (Module, Permissions, Pages, Workers, Tasks, AiUses) = (module, permissions, pages, workers, tasks, aiUses);
+        IReadOnlyList<ModuleAiUse> aiUses, ModuleWebsiteAssistant? websiteAssistant) =>
+        (Module, Permissions, Pages, Workers, Tasks, AiUses, WebsiteAssistant) = (module, permissions, pages, workers, tasks, aiUses, websiteAssistant);
 
     public void Fail(string problem)
     {
@@ -91,6 +93,7 @@ internal sealed class InstalledModule(string id, string name, string version, st
         Workers = [];
         Tasks = [];
         AiUses = [];
+        WebsiteAssistant = null;
     }
 }
 
@@ -136,7 +139,7 @@ internal static partial class ModuleRules
 
     /// <summary>The first mistake in what the module says about itself, or null.</summary>
     public static string? FindMistake(string id, RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers,
-        IReadOnlyList<ModuleTask> tasks, IReadOnlyList<ModuleAiUse> aiUses, string webFolder)
+        IReadOnlyList<ModuleTask> tasks, IReadOnlyList<ModuleAiUse> aiUses, ModuleWebsiteAssistant? websiteAssistant, string webFolder)
     {
         if (module.Id != id)
         {
@@ -192,6 +195,12 @@ internal static partial class ModuleRules
         if (aiUses.Any(u => !Enum.IsDefined(u.Function) || !IsText(u.Purpose)) || aiUses.GroupBy(u => u.Function).Any(g => g.Count() > 1))
         {
             return "What it uses AI for needs a text in both languages, once for each function.";
+        }
+
+        if (websiteAssistant is not null
+            && (!IsText(websiteAssistant.Description) || !typeof(IModuleWebsiteAssistant).IsAssignableFrom(websiteAssistant.Handler) || websiteAssistant.Handler.IsAbstract))
+        {
+            return $"The website assistant needs a description in both languages and a handler that implements {nameof(IModuleWebsiteAssistant)}.";
         }
 
         return workers.FirstOrDefault(w => !typeof(IModuleWorker).IsAssignableFrom(w) || w.IsAbstract) is { } worker

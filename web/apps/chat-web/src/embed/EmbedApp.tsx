@@ -99,6 +99,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   /** Phase 60: the signed-in visitor's list of cases instead of the chat. */
   const [portal, setPortal] = useState(false);
   const hostToken = useRef<string | null>(null);
+  const starting = useRef<{ identityToken: string | null; session: Promise<StoredWithSubject> } | null>(null);
   const sessionRef = useRef(session);
   const realtime = useRef<VisitorRealtime | null>(null);
   const lastTyping = useRef(0);
@@ -148,16 +149,27 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
     // A test session is handed over by the widget settings; once it ends, a new test is needed.
     if (test) throw new ApiError('http', { status: 401, code: 'widget_test_ended' });
     const identityToken = hostToken.current;
-    const started = await widgetApi.startSession(widgetId, parentOrigin, language, identityToken);
-    const next: StoredWithSubject = {
-      token: started.token,
-      identified: started.identified,
-      displayName: started.displayName,
-      expiresAtUtc: started.expiresAtUtc,
-      subject: tokenSubject(identityToken),
-    };
-    remember(next);
-    return next;
+    // A page that signs the visitor in and opens the chat at once asks twice: one session is enough.
+    if (starting.current?.identityToken === identityToken) return starting.current.session;
+    const session = (async () => {
+      const started = await widgetApi.startSession(widgetId, parentOrigin, language, identityToken);
+      const next: StoredWithSubject = {
+        token: started.token,
+        identified: started.identified,
+        displayName: started.displayName,
+        expiresAtUtc: started.expiresAtUtc,
+        subject: tokenSubject(identityToken),
+      };
+      remember(next);
+      return next;
+    })();
+    const mine = { identityToken, session };
+    starting.current = mine;
+    try {
+      return await session;
+    } finally {
+      if (starting.current === mine) starting.current = null;
+    }
   }, [widgetId, parentOrigin, language, remember, test]);
 
   const ensureSession = useCallback(async (): Promise<StoredWithSubject> => sessionRef.current ?? startSession(), [startSession]);
@@ -250,7 +262,11 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
     const subject = tokenSubject(token);
     if (!token) return;
     // Keep a session that already belongs to this person; anything else is replaced.
-    if (current?.identified && current.subject === subject) return;
+    if (current?.identified && current.subject === subject) {
+      // What the website says about them may have changed. Without it, the earlier details stay.
+      await widgetApi.refreshIdentity(current.token, token).catch(() => undefined);
+      return;
+    }
     await disconnect();
     setThread(null);
     remember(null);
@@ -298,7 +314,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   // Phase 57: tell the widget settings where the test conversation is.
   const conversationId = thread?.conversationId ?? null;
   const caseNumber = thread?.supportCase?.caseNumber ?? null;
-  const caseWaiting = thread?.supportCase?.status === 'open' && !thread.supportCase.assignedTo;
+  const caseWaiting = thread?.supportCase?.status === 'open' && !thread.supportCase.assignedTo && !thread.supportCase.assistantAnswers;
   useEffect(() => {
     if (test && conversationId) bridge.send({ type: 'conversation', conversationId, caseNumber, waiting: caseWaiting });
   }, [bridge, test, conversationId, caseNumber, caseWaiting]);
@@ -344,9 +360,11 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   }, [messages.length, open, typing.size]);
 
   // ---- Offline intake (Phase 56) ---------------------------------------------------------------------
-  const closed = ready?.open === false;
   const supportCase = thread?.supportCase ?? null;
-  const waiting = !!thread?.conversationId && supportCase?.status === 'open' && !supportCase.assignedTo;
+  // Phase 176: an assistant answers now, or will answer the first message. It is there at any hour.
+  const automated = thread?.conversationId ? !!supportCase?.assistantAnswers : !!ready?.assistantName;
+  const closed = ready?.open === false && !automated;
+  const waiting = !!thread?.conversationId && supportCase?.status === 'open' && !supportCase.assignedTo && !automated;
   // Anonymous visitors are asked where to answer by email while the team is away or busy.
   const askEmail = !session?.identified && (closed || waiting) && (!supportCase?.replyEmail || editingEmail);
   const emailRequired = askEmail && closed && !supportCase?.replyEmail;
@@ -355,6 +373,20 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
     const view = await withSession((token) => widgetApi.setReplyEmail(token, value.trim() || null));
     setThread((current) => (current ? { ...current, supportCase: view } : current));
     setEditingEmail(false);
+  };
+
+  const askForPerson = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const view = await withSession((token) => widgetApi.askForPerson(token));
+      setThread((current) => (current ? { ...current, supportCase: view } : current));
+      await loadThread(); // The assistant left: only people are named from now on.
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
   };
 
   // ---- Sending ------------------------------------------------------------------------------------
@@ -453,7 +485,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
           <div className="ruentis-header-text">
             <h1 className="ruentis-title">{ready.title}</h1>
             <p className="ruentis-subtitle">
-              {supportCase?.assignedTo
+              {automated ? t('embed.assistant.subtitle') : supportCase?.assignedTo
                 ? t('embed.assignedTo', { name: supportCase.assignedTo.displayName })
                 : thread?.responders.length ? t('embed.answeredBy', { names: thread.responders.map((r) => r.displayName).join(', ') }) : t('embed.subtitle')}
             </p>
@@ -465,7 +497,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
             </button>
           )}
           <div className="ruentis-avatars" aria-hidden="true">
-            {thread?.responders.slice(0, 3).map((r) => <span key={r.id} className="ruentis-avatar">{r.avatar.initials}</span>)}
+            {thread?.responders.filter((r) => !automated || r.bot).slice(0, 3).map((r) => <span key={r.id} className="ruentis-avatar">{r.avatar.initials}</span>)}
           </div>
           <button type="button" className="ruentis-icon-button" onClick={() => setOpen(false)} aria-label={t('embed.close')}>
             <CloseGlyph />
@@ -487,8 +519,16 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
               })().catch((error: unknown) => setProblem(errorText(error)));
             }} />
         ) : (<>
-        {(closed || waiting || supportCase?.caseNumber) && (
+        {(automated || closed || waiting || supportCase?.caseNumber) && (
           <div className="ruentis-status" role="status">
+            {automated && (
+              <p className="ruentis-status-line">
+                {thread?.conversationId ? t('embed.assistant.answers') : t('embed.assistant.first')}{' '}
+                {thread?.conversationId && (
+                  <button type="button" className="ruentis-link" disabled={busy} onClick={() => void askForPerson()}>{t('embed.assistant.person')}</button>
+                )}
+              </p>
+            )}
             {closed && (
               <p className="ruentis-status-line">
                 {ready.opensAtUtc
@@ -544,7 +584,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
             const mine = m.actor?.id === thread?.visitorUserId;
             return (
               <div key={m.id} className={`ruentis-row ${mine ? 'ruentis-mine' : 'ruentis-theirs'}`}>
-                {!mine && <span className="ruentis-author">{m.actor?.displayName}</span>}
+                {!mine && <span className="ruentis-author">{m.actor?.bot ? t('embed.assistant.author', { name: m.actor.displayName }) : m.actor?.displayName}</span>}
                 <div className="ruentis-bubble">
                   {m.deletedAtUtc ? <em className="ruentis-deleted">{t('embed.deleted')}</em> : m.body ? <RichText className="ruentis-text" text={m.body} /> : null}
                   {m.attachments?.map((a) => <AttachmentChip key={a.id} attachment={a} token={session?.token ?? ''} />)}

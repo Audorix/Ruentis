@@ -115,6 +115,22 @@ public sealed partial class Widget
         && System.Net.Mail.MailAddress.TryCreate(text, out var parsed) && string.Equals(parsed.Address, text, StringComparison.OrdinalIgnoreCase)
         && parsed.Host.Contains('.', StringComparison.Ordinal) && !parsed.Host.EndsWith('.');
 
+    public const int AssistantModuleMaxLength = 24;
+
+    /// <summary>Phase 176: the module whose assistant answers new conversations first; null: people answer.</summary>
+    public string? AssistantModule { get; private set; }
+
+    /// <summary>The account the assistant writes with (a <see cref="Integrations.Bot"/>). It stays when the assistant is switched off.</summary>
+    public Guid? AssistantUserId { get; private set; }
+
+    /// <summary>Switches the assistant on, or off with null. Only new conversations begin with it.</summary>
+    public void SetAssistant(string? module, Guid? assistantUserId, DateTimeOffset nowUtc)
+    {
+        AssistantModule = module is null ? null : Require.Name(module, AssistantModuleMaxLength, "assistant");
+        AssistantUserId = assistantUserId ?? AssistantUserId;
+        UpdatedAtUtc = Require.Utc(nowUtc);
+    }
+
     public const int TimeZoneMaxLength = 64;
 
     /// <summary>IANA time zone the business hours are read in (Phase 56), e.g. <c>Europe/Madrid</c>.</summary>
@@ -379,6 +395,24 @@ public sealed class Visitor
         return visitor;
     }
 
+    /// <summary>Phase 176: more about the visitor, as the website's server signed it; empty otherwise.</summary>
+    public string? StoredDetails { get; private set; }
+
+    public IReadOnlyList<VisitorDetail> Details => VisitorDetail.Read(StoredDetails);
+
+    /// <summary>Takes the place of the earlier ones. True when something changed.</summary>
+    public bool SetDetails(IReadOnlyList<VisitorDetail> details)
+    {
+        var stored = VisitorDetail.Write(details);
+        if (stored == StoredDetails)
+        {
+            return false;
+        }
+
+        StoredDetails = stored;
+        return true;
+    }
+
     /// <summary>Applies the latest verified identity details.</summary>
     public void UpdateIdentity(string displayName, string? email, DateTimeOffset nowUtc)
     {
@@ -447,4 +481,21 @@ public sealed class VisitorSession
     }
 
     public void Revoke(DateTimeOffset nowUtc) => RevokedAtUtc ??= Require.Utc(nowUtc);
+}
+
+/// <summary>Phase 176: something the website's server says about a signed-in visitor, for example "Plan" and "Business".</summary>
+public sealed record VisitorDetail(string Name, string Value)
+{
+    public const int MaxCount = 12;
+    public const int NameMaxLength = 40;
+    public const int ValueMaxLength = 200;
+
+    /// <summary>Enough for the most and longest details, also when every character is escaped.</summary>
+    public const int StoredMaxLength = 20000;
+
+    internal static string? Write(IReadOnlyList<VisitorDetail> details) =>
+        details.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(details.Take(MaxCount));
+
+    internal static IReadOnlyList<VisitorDetail> Read(string? stored) =>
+        stored is null ? [] : System.Text.Json.JsonSerializer.Deserialize<List<VisitorDetail>>(stored) ?? [];
 }

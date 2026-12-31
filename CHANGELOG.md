@@ -71,6 +71,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   see which module sends what, choose the provider and set a monthly limit. Both are off until an owner switches them on, and are not
   shown without such a module. Works with Claude, services compatible with OpenAI, and Ollama; Claude has no search by meaning.
   See [the guide](docs/modules.md#modules-that-use-ai) and [Phase 175](docs/releases/phase-175-ai-for-modules.md).
+- **Customer details and assistants in the website chat (Phase 176).** Your website can sign details about its customer, such as the plan, and
+  your team sees them in the case. An assistant from an optional module can answer visitors first. It is always labelled, visitors can ask
+  for a person at any time, and people take over for good. Off until an owner chooses it; Ruentis brings no assistant itself. For webhooks,
+  `from` can now also be `assistant`. The mobile app needs a new build.
+  See [the guide](docs/modules.md#assistants-for-the-website-chat) and [Phase 176](docs/releases/phase-176-website-assistants.md).
 
 ### Security
 
@@ -90,6 +95,7 @@ Found in our own review before the outside test. **Please update.** What changes
 
 ### Fixed
 
+- **Website chat:** a page that signed its visitor in and opened the chat at the same moment could show an error.
 - **AI limit emails:** the button opened a page that does not exist. It now opens the settings of the organization.
 - **Signing in on a new device** no longer waits up to 10 seconds when the mail server does not answer.
 - **Recovery codes:** a sign-in no longer ends in a server error when the same code is sent twice at the same moment.

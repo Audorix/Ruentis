@@ -179,4 +179,38 @@ describe('WidgetsSection', () => {
     expect(within(editor).getByText('Switch the widget on and save to try it.')).toBeInTheDocument();
     expect(within(editor).getByText(/The widget is off/)).toBeInTheDocument();
   });
+
+  it('lets an assistant of a module answer first (Phase 176)', async () => {
+    const saved: Record<string, unknown>[] = [];
+    let current: Record<string, unknown> = { ...widget };
+    mockFetch({
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
+      [`GET /api/v1/organizations/${org}/widgets`]: () => json(200, [current]),
+      [`GET /api/v1/organizations/${org}/widgets/assistants`]: () => json(200, [{ id: 'notes', name: 'Notes', description: 'Answers from your notes.' }]),
+      [`PUT /api/v1/organizations/${org}/widgets/w-1`]: (init) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown> & { assistant?: { id: string; name: string } };
+        saved.push(body);
+        current = { ...current, assistant: body.assistant?.id ? { ...body.assistant, ready: true } : null };
+        return json(200, current);
+      },
+    });
+    const user = userEvent.setup();
+    render(<WidgetsSection organizationId={org} members={[ana]} />);
+    await user.click(await screen.findByRole('button', { name: 'Configure' }));
+    const choice = await screen.findByLabelText('Who answers first');
+    expect(choice).toHaveValue('');
+    expect(screen.queryByLabelText('Name of the assistant for visitors')).not.toBeInTheDocument();
+    await user.selectOptions(choice, 'Notes');
+    expect(screen.getByText('Answers from your notes.')).toBeInTheDocument();
+    const name = screen.getByLabelText('Name of the assistant for visitors');
+    expect(name).toHaveValue('Assistant');
+    await user.clear(name);
+    await user.type(name, 'Nora');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    await user.selectOptions(choice, 'People of your team');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(saved.map((s) => s.assistant)).toEqual([{ id: 'notes', name: 'Nora' }, { id: '' }]);
+  });
 });

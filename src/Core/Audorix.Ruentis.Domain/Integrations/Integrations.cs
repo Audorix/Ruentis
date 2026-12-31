@@ -273,6 +273,9 @@ public sealed class SupportEventItem
 
     public bool FromCustomer { get; private set; }
 
+    /// <summary>Phase 176: written by the assistant of the website chat, not by a person.</summary>
+    public bool FromAssistant { get; private set; }
+
     public static SupportEventItem Record(string type, Conversation conversation, DateTimeOffset nowUtc, ConversationEvent? message = null)
     {
         ArgumentNullException.ThrowIfNull(conversation);
@@ -284,6 +287,7 @@ public sealed class SupportEventItem
             AssigneeId = conversation.AssignedToUserId,
             MessageId = message?.Id,
             FromCustomer = message is not null && message.ActorUserId == conversation.CreatedByUserId,
+            FromAssistant = message is not null && message.ActorUserId == conversation.AssistantUserId,
         };
     }
 }

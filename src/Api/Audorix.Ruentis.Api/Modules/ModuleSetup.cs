@@ -28,6 +28,7 @@ internal static class ModuleSetup
         services.AddScoped(typeof(IModuleSchedule<>), typeof(ModuleSchedule<>));
         services.AddScoped(typeof(IModuleAi<>), typeof(ModuleAi<>));
         services.AddScoped<Application.Recurring.IRecurringTaskRunner, ModuleTaskRunner>();
+        services.AddSingleton<Application.Widgets.IWebsiteAssistants, ModuleWebsiteAssistants>();
         if (catalog.Working.Any())
         {
             var authorization = services.AddAuthorizationBuilder();

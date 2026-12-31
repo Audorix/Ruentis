@@ -15,6 +15,7 @@ internal static class WidgetSetup
             .RequireAuthenticatedUser());
         services.AddSingleton<WidgetConnections>();
         services.AddHostedService<WidgetConnectionSweeper>();
+        services.AddHostedService<WebsiteAssistantDispatcher>();
         return services;
     }
 

@@ -61,8 +61,9 @@ public sealed record PrivateMessageEvent(int Version, Guid ChatId, PrivateChats.
 /// <summary>
 /// A message was created, edited or deleted (published from the transactional outbox, at least
 /// once). Deduplicate by <paramref name="EventId"/> and keep the highest <c>entry.version</c>.
+/// <paramref name="Silent"/> (Phase 176): an assistant answers the website conversation; show no notification.
 /// </summary>
-public sealed record MessageEvent(int Version, Guid EventId, Guid ConversationId, Conversations.ConversationEntryResponse Entry);
+public sealed record MessageEvent(int Version, Guid EventId, Guid ConversationId, Conversations.ConversationEntryResponse Entry, bool Silent = false);
 
 /// <summary>A participant's delivery or read watermark moved forward (ADR-023).</summary>
 public sealed record ReceiptEvent(int Version, Guid ConversationId, Guid UserId, long Sequence);

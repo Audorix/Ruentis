@@ -38,6 +38,9 @@ public interface IBotStore
     /// <summary>As it is in the database now, not tracked; also a withdrawn one.</summary>
     Task<Bot?> FindByUserAsync(Guid botUserId, CancellationToken cancellationToken);
 
+    /// <summary>Phase 176: the assistant of a website chat with this name. Not tracked.</summary>
+    Task<Bot?> FindAssistantAsync(Guid widgetId, string name, CancellationToken cancellationToken);
+
     /// <summary>Whether the bot may read and write in the conversation at this moment, read from the database each time.</summary>
     Task<bool> MayUseAsync(Guid botUserId, Guid conversationId, CancellationToken cancellationToken);
 

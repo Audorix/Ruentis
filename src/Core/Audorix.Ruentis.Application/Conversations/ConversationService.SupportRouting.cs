@@ -100,7 +100,7 @@ public sealed partial class ConversationService
             outcome = RouteOutcome.Skipped;
             updated = null;
             var tracked = await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false);
-            if (tracked is not { Type: ConversationType.Website, SupportStatus: SupportStatus.Open, AssignedToUserId: null }
+            if (tracked is not { Type: ConversationType.Website, WaitsForAgent: true }
                 || tracked.OrganizationId != organizationId)
             {
                 return;
@@ -185,7 +185,7 @@ public sealed partial class ConversationService
     public async Task<WaitingSupportCase?> FindWaitingSupportCaseAsync(Guid conversationId, CancellationToken cancellationToken)
     {
         if (await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) is not
-            { Type: ConversationType.Website, SupportStatus: SupportStatus.Open, AssignedToUserId: null, OrganizationId: { } organizationId } conversation)
+            { Type: ConversationType.Website, WaitsForAgent: true, OrganizationId: { } organizationId } conversation)
         {
             return null;
         }

@@ -18,7 +18,31 @@ public sealed class WidgetRulesTests
     {
         var token = IdentityTokens.Sign(Secret, WidgetId, " customer-42 ", "Dora", "dora@example.org", Now.AddMinutes(-1), TimeSpan.FromMinutes(10));
         var identity = IdentityTokens.Verify(token, Secret, WidgetId, Now, MaxLifetime);
-        Assert.Equal(new VerifiedIdentity("customer-42", "Dora", "dora@example.org"), identity);
+        Assert.Equal(("customer-42", "Dora", "dora@example.org"), (identity!.Subject, identity.Name, identity.Email));
+        Assert.Empty(identity.Details);
+    }
+
+    [Fact]
+    public void Details_are_kept_as_far_as_they_fit()
+    {
+        var details = Enumerable.Range(1, 20).ToDictionary(i => $"n{i}", object? (i) => i);
+        VisitorDetail[] Read(Dictionary<string, object?> signed) => [.. IdentityTokens.Verify(
+            IdentityTokens.Sign(Secret, WidgetId, "c", null, null, Now, TimeSpan.FromMinutes(5), signed), Secret, WidgetId, Now, MaxLifetime)!.Details];
+
+        Assert.Equal([new("Plan", "Business plus"), new("Seats", "12"), new("Trial", "false")],
+            Read(new() { [" Plan "] = "Business\n plus", ["Seats"] = 12, ["Trial"] = false, ["Nothing"] = null, ["Empty"] = " ", ["List"] = new[] { 1 }, [""] = "x" }));
+        Assert.Equal(VisitorDetail.MaxCount, Read(details).Length);
+        var cut = Assert.Single(Read(new() { [new string('n', 50)] = new string('v', 199) + "\U0001F600" }));
+        Assert.Equal((new string('n', 40), new string('v', 199)), (cut.Name, cut.Value));
+        // The longest possible details fit into their column.
+        var visitor = Visitor.CreateAnonymous(Guid.NewGuid(), WidgetId, Guid.NewGuid(), "V", Now);
+        VisitorDetail[] longest = [.. Enumerable.Range(0, VisitorDetail.MaxCount).Select(i => new VisitorDetail(new string('ñ', 38) + i.ToString("00", System.Globalization.CultureInfo.InvariantCulture), new string('ñ', 200)))];
+        Assert.True(visitor.SetDetails(longest));
+        Assert.InRange(visitor.StoredDetails!.Length, 1, VisitorDetail.StoredMaxLength);
+        Assert.Equal(longest, visitor.Details);
+        Assert.False(visitor.SetDetails(longest));
+        Assert.True(visitor.SetDetails([]));
+        Assert.Null(visitor.StoredDetails);
     }
 
     [Fact]

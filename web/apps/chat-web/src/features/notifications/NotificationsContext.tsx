@@ -193,7 +193,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const off = [
       client.onMessage((type, event) => {
         soon();
-        if (type !== 'MessageCreated') return;
+        if (type !== 'MessageCreated' || event.silent) return;
         const conversation = known.current.get(event.conversationId);
         if (!wantsNotification(event.entry, conversation, user.id, blockedNow.current)) return;
         const mentioned = mentionsUser(event.entry, user.id);

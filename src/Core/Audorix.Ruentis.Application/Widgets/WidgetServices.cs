@@ -9,13 +9,16 @@ using Audorix.Ruentis.Application.Messaging;
 using Audorix.Ruentis.Application.Organizations;
 using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Domain.Attachments;
+using Audorix.Ruentis.Domain.Integrations;
 using Audorix.Ruentis.Domain.Organizations;
 using Audorix.Ruentis.Domain.Widgets;
 using Microsoft.Extensions.Options;
 
 namespace Audorix.Ruentis.Application.Widgets;
 
-public sealed record WidgetView(Widget Widget, IReadOnlyList<UserSummary> Responders, IReadOnlyList<WidgetInstallation>? Installations = null)
+/// <param name="AssistantReady">Phase 176: the chosen assistant works on this server.</param>
+public sealed record WidgetView(Widget Widget, IReadOnlyList<UserSummary> Responders, IReadOnlyList<WidgetInstallation>? Installations = null,
+    string? AssistantName = null, bool AssistantReady = false)
 {
     /// <summary>Phase 57: where the widget was seen, for the origins allowed now.</summary>
     public IReadOnlyList<WidgetInstallation> SeenOn =>
@@ -28,7 +31,10 @@ public sealed record WidgetWithSecret(WidgetView View, string Secret);
 public sealed record WidgetChanges(
     string? Name, string? Title, string? WelcomeMessage, string? AccentColor, WidgetPosition? Position, string? DefaultLanguage, bool? AllowAnonymous,
     IReadOnlyList<string>? AllowedOrigins, bool? Enabled, IReadOnlyList<Guid>? ResponderIds, BusinessHoursChange? BusinessHours = null,
-    string? InboundEmail = null);
+    string? InboundEmail = null, AssistantChange? Assistant = null);
+
+/// <summary>Phase 176. <paramref name="Id"/>: the module, or empty for none. Visitors see <paramref name="Name"/> with a label that it is an assistant.</summary>
+public sealed record AssistantChange(string? Id, string? Name);
 
 /// <summary>Phase 56. <paramref name="Enabled"/> false: the team answers at any time. Days are English weekday names.</summary>
 public sealed record BusinessHoursChange(bool Enabled, string? TimeZone, IReadOnlyList<(string Day, string Opens, string Closes)>? Days);
@@ -45,8 +51,18 @@ public sealed class WidgetService(
     IOrganizationStore organizationStore,
     IUserDirectory directory,
     AuditService audit,
+    IWebsiteAssistants assistants,
+    Integrations.IBotStore bots,
+    IVisitorAccounts accounts,
     TimeProvider time)
 {
+    /// <summary>The assistants an owner can choose on this server; none without a module that brings one.</summary>
+    public async Task<IReadOnlyList<WebsiteAssistantInfo>> ListAssistantsAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await RequireManagerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        return assistants.List();
+    }
+
     public async Task<IReadOnlyList<WidgetView>> ListAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
         await RequireManagerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
@@ -101,6 +117,18 @@ public sealed class WidgetService(
             throw new RequestValidationException("responderIds", "widget_responders_required");
         }
 
+        // The one chosen already may stay, also while its module does not work.
+        var assistant = string.IsNullOrWhiteSpace(changes.Assistant?.Id) ? null : changes.Assistant;
+        if (assistant is not null && assistant.Id != widget.AssistantModule && !assistants.List().Any(a => a.Id == assistant.Id))
+        {
+            throw new ConflictException("widget_assistant_not_available");
+        }
+
+        // Older answers keep the name they were given under, so another name is another account.
+        var newBot = assistant is null ? null
+            : Bot.CreateAssistant(Guid.CreateVersion7(now), organizationId, widgetId, Guid.CreateVersion7(now), assistant.Name, userId, now);
+        var existingBot = newBot is null ? null : await bots.FindAssistantAsync(widgetId, newBot.Name, cancellationToken).ConfigureAwait(false);
+
         widget.Update(
             changes.Name ?? widget.Name,
             changes.Title ?? widget.Title,
@@ -139,6 +167,16 @@ public sealed class WidgetService(
             widget.SetEnabled(false, now); // no one left to answer
         }
 
+        if (changes.Assistant is not null)
+        {
+            widget.SetAssistant(assistant?.Id, (existingBot ?? newBot)?.UserId, now);
+            if (newBot is not null && existingBot is null)
+            {
+                bots.Add(newBot);
+                await accounts.CreateAsync(newBot.UserId, newBot.Name, "en", cancellationToken).ConfigureAwait(false); // Also saves the bot and the widget.
+            }
+        }
+
         if (responders is not null)
         {
             await store.ReplaceRespondersAsync(widgetId, responders, cancellationToken).ConfigureAwait(false); // also saves the widget
@@ -147,7 +185,8 @@ public sealed class WidgetService(
         {
             await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        await audit.RecordAsync("widgets.updated", userId, "widget", widgetId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync("widgets.updated", userId, "widget", widgetId.ToString(),
+            changes.Assistant is null ? null : new Dictionary<string, object?> { ["assistant"] = widget.AssistantModule }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return await ViewAsync(widget, cancellationToken).ConfigureAwait(false);
     }
 
@@ -174,8 +213,9 @@ public sealed class WidgetService(
         var ids = await store.ListResponderIdsAsync(widget.Id, cancellationToken).ConfigureAwait(false);
         var users = await directory.GetSummariesAsync(ids, cancellationToken).ConfigureAwait(false);
         var installations = await store.ListInstallationsAsync(widget.Id, cancellationToken).ConfigureAwait(false);
+        var assistant = widget.AssistantUserId is { } bot ? (await directory.GetSummariesAsync([bot], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(bot) : null;
         return new WidgetView(widget, ids.Where(users.ContainsKey).Select(id => users[id]).OrderBy(u => u.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList(),
-            installations);
+            installations, assistant?.DisplayName, widget.AssistantModule is { } module && assistants.List().Any(a => a.Id == module));
     }
 
     private async Task RequireManagerAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
@@ -222,6 +262,8 @@ public sealed class VisitorService(
     MessagingService messaging,
     AttachmentService attachments,
     VisitorRateLimiter limiter,
+    IWebsiteAssistants assistants,
+    IUserDirectory directory,
     TimeProvider time,
     IOptionsSnapshot<WidgetSettings> settings)
 {
@@ -260,19 +302,9 @@ public sealed class VisitorService(
         Visitor visitor;
         if (!string.IsNullOrWhiteSpace(identityToken))
         {
-            var identity = IdentityTokens.Verify(identityToken, protector.Unprotect(widget.ProtectedSecret), widget.Id, now, options.IdentityTokenMaxLifetime)
-                ?? throw new UnauthorizedVisitorException();
+            var identity = Verify(widget, identityToken, now);
             visitor = await store.FindVisitorBySubjectAsync(widget.Id, identity.Subject, cancellationToken).ConfigureAwait(false) ?? await CreateIdentifiedAsync(widget, identity, lang, now, cancellationToken).ConfigureAwait(false);
-            if (visitor.DisplayName != identity.Name || visitor.Email != identity.Email)
-            {
-                visitor.UpdateIdentity(identity.Name, identity.Email, now);
-                await accounts.RenameAsync(visitor.UserId, identity.Name, cancellationToken).ConfigureAwait(false);
-                if (await store.FindConversationIdAsync(widget.Id, visitor.UserId, cancellationToken).ConfigureAwait(false) is { } conversationId
-                    && await conversations.RequireAccessAsync(visitor.UserId, conversationId, cancellationToken).ConfigureAwait(false) is var (conversation, _))
-                {
-                    conversation.RenameVisitor(identity.Name);
-                }
-            }
+            await ApplyAsync(visitor, identity, now, cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -299,6 +331,88 @@ public sealed class VisitorService(
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new VisitorSessionStarted(token, session.ExpiresAtUtc,
             new VisitorPrincipal(session.Id, visitor.Id, widget.Id, visitor.UserId, visitor.DisplayName, visitor.IsIdentified));
+    }
+
+    /// <summary>
+    /// Phase 176: a newer token for the same person, so that their name, address and details are right
+    /// without a new session.
+    /// </summary>
+    public async Task RefreshIdentityAsync(VisitorPrincipal principal, string? identityToken, CancellationToken cancellationToken)
+    {
+        RequireIdentified(principal);
+        if (!limiter.TryAcquire($"identity:{principal.VisitorId}", settings.Value.MessagesPerMinute, TimeSpan.FromMinutes(1)))
+        {
+            throw new TooManyRequestsException();
+        }
+
+        var now = time.GetUtcNow();
+        var identity = Verify(await RequirePublicWidgetAsync(principal.WidgetId, cancellationToken).ConfigureAwait(false), identityToken, now);
+        if (await store.FindVisitorAsync(principal.VisitorId, cancellationToken).ConfigureAwait(false) is not { } visitor || visitor.ExternalSubject != identity.Subject)
+        {
+            throw new UnauthorizedVisitorException();
+        }
+
+        await ApplyAsync(visitor, identity, now, cancellationToken).ConfigureAwait(false);
+        await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>What the website says about the customer of a case, for people who may read the case.</summary>
+    public async Task<Visitor?> FindForStaffAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
+    {
+        var item = await conversations.GetSupportCaseAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
+        return await store.FindVisitorByUserAsync(item.Conversation.CreatedByUserId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The name of the assistant that answers new conversations of this widget first, or null.</summary>
+    public async Task<string?> FindAssistantNameAsync(Widget widget, CancellationToken cancellationToken) =>
+        AssistantOf(widget) is { } id ? (await directory.GetSummariesAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id)?.DisplayName : null;
+
+    /// <summary>The visitor would rather talk to a person; the assistant does not come back.</summary>
+    public async Task<VisitorCaseView> AskForPersonAsync(VisitorPrincipal visitor, CancellationToken cancellationToken)
+    {
+        var conversationId = await RequireConversationIdAsync(visitor, cancellationToken).ConfigureAwait(false);
+        await conversations.HandOverToPeopleAsync(conversationId, cancellationToken).ConfigureAwait(false);
+        return await conversations.GetVisitorCaseAsync(visitor.UserId, conversationId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A module that is gone or does not work cannot answer: people do from the start.</summary>
+    private Guid? AssistantOf(Widget widget)
+    {
+        ArgumentNullException.ThrowIfNull(widget);
+        return widget.AssistantModule is { } module && assistants.List().Any(a => a.Id == module) ? widget.AssistantUserId : null;
+    }
+
+    private VerifiedIdentity Verify(Widget widget, string? identityToken, DateTimeOffset now)
+    {
+        string secret;
+        try
+        {
+            secret = protector.Unprotect(widget.ProtectedSecret);
+        }
+        catch (CryptographicException)
+        {
+            // The server lost the keys it was saved with. The owner has to replace the secret.
+            throw new DependencyUnavailableException("widget_secret_unreadable");
+        }
+
+        return IdentityTokens.Verify(identityToken, secret, widget.Id, now, settings.Value.IdentityTokenMaxLifetime) ?? throw new UnauthorizedVisitorException();
+    }
+
+    private async Task ApplyAsync(Visitor visitor, VerifiedIdentity identity, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        visitor.SetDetails(identity.Details);
+        if (visitor.DisplayName == identity.Name && visitor.Email == identity.Email)
+        {
+            return;
+        }
+
+        visitor.UpdateIdentity(identity.Name, identity.Email, now);
+        await accounts.RenameAsync(visitor.UserId, identity.Name, cancellationToken).ConfigureAwait(false);
+        if (await store.FindConversationIdAsync(visitor.WidgetId, visitor.UserId, cancellationToken).ConfigureAwait(false) is { } conversationId
+            && await conversations.RequireAccessAsync(visitor.UserId, conversationId, cancellationToken).ConfigureAwait(false) is var (conversation, _))
+        {
+            conversation.RenameVisitor(identity.Name);
+        }
     }
 
     /// <summary>The name test visitors chat under (Phase 57).</summary>
@@ -478,7 +592,7 @@ public sealed class VisitorService(
         var widget = await RequirePublicWidgetAsync(visitor.WidgetId, cancellationToken).ConfigureAwait(false);
         var responders = await store.ListResponderIdsAsync(widget.Id, cancellationToken).ConfigureAwait(false);
         var conversation = await conversations.CreateWebsiteConversationAsync(widget.OrganizationId, widget.Id, visitor.UserId, visitor.DisplayName, responders, cancellationToken,
-            isTest: visitor.IsTest).ConfigureAwait(false);
+            isTest: visitor.IsTest, assistantUserId: AssistantOf(widget)).ConfigureAwait(false);
         await store.SetCurrentConversationAsync(visitor.VisitorId, conversation.Id, cancellationToken).ConfigureAwait(false);
         return conversation.Id;
     }

@@ -98,6 +98,10 @@ describe('AppShell (signed in)', () => {
     await act(async () => hub.emit('MessageCreated', message('c2', 'e2', 'Spam spam spam')));
     expect(within(toasts).queryByText('Spam spam spam')).not.toBeInTheDocument();
 
+    // An assistant answers this website conversation (Phase 176): people are not told yet.
+    await act(async () => hub.emit('MessageCreated', { ...message('c1', 'e3', 'How long is shipping?'), silent: true }));
+    expect(within(toasts).queryByText('How long is shipping?')).not.toBeInTheDocument();
+
     // Private messages never show their text outside the private chat.
     await act(async () =>
       hub.emit('PrivateMessageCreated', {

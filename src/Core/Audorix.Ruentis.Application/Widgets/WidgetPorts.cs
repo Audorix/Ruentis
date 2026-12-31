@@ -29,6 +29,12 @@ public sealed class WidgetSettings
     /// <summary>Phase 60: how long after its last activity a resolved case can still be resumed by a signed-in visitor.</summary>
     public TimeSpan CaseResumeWindow { get; set; } = TimeSpan.FromDays(30);
 
+    /// <summary>Phase 176: after so many answers in one conversation, the assistant hands over to people.</summary>
+    public int AssistantAnswersPerConversation { get; set; } = 30;
+
+    /// <summary>Phase 176: an assistant that has not answered by then hands over to people.</summary>
+    public TimeSpan AssistantTimeLimit { get; set; } = TimeSpan.FromSeconds(90);
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
@@ -50,6 +56,11 @@ public sealed class WidgetSettings
         if (CaseResumeWindow < TimeSpan.Zero || CaseResumeWindow > TimeSpan.FromDays(365))
         {
             errors.Add("Widgets:CaseResumeWindow must be 0 to 365 days.");
+        }
+
+        if (AssistantAnswersPerConversation is < 1 or > 1000 || AssistantTimeLimit < TimeSpan.FromSeconds(1) || AssistantTimeLimit > TimeSpan.FromMinutes(10))
+        {
+            errors.Add("Widgets:AssistantAnswersPerConversation must be 1-1000 and AssistantTimeLimit 1 second to 10 minutes.");
         }
 
         return errors;
@@ -119,10 +130,14 @@ public interface IVisitorAccounts
     Task CreateAsync(Guid userId, string displayName, string language, CancellationToken cancellationToken);
 
     Task RenameAsync(Guid userId, string displayName, CancellationToken cancellationToken);
+
+    /// <summary>The language of the account's texts: <c>en</c> or <c>es</c>.</summary>
+    Task<string> GetLanguageAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 /// <summary>Claims of a verified host-signed identity token.</summary>
-public sealed record VerifiedIdentity(string Subject, string Name, string? Email);
+/// <param name="Details">Phase 176: from the claim <c>details</c>.</param>
+public sealed record VerifiedIdentity(string Subject, string Name, string? Email, IReadOnlyList<VisitorDetail> Details);
 
 /// <summary>
 /// Verifies identity tokens signed by a host server (owner decision: HS256 JWT with the widget's
@@ -194,7 +209,8 @@ public static class IdentityTokens
 
             var name = claims.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()?.Trim() : null;
             var email = claims.TryGetProperty("email", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()?.Trim() : null;
-            return new VerifiedIdentity(subject, string.IsNullOrEmpty(name) ? subject : name[..Math.Min(name.Length, 80)], string.IsNullOrEmpty(email) ? null : email[..Math.Min(email.Length, 254)]);
+            return new VerifiedIdentity(subject, string.IsNullOrEmpty(name) ? subject : name[..Math.Min(name.Length, 80)], string.IsNullOrEmpty(email) ? null : email[..Math.Min(email.Length, 254)],
+                claims.TryGetProperty("details", out var details) ? ReadDetails(details) : []);
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or ArgumentException)
         {
@@ -202,8 +218,40 @@ public static class IdentityTokens
         }
     }
 
+    /// <summary>
+    /// An object of names with a text, a number, true or false. Like the name and the address, what is
+    /// too long is cut and what does not fit is left out: a detail must not keep anybody from the chat.
+    /// </summary>
+    private static List<VisitorDetail> ReadDetails(JsonElement claim)
+    {
+        var details = new List<VisitorDetail>();
+        foreach (var item in claim.ValueKind == JsonValueKind.Object ? claim.EnumerateObject().ToList() : [])
+        {
+            var name = Line(item.Name, VisitorDetail.NameMaxLength);
+            var value = item.Value.ValueKind switch
+            {
+                JsonValueKind.String => Line(item.Value.GetString()!, VisitorDetail.ValueMaxLength),
+                JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => Line(item.Value.GetRawText(), VisitorDetail.ValueMaxLength),
+                _ => string.Empty,
+            };
+            if (name.Length > 0 && value.Length > 0 && details.Count < VisitorDetail.MaxCount && !details.Any(d => d.Name == name))
+            {
+                details.Add(new VisitorDetail(name, value));
+            }
+        }
+
+        return details;
+
+        static string Line(string text, int length)
+        {
+            var line = string.Join(' ', new string(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return line.Length <= length ? line : line[..(char.IsHighSurrogate(line[length - 1]) ? length - 1 : length)];
+        }
+    }
+
     /// <summary>Creates a token the way a host server would (for tests and the documentation's example).</summary>
-    public static string Sign(string secret, Guid widgetId, string subject, string? name, string? email, DateTimeOffset issuedAt, TimeSpan lifetime)
+    public static string Sign(string secret, Guid widgetId, string subject, string? name, string? email, DateTimeOffset issuedAt, TimeSpan lifetime,
+        IReadOnlyDictionary<string, object?>? details = null)
     {
         var header = Base64UrlEncode("""{"alg":"HS256","typ":"JWT"}"""u8.ToArray());
         var payload = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object?>
@@ -214,6 +262,7 @@ public static class IdentityTokens
             ["aud"] = widgetId.ToString(),
             ["iat"] = issuedAt.ToUnixTimeSeconds(),
             ["exp"] = (issuedAt + lifetime).ToUnixTimeSeconds(),
+            ["details"] = details,
         }));
         var signature = Base64UrlEncode(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.ASCII.GetBytes($"{header}.{payload}")));
         return $"{header}.{payload}.{signature}";

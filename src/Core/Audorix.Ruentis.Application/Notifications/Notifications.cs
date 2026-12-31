@@ -428,9 +428,9 @@ public sealed class NotificationService(
         foreach (var group in entries.GroupBy(e => e.ConversationId))
         {
             var conversation = await conversations.FindAsync(group.Key, cancellationToken).ConfigureAwait(false);
-            if (conversation is null)
+            if (conversation is null or { AssistantUserId: not null })
             {
-                continue;
+                continue; // Phase 176: nobody is told while the assistant answers.
             }
 
             var participants = await conversations.ListActiveParticipantsAsync(conversation.Id, cancellationToken).ConfigureAwait(false);
