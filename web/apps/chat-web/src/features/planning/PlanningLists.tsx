@@ -13,11 +13,11 @@ import { localInputValue } from './TimeMenu';
 
 /** Phase 20 (ADR-034): the Scheduled and Reminders tabs of the Activity page. */
 
-const place = (type: string | null, title: string | null, t: (key: string) => string) =>
+export const place = (type: string | null, title: string | null, t: (key: string) => string) =>
   type === 'direct' ? t('mentions.direct') : type === 'channel' ? `# ${title ?? ''}` : title ?? t('conversations.someone');
 
 /** Reloads when the server says scheduled messages or reminders changed (also from other devices). */
-function useLive<T>(load: () => Promise<T[]>, kind: 'scheduled' | 'reminders') {
+export function useLive<T>(load: () => Promise<T[]>, kind: 'scheduled' | 'reminders' | 'recurring') {
   const { client } = useRealtime();
   const [items, setItems] = useState<T[] | null>(null);
   const [error, setError] = useState<unknown>(null);

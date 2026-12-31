@@ -90,6 +90,7 @@ internal sealed class EfAccountErasure(RuentisDbContext db, Application.Attachme
             await db.SavedSearches.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.MessageDrafts.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.ScheduledMessages.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await db.RecurringTasks.Where(t => t.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false); // Phase 174
             await db.Reminders.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.ProfileLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await EfIntegrationStore.RecordUnassignedAsync(db, userId, cancellationToken).ConfigureAwait(false); // Phase 85

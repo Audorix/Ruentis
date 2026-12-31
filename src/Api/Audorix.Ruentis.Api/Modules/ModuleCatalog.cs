@@ -67,14 +67,16 @@ internal sealed class InstalledModule(string id, string name, string version, st
 
     public IReadOnlyList<Type> Workers { get; private set; } = [];
 
+    public IReadOnlyList<ModuleTask> Tasks { get; private set; } = [];
+
     public ModuleState State { get => _state; set => _state = value; }
 
     public string? Problem { get; private set; }
 
     public string Key(string permission) => $"{Domain.Authorization.Permissions.ModulePrefix}{Id}.{permission}";
 
-    public void Loaded(RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers) =>
-        (Module, Permissions, Pages, Workers) = (module, permissions, pages, workers);
+    public void Loaded(RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers, IReadOnlyList<ModuleTask> tasks) =>
+        (Module, Permissions, Pages, Workers, Tasks) = (module, permissions, pages, workers, tasks);
 
     public void Fail(string problem)
     {
@@ -84,6 +86,7 @@ internal sealed class InstalledModule(string id, string name, string version, st
         Permissions = [];
         Pages = [];
         Workers = [];
+        Tasks = [];
     }
 }
 
@@ -128,7 +131,8 @@ internal static partial class ModuleRules
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? text.Spanish : text.English;
 
     /// <summary>The first mistake in what the module says about itself, or null.</summary>
-    public static string? FindMistake(string id, RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers, string webFolder)
+    public static string? FindMistake(string id, RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers,
+        IReadOnlyList<ModuleTask> tasks, string webFolder)
     {
         if (module.Id != id)
         {
@@ -169,6 +173,16 @@ internal static partial class ModuleRules
                     return $"The file '{file}' of the page '{page.Name}' is missing in the web folder, or its name is invalid.";
                 }
             }
+        }
+
+        if (tasks.FirstOrDefault(t => !PermissionName().IsMatch(t.Name) || !typeof(IModuleTaskHandler).IsAssignableFrom(t.Handler) || t.Handler.IsAbstract) is { } task)
+        {
+            return $"The task '{task.Name}' has an invalid name, or its handler does not implement {nameof(IModuleTaskHandler)}.";
+        }
+
+        if (tasks.GroupBy(t => t.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } taskTwice)
+        {
+            return $"The task '{taskTwice.Key}' is there twice.";
         }
 
         return workers.FirstOrDefault(w => !typeof(IModuleWorker).IsAssignableFrom(w) || w.IsAbstract) is { } worker

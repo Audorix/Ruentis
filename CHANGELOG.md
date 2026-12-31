@@ -62,6 +62,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Optional modules (Phase 173).** Whoever runs the server can install modules that add pages to the administration, permissions,
   addresses, tables and background work. A faulty module is switched off and shown in the overview; the server keeps running. Without
   modules nothing changes. See [the guide](docs/modules.md), also for writing one.
+- **Messages that repeat (Phase 174).** Write a message and choose **Send later → Repeat…**: every day, on chosen weekdays or every month,
+  at a time in the time zone you choose. Pause, change or delete it under **Activity → Scheduled**, where you also see the last 20 times.
+  Everybody may use it except guests; an organization can take it away with a role. Modules can repeat their own work in the same way.
+  The mobile app does not show repeating messages yet. See [the guide](docs/recurring-messages.md) and
+  [Phase 174](docs/releases/phase-174-recurring-tasks.md).
 
 ### Security
 

@@ -11,7 +11,7 @@ namespace Audorix.Ruentis.SampleModule;
 
 /// <summary>
 /// The example of docs/modules.md: short notes for each organization, with one table, two permissions, a page in the
-/// administration and a worker that deletes old notes.
+/// administration, a worker that deletes old notes, and a recurring task that each organization can set up.
 /// </summary>
 public sealed class NotesModule : RuentisModule
 {
@@ -27,6 +27,8 @@ public sealed class NotesModule : RuentisModule
         [new("overview", new("Notes", "Notas"), Permission: "overview", Script: "notes.js", Style: "notes.css")];
 
     public override IReadOnlyList<Type> Workers { get; } = [typeof(OldNotesWorker)];
+
+    public override IReadOnlyList<ModuleTask> Tasks { get; } = [new("empty", typeof(EmptyNotes))];
 
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {
@@ -62,6 +64,25 @@ public sealed class NotesModule : RuentisModule
             await host.RecordAuditAsync("note.created", userId, "note", id.ToString(), new Dictionary<string, object?> { ["organizationId"] = organizationId }, cancellationToken: ct);
             return Results.Created((string?)null, new { id });
         });
+
+        // For example every Monday at 9:00: starts the week with an empty list.
+        routes.MapPost("/organizations/{organizationId:guid}/emptying", async (Guid organizationId, Emptying when, ClaimsPrincipal user, IModuleHost<NotesModule> host, IModuleSchedule<NotesModule> schedule, CancellationToken ct) =>
+        {
+            if (!await host.HasOrganizationPermissionAsync(user.GetRuentisUserId(), organizationId, "write", ct))
+            {
+                return Results.NotFound();
+            }
+
+            try
+            {
+                var id = await schedule.AddAsync("empty", organizationId, new ModuleTimes(ModuleRepeat.Weekly, when.Time, when.TimeZone, [when.Weekday]), string.Empty, ct);
+                return Results.Created((string?)null, new { id });
+            }
+            catch (ArgumentException)
+            {
+                return Results.BadRequest();
+            }
+        });
     }
 
     public override async Task<bool> NeedsDatabaseUpdateAsync(IServiceProvider services, IModuleDatabase database, CancellationToken cancellationToken) =>
@@ -78,6 +99,14 @@ public sealed class NotesSettings
 }
 
 public sealed record NewNote(string? Text);
+
+public sealed record Emptying(DayOfWeek Weekday, TimeOnly Time, string TimeZone);
+
+/// <summary>Deletes the notes of the organization that set it up. Running twice does no harm.</summary>
+public sealed class EmptyNotes(NoteStore notes) : IModuleTaskHandler
+{
+    public Task RunAsync(ModuleTaskRun run, CancellationToken cancellationToken) => notes.DeleteAllAsync(run.OrganizationId!.Value, run.DueAtUtc, cancellationToken);
+}
 
 /// <summary>The same statements work with SQLite and PostgreSQL. Larger modules use an Entity Framework context of their own.</summary>
 public sealed class NoteStore(IModuleDatabase database, TimeProvider time)
@@ -97,6 +126,10 @@ public sealed class NoteStore(IModuleDatabase database, TimeProvider time)
 
     public Task DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct) =>
         RunAsync("DELETE FROM module_notes_notes WHERE created_at < @cutoff", ct, ("@cutoff", cutoff.ToUnixTimeSeconds()));
+
+    public Task DeleteAllAsync(Guid organizationId, DateTimeOffset until, CancellationToken ct) => RunAsync(
+        "DELETE FROM module_notes_notes WHERE organization_id = @organization AND created_at <= @until", ct,
+        ("@organization", organizationId.ToString()), ("@until", until.ToUnixTimeSeconds()));
 
     public async Task<IReadOnlyList<string>> ListAsync(Guid organizationId, CancellationToken ct)
     {

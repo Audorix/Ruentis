@@ -454,7 +454,7 @@ reminds you).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `Planning:DispatchInterval` | `00:00:15` | How often due scheduled messages and reminders are processed (100 ms – 10 min). Drafts older than 30 days are removed hourly. |
+| `Planning:DispatchInterval` | `00:00:15` | How often due scheduled messages, repeating messages and reminders are processed (100 ms – 10 min). Drafts older than 30 days are removed hourly. |
 
 ## Notifications (Phase 15)
 

@@ -20,6 +20,7 @@ export function TimeMenu({
   buttonContent,
   disabled,
   onPick,
+  onRepeat,
 }: {
   label: string;
   buttonClassName?: string;
@@ -27,6 +28,8 @@ export function TimeMenu({
   buttonContent?: React.ReactNode;
   disabled?: boolean;
   onPick: (at: Date) => void;
+  /** Phase 174: offers "Repeat…" as well. */
+  onRepeat?: (() => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -76,6 +79,11 @@ export function TimeMenu({
               {t(`planning.presets.${choice.key}`)} <span className="cx-meta">{format(choice.at)}</span>
             </button>
           ))}
+          {onRepeat && (
+            <button type="button" role="menuitem" className="cx-tools-item" onClick={() => { setOpen(false); onRepeat(); }}>
+              {t('planning.repeat')}
+            </button>
+          )}
           <form className="cx-time-custom" onSubmit={submitCustom}>
             <label className="visually-hidden" htmlFor={`${label}-custom`}>
               {t('planning.customTime')}

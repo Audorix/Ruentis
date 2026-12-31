@@ -712,6 +712,7 @@
   },
   "planning": {
     "draft": "Borrador",
+    "repeat": "Repetir…",
     "sendLater": "Enviar más tarde…",
     "remindMe": "Recordármelo…",
     "customTime": "Fecha y hora",

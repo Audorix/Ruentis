@@ -28,7 +28,7 @@ public sealed class ModuleTests
         await using var db = await TestDatabase.CreateAsync(provider);
         using var folder = new ModuleFolder();
         folder.Install("SampleModule", "notes");
-        await using var api = await StartAsync(db, new() { ["Modules:Folder"] = folder.Path, ["Database:MigrateOnStartup"] = "true" });
+        await using var api = await StartAsync(db, new() { ["Modules:Folder"] = folder.Path, ["Database:MigrateOnStartup"] = "true", ["Planning:DispatchInterval"] = "00:10:00" });
         var (admin, adminId) = await SignedInAsync(api, Admin, "Admin");
         var (ben, benId) = await SignedInAsync(api, Ben, "Ben");
         using var _1 = admin;
@@ -55,6 +55,16 @@ public sealed class ModuleTests
         Assert.Equal("Water the plants", (await JsonAsync(await ben.GetAsync(notes)))[0].GetString());
         AssertStatus(HttpStatusCode.NotFound, await admin.GetAsync(notes));
 
+        // A recurring task of the module, for this organization only (Phase 174).
+        var emptying = notes + "/emptying";
+        AssertStatus(HttpStatusCode.BadRequest, await ben.PostAsync(emptying, new { weekday = 1, time = "09:00", timeZone = "Nowhere" }));
+        var taskId = (await JsonAsync(await ben.PostAsync(emptying, new { weekday = 1, time = "09:00", timeZone = "Europe/Madrid" }))).GetProperty("id").GetGuid();
+        Assert.Equal(0, await RecurringTests.RunDueAsync(api));
+        await RecurringTests.MoveAsync(api, taskId, TimeSpan.Zero);
+        Assert.Equal(1, await RecurringTests.RunDueAsync(api));
+        Assert.Empty((await JsonAsync(await ben.GetAsync(notes))).EnumerateArray());
+        AssertStatus(HttpStatusCode.Created, await ben.PostAsync(notes, new { text = "Another one" }));
+
         // The page and its files.
         var modules = await JsonAsync(await admin.GetAsync("/api/v1/modules"));
         var page = Assert.Single(modules.GetProperty("pages").EnumerateArray());
@@ -76,7 +86,7 @@ public sealed class ModuleTests
         Assert.Equal(1, (await JsonAsync(await ben.GetAsync("/api/v1/modules/notes/count"))).GetProperty("count").GetInt32());
         AssertStatus(HttpStatusCode.Forbidden, await ben.GetAsync("/api/v1/admin/overview"));
 
-        var entry = (await JsonAsync(await admin.GetAsync("/api/v1/admin/audit?action=module.notes.note.created"))).GetProperty("items")[0];
+        var entry = (await JsonAsync(await admin.GetAsync("/api/v1/admin/audit?action=module.notes.note.created"))).GetProperty("items").EnumerateArray().Last(); // The first one.
         Assert.Equal(adminId, entry.GetProperty("actorUserId").GetGuid());
     }
 
@@ -142,6 +152,7 @@ public sealed class ModuleTests
             ["wrong_id"] = ("failed", "definition"),
             ["permission"] = ("failed", "definition"),
             ["page"] = ("failed", "definition"),
+            ["task"] = ("failed", "definition"),
             ["services"] = ("failed", "services"),
             ["hosted"] = ("failed", "services"),
             ["removes"] = ("failed", "services"),

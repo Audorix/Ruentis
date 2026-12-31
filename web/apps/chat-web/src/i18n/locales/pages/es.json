@@ -1449,6 +1449,42 @@
     "yesterday": "Ayer"
   },
   "planning": {
+    "repeating": {
+      "title": "Repetir este mensaje",
+      "frequency": "Se repite",
+      "frequencies": {
+        "daily": "Cada día",
+        "weekly": "Cada semana",
+        "monthly": "Cada mes"
+      },
+      "time": "Hora",
+      "weekdays": "En estos días",
+      "dayOfMonth": "Día del mes",
+      "shortMonths": "En los meses más cortos: el último día.",
+      "hint": "Se envía en su nombre hasta que lo pause o lo elimine, en Actividad → Programados.",
+      "start": "Empezar a repetir",
+      "created": "{{when}}. Cámbielo en Actividad → Programados.",
+      "describe": {
+        "daily": "Cada día a las {{time}} ({{zone}})",
+        "weekly": "Cada semana: {{days}}, a las {{time}} ({{zone}})",
+        "monthly": "Cada mes, el día {{day}} a las {{time}} ({{zone}})"
+      },
+      "listTitle": "Se repiten",
+      "next": "Próximo: {{time}}",
+      "paused": "En pausa",
+      "pausedBecause": "En pausa: {{reason}}",
+      "lastFailed": "No se envió la última vez: {{reason}}",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "delete": "Eliminar",
+      "history": "Historial",
+      "noHistory": "Aún no se ha enviado.",
+      "outcomes": {
+        "done": "Enviado",
+        "failed": "No enviado",
+        "skipped": "Omitido, porque el servidor no estaba en marcha"
+      }
+    },
     "scheduledTitle": "Programados",
     "scheduledIntro": "Mensajes que esperan a enviarse y los que no se pudieron enviar.",
     "scheduledEmpty": "No hay nada programado. Use «Enviar más tarde…» bajo el cuadro de mensaje.",
@@ -2386,6 +2422,11 @@
     "removeText": "Su dirección deja de funcionar enseguida. Los mensajes ya publicados se conservan."
   },
   "errors": {
+    "recurring_not_allowed": "Aquí no puede crear mensajes que se repiten.",
+    "too_many_recurring": "Ya tiene el máximo de mensajes que se repiten (20).",
+    "recurrence_invalid": "Elija los días y la hora.",
+    "recurring_not_found": "Este mensaje que se repite ya no existe.",
+    "recurring_account_disabled": "la cuenta está desactivada.",
     "organization_sso_not_found": "Ninguna organización de este servidor inicia sesión con este dominio de correo. Revise la dirección o inicie sesión de otra forma.",
     "domain_invalid": "Introduzca un dominio válido, como example.com.",
     "automatic_enrollment_requires_verified_domain": "Verifique al menos un dominio de la empresa antes de activar la inscripción automática.",

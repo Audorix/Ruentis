@@ -52,7 +52,7 @@ export type ReceiptEventType = 'MessageDelivered' | 'MessageRead';
 
 export interface PlanningChangedEvent {
   version: number;
-  kind: 'drafts' | 'scheduled' | 'reminders';
+  kind: 'drafts' | 'scheduled' | 'reminders' | 'recurring';
 }
 
 export interface ReminderDueEvent {

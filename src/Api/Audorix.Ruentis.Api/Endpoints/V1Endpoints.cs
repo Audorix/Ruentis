@@ -57,6 +57,7 @@ internal static class V1Endpoints
         Search.SearchSetup.MapSearchEndpoints(group);
         Notifications.NotificationSetup.MapNotificationEndpoints(group);
         Planning.PlanningSetup.MapPlanningEndpoints(group);
+        Recurring.RecurringSetup.MapRecurringEndpoints(group);
         group.MapChangeEndpoints();
         Modules.ModuleEndpoints.MapModuleEndpoints(group);
         return group;

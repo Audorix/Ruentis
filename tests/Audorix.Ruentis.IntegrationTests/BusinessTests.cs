@@ -293,6 +293,10 @@ public sealed class BusinessTests
         var members = await JsonAsync(await ana.GetAsync($"/api/v1/channels/{partners}"));
         Assert.Contains(members.GetProperty("members").EnumerateArray(), m => m.GetProperty("user").GetProperty("displayName").GetString() == "Gina" && m.GetProperty("role").GetString() == "guest");
 
+        // Messages that repeat are for members only (Phase 174).
+        Assert.Equal("recurring_not_allowed", await ErrorCodeAsync(await gina.PostAsync($"/api/v1/conversations/{partners}/recurring",
+            new { body = "Hello again", schedule = new { frequency = "daily", time = "09:00", timeZone = "UTC" } })));
+
         // ... and nothing else of the organization.
         Assert.Equal("organization_not_found", await ErrorCodeAsync(await gina.GetAsync($"/api/v1/organizations/{org}/members")));
         Assert.Equal("workspace_not_found", await ErrorCodeAsync(await gina.GetAsync(channels)));

@@ -28,7 +28,7 @@ export function OrganizationAccessSection({ organizationId, members }: { organiz
   const reload = () => Promise.all([api.listOrganizationAccessRoles(organizationId), api.listOrganizationAccessGroups(organizationId)])
     .then(([r, g]) => { setRoles(r); setGroups(g); setSelectedRole((current) => current || r[0]?.id || ''); setSelectedGroup((current) => current || g[0]?.id || ''); }, setError);
   useEffect(() => { void reload(); }, [organizationId]);
-  useEffect(() => { void getModules().then((modules) => setModulePermissions(modules.organizationPermissions)); }, []);
+  useEffect(() => { void getModules().then((modules) => setModulePermissions([{ key: 'messages.recurring', description: 'Create messages that repeat' }, ...modules.organizationPermissions])); }, []);
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true); setError(null);
     try { await work(); await reload(); }

@@ -14,6 +14,7 @@ import { NeedsReplyList, UnreadList, unreadConversations } from './ActivityViews
 import { messageHref } from '../conversations/conversationParts';
 import { RichText, toPlainText } from '../../shared/richText';
 import { ReminderList, ScheduledList } from '../planning/PlanningLists';
+import { RecurringList } from '../planning/RecurringList';
 import { listReminders, listScheduled, type ReminderResponse, type ScheduledMessageResponse } from '../planning/planningApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 
@@ -99,7 +100,7 @@ export function MentionsPage() {
       <div className="cx-activity-layout">
         <section className="cx-card cx-activity-main" aria-labelledby="activity-panel-title">
           <h2 id="activity-panel-title" className="cx-section-title">{tabs.find((x) => x.key === tab)!.label}</h2>
-          {tab === 'unread' ? <UnreadList onMarkAll={onMarkAll} onChanged={refresh} /> : tab === 'replies' ? <NeedsReplyList onChanged={refresh} /> : tab === 'saved' ? <SavedList /> : tab === 'scheduled' ? <ScheduledList /> : tab === 'reminders' ? <ReminderList /> : (
+          {tab === 'unread' ? <UnreadList onMarkAll={onMarkAll} onChanged={refresh} /> : tab === 'replies' ? <NeedsReplyList onChanged={refresh} /> : tab === 'saved' ? <SavedList /> : tab === 'scheduled' ? <><ScheduledList /><RecurringList /></> : tab === 'reminders' ? <ReminderList /> : (
             <MentionList onMarkAll={onMarkAll} onChanged={refresh} />
           )}
         </section>

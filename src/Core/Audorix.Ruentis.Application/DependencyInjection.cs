@@ -47,6 +47,9 @@ public static class DependencyInjection
         services.AddScoped<Conversations.MentionService>();
         services.AddScoped<Conversations.AwaitingReplyService>();
         services.AddScoped<Planning.PlanningService>();
+        services.AddScoped<Recurring.RecurringTaskRunService>();
+        services.AddScoped<Recurring.RecurringMessageService>();
+        services.AddScoped<Recurring.IRecurringTaskRunner>(p => p.GetRequiredService<Recurring.RecurringMessageService>());
         services.AddScoped<Realtime.ChangeFeedService>();
         services.AddScoped<Demo.DemoDataService>();
         services.AddScoped<Messaging.MessagingService>();

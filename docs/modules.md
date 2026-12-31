@@ -79,6 +79,8 @@ A module is a .NET library with one public class that inherits from `RuentisModu
 - **Data of an organization** carries its id. The server does not delete it when the organization is deleted.
 - **Work in the background** implements `IModuleWorker`. The server starts it again after an error. With several servers it runs on each
   of them. Hosted services are refused, because an error in one stops the server.
+- **Work at chosen times** is a `ModuleTask` in `Tasks`, planned with `IModuleSchedule`: daily, weekly or monthly, in a time zone. Each run
+  happens on one server only. Prepare for the same run coming twice, which can happen when a server stops in the middle.
 - **Services** can be added, not replaced. `ValidateOnStart()` is refused for the same reason as hosted services.
 - **The audit log** gets facts, never message texts, passwords or keys.
 

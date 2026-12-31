@@ -38,6 +38,7 @@ public static class PermissionCatalog
         new(Permissions.OrganizationsManage, "installation", PermissionScopes.Installation, Implemented, "Manage organizations and membership across the installation."),
         new(Permissions.AuditRead, "installation", PermissionScopes.Installation, Implemented, "Read the installation audit log."),
 
+        new("messages.recurring", "messages", PermissionScopes.Organization, Implemented, "Create messages that repeat in the organization's conversations."),
         new("private_chats.use", "privateChats", PermissionScopes.Organization, Implemented, "Use private chats where the organization grants access."),
         new("support.access", "support", PermissionScopes.Organization, Implemented, "Open the organization's support workspace."),
         new("support.cases.read", "support", PermissionScopes.Organization, Implemented, "Read support cases in the organization."),

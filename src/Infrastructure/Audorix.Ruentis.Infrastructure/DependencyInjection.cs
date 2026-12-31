@@ -110,6 +110,7 @@ public static class DependencyInjection
             client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddScoped<Application.Planning.IPlanningStore, EfPlanningStore>();
+        services.AddScoped<Application.Recurring.IRecurringTaskStore, EfRecurringTaskStore>();
         services.AddScoped<Application.Search.ISavedSearchStore, EfSavedSearchStore>();
         services.AddScoped<Application.Realtime.IChangeFeedStore, EfChangeFeedStore>();
         services.AddScoped<Application.Realtime.IConversationAccess, EfConversationAccess>();

@@ -13,6 +13,7 @@ internal static class PlanningSetup
     public static IServiceCollection AddRuentisPlanningDispatch(this IServiceCollection services)
     {
         services.AddHostedService<PlanningDispatchService>();
+        services.AddHostedService<Recurring.RecurringDispatchService>();
         return services;
     }
 

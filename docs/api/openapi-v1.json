@@ -700,6 +700,47 @@
         }
       }
     },
+    "/api/v1/conversations/{conversationId}/recurring": {
+      "post": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "A message that is sent again and again (20 per person), each time with the normal rules. Not for guests or website chats.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurringMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/modules": {
       "get": {
         "tags": [
@@ -15220,6 +15261,188 @@
         }
       }
     },
+    "/api/v1/recurring": {
+      "get": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "Your recurring messages: the next to be sent first, paused ones last.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringMessageResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recurring/{id}": {
+      "put": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "Changes the text and when it repeats.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecurringMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "Deletes it with its history. Messages already sent stay.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/recurring/{id}/pause": {
+      "post": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "Pauses it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recurring/{id}/resume": {
+      "post": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "Goes on with the next time from now.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recurring/{id}/runs": {
+      "get": {
+        "tags": [
+          "Recurring messages"
+        ],
+        "summary": "The last 20 times it was due, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringRunResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/changes/cursor": {
       "get": {
         "tags": [
@@ -19634,6 +19857,34 @@
           }
         }
       },
+      "CreateRecurringMessageRequest": {
+        "required": [
+          "body",
+          "schedule"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/RecurrenceSchedule"
+          },
+          "mentionUserIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "CreateReportRequest": {
         "required": [
           "conversationId",
@@ -23543,6 +23794,142 @@
           }
         }
       },
+      "RecurrenceSchedule": {
+        "required": [
+          "frequency",
+          "weekdays",
+          "dayOfMonth",
+          "time",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string"
+          },
+          "weekdays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "dayOfMonth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "time": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        }
+      },
+      "RecurringMessageResponse": {
+        "required": [
+          "id",
+          "conversationId",
+          "conversationType",
+          "conversationTitle",
+          "body",
+          "schedule",
+          "status",
+          "pauseCode",
+          "nextRunAtUtc",
+          "lastRun"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conversationTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/RecurrenceSchedule"
+          },
+          "status": {
+            "type": "string"
+          },
+          "pauseCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextRunAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecurringRunResponse"
+              }
+            ]
+          }
+        }
+      },
+      "RecurringRunResponse": {
+        "required": [
+          "dueAtUtc",
+          "finishedAtUtc",
+          "outcome",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "dueAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RegisterRequest": {
         "required": [
           "email",
@@ -27216,6 +27603,24 @@
           }
         }
       },
+      "UpdateRecurringMessageRequest": {
+        "required": [
+          "body",
+          "schedule"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/RecurrenceSchedule"
+          }
+        }
+      },
       "UpdateScheduledRequest": {
         "required": [
           "body",
@@ -28295,6 +28700,9 @@
     },
     {
       "name": "Drafts"
+    },
+    {
+      "name": "Recurring messages"
     },
     {
       "name": "Modules"

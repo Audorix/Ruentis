@@ -390,6 +390,51 @@ internal sealed class ScheduledMessageFileConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class RecurringTaskConfiguration : IEntityTypeConfiguration<Domain.Recurring.RecurringTask>
+{
+    public void Configure(EntityTypeBuilder<Domain.Recurring.RecurringTask> builder)
+    {
+        builder.ToTable("recurring_tasks");
+        builder.Property(t => t.Id).ValueGeneratedNever();
+        builder.Property(t => t.Kind).HasMaxLength(Domain.Recurring.RecurringTask.KindMaxLength).IsRequired();
+        builder.Property(t => t.Data).IsRequired();
+        builder.Property(t => t.MentionUserIds).HasMaxLength(4000).IsRequired();
+        builder.Property(t => t.PauseCode).HasMaxLength(Domain.Recurring.RecurringTask.CodeMaxLength);
+        builder.Ignore(t => t.NextRunAtUtc);
+        builder.Ignore(t => t.MentionedUserIds);
+        builder.ComplexProperty(t => t.Rule, rule =>
+        {
+            rule.Property(r => r.Weekdays).HasColumnName("weekdays");
+            rule.Property(r => r.DayOfMonth).HasColumnName("day_of_month");
+            rule.Property(r => r.MinuteOfDay).HasColumnName("minute_of_day");
+            rule.Property(r => r.Frequency).HasColumnName("frequency").HasConversion<string>().HasMaxLength(16);
+            rule.Property(r => r.TimeZone).HasColumnName("time_zone").HasMaxLength(Domain.Recurring.RecurrenceRule.TimeZoneMaxLength).IsRequired();
+            rule.Ignore(r => r.Time);
+            rule.Ignore(r => r.Days);
+        });
+        builder.HasIndex(t => new { t.IsPaused, t.NextRunTicks });
+        builder.HasIndex(t => t.GroupKey);
+        builder.HasIndex(t => t.UserId);
+        builder.HasIndex(t => t.OrganizationId);
+        builder.HasOne<Conversation>().WithMany().HasForeignKey(t => t.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Domain.Organizations.Organization>().WithMany().HasForeignKey(t => t.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<RuentisUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RecurringRunConfiguration : IEntityTypeConfiguration<Domain.Recurring.RecurringRun>
+{
+    public void Configure(EntityTypeBuilder<Domain.Recurring.RecurringRun> builder)
+    {
+        builder.ToTable("recurring_runs");
+        builder.Property(r => r.Id).ValueGeneratedNever();
+        builder.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(16);
+        builder.Property(r => r.Code).HasMaxLength(Domain.Recurring.RecurringTask.CodeMaxLength);
+        builder.HasIndex(r => new { r.TaskId, r.DueTicks });
+        builder.HasOne<Domain.Recurring.RecurringTask>().WithMany().HasForeignKey(r => r.TaskId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class ReminderConfiguration : IEntityTypeConfiguration<Reminder>
 {
     public void Configure(EntityTypeBuilder<Reminder> builder)

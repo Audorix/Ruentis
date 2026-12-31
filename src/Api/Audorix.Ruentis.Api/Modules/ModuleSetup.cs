@@ -25,6 +25,8 @@ internal static class ModuleSetup
         services.AddSingleton(registry); // Instead of the one without modules.
         services.AddScoped<IModuleDatabase, ModuleDatabase>();
         services.AddScoped(typeof(IModuleHost<>), typeof(ModuleHost<>));
+        services.AddScoped(typeof(IModuleSchedule<>), typeof(ModuleSchedule<>));
+        services.AddScoped<Application.Recurring.IRecurringTaskRunner, ModuleTaskRunner>();
         if (catalog.Working.Any())
         {
             var authorization = services.AddAuthorizationBuilder();

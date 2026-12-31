@@ -71,7 +71,7 @@ If Ruentis is useful to you, a star helps other people find it. Questions and pr
 - **Chat:** direct and group conversations, replies, edits and deletions, delivered/read receipts,
   typing indicators, presence, unread counts and realtime updates (SignalR) across devices.
 - **Messages:** reactions, threads, @mentions with an Activity page, pinned and saved messages,
-  forwarding, rich text (bold, italic, code, lists, links), drafts, scheduled messages and
+  forwarding, rich text (bold, italic, code, lists, links), drafts, scheduled and [repeating](docs/recurring-messages.md) messages and
   reminders.
 - **Files:** images, PDF, Office, text and ZIP attachments.
   - Checked by content and kept private.

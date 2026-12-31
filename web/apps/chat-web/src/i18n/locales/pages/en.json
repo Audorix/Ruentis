@@ -1449,6 +1449,42 @@
     "yesterday": "Yesterday"
   },
   "planning": {
+    "repeating": {
+      "title": "Repeat this message",
+      "frequency": "Repeats",
+      "frequencies": {
+        "daily": "Every day",
+        "weekly": "Every week",
+        "monthly": "Every month"
+      },
+      "time": "Time",
+      "weekdays": "On these days",
+      "dayOfMonth": "Day of the month",
+      "shortMonths": "In shorter months: on the last day.",
+      "hint": "It is sent in your name until you pause or delete it, under Activity → Scheduled.",
+      "start": "Start repeating",
+      "created": "{{when}}. Change it under Activity → Scheduled.",
+      "describe": {
+        "daily": "Every day at {{time}} ({{zone}})",
+        "weekly": "Every week on {{days}} at {{time}} ({{zone}})",
+        "monthly": "Every month on day {{day}} at {{time}} ({{zone}})"
+      },
+      "listTitle": "Repeating",
+      "next": "Next: {{time}}",
+      "paused": "Paused",
+      "pausedBecause": "Paused: {{reason}}",
+      "lastFailed": "Not sent last time: {{reason}}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete",
+      "history": "History",
+      "noHistory": "Not sent yet.",
+      "outcomes": {
+        "done": "Sent",
+        "failed": "Not sent",
+        "skipped": "Skipped, because the server was not running"
+      }
+    },
     "scheduledTitle": "Scheduled",
     "scheduledIntro": "Messages waiting to be sent, and those that could not be sent.",
     "scheduledEmpty": "Nothing scheduled. Use “Send later…” under the message box.",
@@ -2386,6 +2422,11 @@
     "removeText": "Its address stops working at once. Messages already posted stay."
   },
   "errors": {
+    "recurring_not_allowed": "You may not create messages that repeat here.",
+    "too_many_recurring": "You already have the most repeating messages allowed (20).",
+    "recurrence_invalid": "Choose the days and the time.",
+    "recurring_not_found": "This repeating message no longer exists.",
+    "recurring_account_disabled": "the account is disabled.",
     "organization_sso_not_found": "No organization here signs in with this email domain. Check the address, or sign in another way.",
     "domain_invalid": "Enter a valid domain name such as example.com.",
     "automatic_enrollment_requires_verified_domain": "Verify at least one company domain before enabling automatic enrollment.",

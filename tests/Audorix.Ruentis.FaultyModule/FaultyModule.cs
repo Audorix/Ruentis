@@ -25,6 +25,8 @@ public sealed class FaultyModule : RuentisModule
 
     public override IReadOnlyList<Type> Workers => _fault == "worker" ? [typeof(FailingWorker)] : [];
 
+    public override IReadOnlyList<ModuleTask> Tasks => _fault == "task" ? [new("run", typeof(FailingWorker))] : [];
+
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {
         services.AddSingleton(new Trace(_fault));

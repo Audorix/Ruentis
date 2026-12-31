@@ -270,6 +270,10 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Conversations.MessageDraft> MessageDrafts => Set<Domain.Conversations.MessageDraft>();
 
+    public DbSet<Domain.Recurring.RecurringTask> RecurringTasks => Set<Domain.Recurring.RecurringTask>();
+
+    public DbSet<Domain.Recurring.RecurringRun> RecurringRuns => Set<Domain.Recurring.RecurringRun>();
+
     public DbSet<Domain.Conversations.ScheduledMessage> ScheduledMessages => Set<Domain.Conversations.ScheduledMessage>();
 
     public DbSet<Domain.Conversations.ScheduledMessageFile> ScheduledMessageFiles => Set<Domain.Conversations.ScheduledMessageFile>();

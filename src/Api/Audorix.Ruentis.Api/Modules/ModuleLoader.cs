@@ -124,13 +124,13 @@ internal static class ModuleLoader
             }
 
             var instance = (RuentisModule)Activator.CreateInstance(types[0])!;
-            var (permissions, pages, workers) = (instance.Permissions.ToList(), instance.Pages.ToList(), instance.Workers.ToList());
-            if (ModuleRules.FindMistake(module.Id, instance, permissions, pages, workers, module.WebFolder) is { } mistake)
+            var (permissions, pages, workers, tasks) = (instance.Permissions.ToList(), instance.Pages.ToList(), instance.Workers.ToList(), instance.Tasks.ToList());
+            if (ModuleRules.FindMistake(module.Id, instance, permissions, pages, workers, tasks, module.WebFolder) is { } mistake)
             {
                 return Failed(module, ModuleProblems.Definition, mistake, null, log);
             }
 
-            module.Loaded(instance, permissions, pages, workers);
+            module.Loaded(instance, permissions, pages, workers, tasks);
             return module;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

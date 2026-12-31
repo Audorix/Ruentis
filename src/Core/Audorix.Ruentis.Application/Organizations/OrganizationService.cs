@@ -583,6 +583,18 @@ public sealed class OrganizationService(
         && await CanDiscoverAsync(userId, organizationId, cancellationToken).ConfigureAwait(false)
         && await HasPermissionAsync(userId, organizationId, membership, permissionKey, OrganizationPermission.Manage, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>
+    /// Something every active member may do until a role of the organization decides about it. Guests never (Phase 174).
+    /// </summary>
+    internal async Task<bool> HasMemberPermissionAsync(Guid userId, Guid organizationId, string permissionKey, CancellationToken cancellationToken)
+    {
+        if (await store.FindMemberAsync(organizationId, userId, cancellationToken).ConfigureAwait(false) is not { IsActive: true }
+            || !await CanDiscoverAsync(userId, organizationId, cancellationToken).ConfigureAwait(false)) return false;
+        if (!await scopedAccess.IsPermissionConfiguredAsync(organizationId, permissionKey, cancellationToken).ConfigureAwait(false)) return true;
+        var effective = await scopedAccess.GetOrganizationPermissionsAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        return effective.Allowed.Contains(permissionKey, StringComparer.Ordinal);
+    }
+
     internal async Task<bool> HasPermissionAsync(Guid userId, Guid organizationId, OrganizationMember membership, string permissionKey,
         OrganizationPermission legacyPermission, CancellationToken cancellationToken)
     {

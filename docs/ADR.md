@@ -1306,3 +1306,29 @@ See the [guide](modules.md) and the [Phase 173 record](releases/phase-173-module
 
 **Consequences:** The interfaces are a promise. A module with bad intentions, or one that uses up memory, can still harm the server. A module's data
 is not deleted together with an organization.
+
+## ADR-075: Recurring tasks are rows in the database that one server claims
+
+**Context:** Some work repeats: a message every Monday, or a task of a module (Phase 174). Ruentis had messages sent once at a later time, and
+workers that run on every server.
+
+**Decision:**
+
+- *A table of tasks, no separate scheduler.* A server claims the next due task for 7 minutes. If it stops, another one continues after that.
+  Nothing has to be installed, and it works on SQLite and PostgreSQL.
+- *A local time and a time zone, not an interval.* 9:00 stays 9:00 when the clocks change. A time that is skipped moves to the first moment
+  after it. A time that comes twice counts once.
+- *Three kinds of repeating, no cron expressions.* Every day, on chosen weekdays, every month. People understand these.
+- *After a break, only the last missed time counts.* A message up to an hour late is sent, an older one is skipped. Nobody wants
+  five old reminders on Monday morning.
+- *The rules are checked each time.* The message is sent as its author through the usual way. Somebody who may no longer write
+  there sends nothing, and the task is paused with the reason.
+- *Never twice.* The client's message id is made from the task and its due time, so a repeated run finds the message already sent.
+- *One at a time for each organization, or person.* Slow work of one does not hold up the others. A run ends after 5 minutes.
+- *Three failures in a row pause a task.* Otherwise it would fail forever unseen.
+- *A right of its own, `messages.recurring`.* Members have it until a role of the organization decides. Guests never have it.
+
+See the [guide](recurring-messages.md) and the [Phase 174 record](releases/phase-174-recurring-tasks.md).
+
+**Consequences:** Times are exact to `Planning:DispatchInterval` (15 seconds), not to the second. A module's task can run twice for the
+same time and has to be prepared for that.

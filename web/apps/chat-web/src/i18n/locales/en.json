@@ -712,6 +712,7 @@
   },
   "planning": {
     "draft": "Draft",
+    "repeat": "Repeat…",
     "sendLater": "Send later…",
     "remindMe": "Remind me…",
     "customTime": "Date and time",

@@ -33,6 +33,9 @@ public abstract class RuentisModule
     /// <summary>Work in the background: classes that implement <see cref="IModuleWorker"/>.</summary>
     public virtual IReadOnlyList<Type> Workers => [];
 
+    /// <summary>What <see cref="IModuleSchedule{TModule}"/> can repeat at chosen times, once for all servers together.</summary>
+    public virtual IReadOnlyList<ModuleTask> Tasks => [];
+
     /// <summary>
     /// Adds the module's own services. Services of the server cannot be replaced, and hosted services are refused: an error
     /// in one of them would stop the server. Use <see cref="Workers"/>.
@@ -110,6 +113,74 @@ public interface IModuleWorker
 {
     /// <summary>Works until the token is cancelled. Returning earlier means: finished.</summary>
     Task RunAsync(CancellationToken cancellationToken);
+}
+
+/// <param name="Name">Up to 40 lower-case letters, digits, dots or underscores. It is stored with each task, so it never changes.</param>
+/// <param name="Handler">A class that implements <see cref="IModuleTaskHandler"/>.</param>
+/// <param name="RunWhenMissed">
+/// Whether it still runs, once, when its time passed while the server was off. Otherwise it is skipped after an hour.
+/// </param>
+public sealed record ModuleTask(string Name, Type Handler, bool RunWhenMissed = false);
+
+/// <summary>Does the work of a <see cref="ModuleTask"/>. The server creates the object for each run, in a scope of its own.</summary>
+public interface IModuleTaskHandler
+{
+    /// <summary>
+    /// Has 5 minutes. An error counts as a failed run; after three in a row the task is paused. When a server stops in the
+    /// middle, the same run comes again: <see cref="ModuleTaskRun.TaskId"/> and <see cref="ModuleTaskRun.DueAtUtc"/> tell.
+    /// </summary>
+    Task RunAsync(ModuleTaskRun run, CancellationToken cancellationToken);
+}
+
+/// <param name="OrganizationId">Null for a task of the whole server.</param>
+/// <param name="Data">What the module stored with the task.</param>
+/// <param name="DueAtUtc">The time for which it runs.</param>
+public sealed record ModuleTaskRun(Guid TaskId, Guid? OrganizationId, string Data, DateTimeOffset DueAtUtc);
+
+public enum ModuleRepeat
+{
+    Daily,
+    Weekly,
+    Monthly,
+}
+
+/// <summary>At a time of day in a time zone, so 9:00 stays 9:00 when the clocks change.</summary>
+/// <param name="TimeZone">For example <c>Europe/Madrid</c>.</param>
+/// <param name="Weekdays">For <see cref="ModuleRepeat.Weekly"/>.</param>
+/// <param name="DayOfMonth">For <see cref="ModuleRepeat.Monthly"/>: 1 to 31. Shorter months use their last day.</param>
+public sealed record ModuleTimes(ModuleRepeat Repeat, TimeOnly Time, string TimeZone, IReadOnlyList<DayOfWeek>? Weekdays = null, int DayOfMonth = 1);
+
+/// <param name="PauseCode">Why the server paused it, or null.</param>
+public sealed record ModuleTaskInfo(Guid Id, string Name, string Data, ModuleTimes Times, bool IsPaused, string? PauseCode, DateTimeOffset NextRunAtUtc);
+
+/// <param name="Outcome"><c>done</c>, <c>failed</c> or <c>skipped</c>.</param>
+public sealed record ModuleTaskResult(DateTimeOffset DueAtUtc, DateTimeOffset FinishedAtUtc, string Outcome);
+
+/// <summary>
+/// The module's recurring tasks. Every call names the organization the task belongs to (null: the whole server); tasks of
+/// others are not found. The module checks first whether the person may do this. Deleting an organization deletes its tasks.
+/// </summary>
+/// <exception cref="ArgumentException">The task's name, times or data are not valid.</exception>
+public interface IModuleSchedule<TModule>
+    where TModule : RuentisModule
+{
+    /// <summary>At most 100 tasks for each organization.</summary>
+    /// <param name="data">Up to 4,000 characters, given to the handler. No passwords or keys.</param>
+    Task<Guid> AddAsync(string task, Guid? organizationId, ModuleTimes times, string data, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ModuleTaskInfo>> ListAsync(Guid? organizationId, CancellationToken cancellationToken);
+
+    /// <summary>False when there is no such task.</summary>
+    Task<bool> ChangeAsync(Guid id, Guid? organizationId, ModuleTimes times, string data, CancellationToken cancellationToken);
+
+    /// <summary>False when there is no such task.</summary>
+    Task<bool> SetPausedAsync(Guid id, Guid? organizationId, bool paused, CancellationToken cancellationToken);
+
+    /// <summary>False when there is no such task.</summary>
+    Task<bool> DeleteAsync(Guid id, Guid? organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The last 20 runs, newest first. Empty when there is no such task.</summary>
+    Task<IReadOnlyList<ModuleTaskResult>> ListRunsAsync(Guid id, Guid? organizationId, CancellationToken cancellationToken);
 }
 
 /// <summary>What the server offers a module. Take it as a constructor or route parameter: <c>IModuleHost&lt;MyModule&gt;</c>.</summary>

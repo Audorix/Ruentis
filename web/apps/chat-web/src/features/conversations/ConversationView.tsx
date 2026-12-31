@@ -58,6 +58,7 @@ import { startPrivateChat } from '../private/privateChatsApi';
 
 /** Opened now and then: loaded with their texts when they are. */
 const ExportDialog = lazy(async () => ({ default: (await Promise.all([import('./ExportDialog'), loadTextSections('pages')]))[0].ExportDialog }));
+const RepeatDialog = lazy(async () => ({ default: (await Promise.all([import('../planning/RepeatDialog'), loadTextSections('pages')]))[0].RepeatDialog }));
 const SharedFiles = lazy(async () => ({ default: (await Promise.all([import('./SharedFiles'), loadTextSections('pages')]))[0].SharedFiles }));
 const DriveDialog = lazy(async () => ({ default: (await Promise.all([import('../drives/DriveDialog'), loadTextSections('pages')]))[0].DriveDialog }));
 
@@ -743,6 +744,8 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
   };
   const voice = useVoiceNote({ allowedExtensions: limits?.allowedExtensions, maxFileSize: limits?.maxFileSize, onSend: sendVoiceNote });
 
+  const [repeating, setRepeating] = useState(false);
+
   /** Phase 20: sends the composed message at a later time instead of now. */
   const sendLater = async (at: Date) => {
     const body = draft.trim();
@@ -900,6 +903,12 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
       {translations.dialog}
       {transcription.dialog}
       {showExports && <Suspense fallback={null}><ExportDialog conversationId={conversationId} onClose={() => setShowExports(false)} /></Suspense>}
+      {repeating && (
+        <Suspense fallback={null}>
+          <RepeatDialog conversationId={conversationId} body={draft.trim()} mentionUserIds={mention.mentionIds(draft.trim())} onClose={() => setRepeating(false)}
+            onCreated={(text) => { setRepeating(false); setDraft(''); mention.reset(); setReplyTo(null); setNotice(text); }} />
+        </Suspense>
+      )}
       {showDeleted && deletedMessages && (
         <DeletedMessagesDialog
           items={deletedMessages.items}
@@ -1341,6 +1350,7 @@ export function ConversationView({ conversationId, onChanged, onArchived }: {
                   buttonContent={<NavIcon name="chevron-down" size={16} />}
                   disabled={drafts.busy || (!draft.trim() && drafts.readyIds.length === 0)}
                   onPick={(at) => void sendLater(at)}
+                  onRepeat={isWebsite || c.myRole === 'guest' || !draft.trim() || drafts.readyIds.length > 0 ? undefined : () => setRepeating(true)}
                 />
               )}
             </div>

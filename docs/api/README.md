@@ -572,7 +572,13 @@ Phase 146. The app sends one only after the person agreed.
   up to a year ahead, at most 100); `GET /api/v1/reminders` returns `{ id, conversationId,
   conversationType, conversationTitle, entry, remindAtUtc, status: pending|due }`;
   `DELETE /api/v1/reminders/{id}` marks it done.
-- Realtime (chat hub): `PlanningChanged { kind: drafts|scheduled|reminders }` and
+- Repeating messages (Phase 174): `POST /api/v1/conversations/{id}/recurring { body, schedule, mentionUserIds? }` with
+  `schedule: { frequency: daily|weekly|monthly, weekdays?, dayOfMonth?, time: "09:00", timeZone: "Europe/Madrid" }`
+  (`400 recurrence_invalid`, `400 time_zone_invalid`, `403 recurring_not_allowed`, at most 20 for each person:
+  `409 too_many_recurring`). `GET /api/v1/recurring`, `PUT` and `DELETE /api/v1/recurring/{id}`,
+  `POST …/{id}/pause` and `…/resume`, and `GET …/{id}/runs` for the last 20 times.
+  See [the guide](../recurring-messages.md).
+- Realtime (chat hub): `PlanningChanged { kind: drafts|scheduled|reminders|recurring }` and
   `ReminderDue { reminderId, conversationId, messageId, threadRootId, authorName, excerpt }`.
 
 ## Message formatting
