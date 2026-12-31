@@ -157,6 +157,7 @@ public sealed class WebsiteAssistantTests
         var (first, second) = ((await dora.ThreadAsync()).GetProperty("conversationId").GetGuid(), (await emil.ThreadAsync()).GetProperty("conversationId").GetGuid());
         AssertStatus(HttpStatusCode.Created, await shop.Ben.PostAsync($"/api/v1/conversations/{first}/messages", new { clientMessageId = "b1", body = "I will help you." }));
         AssertStatus(HttpStatusCode.OK, await shop.Ben.PostAsync($"/api/v1/support/conversations/{second}/claim"));
+        await File.WriteAllTextAsync(folder.File("answers", "answer-now"), "", Ct);
         await shop.WaitUntilAnsweredAsync();
         foreach (var visitor in new[] { dora, emil })
         {

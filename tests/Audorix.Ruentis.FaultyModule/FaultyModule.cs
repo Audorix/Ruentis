@@ -105,7 +105,12 @@ public sealed class FailingAssistant : IModuleWebsiteAssistant
             case "null":
                 return null!;
             case "wait":
-                await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken);
+                // Until the test says so with a file, however slow the computer is.
+                while (!File.Exists(Path.Combine(Path.GetDirectoryName(typeof(FaultyModule).Assembly.Location)!, "answer-now")))
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+                }
+
                 return ModuleWebsiteReply.Answer("Too late.");
             case "who":
                 return ModuleWebsiteReply.Answer($"{question.Visitor.CustomerId ?? "nobody"} {string.Join(", ", question.Visitor.Details.Select(d => $"{d.Key}={d.Value}"))} {question.Language} {question.IsTest} {question.Messages.Count}");

@@ -21,6 +21,7 @@ internal static class IntegrationSetup
             .ValidateOnStart();
         services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ServiceAccountAuthenticationHandler>(ServiceAccountAuthenticationHandler.SchemeName, null);
         services.AddAuthorizationBuilder()
+            .AddPolicy(ServiceAccountAuthenticationHandler.AccountPolicy, p => p.AddAuthenticationSchemes(ServiceAccountAuthenticationHandler.SchemeName).RequireAuthenticatedUser())
             .AddPolicy(ServiceAccountAuthenticationHandler.CasesPolicy, p => p.AddAuthenticationSchemes(ServiceAccountAuthenticationHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(ServiceAccountAuthenticationHandler.RightClaim, nameof(ServiceAccountRights.ReadCases)))
             .AddPolicy(ServiceAccountAuthenticationHandler.MessagesPolicy, p => p.AddAuthenticationSchemes(ServiceAccountAuthenticationHandler.SchemeName)
@@ -47,6 +48,9 @@ internal sealed class ServiceAccountAuthenticationHandler(IOptionsMonitor<Authen
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "ServiceAccount";
+
+    /// <summary>Any service account. Where it may post is asked for each channel.</summary>
+    public const string AccountPolicy = "service-account";
     public const string CasesPolicy = "service-account-cases";
     public const string MessagesPolicy = "service-account-messages";
     public const string RightClaim = "chatx:right";

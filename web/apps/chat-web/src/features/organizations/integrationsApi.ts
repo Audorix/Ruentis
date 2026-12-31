@@ -1,4 +1,4 @@
-import type { ServiceAccountResponse, WebhookDeliveryResponse, WebhookEvent, WebhookResponse } from '../../shared/api/contracts';
+import type { ChoosableChannelResponse, ServiceAccountResponse, WebhookDeliveryResponse, WebhookEvent, WebhookResponse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
 /** Phase 85: service accounts and webhooks of an organization (owners and administrators). */
@@ -14,8 +14,21 @@ export interface WebhookInput {
 }
 
 export const listAccounts = async (organizationId: string) => (await getJson<ServiceAccountResponse[]>(`${base(organizationId)}/service-accounts`)).body ?? [];
-export const createAccount = async (organizationId: string, name: string, readMessages: boolean, expiresInDays: number | null) =>
-  (await sendJson<{ key: string }>('POST', `${base(organizationId)}/service-accounts`, { name, readMessages, expiresInDays }))!.key;
+export interface AccountInput {
+  name: string;
+  readCases: boolean;
+  readMessages: boolean;
+  channelIds: string[];
+  expiresInDays: number | null;
+}
+
+export const createAccount = async (organizationId: string, input: AccountInput) =>
+  (await sendJson<{ key: string }>('POST', `${base(organizationId)}/service-accounts`, input))!.key;
+/** Phase 177: the channels you manage. */
+export const listChoosableChannels = async (organizationId: string) =>
+  (await getJson<ChoosableChannelResponse[]>(`${base(organizationId)}/service-accounts/channels`)).body ?? [];
+export const setAccountChannels = (organizationId: string, id: string, channelIds: string[]) =>
+  sendJson('PUT', `${account(organizationId, id)}/channels`, { channelIds });
 export const replaceKey = async (organizationId: string, id: string, expiresInDays: number | null) =>
   (await sendJson<{ key: string }>('POST', `${account(organizationId, id)}/key`, { expiresInDays }))!.key;
 export const removeAccount = (organizationId: string, id: string) => sendJson('DELETE', account(organizationId, id));

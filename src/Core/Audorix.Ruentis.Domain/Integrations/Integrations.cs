@@ -2,7 +2,7 @@ using Audorix.Ruentis.Domain.Conversations;
 
 namespace Audorix.Ruentis.Domain.Integrations;
 
-/// <summary>What a service account may read (Phase 85). Nothing can be changed with one.</summary>
+/// <summary>What a service account may read (Phase 85). Where it may post is chosen by channel (<see cref="ServiceAccountChannel"/>).</summary>
 [Flags]
 public enum ServiceAccountRights
 {
@@ -40,8 +40,8 @@ public sealed class ServiceAccount
 
     public ServiceAccountRights Rights { get; private set; }
 
-    /// <summary>SHA-256 of the key, in hexadecimal. The key is random, so it needs no salt.</summary>
-    public string KeyHash { get; private set; } = string.Empty;
+    /// <summary>SHA-256 of the key, in hexadecimal; null once it was removed. The key is random, so it needs no salt.</summary>
+    public string? KeyHash { get; private set; }
 
     /// <summary>The key's last characters, to tell keys apart.</summary>
     public string KeyEnding { get; private set; } = string.Empty;
@@ -55,11 +55,20 @@ public sealed class ServiceAccount
 
     public long? LastUsedAtTicks { get; private set; }
 
+    /// <summary>
+    /// The stand-in account its messages come from (Phase 177), made with the first channel. It is in no
+    /// channel, nobody can sign in with it, and it carries the name of the service account.
+    /// </summary>
+    public Guid? SenderUserId { get; private set; }
+
+    /// <summary>One that could post stays as a record of its stand-in account, which its messages still need.</summary>
+    public long? RemovedAtTicks { get; private set; }
+
     public static ServiceAccount Create(Guid id, Guid organizationId, string name, ServiceAccountRights rights, Guid userId, DateTimeOffset nowUtc)
     {
-        if (!rights.HasFlag(ServiceAccountRights.ReadCases) || (rights & ~(ServiceAccountRights.ReadCases | ServiceAccountRights.ReadMessages)) != 0)
+        if (rights is not (ServiceAccountRights.None or ServiceAccountRights.ReadCases or (ServiceAccountRights.ReadCases | ServiceAccountRights.ReadMessages)))
         {
-            throw new DomainRuleException("service_account_rights_invalid", "A service account must be allowed to read cases.");
+            throw new DomainRuleException("service_account_rights_invalid", "Reading messages needs the right to read cases.");
         }
 
         return new ServiceAccount(id, organizationId, IntegrationName.Check(name, NameMaxLength), userId, nowUtc.UtcTicks) { Rights = rights };
@@ -72,6 +81,22 @@ public sealed class ServiceAccount
     }
 
     public bool IsExpired(DateTimeOffset nowUtc) => ExpiresAtTicks <= nowUtc.UtcTicks;
+
+    public void PostAs(Guid senderUserId) => SenderUserId ??= senderUserId;
+
+    public void Remove(DateTimeOffset nowUtc) => (KeyHash, RemovedAtTicks) = (null, nowUtc.UtcTicks);
+}
+
+/// <summary>A channel where a service account may post (Phase 177). It takes no part in it and reads nothing there.</summary>
+public sealed class ServiceAccountChannel(Guid accountId, Guid conversationId, Guid addedByUserId, long addedAtTicks)
+{
+    public Guid AccountId { get; private set; } = accountId;
+
+    public Guid ConversationId { get; private set; } = conversationId;
+
+    public Guid AddedByUserId { get; private set; } = addedByUserId;
+
+    public long AddedAtTicks { get; private set; } = addedAtTicks;
 }
 
 /// <summary>What a webhook can report. Names are part of the public contract.</summary>

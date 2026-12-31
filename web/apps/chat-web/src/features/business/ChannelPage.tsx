@@ -15,6 +15,7 @@ import { AddBot } from '../bots/AddBot';
 import { getOrganization, listWorkspaceMembers } from '../organizations/organizationsApi';
 import * as api from './businessApi';
 import { ChannelMark } from './ChannelMark';
+import { ChannelServiceAccounts } from './ChannelServiceAccounts';
 import { IncomingAddresses } from './IncomingAddresses';
 
 /** One channel: settings, members, teams and, in partner rooms, guests (managers), or just who is in it. */
@@ -168,6 +169,7 @@ function Channel() {
       {c.partnerRoom && <RoomGuests detail={detail} canInvite={c.canManage && guestsAllowed && !c.archivedAtUtc} onRemove={removeGuest} onChange={setDetail} />}
 
       {c.canManage && <IncomingAddresses key={c.id} channelId={c.id} archived={!!c.archivedAtUtc} />}
+      {c.canManage && <ChannelServiceAccounts key={`accounts-${c.id}`} channelId={c.id} />}
     </div>
   );
 }

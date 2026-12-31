@@ -4,7 +4,10 @@ using System.Text;
 using System.Text.Json;
 using Audorix.Ruentis.Application.Administration;
 using Audorix.Ruentis.Application.Common;
+using Audorix.Ruentis.Application.Conversations;
+using Audorix.Ruentis.Application.Messaging;
 using Audorix.Ruentis.Application.Organizations;
+using Audorix.Ruentis.Application.Widgets;
 using Audorix.Ruentis.Domain.Integrations;
 using Audorix.Ruentis.Domain.Organizations;
 using Microsoft.Extensions.Options;
@@ -17,8 +20,9 @@ public sealed record WebhookView(Webhook Webhook, WebhookCounts Counts);
 /// Service accounts and webhooks of an organization (Phase 85, ADR-049), set up by its owners and
 /// administrators. Keys and secrets are shown once, when they are made.
 /// </summary>
-public sealed class IntegrationService(
-    IIntegrationStore store, OrganizationService organizations, IWebhookSecretProtector secrets, AuditService audit, IOptions<IntegrationSettings> settings, TimeProvider time)
+public sealed partial class IntegrationService(
+    IIntegrationStore store, OrganizationService organizations, ConversationService conversations, MessagingService messaging, IVisitorAccounts accounts,
+    IWebhookSecretProtector secrets, AuditService audit, IRateCounter limiter, IOptions<IntegrationSettings> settings, TimeProvider time)
 {
     public const string KeyPrefix = "ktsa_";
     public const string SecretPrefix = "whsec_";
@@ -38,20 +42,26 @@ public sealed class IntegrationService(
     }
 
     public async Task<(ServiceAccount Account, string Key)> CreateAccountAsync(
-        Guid userId, Guid organizationId, string? name, bool readMessages, int? expiresInDays, CancellationToken cancellationToken)
+        Guid userId, Guid organizationId, string? name, bool readCases, bool readMessages, IReadOnlyCollection<Guid> channelIds, int? expiresInDays,
+        CancellationToken cancellationToken)
     {
         await RequireManagerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        if (!readCases && !readMessages && channelIds.Count == 0)
+        {
+            throw new RequestValidationException("channelIds", "service_account_without_rights");
+        }
+
         if ((await store.ListAccountsAsync(organizationId, cancellationToken).ConfigureAwait(false)).Count >= MaxAccounts)
         {
             throw new ConflictException("service_accounts_limit");
         }
 
         var now = time.GetUtcNow();
-        var rights = ServiceAccountRights.ReadCases | (readMessages ? ServiceAccountRights.ReadMessages : 0);
+        var rights = (readCases ? ServiceAccountRights.ReadCases : 0) | (readMessages ? ServiceAccountRights.ReadMessages : 0);
         var account = ServiceAccount.Create(Guid.CreateVersion7(now), organizationId, name!, rights, userId, now);
         var key = NewKey(account, expiresInDays, now);
         store.Add(account);
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await SaveChannelsAsync(userId, account, channelIds, cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.ServiceAccountCreated, userId, organizationId, account.Name, cancellationToken).ConfigureAwait(false);
         return (account, key);
     }
@@ -68,7 +78,19 @@ public sealed class IntegrationService(
     public async Task RemoveAccountAsync(Guid userId, Guid organizationId, Guid accountId, CancellationToken cancellationToken)
     {
         var account = await RequireAccountAsync(userId, organizationId, accountId, cancellationToken).ConfigureAwait(false);
-        store.Remove(account);
+        if (account.SenderUserId is null)
+        {
+            store.Remove(account);
+        }
+        else
+        {
+            account.Remove(time.GetUtcNow());
+            foreach (var channel in (await store.ListAccountChannelsAsync(organizationId, null, cancellationToken).ConfigureAwait(false)).Where(c => c.AccountId == accountId))
+            {
+                store.Remove(channel);
+            }
+        }
+
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.ServiceAccountRemoved, userId, organizationId, account.Name, cancellationToken).ConfigureAwait(false);
     }
@@ -256,12 +278,23 @@ public sealed class IntegrationService(
         }
     }
 
-    private Task RecordAsync(string action, Guid userId, Guid organizationId, string name, CancellationToken cancellationToken, string? address = null)
+    private Task RecordAsync(string action, Guid userId, Guid organizationId, string name, CancellationToken cancellationToken, string? address = null,
+        int? channels = null, string? stoppedIn = null)
     {
         var details = new Dictionary<string, object?> { ["name"] = name };
         if (address is not null)
         {
             details["host"] = new Uri(address).Host; // The rest of the address may contain a token.
+        }
+
+        if (channels is not null)
+        {
+            details["channels"] = channels;
+        }
+
+        if (stoppedIn is not null)
+        {
+            details["stoppedIn"] = stoppedIn;
         }
 
         return audit.RecordAsync(action, userId, "organization", organizationId.ToString(), details, cancellationToken: cancellationToken);

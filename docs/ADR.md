@@ -1382,3 +1382,25 @@ See the [guide](modules.md#assistants-for-the-website-chat) and the [Phase 176 r
 
 **Consequences:** Cases the assistant solved stay open until somebody closes them. What an assistant says is up to its module; the server
 cannot check whether it is true.
+
+## ADR-078: Where a service account may post is a list of channels, and channel managers can shorten it
+
+**Context:** Service accounts could only read support cases (ADR-049). Systems that post in several channels needed a secret address for each
+(ADR-072), or a bot that also reads there (ADR-073).
+
+**Decision:**
+
+- *Channels instead of one right "may post".* A right for all channels would also cover those that are made later, private ones included.
+- *Whoever chooses a channel must manage it.* Administrators of an organization usually manage all; an installation can restrict that. Those who
+  may not see a channel learn that there is one, but not its name.
+- *Channel managers can stop an account in their channel.* They answer for what appears there. They cannot let one in, because the key belongs to
+  the organization.
+- *It posts, and takes no part.* It is no member and reads nothing. Its messages come from a stand-in account, like those of secret addresses,
+  and carry the mark "automatic".
+- *One answer for every channel that was not chosen*, whether it exists or not, so that a key cannot be used to find channels.
+- *The caller's own id prevents double posts.* Other systems repeat requests when an answer is lost.
+- *A removed account that could post stays as a row* without key and channels, because erasing the organization has to find its stand-in account.
+
+See the [guide](service-accounts.md) and the [Phase 177 record](releases/phase-177-service-accounts-post.md).
+
+**Consequences:** There are three ways to post from outside. The guide says which one fits. New channels have to be chosen one by one.

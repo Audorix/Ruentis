@@ -928,6 +928,7 @@
         "organization_service_account_created": "Service account created",
         "organization_service_account_key_replaced": "Service account key replaced",
         "organization_service_account_removed": "Service account removed",
+        "organization_service_account_channels_changed": "Service account channels changed",
         "organization_directory_connected": "Directory connected",
         "organization_directory_token_replaced": "Directory token replaced",
         "organization_directory_disconnected": "Directory disconnected",

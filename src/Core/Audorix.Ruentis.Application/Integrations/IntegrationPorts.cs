@@ -23,7 +23,7 @@ public sealed class IntegrationSettings
     /// <summary>Requests per minute and address to the API for service accounts.</summary>
     public int RequestsPerMinute { get; set; } = 300;
 
-    /// <summary>Messages per minute another system can post to one secret address of a channel (Phase 169).</summary>
+    /// <summary>Messages per minute another system can post with one secret address (Phase 169) or service account (Phase 177).</summary>
     public int IncomingMessagesPerMinute { get; set; } = 60;
 
     /// <summary>Messages per minute one bot can send (Phase 170).</summary>
@@ -75,6 +75,19 @@ public interface IIntegrationStore
 
     /// <summary>Not tracked.</summary>
     Task<ServiceAccount?> FindAccountByKeyAsync(string keyHash, CancellationToken cancellationToken);
+
+    /// <summary>Phase 177: where service accounts may post, in all or one of the organization's channels (tracked).</summary>
+    Task<IReadOnlyList<ServiceAccountChannel>> ListAccountChannelsAsync(Guid organizationId, Guid? channelId, CancellationToken cancellationToken);
+
+    /// <summary>The channels that are not archived, by name. Not tracked.</summary>
+    Task<IReadOnlyList<Conversation>> ListPostableChannelsAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Read from the database each time.</summary>
+    Task<bool> MayPostAsync(Guid accountId, Guid channelId, CancellationToken cancellationToken);
+
+    void Add(ServiceAccountChannel channel);
+
+    void Remove(ServiceAccountChannel channel);
 
     Task TouchAccountAsync(Guid accountId, long nowTicks, long ifBeforeTicks, CancellationToken cancellationToken);
 

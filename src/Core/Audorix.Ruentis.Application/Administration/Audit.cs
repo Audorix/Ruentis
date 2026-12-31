@@ -107,6 +107,7 @@ public static class AuditActions
     public const string ServiceAccountCreated = "organization.service_account_created";
     public const string ServiceAccountKeyReplaced = "organization.service_account_key_replaced";
     public const string ServiceAccountRemoved = "organization.service_account_removed";
+    public const string ServiceAccountChannelsChanged = "organization.service_account_channels_changed";
     public const string IncomingAddressCreated = "organization.incoming_address_created";
     public const string IncomingAddressReplaced = "organization.incoming_address_replaced";
     public const string IncomingAddressRemoved = "organization.incoming_address_removed";

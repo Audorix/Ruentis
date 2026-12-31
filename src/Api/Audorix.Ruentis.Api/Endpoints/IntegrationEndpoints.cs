@@ -7,12 +7,14 @@ using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Contracts.V1.Integrations;
 using Audorix.Ruentis.Domain.Conversations;
 using Audorix.Ruentis.Domain.Integrations;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Audorix.Ruentis.Api.Endpoints;
 
 /// <summary>
 /// Phase 85: owners and administrators manage service accounts and webhooks below
-/// <c>/organizations/{id}</c>; service accounts read support cases below <c>/integration</c>.
+/// <c>/organizations/{id}</c>; service accounts read support cases and, since Phase 177, post in
+/// chosen channels below <c>/integration</c>.
 /// </summary>
 internal static class IntegrationEndpoints
 {
@@ -24,24 +26,66 @@ internal static class IntegrationEndpoints
         MapWebhooks(v1.MapGroup("/organizations/{organizationId:guid}/webhooks").RequireAuthorization().WithTags("Integrations"));
         MapCases(v1.MapGroup("/integration").RequireAuthorization(ServiceAccountAuthenticationHandler.CasesPolicy)
             .RequireRateLimiting(IntegrationSetup.RateLimitPolicy).WithTags("Integration API"));
+        var channel = v1.MapGroup("/channels/{channelId:guid}/service-accounts").RequireAuthorization().WithTags("Channels");
+        channel.MapGet("", async (Guid channelId, HttpContext http, IntegrationService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListChannelAccountsAsync(http.User.RequireUserId(), channelId, ct))
+                .Select(a => new ChannelServiceAccountResponse(a.Id, a.Name, Time(a.LastUsedAtTicks))).ToList()))
+            .WithSummary("The service accounts that may post in the channel (managers).");
+        channel.MapDelete("/{accountId:guid}", async (Guid channelId, Guid accountId, HttpContext http, IntegrationService service, CancellationToken ct) =>
+        {
+            await service.RemoveFromChannelAsync(http.User.RequireUserId(), channelId, accountId, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Stops a service account from posting in the channel (managers). Its messages and other channels stay.");
         return v1;
+    }
+
+    /// <summary>Outside the group with antiforgery tokens: another system signs in with its key, never with a cookie.</summary>
+    public static void MapIntegrationPosting(this WebApplication app)
+    {
+        var api = app.MapGroup("/api/v1/integration/channels").RequireAuthorization(ServiceAccountAuthenticationHandler.AccountPolicy)
+            .RequireRateLimiting(IntegrationSetup.RateLimitPolicy).WithTags("Integration API");
+        api.MapGet("", async (HttpContext http, IntegrationService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListPostableChannelsAsync(ServiceAccountAuthenticationHandler.Require(http), ct))
+                .Select(c => new IntegrationChannelResponse(c.Id, c.Title!)).ToList()))
+            .WithSummary("The channels where the service account may post, by name, without archived ones.");
+        api.MapPost("/{channelId:guid}/messages", async Task<Results<Created<PostedChannelMessageResponse>, Ok<PostedChannelMessageResponse>>> (
+            Guid channelId, PostChannelMessageRequest request, HttpContext http, IntegrationService service, CancellationToken ct) =>
+        {
+            var (message, created) = await service.PostAsync(ServiceAccountAuthenticationHandler.Require(http), channelId, request.Text, request.ClientMessageId, ct);
+            var answer = new PostedChannelMessageResponse(message.Id, message.ConversationId, message.Sequence, message.CreatedAtUtc);
+            return created ? TypedResults.Created((string?)null, answer) : TypedResults.Ok(answer);
+        }).WithSummary("Posts a message in a chosen channel: 201, or 200 with the first message when the clientMessageId was used before. It carries the account's name and is marked as automatic; @everyone and names stay text.");
     }
 
     private static void MapAccounts(RouteGroupBuilder accounts)
     {
         accounts.MapGet("", async (Guid organizationId, HttpContext http, IntegrationService service, CancellationToken ct) =>
-            TypedResults.Ok((await service.ListAccountsAsync(http.User.RequireUserId(), organizationId, ct)).Select(ToAccount).ToList()))
+        {
+            var channels = await service.ListAccountChannelsAsync(http.User.RequireUserId(), organizationId, ct);
+            return TypedResults.Ok((await service.ListAccountsAsync(http.User.RequireUserId(), organizationId, ct)).Select(a => ToAccount(a, channels[a.Id])).ToList());
+        })
             .WithSummary("The organization's service accounts, without their keys (owners and administrators).");
         accounts.MapPost("", async (Guid organizationId, CreateServiceAccountRequest request, HttpContext http, IntegrationService service, CancellationToken ct) =>
         {
-            var (account, key) = await service.CreateAccountAsync(http.User.RequireUserId(), organizationId, request.Name, request.ReadMessages, request.ExpiresInDays, ct);
-            return TypedResults.Ok(new ServiceAccountKeyResponse(ToAccount(account), key));
-        }).WithSummary("Creates a service account that can read support cases. Its key is in this answer only.");
+            var (account, key) = await service.CreateAccountAsync(http.User.RequireUserId(), organizationId, request.Name, request.ReadCases, request.ReadMessages, request.ChannelIds ?? [], request.ExpiresInDays, ct);
+            return TypedResults.Ok(new ServiceAccountKeyResponse(await ToAccountAsync(http, service, account, ct), key));
+        }).WithSummary("Creates a service account that can read support cases, post in chosen channels, or both. Its key is in this answer only.");
+        accounts.MapGet("/channels", async (Guid organizationId, HttpContext http, IntegrationService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListChoosableChannelsAsync(http.User.RequireUserId(), organizationId, ct))
+                .Select(c => new ChoosableChannelResponse(c.Channel.Id, c.Channel.Title!, c.WorkspaceName)).ToList()))
+            .WithSummary("The channels you manage, where you can let a service account post.");
+        accounts.MapPut("/{accountId:guid}/channels", async (
+            Guid organizationId, Guid accountId, SetServiceAccountChannelsRequest request, HttpContext http, IntegrationService service, CancellationToken ct) =>
+        {
+            var channelIds = request.ChannelIds ?? throw new RequestValidationException("channelIds", "value_invalid");
+            var account = await service.SetAccountChannelsAsync(http.User.RequireUserId(), organizationId, accountId, channelIds, ct);
+            return TypedResults.Ok(await ToAccountAsync(http, service, account, ct));
+        }).WithSummary("Replaces the channels where a service account may post. You must manage each channel you add.");
         accounts.MapPost("/{accountId:guid}/key", async (
             Guid organizationId, Guid accountId, ReplaceServiceAccountKeyRequest request, HttpContext http, IntegrationService service, CancellationToken ct) =>
         {
             var (account, key) = await service.ReplaceKeyAsync(http.User.RequireUserId(), organizationId, accountId, request.ExpiresInDays, ct);
-            return TypedResults.Ok(new ServiceAccountKeyResponse(ToAccount(account), key));
+            return TypedResults.Ok(new ServiceAccountKeyResponse(await ToAccountAsync(http, service, account, ct), key));
         }).WithSummary("Makes a new key. The previous one stops working at once.");
         accounts.MapDelete("/{accountId:guid}", async (Guid organizationId, Guid accountId, HttpContext http, IntegrationService service, CancellationToken ct) =>
         {
@@ -154,8 +198,12 @@ internal static class IntegrationEndpoints
         (await service.ListWebhooksAsync(http.User.RequireUserId(), organizationId, ct)).Select(v => new WebhookResponse(v.Webhook.Id, v.Webhook.Name, v.Webhook.Address,
             v.Webhook.EventList, v.Webhook.IsActive, v.Webhook.Failures, v.Counts.Pending, v.Counts.Failed, Time(v.Counts.LastDeliveredTicks), Time(v.Webhook.CreatedAtTicks)!.Value)).ToList();
 
-    private static ServiceAccountResponse ToAccount(ServiceAccount a) => new(a.Id, a.Name, a.Rights.HasFlag(ServiceAccountRights.ReadMessages), a.KeyEnding,
-        Time(a.CreatedAtTicks)!.Value, Time(a.ExpiresAtTicks), Time(a.LastUsedAtTicks));
+    private static async Task<ServiceAccountResponse> ToAccountAsync(HttpContext http, IntegrationService service, ServiceAccount account, CancellationToken ct) =>
+        ToAccount(account, (await service.ListAccountChannelsAsync(http.User.RequireUserId(), account.OrganizationId, ct))[account.Id]);
+
+    private static ServiceAccountResponse ToAccount(ServiceAccount a, IEnumerable<AccountChannel> channels) => new(a.Id, a.Name, a.Rights.HasFlag(ServiceAccountRights.ReadMessages), a.KeyEnding,
+        Time(a.CreatedAtTicks)!.Value, Time(a.ExpiresAtTicks), Time(a.LastUsedAtTicks), a.Rights.HasFlag(ServiceAccountRights.ReadCases),
+        channels.Select(c => new ServiceAccountChannelResponse(c.Id, c.Name, c.Archived)).ToList());
 
     private static WebhookDeliveryResponse ToDelivery(WebhookDelivery d) => new(d.Id, d.EventId, d.EventType, Name(d.State), d.Attempts, d.LastStatus, d.LastError, d.Payload,
         Time(d.CreatedAtTicks)!.Value, Time(d.LastAttemptTicks), d.State == WebhookDeliveryState.Pending ? Time(d.NextAttemptTicks) : null);

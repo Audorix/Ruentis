@@ -719,7 +719,7 @@ useful on their own:
 | 174 | Recurring tasks: scheduled work that repeats, in a chosen time zone, with pause and history ([guide](docs/recurring-messages.md), [record](docs/releases/phase-174-recurring-tasks.md)) | Done (unreleased) |
 | 175 | AI providers for assistants: conversations, structured answers, tools and search by meaning, under the same switches and limits as translation; used by optional modules ([guide](docs/modules.md#modules-that-use-ai), [record](docs/releases/phase-175-ai-for-modules.md)) | Done (unreleased) |
 | 176 | Website chat: more signed details about a signed-in visitor, and answers by a labelled assistant until a person takes over; the answers come from an optional module ([guide](docs/modules.md#assistants-for-the-website-chat), [record](docs/releases/phase-176-website-assistants.md)) | Done (unreleased) |
-| 177 | Service accounts that may post to chosen channels | Proposed |
+| 177 | Service accounts that may post to chosen channels, with a key that cannot read there ([guide](docs/service-accounts.md), [record](docs/releases/phase-177-service-accounts-post.md)) | Done (unreleased) |
 | 178 | Website chat in Romanian | Proposed |
 
 Phases 102 and 104-110 of [Release 5](#release-5-ai-for-conversations-and-business-teams) moved to the

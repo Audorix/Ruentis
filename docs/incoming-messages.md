@@ -40,7 +40,8 @@ The text can use the same formatting as other messages, such as `**bold**` and l
 | 413 | More than 64 KB |
 | 429 | Too many messages. Try again after a minute |
 
-If the other system repeats a request because it saw no answer, the message can appear twice.
+If the other system repeats a request because it saw no answer, the message can appear twice. A [service account](service-accounts.md) avoids
+that, and posts in several channels with one key.
 
 ## What people see
 

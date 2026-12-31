@@ -165,7 +165,8 @@ answer `company_storage_unavailable` or `company_storage_full` (503) and `attach
 there or back (Phase 84).
 
 Other systems use a service account instead of a person's sign-in (Phase 85): `Authorization: Bearer ktsa_…` opens
-`/api/v1/integration/cases`, `/cases/{id}` and `/cases/{id}/messages`, and nothing else. Webhooks tell them about
+`/api/v1/integration/cases`, `/cases/{id}`, `/cases/{id}/messages` and, since Phase 177, `/channels` and
+`POST /channels/{id}/messages` for the channels chosen for it, and nothing else ([guide](../service-accounts.md)). Webhooks tell them about
 changes. Owners and administrators set up both at `/api/v1/organizations/{id}/service-accounts` and `/webhooks`. The
 [Phase 85 record](../releases/phase-85-integrations.md) describes events, signatures and repetitions.
 

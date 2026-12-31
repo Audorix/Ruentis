@@ -8,8 +8,8 @@ import { OrganizationIntegrationsSection } from './OrganizationIntegrationsSecti
 
 const accounts = '/api/v1/organizations/o1/service-accounts';
 const webhooks = '/api/v1/organizations/o1/webhooks';
-const csrf = { 'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }) };
-const account = { id: 'a1', name: 'CRM', readMessages: true, keyEnding: 'x9Yz', createdAtUtc: '2026-12-26T10:00:00Z', expiresAtUtc: null, lastUsedAtUtc: null };
+const csrf = { [`GET ${accounts}/channels`]: () => json(200, [{ id: 'c1', name: 'sales', workspace: 'Main' }, { id: 'c2', name: 'stock', workspace: 'Main' }]), 'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }) };
+const account = { id: 'a1', name: 'CRM', readCases: true, readMessages: true, channels: [] as unknown[], keyEnding: 'x9Yz', createdAtUtc: '2026-12-26T10:00:00Z', expiresAtUtc: null, lastUsedAtUtc: null };
 const webhook = {
   id: 'w1', name: 'Tickets', url: 'https://tickets.example.org/hook', events: ['case.created', 'case.status_changed'], active: true, failures: 2, pending: 0, failed: 1,
   lastDeliveredAtUtc: null, createdAtUtc: '2026-12-26T10:00:00Z',
@@ -51,7 +51,7 @@ describe('Connections to other systems (Phase 85)', () => {
     await user.selectOptions(group.getByLabelText('Key valid for'), '');
     await user.click(group.getByRole('button', { name: 'Create service account' }));
     expect(await group.findByText('ktsa_secret-key-x9Yz')).toBeInTheDocument();
-    expect(sent).toEqual({ name: 'CRM', readMessages: true, expiresInDays: null });
+    expect(sent).toEqual({ name: 'CRM', readCases: true, readMessages: true, channelIds: [], expiresInDays: null });
     await user.click(group.getByRole('button', { name: 'I have saved it' }));
     expect(screen.queryByText('ktsa_secret-key-x9Yz')).not.toBeInTheDocument();
     expect(group.getByText(/Cases and their messages · Key ends in x9Yz · no end date/)).toBeInTheDocument();
@@ -59,6 +59,47 @@ describe('Connections to other systems (Phase 85)', () => {
     await user.click(group.getByRole('button', { name: 'Remove CRM' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
     expect(await group.findByText('None yet.')).toBeInTheDocument();
+  });
+
+  it('lets a service account post in chosen channels only, and changes them later', async () => {
+    let all: unknown[] = [];
+    const sent: unknown[] = [];
+    mockFetch({
+      ...csrf,
+      [`GET ${webhooks}`]: () => json(200, []),
+      [`GET ${accounts}`]: () => json(200, all),
+      [`POST ${accounts}`]: (init) => {
+        sent.push(JSON.parse(String(init?.body)));
+        all = [{ ...account, readCases: false, readMessages: false, channels: [{ id: 'c1', name: 'sales', archived: false }, { id: 'c9', name: null, archived: false }] }];
+        return json(200, { account: all[0], key: 'ktsa_secret-key-x9Yz' });
+      },
+      [`PUT ${accounts}/a1/channels`]: (init) => {
+        sent.push(JSON.parse(String(init?.body)));
+        all = [{ ...account, readCases: false, readMessages: false, channels: [{ id: 'c2', name: 'stock', archived: true }] }];
+        return json(200, all[0]);
+      },
+    });
+    const user = userEvent.setup();
+    render(<OrganizationIntegrationsSection organizationId="o1" />);
+    const group = within(screen.getByRole('group', { name: 'Service accounts' }));
+    await user.type(group.getByLabelText('Name'), 'Shop');
+    await user.selectOptions(group.getByLabelText('May read'), 'none');
+    const create = group.getByRole('button', { name: 'Create service account' });
+    expect(create).toBeDisabled();
+    await user.click(await group.findByRole('checkbox', { name: /#sales/ }));
+    await user.click(create);
+    expect(await group.findByText(/No support cases · Key ends in x9Yz/)).toBeInTheDocument();
+    expect(group.getByText('Posts in #sales, 1 channel you cannot see')).toBeInTheDocument();
+
+    await user.click(group.getByRole('button', { name: 'Channels of CRM' }));
+    const editor = within(group.getByRole('listitem'));
+    expect(editor.getByRole('checkbox', { name: 'A channel you cannot see' })).toBeChecked();
+    await user.click(editor.getByRole('checkbox', { name: 'A channel you cannot see' }));
+    await user.click(editor.getByRole('checkbox', { name: /#sales/ }));
+    await user.click(editor.getByRole('checkbox', { name: /#stock/ }));
+    await user.click(editor.getByRole('button', { name: 'Save channels' }));
+    expect(await group.findByText('Posts in #stock (archived)')).toBeInTheDocument();
+    expect(sent).toEqual([{ name: 'Shop', readCases: false, readMessages: false, channelIds: ['c1'], expiresInDays: 90 }, { channelIds: ['c2'] }]);
   });
 
   it('creates a webhook with the chosen events and explains a refused address', async () => {

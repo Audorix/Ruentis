@@ -76,6 +76,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   for a person at any time, and people take over for good. Off until an owner chooses it; Ruentis brings no assistant itself. For webhooks,
   `from` can now also be `assistant`. The mobile app needs a new build.
   See [the guide](docs/modules.md#assistants-for-the-website-chat) and [Phase 176](docs/releases/phase-176-website-assistants.md).
+- **Service accounts can post in channels (Phase 177).** Choose the channels for each account; it cannot read there and posts nowhere else.
+  A repeated request does not post twice. Channel managers can stop an account in their channel. Existing accounts post nowhere until you
+  choose a channel. See [the guide](docs/service-accounts.md) and [Phase 177](docs/releases/phase-177-service-accounts-post.md).
 
 ### Security
 

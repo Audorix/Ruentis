@@ -558,10 +558,31 @@ export interface FileStoreResponse {
 }
 
 /** Phase 85: another system's access to the organization's support cases. */
+/** Where a service account may post (Phase 177). Without a name: you may not see the channel. */
+export interface ServiceAccountChannelResponse {
+  id: string;
+  name: string | null;
+  archived: boolean;
+}
+
+export interface ChoosableChannelResponse {
+  id: string;
+  name: string;
+  workspace: string;
+}
+
+export interface ChannelServiceAccountResponse {
+  id: string;
+  name: string;
+  lastUsedAtUtc: string | null;
+}
+
 export interface ServiceAccountResponse {
   id: string;
   name: string;
+  readCases: boolean;
   readMessages: boolean;
+  channels: ServiceAccountChannelResponse[];
   keyEnding: string;
   createdAtUtc: string;
   expiresAtUtc: string | null;

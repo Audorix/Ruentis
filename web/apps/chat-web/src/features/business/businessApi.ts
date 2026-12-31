@@ -1,6 +1,7 @@
 import type {
   ChannelDetailResponse,
   ChannelResponse,
+  ChannelServiceAccountResponse,
   IncomingAddressResponse,
   IncomingAddressSecretResponse,
   ChannelVisibility,
@@ -92,6 +93,14 @@ export async function replaceIncomingAddress(channelId: string, addressId: strin
 export async function removeIncomingAddress(channelId: string, addressId: string): Promise<void> {
   await sendJson('DELETE', `${incoming(channelId)}/${id(addressId)}`);
 }
+
+// Phase 177: service accounts that may post in the channel.
+export async function listChannelServiceAccounts(channelId: string): Promise<ChannelServiceAccountResponse[]> {
+  return (await getJson<ChannelServiceAccountResponse[]>(`/api/v1/channels/${id(channelId)}/service-accounts`)).body ?? [];
+}
+
+export const stopChannelServiceAccount = (channelId: string, accountId: string) =>
+  sendJson('DELETE', `/api/v1/channels/${id(channelId)}/service-accounts/${id(accountId)}`);
 
 export async function unlinkTeam(channelId: string, teamId: string): Promise<ChannelDetailResponse> {
   return (await sendJson<ChannelDetailResponse>('DELETE', `/api/v1/channels/${id(channelId)}/teams/${id(teamId)}`))!;

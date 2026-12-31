@@ -205,6 +205,8 @@ internal sealed class EfOrganizationRemoval(RuentisDbContext db) : Application.O
             .Union(db.ImportedPeople.AsNoTracking().Where(p => p.OrganizationId == organizationId).Select(p => p.UserId))
             // Phase 169: so do the senders of incoming messages, also of removed addresses.
             .Union(db.IncomingAddresses.AsNoTracking().Where(a => a.OrganizationId == organizationId).Select(a => a.SenderUserId))
+            // Phase 177: service accounts that could post, also removed ones.
+            .Union(db.ServiceAccounts.AsNoTracking().Where(a => a.OrganizationId == organizationId && a.SenderUserId != null).Select(a => a.SenderUserId!.Value))
             // Phase 170: and its bots, also withdrawn ones.
             .Union(db.Bots.AsNoTracking().Where(b => b.OrganizationId == organizationId).Select(b => b.UserId)).ToListAsync(cancellationToken).ConfigureAwait(false);
 

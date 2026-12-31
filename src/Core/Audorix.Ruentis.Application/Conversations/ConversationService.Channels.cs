@@ -472,6 +472,45 @@ public sealed partial class ConversationService
     internal async Task<Conversation> RequireManagerOfAsync(Guid userId, Guid channelId, CancellationToken cancellationToken) =>
         (await RequireManagedChannelAsync(userId, channelId, cancellationToken).ConfigureAwait(false)).Channel;
 
+    /// <summary>The channel, or null when the person may not see it or it is gone (Phase 177).</summary>
+    internal async Task<Conversation?> FindVisibleChannelAsync(Guid userId, Guid channelId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await RequireChannelAsync(userId, channelId, cancellationToken).ConfigureAwait(false)).Channel;
+        }
+        catch (ResourceNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The channels of an organization the person manages, without archived ones, by workspace and name (Phase 177).</summary>
+    internal async Task<IReadOnlyList<ChannelView>> ListManagedChannelsAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
+    {
+        var views = new List<ChannelView>();
+        foreach (var workspace in await organizations.ListWorkspacesAsync(organizationId, cancellationToken).ConfigureAwait(false))
+        {
+            foreach (var channel in (await store.ListChannelsAsync(workspace.Id, cancellationToken).ConfigureAwait(false)).Where(c => c.ArchivedAtUtc is null))
+            {
+                try
+                {
+                    var access = await RequireChannelAsync(userId, channel.Id, cancellationToken).ConfigureAwait(false);
+                    if (access.CanManage)
+                    {
+                        views.Add(new ChannelView(channel, workspace.Name, 0, null, true, []));
+                    }
+                }
+                catch (ResourceNotFoundException)
+                {
+                    // Not even its name is for this person.
+                }
+            }
+        }
+
+        return views.OrderBy(v => v.WorkspaceName, StringComparer.CurrentCultureIgnoreCase).ThenBy(v => v.Channel.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
     private async Task<ChannelAccess> RequireManagedChannelAsync(Guid userId, Guid channelId, CancellationToken cancellationToken)
     {
         var access = await RequireChannelAsync(userId, channelId, cancellationToken).ConfigureAwait(false);

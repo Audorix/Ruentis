@@ -9,16 +9,24 @@ public sealed partial class MessagingService
     /// <summary>
     /// Posts another system's message in a channel (Phase 169). The sender takes no part in the
     /// channel; the caller checked that it may post there. <c>@everyone</c> and names in the text
-    /// stay text: another system cannot reach people who muted the channel.
+    /// stay text: another system cannot reach people who muted the channel. The same
+    /// <paramref name="clientMessageId"/> again returns the first message.
     /// </summary>
-    internal async Task PostAutomatedAsync(Guid senderUserId, Guid conversationId, string text, CancellationToken cancellationToken)
+    internal async Task<(ConversationEvent Message, bool Created)> PostAutomatedAsync(
+        Guid senderUserId, Guid conversationId, string text, CancellationToken cancellationToken, string? clientMessageId = null)
     {
         var options = settings.Value;
+        var key = clientMessageId?.Trim();
         for (var attempt = 1; ; attempt++)
         {
             var conversation = await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) is { Type: ConversationType.Channel } channel
                 ? channel
                 : throw new ResourceNotFoundException("channel_not_found");
+            if (!string.IsNullOrEmpty(key) && await store.FindMessageByClientIdAsync(conversationId, senderUserId, key, cancellationToken).ConfigureAwait(false) is { } original)
+            {
+                return original.IsSameSend(text, null, options.MaxLength, false) ? (original, false) : throw new ConflictException("idempotency_conflict");
+            }
+
             ConversationService.RequireNotArchived(conversation);
             ConversationEvent entry;
             OutboxMessage outbox;
@@ -27,7 +35,7 @@ public sealed partial class MessagingService
             {
                 var now = time.GetUtcNow();
                 var id = Guid.CreateVersion7(now);
-                entry = ConversationEvent.Post(id, conversation, senderUserId, id.ToString("N"), text, null, options.MaxLength, now);
+                entry = ConversationEvent.Post(id, conversation, senderUserId, string.IsNullOrEmpty(key) ? id.ToString("N") : key, text, null, options.MaxLength, now);
                 entry.MarkAutomated();
                 outbox = OutboxMessage.Create(Guid.CreateVersion7(now), entry, OutboxMessage.MessageCreated, now, options.OutboxRetryDelay);
                 store.Add(entry);
@@ -44,7 +52,7 @@ public sealed partial class MessagingService
             {
                 var view = await conversations.DescribeNewAsync(entry, hasFiles: false, hasMentions: false, cancellationToken).ConfigureAwait(false);
                 await PublishNowAsync(outbox, entry, view, silent: false, cancellationToken).ConfigureAwait(false);
-                return;
+                return (entry, true);
             }
 
             if (attempt == SaveAttempts)

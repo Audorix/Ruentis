@@ -7277,7 +7277,7 @@
         "tags": [
           "Integrations"
         ],
-        "summary": "Creates a service account that can read support cases. Its key is in this answer only.",
+        "summary": "Creates a service account that can read support cases, post in chosen channels, or both. Its key is in this answer only.",
         "parameters": [
           {
             "name": "organizationId",
@@ -7306,6 +7306,90 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServiceAccountKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/service-accounts/channels": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "The channels you manage, where you can let a service account post.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChoosableChannelResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/service-accounts/{accountId}/channels": {
+      "put": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Replaces the channels where a service account may post. You must manage each channel you add.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetServiceAccountChannelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountResponse"
                 }
               }
             }
@@ -7921,6 +8005,73 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{channelId}/service-accounts": {
+      "get": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "The service accounts that may post in the channel (managers).",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelServiceAccountResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{channelId}/service-accounts/{accountId}": {
+      "delete": {
+        "tags": [
+          "Channels"
+        ],
+        "summary": "Stops a service account from posting in the channel (managers). Its messages and other channels stay.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -15905,6 +16056,80 @@
         }
       }
     },
+    "/api/v1/integration/channels": {
+      "get": {
+        "tags": [
+          "Integration API"
+        ],
+        "summary": "The channels where the service account may post, by name, without archived ones.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IntegrationChannelResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integration/channels/{channelId}/messages": {
+      "post": {
+        "tags": [
+          "Integration API"
+        ],
+        "summary": "Posts a message in a chosen channel: 201, or 200 with the first message when the clientMessageId was used before. It carries the account's name and is marked as automatic; @everyone and names stay text.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChannelMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostedChannelMessageResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostedChannelMessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/widget/{widgetId}/config": {
       "get": {
         "tags": [
@@ -18977,6 +19202,50 @@
           }
         }
       },
+      "ChannelServiceAccountResponse": {
+        "required": [
+          "id",
+          "name",
+          "lastUsedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastUsedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ChoosableChannelResponse": {
+        "required": [
+          "id",
+          "name",
+          "workspace"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        }
+      },
       "CloseReportRequest": {
         "required": [
           "note"
@@ -20273,6 +20542,20 @@
               "string"
             ],
             "format": "int32"
+          },
+          "readCases": {
+            "type": "boolean",
+            "default": true
+          },
+          "channelIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -22289,6 +22572,22 @@
           }
         }
       },
+      "IntegrationChannelResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "IntegrationFileResponse": {
         "required": [
           "name",
@@ -23493,6 +23792,57 @@
             ]
           },
           "pinnedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PostChannelMessageRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientMessageId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PostedChannelMessageResponse": {
+        "required": [
+          "id",
+          "channelId",
+          "sequence",
+          "sentAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "sentAtUtc": {
             "type": "string",
             "format": "date-time"
           }
@@ -25681,6 +26031,29 @@
           }
         }
       },
+      "ServiceAccountChannelResponse": {
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
       "ServiceAccountKeyResponse": {
         "required": [
           "account",
@@ -25704,7 +26077,9 @@
           "keyEnding",
           "createdAtUtc",
           "expiresAtUtc",
-          "lastUsedAtUtc"
+          "lastUsedAtUtc",
+          "readCases",
+          "channels"
         ],
         "type": "object",
         "properties": {
@@ -25738,6 +26113,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "readCases": {
+            "type": "boolean"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccountChannelResponse"
+            }
           }
         }
       },
@@ -26040,6 +26424,24 @@
         "properties": {
           "saved": {
             "type": "boolean"
+          }
+        }
+      },
+      "SetServiceAccountChannelsRequest": {
+        "required": [
+          "channelIds"
+        ],
+        "type": "object",
+        "properties": {
+          "channelIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

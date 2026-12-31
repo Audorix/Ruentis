@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ServiceAccountResponse, WebhookDeliveryResponse, WebhookEvent, WebhookResponse } from '../../shared/api/contracts';
+import type { ChoosableChannelResponse, ServiceAccountResponse, WebhookDeliveryResponse, WebhookEvent, WebhookResponse } from '../../shared/api/contracts';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { Field, FormAlert } from '../../shared/components/Field';
 import { ShownOnce } from '../../shared/components/ShownOnce';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
+import { ChannelChoice } from './ChannelChoice';
 import * as api from './integrationsApi';
 
 const pollMs = 5000;
@@ -32,7 +33,7 @@ function useAction() {
   return { busy, error, setError, run };
 }
 
-/** Phase 85: other systems read support cases (service accounts) and hear about changes (webhooks). */
+/** Phase 85: other systems read support cases or, since Phase 177, post in channels (service accounts), and hear about changes (webhooks). */
 export function OrganizationIntegrationsSection({ organizationId }: { organizationId: string }) {
   const { t } = useTranslation();
   return (
@@ -52,23 +53,28 @@ function ServiceAccounts({ organizationId }: { organizationId: string }) {
   const { busy, error, setError, run } = useAction();
   const [accounts, setAccounts] = useState<ServiceAccountResponse[] | null>(null);
   const [name, setName] = useState('');
-  const [messages, setMessages] = useState(false);
+  const [rights, setRights] = useState<'none' | 'cases' | 'messages'>('cases');
+  const [choosable, setChoosable] = useState<ChoosableChannelResponse[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [editing, setEditing] = useState<{ id: string; channels: string[] } | null>(null);
   const [days, setDays] = useState('90');
   const [shown, setShown] = useState<{ name: string; key: string } | null>(null);
 
   const load = useCallback(() => api.listAccounts(organizationId).then(setAccounts), [organizationId]);
   useEffect(() => {
     load().catch(setError);
-  }, [load, setError]);
+    api.listChoosableChannels(organizationId).then(setChoosable).catch(setError);
+  }, [load, organizationId, setError]);
 
   const validFor = days ? Number(days) : null;
   const date = (value: string) => formatDateTime(value, i18n.language);
   const create = (event: FormEvent) => {
     event.preventDefault();
-    const chosen = name.trim();
+    const called = name.trim();
     void run(async () => {
-      setShown({ name: chosen, key: await api.createAccount(organizationId, chosen, messages, validFor) });
+      setShown({ name: called, key: await api.createAccount(organizationId, { name: called, readCases: rights !== 'none', readMessages: rights === 'messages', channelIds: chosen, expiresInDays: validFor }) });
       setName('');
+      setChosen([]);
       await load();
     });
   };
@@ -86,6 +92,21 @@ function ServiceAccounts({ organizationId }: { organizationId: string }) {
       await api.removeAccount(organizationId, account.id);
       await load();
     });
+  };
+  const saveChannels = async (event: FormEvent, account: ServiceAccountResponse, channels: string[]) => {
+    event.preventDefault();
+    await run(async () => {
+      await api.setAccountChannels(organizationId, account.id, channels);
+      setEditing(null);
+      await load();
+    });
+  };
+  const reads = (account: ServiceAccountResponse) =>
+    t(account.readMessages ? 'integrations.accounts.casesAndMessages' : account.readCases ? 'integrations.accounts.cases' : 'integrations.accounts.noCases');
+  const posts = (account: ServiceAccountResponse) => {
+    const named = account.channels.filter((c) => c.name).map((c) => `#${c.name}${c.archived ? ` (${t('integrations.accounts.archived')})` : ''}`);
+    const hidden = account.channels.length - named.length;
+    return [...named, ...(hidden > 0 ? [t('integrations.accounts.hiddenChannels', { count: hidden })] : [])].join(', ');
   };
   const validity = (account: ServiceAccountResponse) =>
     !account.expiresAtUtc ? t('integrations.accounts.noEnd')
@@ -106,16 +127,28 @@ function ServiceAccounts({ organizationId }: { organizationId: string }) {
               <div className="flex-grow-1 text-break">
                 <strong>{account.name}</strong>
                 <div className="cx-muted small">
-                  {t(account.readMessages ? 'integrations.accounts.casesAndMessages' : 'integrations.accounts.cases')} · {t('integrations.accounts.keyEnding', { ending: account.keyEnding })} · {validity(account)}
+                  {reads(account)} · {t('integrations.accounts.keyEnding', { ending: account.keyEnding })} · {validity(account)}
                 </div>
+                {account.channels.length > 0 && <div className="cx-muted small">{t('integrations.accounts.postsIn', { channels: posts(account) })}</div>}
                 <div className="cx-muted small">{account.lastUsedAtUtc ? t('integrations.accounts.lastUsed', { date: date(account.lastUsedAtUtc) }) : t('integrations.accounts.neverUsed')}</div>
               </div>
+              <button type="button" className="btn btn-sm btn-outline-primary" disabled={busy} aria-expanded={editing?.id === account.id} aria-label={t('integrations.accounts.channelsNamed', { name: account.name })}
+                onClick={() => setEditing(editing?.id === account.id ? null : { id: account.id, channels: account.channels.map((c) => c.id) })}>
+                {t('integrations.accounts.channels')}
+              </button>
               <button type="button" className="btn btn-sm btn-outline-primary" disabled={busy} aria-label={t('integrations.accounts.newKeyNamed', { name: account.name })} onClick={() => void renew(account)}>
                 {t('integrations.accounts.newKey')}
               </button>
               <button type="button" className="btn btn-sm btn-outline-danger" disabled={busy} aria-label={t('integrations.accounts.removeNamed', { name: account.name })} onClick={() => void remove(account)}>
                 {t('integrations.accounts.remove')}
               </button>
+              {editing?.id === account.id && (
+                <form className="w-100" onSubmit={(e) => void saveChannels(e, account, editing.channels)}>
+                  <ChannelChoice choosable={choosable} current={account.channels} chosen={editing.channels} onChange={(channels) => setEditing({ id: account.id, channels })} />
+                  <button type="submit" className="btn btn-sm btn-primary me-2" disabled={busy}>{t('integrations.accounts.saveChannels')}</button>
+                  <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={() => setEditing(null)}>{t('integrations.accounts.cancel')}</button>
+                </form>
+              )}
             </li>
           ))}
         </ul>
@@ -125,9 +158,10 @@ function ServiceAccounts({ organizationId }: { organizationId: string }) {
         <div className="row g-3 mb-3">
           <div className="col-sm-6">
             <label className="form-label" htmlFor={`${id}-rights`}>{t('integrations.accounts.rights')}</label>
-            <select id={`${id}-rights`} className="form-select" value={messages ? 'messages' : 'cases'} onChange={(e) => setMessages(e.target.value === 'messages')}>
+            <select id={`${id}-rights`} className="form-select" value={rights} onChange={(e) => setRights(e.target.value as typeof rights)}>
               <option value="cases">{t('integrations.accounts.cases')}</option>
               <option value="messages">{t('integrations.accounts.casesAndMessages')}</option>
+              <option value="none">{t('integrations.accounts.noCases')}</option>
             </select>
           </div>
           <div className="col-sm-6">
@@ -139,7 +173,8 @@ function ServiceAccounts({ organizationId }: { organizationId: string }) {
             </select>
           </div>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>{t('integrations.accounts.add')}</button>
+        <ChannelChoice choosable={choosable} chosen={chosen} onChange={setChosen} />
+        <button type="submit" className="btn btn-primary" disabled={busy || !name.trim() || (rights === 'none' && chosen.length === 0)}>{t('integrations.accounts.add')}</button>
       </form>
     </div>
   );

@@ -435,7 +435,7 @@ settings.
 | `Integrations:RetryWindow` | `3.00:00:00` | Phase 85: how long a failed webhook delivery is repeated (1 minute to 14 days). |
 | `Integrations:HistoryRetention` | `30.00:00:00` | Phase 85: how long webhook deliveries stay in the history, at least `RetryWindow`. |
 | `Integrations:RequestsPerMinute` | `300` | Phase 85: requests per minute and address to the API for service accounts. |
-| `Integrations:IncomingMessagesPerMinute` | `60` | Phase 169: messages per minute that another system can post to one [secret address of a channel](../incoming-messages.md) (1 to 10,000). |
+| `Integrations:IncomingMessagesPerMinute` | `60` | Phase 169: messages per minute that another system can post with one [secret address of a channel](../incoming-messages.md) or, since Phase 177, one [service account](../service-accounts.md) (1 to 10,000). |
 | `Integrations:BotMessagesPerMinute` | `60` | Phase 170: messages per minute that one [bot](../bots.md) can send (1 to 10,000). Its requests count towards `RequestsPerMinute`. |
 | `Drives:Microsoft:LoginUrl` | `https://login.microsoftonline.com` | Phase 81: Microsoft sign-in address; change it only for a national cloud. |
 | `Drives:Microsoft:GraphUrl` | `https://graph.microsoft.com` | Phase 81: Microsoft Graph address; change it together with `LoginUrl`. |

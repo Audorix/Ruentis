@@ -1,17 +1,43 @@
 namespace Audorix.Ruentis.Contracts.V1.Integrations;
 
-/// <summary>Another system's access to the organization's support cases (Phase 85).</summary>
+/// <summary>Another system's access: to support cases (Phase 85), and to post in chosen channels (Phase 177).</summary>
 /// <param name="ReadMessages">It may read the messages of cases, not only the cases.</param>
+/// <param name="ReadCases">It may read support cases.</param>
+/// <param name="Channels">Where it may post.</param>
 /// <param name="KeyEnding">The key's last four characters.</param>
 /// <param name="ExpiresAtUtc">From then on the key is refused; null = never.</param>
 public sealed record ServiceAccountResponse(
-    Guid Id, string Name, bool ReadMessages, string KeyEnding, DateTimeOffset CreatedAtUtc, DateTimeOffset? ExpiresAtUtc, DateTimeOffset? LastUsedAtUtc);
+    Guid Id, string Name, bool ReadMessages, string KeyEnding, DateTimeOffset CreatedAtUtc, DateTimeOffset? ExpiresAtUtc, DateTimeOffset? LastUsedAtUtc,
+    bool ReadCases, IReadOnlyList<ServiceAccountChannelResponse> Channels);
+
+/// <param name="Name">Null when you may not see the channel.</param>
+public sealed record ServiceAccountChannelResponse(Guid Id, string? Name, bool Archived);
+
+/// <summary>A channel you manage and can choose.</summary>
+public sealed record ChoosableChannelResponse(Guid Id, string Name, string Workspace);
+
+/// <summary>A service account that may post in the channel, as its managers see it.</summary>
+public sealed record ChannelServiceAccountResponse(Guid Id, string Name, DateTimeOffset? LastUsedAtUtc);
 
 /// <param name="Key">Shown this once. Sent as <c>Authorization: Bearer</c>.</param>
 public sealed record ServiceAccountKeyResponse(ServiceAccountResponse Account, string Key);
 
 /// <param name="ExpiresInDays">1 to 3650; null = never.</param>
-public sealed record CreateServiceAccountRequest(string? Name, bool ReadMessages = false, int? ExpiresInDays = null);
+/// <param name="ReadCases">Left out = true, as before Phase 177.</param>
+/// <param name="ChannelIds">Channels where it may post, at most 50. You must manage each.</param>
+public sealed record CreateServiceAccountRequest(
+    string? Name, bool ReadMessages = false, int? ExpiresInDays = null, bool ReadCases = true, IReadOnlyList<Guid>? ChannelIds = null);
+
+/// <param name="ChannelIds">All channels where it may post, at most 50; an empty list stops it everywhere.</param>
+public sealed record SetServiceAccountChannelsRequest(IReadOnlyList<Guid>? ChannelIds);
+
+/// <summary>A channel where the service account may post.</summary>
+public sealed record IntegrationChannelResponse(Guid Id, string Name);
+
+/// <param name="ClientMessageId">Your own id for the message, up to 64 characters. The same one again returns the first message instead of posting twice.</param>
+public sealed record PostChannelMessageRequest(string? Text, string? ClientMessageId = null);
+
+public sealed record PostedChannelMessageResponse(Guid Id, Guid ChannelId, long Sequence, DateTimeOffset SentAtUtc);
 
 public sealed record ReplaceServiceAccountKeyRequest(int? ExpiresInDays = null);
 

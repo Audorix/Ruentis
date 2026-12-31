@@ -15,7 +15,7 @@ internal sealed class EfIntegrationStore(RuentisDbContext db, TimeProvider time)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public async Task<IReadOnlyList<ServiceAccount>> ListAccountsAsync(Guid organizationId, CancellationToken cancellationToken) =>
-        await db.ServiceAccounts.Where(a => a.OrganizationId == organizationId).OrderBy(a => a.CreatedAtTicks).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await db.ServiceAccounts.Where(a => a.OrganizationId == organizationId && a.RemovedAtTicks == null).OrderBy(a => a.CreatedAtTicks).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<ServiceAccount?> FindAccountByKeyAsync(string keyHash, CancellationToken cancellationToken) =>
         db.ServiceAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.KeyHash == keyHash, cancellationToken);
@@ -23,6 +23,27 @@ internal sealed class EfIntegrationStore(RuentisDbContext db, TimeProvider time)
     public Task TouchAccountAsync(Guid accountId, long nowTicks, long ifBeforeTicks, CancellationToken cancellationToken) =>
         db.ServiceAccounts.Where(a => a.Id == accountId && (a.LastUsedAtTicks == null || a.LastUsedAtTicks < ifBeforeTicks))
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.LastUsedAtTicks, nowTicks), cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceAccountChannel>> ListAccountChannelsAsync(Guid organizationId, Guid? channelId, CancellationToken cancellationToken) =>
+        await (from l in db.ServiceAccountChannels
+               join a in db.ServiceAccounts on l.AccountId equals a.Id
+               where a.OrganizationId == organizationId && (channelId == null || l.ConversationId == channelId)
+               orderby l.AddedAtTicks
+               select l).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Conversation>> ListPostableChannelsAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await (from l in db.ServiceAccountChannels
+               join c in db.Conversations on l.ConversationId equals c.Id
+               where l.AccountId == accountId && c.ArchivedAtUtc == null
+               orderby c.Title, c.Id
+               select c).AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> MayPostAsync(Guid accountId, Guid channelId, CancellationToken cancellationToken) =>
+        db.ServiceAccountChannels.AnyAsync(l => l.AccountId == accountId && l.ConversationId == channelId, cancellationToken);
+
+    public void Add(ServiceAccountChannel channel) => db.ServiceAccountChannels.Add(channel);
+
+    public void Remove(ServiceAccountChannel channel) => db.ServiceAccountChannels.Remove(channel);
 
     public void Add(ServiceAccount account) => db.ServiceAccounts.Add(account);
 
@@ -204,6 +225,18 @@ internal sealed class ServiceAccountConfiguration : IEntityTypeConfiguration<Ser
         builder.Property(a => a.KeyEnding).HasMaxLength(8);
         builder.HasIndex(a => a.KeyHash).IsUnique();
         builder.HasOne<Organization>().WithMany().HasForeignKey(a => a.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ServiceAccountChannelConfiguration : IEntityTypeConfiguration<ServiceAccountChannel>
+{
+    public void Configure(EntityTypeBuilder<ServiceAccountChannel> builder)
+    {
+        builder.ToTable("service_account_channels");
+        builder.HasKey(l => new { l.AccountId, l.ConversationId });
+        builder.HasIndex(l => l.ConversationId);
+        builder.HasOne<ServiceAccount>().WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Conversation>().WithMany().HasForeignKey(l => l.ConversationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -2568,7 +2568,6 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnName("key_ending");
 
                     b.Property<string>("KeyHash")
-                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("key_hash");
@@ -2587,9 +2586,17 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<long?>("RemovedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("removed_at_ticks");
+
                     b.Property<int>("Rights")
                         .HasColumnType("integer")
                         .HasColumnName("rights");
+
+                    b.Property<Guid?>("SenderUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_service_accounts");
@@ -2602,6 +2609,33 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasDatabaseName("ix_service_accounts_organization_id");
 
                     b.ToTable("service_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.ServiceAccountChannel", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("AddedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("added_at_ticks");
+
+                    b.Property<Guid>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.HasKey("AccountId", "ConversationId")
+                        .HasName("pk_service_account_channels");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_service_account_channels_conversation_id");
+
+                    b.ToTable("service_account_channels", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.SupportEventItem", b =>
@@ -6526,6 +6560,23 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_service_accounts_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.ServiceAccountChannel", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Integrations.ServiceAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_account_channels_service_accounts_account_id");
+
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_account_channels_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Integrations.Webhook", b =>

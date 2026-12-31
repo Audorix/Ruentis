@@ -143,6 +143,7 @@ A complete example with server-signed identities is in
 | Members from Microsoft Entra ID, Okta or another directory (SCIM) | [directory-sync.md](docs/directory-sync.md) |
 | Moving from Microsoft Teams | [teams-import.md](docs/teams-import.md) |
 | Messages from other systems | [incoming-messages.md](docs/incoming-messages.md) |
+| Service accounts: other systems read support cases or post in chosen channels | [service-accounts.md](docs/service-accounts.md) |
 | Standby chat for an outage: office network, accounts, practice run | [standby-chat.md](docs/standby-chat.md) |
 | Bots: programs that read and answer in chosen conversations | [bots.md](docs/bots.md) |
 | Encrypted files, on the server and in S3 or Azure | [encrypted-files.md](docs/encrypted-files.md) |
