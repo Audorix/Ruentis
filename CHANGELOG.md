@@ -67,6 +67,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   Everybody may use it except guests; an organization can take it away with a role. Modules can repeat their own work in the same way.
   The mobile app does not show repeating messages yet. See [the guide](docs/recurring-messages.md) and
   [Phase 174](docs/releases/phase-174-recurring-tasks.md).
+- **AI for optional modules (Phase 175).** Modules can ask an AI provider questions, let it use their tools, and find texts by meaning. Owners
+  see which module sends what, choose the provider and set a monthly limit. Both are off until an owner switches them on, and are not
+  shown without such a module. Works with Claude, services compatible with OpenAI, and Ollama; Claude has no search by meaning.
+  See [the guide](docs/modules.md#modules-that-use-ai) and [Phase 175](docs/releases/phase-175-ai-for-modules.md).
 
 ### Security
 
@@ -86,6 +90,7 @@ Found in our own review before the outside test. **Please update.** What changes
 
 ### Fixed
 
+- **AI limit emails:** the button opened a page that does not exist. It now opens the settings of the organization.
 - **Signing in on a new device** no longer waits up to 10 seconds when the mail server does not answer.
 - **Recovery codes:** a sign-in no longer ends in a server error when the same code is sent twice at the same moment.
 - **Mobile app on Android:** signing out from the page about required two-step sign-in, or about an old version, no longer closes the app

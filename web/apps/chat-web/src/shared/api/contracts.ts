@@ -1382,7 +1382,7 @@ export interface AiReceiver {
 }
 
 export interface AiCapabilityResponse {
-  capability: 'translation' | 'speech';
+  capability: 'translation' | 'speech' | 'assistants' | 'embeddings';
   source: 'off' | 'own' | 'shared';
   canChange: boolean;
   provider: 'OpenAICompatible' | 'Anthropic' | null;
@@ -1402,6 +1402,8 @@ export interface AiCapabilityResponse {
   voiceNotes?: boolean;
   /** Phase 91: speech is limited in minutes of audio. */
   monthlyMinuteLimit?: number | null;
+  /** Phase 175, for assistants and embeddings: the optional modules that use it. */
+  usedBy?: { name: string; purpose: string }[] | null;
 }
 
 /** Phase 91: work that waits for an AI provider. */

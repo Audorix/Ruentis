@@ -2318,6 +2318,31 @@
       "off": "Dejar de permitir notas de voz",
       "confirmTitle": "¿Permitir las notas de voz?",
       "confirmText": "Cuando alguien lo pide, la nota de voz se envía al proveedor, también si la grabó otra persona. Informe antes a su equipo."
+    },
+    "usedBy": "Lo usan los módulos opcionales de esta instalación:",
+    "usedByNone": "Ya no lo usa ningún módulo instalado. Puede desactivarlo.",
+    "assistants": {
+      "title": "Asistentes de IA",
+      "hint": "Los módulos opcionales pueden hacer preguntas a un proveedor de IA y recibir respuestas. Los mensajes de sus miembros solo se envían si un módulo lo indica aquí abajo.",
+      "isOff": "Desactivado: los módulos no pueden usar ningún proveedor de IA.",
+      "isOn": "Activado: lo que preguntan los módulos se envía a {{receiver}}.",
+      "limitHint": "Texto enviado y recibido en conjunto. Al llegar al límite, los asistentes se detienen hasta el mes siguiente. Los propietarios reciben un correo al 80 % y al 100 %.",
+      "testHint": "Antes de guardar se envía una pregunta corta para comprobar la conexión.",
+      "saved": "Guardado. Los módulos ya pueden usar el proveedor.",
+      "offTitle": "¿Desactivar los asistentes de IA?",
+      "offText": "Los asistentes dejan de responder y se elimina la clave guardada."
+    },
+    "embeddings": {
+      "title": "Búsqueda por significado",
+      "hint": "Encuentra textos que dicen lo mismo con otras palabras. Para ello, un proveedor de IA convierte en números los textos de los módulos opcionales.",
+      "isOff": "Desactivado: no se envían textos para esto.",
+      "isOn": "Activado: los textos de los módulos se envían a {{receiver}}.",
+      "endpointHint": "Un servicio con la interfaz de embeddings de OpenAI, también uno propio. Claude no lo ofrece.",
+      "limitHint": "Al llegar al límite se detiene hasta el mes siguiente. Los propietarios reciben un correo al 80 % y al 100 %.",
+      "testHint": "Antes de guardar se envía una palabra para comprobar la conexión.",
+      "saved": "Guardado. Los módulos ya pueden usar el proveedor.",
+      "offTitle": "¿Desactivar la búsqueda por significado?",
+      "offText": "No se envían más textos y se elimina la clave guardada."
     }
   },
   "reporting": {

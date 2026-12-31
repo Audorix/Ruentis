@@ -28,6 +28,11 @@ internal sealed class RuentisExceptionHandler(
             return true;
         }
 
+        if (exception is Audorix.Ruentis.Modules.ModuleAiException { InnerException: ApplicationRuleException reason })
+        {
+            exception = reason; // Answered like the server's own AI functions.
+        }
+
         var (status, code) = exception switch
         {
             RequestValidationException => (StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed),

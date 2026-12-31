@@ -1332,3 +1332,28 @@ See the [guide](recurring-messages.md) and the [Phase 174 record](releases/phase
 
 **Consequences:** Times are exact to `Planning:DispatchInterval` (15 seconds), not to the second. A module's task can run twice for the
 same time and has to be prepared for that.
+
+## ADR-076: Modules use AI through the server, and the server never uses a tool
+
+**Context:** Optional modules should be able to use AI (Phase 175). Translation and speech to text already had switches, providers, limits
+and usage for each organization.
+
+**Decision:**
+
+- *Two new functions, assistants and search by meaning.* Each has its own switch, provider and limit, because the providers differ and
+  different texts are sent. An owner who allowed translation has not allowed an assistant.
+- *A module says what it uses AI for.* Owners read it before they switch it on. A module that did not say so gets an error.
+- *Modules never see the key.* They ask the server, which checks the switch and the limit and counts the tokens.
+- *The server hands tool calls to the module and uses none itself.* Only the module knows what the person may do. The server checks the
+  input against the schema and says what is wrong.
+- *Few words in schemas.* Only those that all providers understand. Answers are checked by the server too, because not every provider does.
+- *Claude's thinking travels with the answer, in a closed `State`.* Claude refuses it with another model, account or beginning. So the
+  server stores a fingerprint with it, and leaves the thinking out when something changed. The conversation then still works.
+- *Vectors name their space.* Vectors of two models look alike but cannot be compared. The name changes with the address, model or length.
+- *No second provider when one fails.* The texts would go to somebody the owner did not choose.
+- *Nothing is logged or stored* of questions and answers. Modules decide what they keep.
+
+See the [guide](modules.md#ai) and the [Phase 175 record](releases/phase-175-ai-for-modules.md).
+
+**Consequences:** Answers arrive whole, not word by word. A purpose is a promise of the module: the server cannot check what a module sends,
+just as it cannot limit what a module reads (ADR-074).

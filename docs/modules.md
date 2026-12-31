@@ -48,6 +48,18 @@ The server keeps running, and so do the other modules. The overview says what is
 
 A module that uses up memory, or stops the whole process on purpose, can still harm the server.
 
+## Modules that use AI
+
+A module can ask an AI provider questions, or let it find texts by their meaning. **Both are off until an owner of the organization
+switches them on**, under **Organization → Settings → AI assistants** and **Search by meaning**. There, owners see:
+
+- which modules use it, what for, and what is sent,
+- the provider: their own, or the one of the installation if you offer it,
+- a limit of tokens per month. Owners get an email at 80% and at 100%, and at the limit it stops until the next month.
+
+These sections appear only when an installed module uses AI. The installation's own provider is set up under **Admin → Providers**.
+Claude has no search by meaning; choose a service compatible with OpenAI, or Ollama, for that.
+
 ## Who may use it
 
 - **Permissions for the whole server** belong to installation administrators from the start. Give them to others under
@@ -58,7 +70,7 @@ A module that uses up memory, or stops the whole process on purpose, can still h
 ## Write a module
 
 [`tests/Audorix.Ruentis.SampleModule`](../tests/Audorix.Ruentis.SampleModule) is a complete example with a table, two permissions, three
-addresses, a page and a worker. Its build output is a module folder you can install.
+addresses, a page, a worker and an assistant that answers questions. Its build output is a module folder you can install.
 
 A module is a .NET library with one public class that inherits from `RuentisModule`. It refers to the project
 [`Audorix.Ruentis.Modules`](../src/Api/Audorix.Ruentis.Modules) and to nothing else of Ruentis. The comments there describe every member.
@@ -83,6 +95,31 @@ A module is a .NET library with one public class that inherits from `RuentisModu
   happens on one server only. Prepare for the same run coming twice, which can happen when a server stops in the middle.
 - **Services** can be added, not replaced. `ValidateOnStart()` is refused for the same reason as hosted services.
 - **The audit log** gets facts, never message texts, passwords or keys.
+
+### AI
+
+List what you use in `AiUses`, with a purpose in English and Spanish. Owners decide by this text, so say what is sent. Then ask with
+`IModuleAi<YourModule>`:
+
+- **`AskAsync`** sends instructions and a conversation, and returns one answer. The provider remembers nothing, so send the whole
+  conversation each time. Keep every answer as you got it, with its `State`, and only add messages at the end.
+- **An answer of a fixed form:** give an `AnswerSchema`. The server checks the answer before you get it.
+- **Tools:** the model can ask you to use one. The server never does it by itself. Check the rights of the person each time, and take ids
+  such as the organization's from your address, never from the model. If a call has a `Problem`, send that back as an error.
+- **`EmbedAsync`** turns texts into vectors. Store them with their `Space`. When it changes, calculate them again.
+
+Schemas may use `type`, `description`, `properties`, `required`, `additionalProperties` (always `false`), `items` and `enum`.
+
+| Code of `ModuleAiException` | What it means |
+|---|---|
+| `ai_off`, `ai_not_offered`, `ai_not_configured`, `ai_limit_reached` | An owner or the operator has to act. |
+| `ai_key_rejected`, `ai_request_rejected` | The key, the address or the model is wrong. An owner sees this in the settings. |
+| `ai_provider_unavailable`, `ai_rate_limited` | Try again later. |
+| `ai_declined` | The provider refused to answer. |
+| `ai_response_invalid` | The answer was cut off or did not have the right form. Trying again can help. |
+
+**Treat every answer as a stranger's text.** Messages and documents can contain instructions meant for the model. Show answers as
+text, not as HTML, and ask a person before a tool changes or sends something.
 
 ### Pages
 

@@ -48,7 +48,7 @@ export function ProviderForm({ group, canManage, lastTest, onTested, onSaved }: 
   const providerField = group.fields.find((f) => f.key.endsWith(':Provider'));
   const chosen = String((providerField && (providerField.key in draft ? draft[providerField.key] : providerField.value)) ?? '').toLowerCase();
   // Only the fields of the chosen provider (Email:Smtp:* for SMTP), plus the shared ones.
-  const visible = group.name === 'ai' || group.name === 'speech' ? group.fields : group.fields.filter((f) => !fieldSection(f.key) || fieldSection(f.key).toLowerCase() === chosen);
+  const visible = ['ai', 'speech', 'assistants', 'embeddings'].includes(group.name) ? group.fields : group.fields.filter((f) => !fieldSection(f.key) || fieldSection(f.key).toLowerCase() === chosen);
   const sections = [...new Set(visible.map((f) => fieldSection(f.key)))];
   const testable = group.name !== 'captcha';
 

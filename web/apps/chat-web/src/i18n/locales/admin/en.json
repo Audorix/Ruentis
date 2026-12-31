@@ -650,7 +650,15 @@
         "AI_Speech_Provider": "Speech provider",
         "AI_Speech_Endpoint": "Provider API base URL",
         "AI_Speech_Model": "Model name",
-        "AI_Speech_ApiKey": "API key (if needed)"
+        "AI_Speech_ApiKey": "API key (if needed)",
+        "AI_Assistants_Provider": "Assistant provider",
+        "AI_Assistants_Endpoint": "Provider API base URL (not needed for Claude)",
+        "AI_Assistants_Model": "Model name",
+        "AI_Assistants_ApiKey": "API key (if needed)",
+        "AI_Embeddings_Provider": "Embedding provider",
+        "AI_Embeddings_Endpoint": "Provider API base URL",
+        "AI_Embeddings_Model": "Model name",
+        "AI_Embeddings_ApiKey": "API key (if needed)"
       },
       "search": "Message search",
       "subtitle": "Review the services used by this installation.",
@@ -680,7 +688,9 @@
         "search": "Where messages are indexed for search.",
         "queue": "The database is the active provider today. Redis settings can be validated and saved here; Redis routing activates when its worker is installed.",
         "ai": "Configure Claude, an OpenAI-compatible provider or Ollama. It translates personal chats for people with the translate permission, and chats of organizations if you offer it to them. The text of a message is sent when someone has it translated. Original messages remain unchanged.",
-        "speech": "Configure a service with OpenAI’s interface for transcriptions, also one of your own. Organizations use it only if you offer the AI provider to them and an owner switches it on."
+        "speech": "Configure a service with OpenAI’s interface for transcriptions, also one of your own. Organizations use it only if you offer the AI provider to them and an owner switches it on.",
+        "assistants": "Configure Claude, an OpenAI-compatible provider or Ollama for the assistants of optional modules. Organizations use it only if you offer the AI provider to them and an owner switches it on.",
+        "embeddings": "Configure a service with OpenAI’s interface for embeddings, or Ollama, so that optional modules can search by meaning. Organizations use it only if you offer the AI provider to them and an owner switches it on."
       },
       "sections": {
         "Smtp": "SMTP connection",
@@ -690,7 +700,9 @@
         "S3": "S3 storage",
         "ClamAv": "ClamAV",
         "OpenSearch": "OpenSearch",
-        "Speech": "Speech to text"
+        "Speech": "Speech to text",
+        "Assistants": "AI assistants",
+        "Embeddings": "Search by meaning"
       },
       "saveConfiguration": "Save configuration",
       "testTitle": "Test",
@@ -784,7 +796,9 @@
       },
       "connectionValue": "Connection",
       "testedUnsaved": "with unsaved values",
-      "stateNote": "A service counts as operational after a successful test of its saved settings. Test results are kept only while this page is open."
+      "stateNote": "A service counts as operational after a successful test of its saved settings. Test results are kept only while this page is open.",
+      "assistants": "AI assistants",
+      "embeddings": "Search by meaning"
     },
     "aiTranslation": {
       "title": "Translation provider profiles",

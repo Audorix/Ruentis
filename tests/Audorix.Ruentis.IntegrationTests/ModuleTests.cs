@@ -153,6 +153,7 @@ public sealed class ModuleTests
             ["permission"] = ("failed", "definition"),
             ["page"] = ("failed", "definition"),
             ["task"] = ("failed", "definition"),
+            ["ai"] = ("failed", "definition"),
             ["services"] = ("failed", "services"),
             ["hosted"] = ("failed", "services"),
             ["removes"] = ("failed", "services"),
@@ -233,7 +234,7 @@ public sealed class ModuleTests
     }
 
     /// <summary>A new folder for modules. Loaded libraries stay locked on Windows, so it is removed as far as possible.</summary>
-    private sealed class ModuleFolder : IDisposable
+    internal sealed class ModuleFolder : IDisposable
     {
         public string Path { get; } = Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "chatx-tests", "modules-" + Guid.NewGuid().ToString("N"))).FullName;
 

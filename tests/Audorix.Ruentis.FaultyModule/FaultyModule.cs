@@ -27,6 +27,8 @@ public sealed class FaultyModule : RuentisModule
 
     public override IReadOnlyList<ModuleTask> Tasks => _fault == "task" ? [new("run", typeof(FailingWorker))] : [];
 
+    public override IReadOnlyList<ModuleAiUse> AiUses => _fault == "ai" ? [new(ModuleAiFunction.Assistants, new("Answers.", ""))] : [];
+
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {
         services.AddSingleton(new Trace(_fault));

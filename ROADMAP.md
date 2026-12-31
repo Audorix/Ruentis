@@ -717,7 +717,7 @@ useful on their own:
 | --- | --- | --- |
 | 173 | Extension points: optional modules can add pages, permissions and background work to a server; without modules nothing changes ([guide](docs/modules.md), [record](docs/releases/phase-173-modules.md)) | Done (unreleased) |
 | 174 | Recurring tasks: scheduled work that repeats, in a chosen time zone, with pause and history ([guide](docs/recurring-messages.md), [record](docs/releases/phase-174-recurring-tasks.md)) | Done (unreleased) |
-| 175 | AI providers for assistants: conversations, structured answers, tools and search by meaning, under the same switches and limits as translation | Planned |
+| 175 | AI providers for assistants: conversations, structured answers, tools and search by meaning, under the same switches and limits as translation; used by optional modules ([guide](docs/modules.md#modules-that-use-ai), [record](docs/releases/phase-175-ai-for-modules.md)) | Done (unreleased) |
 | 176 | Website chat: more signed details about a signed-in visitor, and answers by a labelled assistant until a person takes over | Proposed |
 | 177 | Service accounts that may post to chosen channels | Proposed |
 | 178 | Website chat in Romanian | Proposed |

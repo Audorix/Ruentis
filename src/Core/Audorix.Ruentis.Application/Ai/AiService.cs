@@ -28,6 +28,8 @@ public sealed class AiService(
     IAiStore store,
     IAiTextClient client,
     IAiSpeechClient speech,
+    IAiConversationClient conversations,
+    IAiEmbeddingClient embeddings,
     IAiJobStore jobs,
     IInstallationAi installation,
     IAiKeyProtector keys,
@@ -48,6 +50,9 @@ public sealed class AiService(
     private const int ClaudeOutputTokens = 16_000;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
+    /// <summary>A long answer to a long conversation takes minutes.</summary>
+    private static readonly TimeSpan AssistantTimeout = TimeSpan.FromMinutes(4);
+
     /// <summary>Servers of your own can be slow; nobody waits for this with an open request.</summary>
     public static readonly TimeSpan SpeechTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SpeechTestTimeout = TimeSpan.FromSeconds(45);
@@ -64,16 +69,16 @@ public sealed class AiService(
     }
 
     /// <summary>
-    /// The organization's own provider. It is asked for a translation, or to listen to a second of silence, before it is saved. Without a
-    /// key the saved one is used, but only for the same provider at the same address.
+    /// The organization's own provider. It gets something small to do before it is saved. Without a key the saved one is used, but only
+    /// for the same provider at the same address.
     /// </summary>
     public async Task UseOwnAsync(Guid userId, Guid organizationId, AiCapability capability, string? provider, string? endpoint, string? model, string? key, long limit, CancellationToken cancellationToken)
     {
         await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         RequireLimit(capability, limit);
 
-        // Claude takes no audio.
-        if (provider != AiProviderKinds.OpenAiCompatible && (provider != AiProviderKinds.Anthropic || capability == AiCapability.Speech))
+        // Claude takes no audio and has no embeddings.
+        if (provider != AiProviderKinds.OpenAiCompatible && (provider != AiProviderKinds.Anthropic || capability is AiCapability.Speech or AiCapability.Embeddings))
         {
             throw new RequestValidationException("provider", "ai_provider_invalid");
         }
@@ -101,17 +106,9 @@ public sealed class AiService(
         var month = AiUsage.MonthOf(time.GetUtcNow());
         try
         {
-            var candidate = Own(capability, provider, address, name, secret);
-            if (capability == AiCapability.Speech)
-            {
-                await speech.TranscribeAsync(candidate with { Timeout = SpeechTestTimeout }, new AiAudio(AudioLength.Silence(), "audio/wav", 1), cancellationToken).ConfigureAwait(false);
-                await store.SettleAsync(organizationId, capability, month, 0, 1, 0, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                var answer = await client.CompleteAsync(candidate, Translation.MessageTranslationService.Instructions("es"), "Hello", cancellationToken).ConfigureAwait(false);
-                await store.SettleAsync(organizationId, capability, month, 0, answer.InputTokens, answer.OutputTokens, cancellationToken).ConfigureAwait(false);
-            }
+            var candidate = Create(capability, provider, address, name, secret, chosenByOrganization: true);
+            var (input, output) = await TryAsync(capability, candidate with { Timeout = capability == AiCapability.Speech ? SpeechTestTimeout : Timeout }, cancellationToken).ConfigureAwait(false);
+            await store.SettleAsync(organizationId, capability, month, 0, input, output, cancellationToken).ConfigureAwait(false);
         }
         catch (AiException ex)
         {
@@ -121,6 +118,25 @@ public sealed class AiService(
 
         await SaveAsync(userId, organizationId, capability, setting, s => s.UseOwn(provider, address.AbsoluteUri, name, secret is null ? null : keys.Protect(secret), limit),
             new() { ["source"] = "own", ["provider"] = provider, ["host"] = address.Host, ["model"] = name, ["limit"] = limit, ["newKey"] = !string.IsNullOrWhiteSpace(key) }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asks a provider for something small, and says what it cost.</summary>
+    private async Task<(long Input, long Output)> TryAsync(AiCapability capability, AiTextProvider provider, CancellationToken cancellationToken)
+    {
+        switch (capability)
+        {
+            case AiCapability.Speech:
+                await speech.TranscribeAsync(provider, new AiAudio(AudioLength.Silence(), "audio/wav", 1), cancellationToken).ConfigureAwait(false);
+                return (1, 0);
+            case AiCapability.Assistants:
+                var reply = await conversations.AskAsync(provider, AiConversation.Probe, cancellationToken).ConfigureAwait(false);
+                return (reply.InputTokens, reply.OutputTokens);
+            case AiCapability.Embeddings:
+                return ((await embeddings.EmbedAsync(provider, ["Hello"], cancellationToken).ConfigureAwait(false)).InputTokens, 0);
+            default:
+                var answer = await client.CompleteAsync(provider, Translation.MessageTranslationService.Instructions("es"), "Hello", cancellationToken).ConfigureAwait(false);
+                return (answer.InputTokens, answer.OutputTokens);
+        }
     }
 
     public async Task UseSharedAsync(Guid userId, Guid organizationId, AiCapability capability, long limit, CancellationToken cancellationToken)
@@ -255,8 +271,36 @@ public sealed class AiService(
             (await speech.TranscribeAsync(provider, audio, cancellationToken).ConfigureAwait(false), audio.Seconds, 0), cancellationToken);
     }
 
-    private async Task<string> SpendAsync(
-        Guid id, AiCapability capability, long reserved, Func<AiTextProvider, Task<(string Text, long Input, long Output)>> ask, CancellationToken cancellationToken)
+    /// <summary>The next answer of a conversation, within the limit (Phase 175). Tools are asked for, never used here.</summary>
+    /// <exception cref="ArgumentException">Every provider would refuse the conversation.</exception>
+    public Task<AiReply> AskAsync(Guid organizationId, AiConversation conversation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conversation);
+        return conversation.FindMistake() is { } mistake
+            ? throw new ArgumentException(mistake, nameof(conversation))
+            : SpendAsync(organizationId, AiCapability.Assistants, 1000 + (conversation.Length / 4), async provider =>
+            {
+                var reply = await conversations.AskAsync(provider, conversation, cancellationToken).ConfigureAwait(false);
+                return (reply, reply.InputTokens, reply.OutputTokens);
+            }, cancellationToken);
+    }
+
+    /// <summary>Texts as numbers for search by meaning, within the limit (Phase 175).</summary>
+    /// <exception cref="ArgumentException">There are no texts, too many, or one is empty or too long.</exception>
+    public Task<AiEmbeddings> EmbedAsync(Guid organizationId, IReadOnlyList<string> texts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        return texts.Count is 0 or > IAiEmbeddingClient.MaxTexts || texts.Any(t => string.IsNullOrWhiteSpace(t) || t.Length > IAiEmbeddingClient.MaxTextLength)
+            ? throw new ArgumentException($"Up to {IAiEmbeddingClient.MaxTexts} texts of up to {IAiEmbeddingClient.MaxTextLength} characters, none of them empty.", nameof(texts))
+            : SpendAsync(organizationId, AiCapability.Embeddings, texts.Sum(t => (long)t.Length) / 4, async provider =>
+            {
+                var result = await embeddings.EmbedAsync(provider, texts, cancellationToken).ConfigureAwait(false);
+                return (result, result.InputTokens, 0);
+            }, cancellationToken);
+    }
+
+    private async Task<T> SpendAsync<T>(
+        Guid id, AiCapability capability, long reserved, Func<AiTextProvider, Task<(T Result, long Input, long Output)>> ask, CancellationToken cancellationToken)
     {
         var setting = await store.FindSettingAsync(id, capability, cancellationToken).ConfigureAwait(false);
         var (reason, provider) = Provider(setting, capability);
@@ -275,14 +319,14 @@ public sealed class AiService(
         // Settled in every case, also when the person has left.
         try
         {
-            var (text, input, output) = await ask(provider!).ConfigureAwait(false);
+            var (result, input, output) = await ask(provider!).ConfigureAwait(false);
             await store.SettleAsync(id, capability, month, reserved, input, output, CancellationToken.None).ConfigureAwait(false);
             if (setting.ErrorCode is not null)
             {
                 await store.SetErrorAsync(id, capability, null, CancellationToken.None).ConfigureAwait(false);
             }
 
-            return text;
+            return result;
         }
         catch (AiException ex)
         {
@@ -321,7 +365,7 @@ public sealed class AiService(
                 try
                 {
                     await emails.SendAsync(composer.AiLimitWarning(owner.Email, owner.DisplayName, owner.Language, warning,
-                        new Uri(urls.Value.BaseUri, $"organizations/{warning.OrganizationId}")), cancellationToken).ConfigureAwait(false);
+                        new Uri(urls.Value.BaseUri, $"organization?id={warning.OrganizationId}&tab=settings")), cancellationToken).ConfigureAwait(false);
                     sent++;
                 }
                 catch (EmailDeliveryException)
@@ -356,13 +400,18 @@ public sealed class AiService(
         var key = setting.ProtectedKey is { } saved ? keys.Unprotect(saved) : null;
         return setting.ProtectedKey is not null && key is null
             ? ("ai_key_rejected", null) // Protected with keys this installation no longer has.
-            : (null, Own(capability, setting.Provider!, new Uri(setting.Endpoint!), setting.Model!, key));
+            : (null, Create(capability, setting.Provider!, new Uri(setting.Endpoint!), setting.Model!, key, chosenByOrganization: true));
     }
 
     private AiTextProvider? Offered(AiCapability capability) => settings.Value.OfferToOrganizations ? installation.Find(capability) : null;
 
-    private static AiTextProvider Own(AiCapability capability, string provider, Uri address, string model, string? key) =>
-        new(provider, address, model, key, provider == AiProviderKinds.Anthropic ? ClaudeOutputTokens : OutputTokens, capability == AiCapability.Speech ? SpeechTimeout : Timeout, ChosenByOrganization: true);
+    public static AiTextProvider Create(AiCapability capability, string provider, Uri address, string model, string? key, bool chosenByOrganization) =>
+        new(provider, address, model, key, provider == AiProviderKinds.Anthropic ? ClaudeOutputTokens : OutputTokens, capability switch
+        {
+            AiCapability.Speech => SpeechTimeout,
+            AiCapability.Assistants => AssistantTimeout,
+            _ => Timeout,
+        }, chosenByOrganization);
 
     private Uri ReadAddress(string? value) =>
         value?.Trim() is { Length: > 0 and <= AiSetting.EndpointMaxLength } text && Uri.TryCreate(text.TrimEnd('/'), UriKind.Absolute, out var uri)

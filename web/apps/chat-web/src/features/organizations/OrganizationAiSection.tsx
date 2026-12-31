@@ -34,6 +34,16 @@ export function OrganizationSpeechSection({ organizationId }: { organizationId: 
   );
 }
 
+/** Phase 175: what only optional modules use. Shown when there is such a module, or while it is still switched on. */
+export function OrganizationModuleAiSections({ organizationId }: { organizationId: string }) {
+  return (
+    <>
+      <CapabilitySection organizationId={organizationId} capability="assistants" />
+      <CapabilitySection organizationId={organizationId} capability="embeddings" />
+    </>
+  );
+}
+
 interface Parts {
   ai: AiCapabilityResponse;
   busy: boolean;
@@ -45,17 +55,21 @@ interface Parts {
 }
 
 /** Provider, limit and usage of one capability. What only it has comes below, while it is on. */
-function CapabilitySection({ organizationId, capability, children }: { organizationId: string; capability: api.AiCapability; children: (parts: Parts) => ReactNode }) {
+function CapabilitySection({ organizationId, capability, children }: { organizationId: string; capability: api.AiCapability; children?: (parts: Parts) => ReactNode }) {
   const speech = capability === 'speech';
-  const id = speech ? 'org-speech' : 'org-ai';
-  const text = (key: string) => (speech ? `ai.speech.${key}` : `ai.${key}`);
+  const forModules = capability === 'assistants' || capability === 'embeddings';
+  // Claude takes no recordings and has no embeddings.
+  const withClaude = !speech && capability !== 'embeddings';
+  const id = capability === 'translation' ? 'org-ai' : `org-${capability}`;
+  const text = (key: string) => (capability === 'translation' ? `ai.${key}` : `ai.${capability}.${key}`);
+  const amountText = (key: string) => (speech ? `ai.speech.${key}` : `ai.${key}`);
   const { t, i18n } = useTranslation();
   const [confirm, dialog] = useConfirm();
   const [ai, setAi] = useState<AiCapabilityResponse | null>(null);
   const [source, setSource] = useState<'own' | 'shared'>('own');
-  const [kind, setKind] = useState<Kind>(speech ? 'OpenAICompatible' : 'Anthropic');
+  const [kind, setKind] = useState<Kind>(withClaude ? 'Anthropic' : 'OpenAICompatible');
   const [endpoint, setEndpoint] = useState('');
-  const [model, setModel] = useState(speech ? '' : defaultModel);
+  const [model, setModel] = useState(withClaude ? defaultModel : '');
   const [key, setKey] = useState('');
   const [limit, setLimit] = useState(speech ? '600' : '1000000');
   const [error, setError] = useState<unknown>(null);
@@ -130,10 +144,17 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
   const most = ai === null ? null : speech ? ai.monthlyMinuteLimit ?? null : ai.monthlyTokenLimit;
   const stopped = on && most !== null && used >= most;
   const amount = (value: number) => (speech ? value.toLocaleString(i18n.language, { maximumFractionDigits: 1 }) : number(value));
+  if (forModules && !on && !ai?.usedBy?.length && error === null) return null;
   return (
     <section className="cx-card" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="cx-card-title">{t(text('title'))}</h2>
       <p className="cx-muted">{t(text('hint'))}</p>
+      {forModules && (ai?.usedBy?.length ? (
+        <>
+          <p className="mb-1">{t('ai.usedBy')}</p>
+          <ul className="cx-ai-uses">{ai.usedBy.map((use) => <li key={`${use.name} ${use.purpose}`}><strong>{use.name}:</strong> {use.purpose}</li>)}</ul>
+        </>
+      ) : <p>{t('ai.usedByNone')}</p>)}
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
       {saved && <FormAlert tone="success">{t(text('saved'))}</FormAlert>}
       {ai && (
@@ -145,7 +166,7 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
           {on && ai.error && !saved && <FormAlert tone="danger">{t('ai.problem', { reason: t(`errors.${ai.error}`) })}</FormAlert>}
           {(on || used > 0) && (
             <table className="table table-sm cx-ai-usage">
-              <caption className="caption-top">{on && most !== null ? t(text('usedOf'), { used: amount(used), limit: number(most) }) : t(text('used'), { used: amount(used) })}</caption>
+              <caption className="caption-top">{on && most !== null ? t(amountText('usedOf'), { used: amount(used), limit: number(most) }) : t(amountText('used'), { used: amount(used) })}</caption>
               <thead><tr><th scope="col">{t('ai.month')}</th>{speech ? <th scope="col" className="text-end">{t('ai.speech.minutes')}</th> : <><th scope="col" className="text-end">{t('ai.sent')}</th><th scope="col" className="text-end">{t('ai.received')}</th></>}<th scope="col" className="text-end">{t('ai.requests')}</th></tr></thead>
               <tbody>
                 {ai.usage.map((row) => (
@@ -172,7 +193,7 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
               )}
               {source === 'own' && (
                 <>
-                  {!speech && <div className="mb-3">
+                  {withClaude && <div className="mb-3">
                     <label className="form-label" htmlFor={`${id}-kind`}>{t('ai.provider')}</label>
                     <select id={`${id}-kind`} className="form-select" value={kind} onChange={(e) => choose(e.target.value as Kind)}>
                       <option value="Anthropic">{t('ai.kinds.claude')}</option>
@@ -183,7 +204,7 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
                     <label className="form-label" htmlFor={`${id}-endpoint`}>{t(kind === 'Anthropic' ? 'ai.endpointOptional' : 'ai.endpoint')}</label>
                     <input id={`${id}-endpoint`} className="form-control" type="url" required={kind !== 'Anthropic'} maxLength={500} spellCheck={false}
                       placeholder={kind === 'Anthropic' ? claudeAddress : 'https://ai.example.com/v1'} value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
-                    {speech && <div className="form-text">{t('ai.speech.endpointHint')}</div>}
+                    {!withClaude && <div className="form-text">{t(text('endpointHint'))}</div>}
                   </div>
                   <div className="mb-3">
                     <label className="form-label" htmlFor={`${id}-model`}>{t('ai.model')}</label>
@@ -197,7 +218,7 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
                 </>
               )}
               <div className="mb-3">
-                <label className="form-label" htmlFor={`${id}-limit`}>{t(text('limit'))}</label>
+                <label className="form-label" htmlFor={`${id}-limit`}>{t(amountText('limit'))}</label>
                 <input id={`${id}-limit`} className="form-control" type="number" required min={speech ? 1 : 1000} max={speech ? 10000000 : 1000000000000} step={1} value={limit} onChange={(e) => setLimit(e.target.value)} />
                 <div className="form-text">{t(text('limitHint'))}</div>
               </div>
@@ -208,7 +229,7 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
               {source === 'own' && <p className="form-text mb-0">{t(text('testHint'))}</p>}
             </form>
           )}
-          {on && children({ ai, busy, run, setAi, confirm, refresh: () => void api.getAi(organizationId, capability).then(setAi, () => undefined) })}
+          {on && children?.({ ai, busy, run, setAi, confirm, refresh: () => void api.getAi(organizationId, capability).then(setAi, () => undefined) })}
         </>
       )}
       {dialog}

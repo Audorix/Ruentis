@@ -24,6 +24,10 @@
   <data name="AiSpeechNearBody" xml:space="preserve"><value>{0} ha usado el 80 % de su límite mensual para convertir voz en texto. Al llegar al límite, esta función se detiene hasta el mes siguiente.</value></data>
   <data name="AiSpeechReachedBody" xml:space="preserve"><value>{0} ha alcanzado su límite mensual para convertir voz en texto. La función vuelve el mes que viene, o cuando un propietario aumente el límite. Todo lo demás funciona como antes.</value></data>
   <data name="AiSpeechUsed" xml:space="preserve"><value>Uso de este mes: {0} de {1} minutos de audio.</value></data>
+  <data name="AiAssistantsNearBody" xml:space="preserve"><value>{0} ha usado el 80 % de su límite mensual para asistentes de IA. Al llegar al límite, se detienen hasta el mes siguiente.</value></data>
+  <data name="AiAssistantsReachedBody" xml:space="preserve"><value>{0} ha alcanzado su límite mensual para asistentes de IA. Vuelven el mes que viene, o cuando un propietario aumente el límite.</value></data>
+  <data name="AiEmbeddingsNearBody" xml:space="preserve"><value>{0} ha usado el 80 % de su límite mensual para la búsqueda por significado. Al llegar al límite, se detiene hasta el mes siguiente.</value></data>
+  <data name="AiEmbeddingsReachedBody" xml:space="preserve"><value>{0} ha alcanzado su límite mensual para la búsqueda por significado. Vuelve el mes que viene, o cuando un propietario aumente el límite.</value></data>
   <data name="AiAction" xml:space="preserve"><value>Abrir la organización</value></data>
   <data name="AiOnce" xml:space="preserve"><value>Recibe este correo una sola vez por límite y mes porque es propietario de la organización.</value></data>
   <data name="NewDeviceSubject" xml:space="preserve"><value>Nuevo inicio de sesión en su cuenta de Ruentis</value></data>

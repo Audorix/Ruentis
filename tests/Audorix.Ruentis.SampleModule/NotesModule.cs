@@ -11,7 +11,7 @@ namespace Audorix.Ruentis.SampleModule;
 
 /// <summary>
 /// The example of docs/modules.md: short notes for each organization, with one table, two permissions, a page in the
-/// administration, a worker that deletes old notes, and a recurring task that each organization can set up.
+/// administration, a worker that deletes old notes, a recurring task that each organization can set up, and an assistant (NotesAssistant.cs).
 /// </summary>
 public sealed class NotesModule : RuentisModule
 {
@@ -30,10 +30,17 @@ public sealed class NotesModule : RuentisModule
 
     public override IReadOnlyList<ModuleTask> Tasks { get; } = [new("empty", typeof(EmptyNotes))];
 
+    public override IReadOnlyList<ModuleAiUse> AiUses { get; } =
+    [
+        new(ModuleAiFunction.Assistants, new("Answers questions about notes. The question and matching notes are sent.", "Responde preguntas sobre las notas. Se envían la pregunta y las notas que coinciden.")),
+        new(ModuleAiFunction.Embeddings, new("Finds notes by their meaning. All notes are sent.", "Busca notas por su significado. Se envían todas las notas.")),
+    ];
+
     public override void AddServices(IServiceCollection services, IConfiguration settings)
     {
         services.Configure<NotesSettings>(settings);
         services.AddScoped<NoteStore>();
+        services.AddScoped<NotesAssistant>();
     }
 
     public override void MapRoutes(IEndpointRouteBuilder routes)
@@ -64,6 +71,12 @@ public sealed class NotesModule : RuentisModule
             await host.RecordAuditAsync("note.created", userId, "note", id.ToString(), new Dictionary<string, object?> { ["organizationId"] = organizationId }, cancellationToken: ct);
             return Results.Created((string?)null, new { id });
         });
+
+        // Nothing is caught here: "ai_off" and the like are answered as by the server's own addresses.
+        routes.MapPost("/organizations/{organizationId:guid}/questions", async (Guid organizationId, NewNote question, ClaimsPrincipal user, IModuleHost<NotesModule> host, NotesAssistant assistant, CancellationToken ct) =>
+            !await host.HasOrganizationPermissionAsync(user.GetRuentisUserId(), organizationId, "write", ct) ? Results.NotFound()
+                : question.Text?.Trim() is not { Length: > 0 and <= 500 } text ? Results.BadRequest()
+                : Results.Ok(await assistant.AnswerAsync(organizationId, text, ct)));
 
         // For example every Monday at 9:00: starts the week with an empty list.
         routes.MapPost("/organizations/{organizationId:guid}/emptying", async (Guid organizationId, Emptying when, ClaimsPrincipal user, IModuleHost<NotesModule> host, IModuleSchedule<NotesModule> schedule, CancellationToken ct) =>

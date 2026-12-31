@@ -1,5 +1,6 @@
 using System.Globalization;
 using Audorix.Ruentis.Api.Identity;
+using Audorix.Ruentis.Api.Modules;
 using Audorix.Ruentis.Application.Ai;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Translation;
@@ -55,6 +56,13 @@ internal static class AiEndpoints
             await service.SetVoiceNotesAsync(userId, organizationId, request.Allowed, ct);
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Speech, ct)));
         }).WithSummary("Lets members have voice notes turned into text, or not (owners). Off at first, also when speech-to-text is on.");
+
+        // Phase 175: used by optional modules.
+        MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/assistants").RequireAuthorization().WithTags("AI"),
+            AiCapability.Assistants, "assistants", "a short answer of a fixed form");
+        MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/embeddings").RequireAuthorization().WithTags("AI"),
+            AiCapability.Embeddings, "search by meaning", "the embedding of one word");
+
         v1.MapGet("/conversations/{conversationId:guid}/transcription", async (Guid conversationId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
         {
             var found = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
@@ -107,10 +115,10 @@ internal static class AiEndpoints
     /// <summary>The settings every capability has: who receives something, and how much.</summary>
     private static void MapCapability(RouteGroupBuilder group, AiCapability capability, string name, string test)
     {
-        group.MapGet("", async (Guid organizationId, HttpContext http, AiService service, CancellationToken ct) =>
-            TypedResults.Ok(ToResponse(await service.GetAsync(http.User.RequireUserId(), organizationId, capability, ct))))
+        group.MapGet("", async (Guid organizationId, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
+            TypedResults.Ok(ToResponse(await service.GetAsync(http.User.RequireUserId(), organizationId, capability, ct), modules)))
             .WithSummary($"The organization's provider for {name}, its limit and usage, without the key (owners and administrators).");
-        group.MapPut("", async (Guid organizationId, SetAiCapabilityRequest request, HttpContext http, AiService service, CancellationToken ct) =>
+        group.MapPut("", async (Guid organizationId, SetAiCapabilityRequest request, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
         {
             var userId = http.User.RequireUserId();
             var limit = capability == AiCapability.Speech ? Math.Clamp(request.MonthlyMinuteLimit ?? 0, 0, AiSetting.MaxMinutes + 1) * 60 : request.MonthlyTokenLimit ?? 0;
@@ -120,7 +128,7 @@ internal static class AiEndpoints
                 "shared" => service.UseSharedAsync(userId, organizationId, capability, limit, ct),
                 _ => throw new RequestValidationException("source", "choice_invalid"),
             });
-            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, capability, ct)));
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, capability, ct), modules));
         }).WithSummary($"Switches {name} on (owners). An own provider is asked for {test} before it is saved.");
         group.MapDelete("", async (Guid organizationId, HttpContext http, AiService service, CancellationToken ct) =>
         {
@@ -149,7 +157,7 @@ internal static class AiEndpoints
         new(state.Provider.Reason is null, state.Provider.Reason, ToReceiver(state.Provider.Provider), state.Automatic,
             state.Support ? new SupportTranslationResponse(state.CustomerLanguage) : null);
 
-    private static AiCapabilityResponse ToResponse(AiCapabilityView view)
+    private static AiCapabilityResponse ToResponse(AiCapabilityView view, ModuleCatalog? modules = null)
     {
         var setting = view.Setting;
         var own = setting?.Source == AiSource.Own;
@@ -168,10 +176,11 @@ internal static class AiEndpoints
             usage.Insert(0, new AiUsageResponse(Month(view.Month), 0, 0, 0));
         }
 
-        return new AiCapabilityResponse(speech ? "speech" : "translation", setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
+        var usedBy = modules?.Working.SelectMany(m => m.AiUses.Where(u => u.Function == AiFunctions.Of(view.Capability)).Select(u => new AiUseResponse(m.Name, ModuleRules.Text(u.Purpose)))).ToList();
+        return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null);
     }
 
     private static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

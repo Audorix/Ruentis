@@ -1,7 +1,7 @@
 namespace Audorix.Ruentis.Contracts.V1.Ai;
 
 /// <summary>What an organization's AI settings say for one capability (Phase 88). Never contains the key.</summary>
-/// <param name="Capability"><c>translation</c> or <c>speech</c>.</param>
+/// <param name="Capability"><c>translation</c>, <c>speech</c>, <c>assistants</c> or <c>embeddings</c>.</param>
 /// <param name="Source"><c>off</c>, <c>own</c> or <c>shared</c>.</param>
 /// <param name="CanChange">Only owners can.</param>
 /// <param name="Provider">For an own provider: <c>OpenAICompatible</c> or <c>Anthropic</c>.</param>
@@ -13,6 +13,7 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="SupportCases">Support cases are translated both ways (Phase 90).</param>
 /// <param name="MonthlyMinuteLimit">For <c>speech</c>, instead of the limit in tokens.</param>
 /// <param name="VoiceNotes">For <c>speech</c>: members may have voice notes turned into text (Phase 92).</param>
+/// <param name="UsedBy">For <c>assistants</c> and <c>embeddings</c>: the optional modules that use it, and what for (Phase 175). Without one it has no effect.</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -28,7 +29,12 @@ public sealed record AiCapabilityResponse(
     IReadOnlyList<AiUsageResponse> Usage,
     bool SupportCases = false,
     long? MonthlyMinuteLimit = null,
-    bool VoiceNotes = false);
+    bool VoiceNotes = false,
+    IReadOnlyList<AiUseResponse>? UsedBy = null);
+
+/// <param name="Name">Of the module.</param>
+/// <param name="Purpose">What it uses AI for, in the language of the request.</param>
+public sealed record AiUseResponse(string Name, string Purpose);
 
 /// <param name="Provider"><c>OpenAICompatible</c>, <c>Ollama</c> or <c>Anthropic</c>.</param>
 /// <param name="Host">The server that receives the text; null inside the installation's own network.</param>

@@ -151,7 +151,7 @@ export interface ProviderField {
 }
 
 export interface ProviderGroup {
-  name: 'email' | 'captcha' | 'storage' | 'scanning' | 'search' | 'queue' | 'ai' | 'speech';
+  name: 'email' | 'captcha' | 'storage' | 'scanning' | 'search' | 'queue' | 'ai' | 'speech' | 'assistants' | 'embeddings';
   restartRequired: boolean;
   fields: ProviderField[];
 }

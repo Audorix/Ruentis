@@ -24,6 +24,10 @@
   <data name="AiSpeechNearBody" xml:space="preserve"><value>{0} has used 80% of its monthly limit for turning speech into text. At the limit, this stops until the next month.</value></data>
   <data name="AiSpeechReachedBody" xml:space="preserve"><value>{0} has reached its monthly limit for turning speech into text. It starts again next month, or when an owner raises the limit. Everything else works as before.</value></data>
   <data name="AiSpeechUsed" xml:space="preserve"><value>Used this month: {0} of {1} minutes of audio.</value></data>
+  <data name="AiAssistantsNearBody" xml:space="preserve"><value>{0} has used 80% of its monthly limit for AI assistants. At the limit, they stop until the next month.</value></data>
+  <data name="AiAssistantsReachedBody" xml:space="preserve"><value>{0} has reached its monthly limit for AI assistants. They start again next month, or when an owner raises the limit.</value></data>
+  <data name="AiEmbeddingsNearBody" xml:space="preserve"><value>{0} has used 80% of its monthly limit for search by meaning. At the limit, it stops until the next month.</value></data>
+  <data name="AiEmbeddingsReachedBody" xml:space="preserve"><value>{0} has reached its monthly limit for search by meaning. It starts again next month, or when an owner raises the limit.</value></data>
   <data name="AiAction" xml:space="preserve"><value>Open the organization</value></data>
   <data name="AiOnce" xml:space="preserve"><value>You get this email once for each limit and month because you own the organization.</value></data>
   <data name="NewDeviceSubject" xml:space="preserve"><value>New sign-in to your Ruentis account</value></data>

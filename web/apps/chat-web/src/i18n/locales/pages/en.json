@@ -2318,6 +2318,31 @@
       "off": "Stop allowing voice notes",
       "confirmTitle": "Allow voice notes?",
       "confirmText": "When somebody asks, the voice note is sent to the provider, also when another person recorded it. Tell your people about it first."
+    },
+    "usedBy": "Used by optional modules of this installation:",
+    "usedByNone": "No installed module uses it any more. You can switch it off.",
+    "assistants": {
+      "title": "AI assistants",
+      "hint": "Optional modules can ask an AI provider questions and get answers. Your members’ messages are only sent if a module says so below.",
+      "isOff": "Off: modules cannot use an AI provider.",
+      "isOn": "On: what the modules ask is sent to {{receiver}}.",
+      "limitHint": "Sent and received text together. At the limit assistants stop until the next month. Owners get an email at 80% and at 100%.",
+      "testHint": "Before saving, a small question is sent to check the connection.",
+      "saved": "Saved. Modules can use the provider now.",
+      "offTitle": "Switch AI assistants off?",
+      "offText": "Assistants stop answering, and the saved key is removed."
+    },
+    "embeddings": {
+      "title": "Search by meaning",
+      "hint": "Finds texts that say the same in other words. For this, an AI provider turns texts of optional modules into numbers.",
+      "isOff": "Off: no texts are sent for this.",
+      "isOn": "On: texts of the modules are sent to {{receiver}}.",
+      "endpointHint": "A service with OpenAI’s interface for embeddings, also one of your own. Claude does not offer this.",
+      "limitHint": "At the limit it stops until the next month. Owners get an email at 80% and at 100%.",
+      "testHint": "Before saving, one word is sent to check the connection.",
+      "saved": "Saved. Modules can use the provider now.",
+      "offTitle": "Switch search by meaning off?",
+      "offText": "No more texts are sent, and the saved key is removed."
     }
   },
   "reporting": {

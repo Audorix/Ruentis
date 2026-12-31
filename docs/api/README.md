@@ -192,6 +192,9 @@ Speech to text has the same settings at `/api/v1/organizations/{id}/ai/speech`, 
 Owners try it with `POST …/ai/speech/trial` (one audio file, up to a minute), which answers 202 with a job; `GET` returns
 its state and the text. See the [Phase 91 record](../releases/phase-91-speech-to-text-and-ai-jobs.md).
 
+AI for optional modules has the same settings at `/api/v1/organizations/{id}/ai/assistants` and `/ai/embeddings` (Phase 175). `usedBy` lists
+the modules that use it and what for. See the [Phase 175 record](../releases/phase-175-ai-for-modules.md).
+
 Voice notes can be turned into text where an owner allows it (Phase 92). `GET /api/v1/conversations/{id}/transcription`
 says whether the caller can ask. `POST /api/v1/attachments/{id}/transcript` asks and answers 202, `GET` returns the state,
 and `POST …/transcript/cancel` cancels. The finished text is the `transcript` of the attachment in its message, for every

@@ -528,6 +528,9 @@ public sealed partial class AiTests
         /// <summary>The answer when asked for a language (Phase 90).</summary>
         public string Recognized { get; set; } = "es";
 
+        /// <summary>Answers instead of the usual ones, from the path and the body (Phase 175). Null: the usual one.</summary>
+        public Func<string, JsonElement, object?>? Script { get; set; }
+
         public async Task ReceivedAsync(string text)
         {
             while (!Requests.Any(r => r.Body.Contains(text, StringComparison.Ordinal)))
@@ -555,6 +558,11 @@ public sealed partial class AiTests
             if (Failure is { } failure)
             {
                 return new HttpResponseMessage(failure) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            }
+
+            if (Script?.Invoke(request.RequestUri.AbsolutePath, json.RootElement) is { } scripted)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(scripted), Encoding.UTF8, "application/json") };
             }
 
             var content = json.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content");

@@ -6,14 +6,14 @@ export type ProviderKey = 'database' | 'search' | ProviderGroup['name'];
 
 export const providerIcons: Record<ProviderKey, NavIconName> = {
   database: 'database', storage: 'folder', search: 'search', scanning: 'shield', captcha: 'user',
-  email: 'mail', queue: 'headset', ai: 'globe', speech: 'mic',
+  email: 'mail', queue: 'headset', ai: 'globe', speech: 'mic', assistants: 'message-dots', embeddings: 'search',
 };
 
 export const providerCategories: { key: 'infrastructure' | 'security' | 'communication' | 'ai'; providers: ProviderKey[] }[] = [
   { key: 'infrastructure', providers: ['database', 'storage', 'search'] },
   { key: 'security', providers: ['scanning', 'captcha'] },
   { key: 'communication', providers: ['email', 'queue'] },
-  { key: 'ai', providers: ['ai', 'speech'] },
+  { key: 'ai', providers: ['ai', 'speech', 'assistants', 'embeddings'] },
 ];
 
 /** The outcome of the last test of a provider while this page is open; the server keeps no history. */

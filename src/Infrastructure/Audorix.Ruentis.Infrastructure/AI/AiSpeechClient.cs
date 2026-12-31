@@ -41,7 +41,7 @@ internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClie
             using var response = await http.SendAsync(request, timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw AiTextClient.Refused(response.StatusCode);
+                throw AiRequests.Refused(response.StatusCode);
             }
 
             using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false), cancellationToken: timeout.Token).ConfigureAwait(false);

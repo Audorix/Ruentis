@@ -11,9 +11,14 @@ internal sealed class InstallationAi(IConfiguration configuration) : IInstallati
 {
     public AiTextProvider? Find(AiCapability capability)
     {
-        if (capability == AiCapability.Speech)
+        switch (capability)
         {
-            return AiSpeechOptions.Find(configuration);
+            case AiCapability.Speech:
+                return AiSpeechOptions.Find(configuration);
+            case AiCapability.Assistants:
+                return AiProviderOptions.Find<AiAssistantOptions>(configuration);
+            case AiCapability.Embeddings:
+                return AiProviderOptions.Find<AiEmbeddingOptions>(configuration);
         }
 
         var active = configuration[$"{AiTranslationOptions.SectionName}:ActiveProviderId"];

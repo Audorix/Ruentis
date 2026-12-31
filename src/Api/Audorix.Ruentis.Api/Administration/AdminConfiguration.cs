@@ -370,6 +370,20 @@ internal sealed class ProviderSettingsManager(
             new("AI:Speech:Model", "text"),
             new("AI:Speech:ApiKey", "secret"),
         ]),
+        new("assistants",
+        [
+            new("AI:Assistants:Provider", "choice", ["None", "OpenAICompatible", "Ollama", "Anthropic"]),
+            new("AI:Assistants:Endpoint", "text"),
+            new("AI:Assistants:Model", "text"),
+            new("AI:Assistants:ApiKey", "secret"),
+        ]),
+        new("embeddings",
+        [
+            new("AI:Embeddings:Provider", "choice", ["None", "OpenAICompatible", "Ollama"]),
+            new("AI:Embeddings:Endpoint", "text"),
+            new("AI:Embeddings:Model", "text"),
+            new("AI:Embeddings:ApiKey", "secret"),
+        ]),
     ];
 
     public IReadOnlyList<ProviderGroupView> Describe() => Groups.Select(Describe).ToList();
@@ -443,6 +457,10 @@ internal sealed class ProviderSettingsManager(
                 "queue" => await TestQueueAsync(scope.ServiceProvider, cancellationToken).ConfigureAwait(false),
                 "ai" => await TestAiTranslationAsync(scope.ServiceProvider, cancellationToken).ConfigureAwait(false),
                 "speech" => await TestSpeechAsync(scope.ServiceProvider, cancellationToken).ConfigureAwait(false),
+                "assistants" => await TestAiAsync(scope.ServiceProvider.GetRequiredService<IOptions<AiAssistantOptions>>().Value.ToProvider(), provider =>
+                    scope.ServiceProvider.GetRequiredService<Application.Ai.IAiConversationClient>().AskAsync(provider, Application.Ai.AiConversation.Probe, cancellationToken)).ConfigureAwait(false),
+                "embeddings" => await TestAiAsync(scope.ServiceProvider.GetRequiredService<IOptions<AiEmbeddingOptions>>().Value.ToProvider(), provider =>
+                    scope.ServiceProvider.GetRequiredService<Application.Ai.IAiEmbeddingClient>().EmbedAsync(provider, ["Hello"], cancellationToken)).ConfigureAwait(false),
                 _ => "valid",
             };
         }
@@ -543,6 +561,8 @@ internal sealed class ProviderSettingsManager(
                 "queue" => ValidateQueue(candidate.GetRequiredService<IConfiguration>()),
                 "ai" => candidate.GetRequiredService<IOptions<AiTranslationOptions>>().Value,
                 "speech" => candidate.GetRequiredService<IOptions<AiSpeechOptions>>().Value,
+                "assistants" => candidate.GetRequiredService<IOptions<AiAssistantOptions>>().Value,
+                "embeddings" => candidate.GetRequiredService<IOptions<AiEmbeddingOptions>>().Value,
                 _ => (object)candidate.GetRequiredService<IOptions<ScanningOptions>>().Value,
             };
         }
@@ -673,17 +693,20 @@ internal sealed class ProviderSettingsManager(
     }
 
     /// <summary>Sends one second of silence.</summary>
-    private static async Task<string> TestSpeechAsync(IServiceProvider services, CancellationToken cancellationToken)
+    private static Task<string> TestSpeechAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        TestAiAsync(services.GetRequiredService<IOptions<AiSpeechOptions>>().Value.ToProvider(), provider =>
+            services.GetRequiredService<Application.Ai.IAiSpeechClient>().TranscribeAsync(provider, new Application.Ai.AiAudio(Application.Ai.AudioLength.Silence(), "audio/wav", 1), cancellationToken));
+
+    private static async Task<string> TestAiAsync(Application.Ai.AiTextProvider? provider, Func<Application.Ai.AiTextProvider, Task> ask)
     {
-        if (services.GetRequiredService<IOptions<AiSpeechOptions>>().Value.ToProvider() is not { } provider)
+        if (provider is null)
         {
             return "disabled";
         }
 
         try
         {
-            await services.GetRequiredService<Application.Ai.IAiSpeechClient>().TranscribeAsync(
-                provider with { Timeout = TimeSpan.FromSeconds(45) }, new Application.Ai.AiAudio(Application.Ai.AudioLength.Silence(), "audio/wav", 1), cancellationToken).ConfigureAwait(false);
+            await ask(provider with { Timeout = TimeSpan.FromSeconds(45) }).ConfigureAwait(false);
             return "ok";
         }
         catch (Application.Ai.AiException ex)

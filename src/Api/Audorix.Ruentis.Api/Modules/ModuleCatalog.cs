@@ -69,14 +69,17 @@ internal sealed class InstalledModule(string id, string name, string version, st
 
     public IReadOnlyList<ModuleTask> Tasks { get; private set; } = [];
 
+    public IReadOnlyList<ModuleAiUse> AiUses { get; private set; } = [];
+
     public ModuleState State { get => _state; set => _state = value; }
 
     public string? Problem { get; private set; }
 
     public string Key(string permission) => $"{Domain.Authorization.Permissions.ModulePrefix}{Id}.{permission}";
 
-    public void Loaded(RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers, IReadOnlyList<ModuleTask> tasks) =>
-        (Module, Permissions, Pages, Workers, Tasks) = (module, permissions, pages, workers, tasks);
+    public void Loaded(RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers, IReadOnlyList<ModuleTask> tasks,
+        IReadOnlyList<ModuleAiUse> aiUses) =>
+        (Module, Permissions, Pages, Workers, Tasks, AiUses) = (module, permissions, pages, workers, tasks, aiUses);
 
     public void Fail(string problem)
     {
@@ -87,6 +90,7 @@ internal sealed class InstalledModule(string id, string name, string version, st
         Pages = [];
         Workers = [];
         Tasks = [];
+        AiUses = [];
     }
 }
 
@@ -132,7 +136,7 @@ internal static partial class ModuleRules
 
     /// <summary>The first mistake in what the module says about itself, or null.</summary>
     public static string? FindMistake(string id, RuentisModule module, IReadOnlyList<ModulePermission> permissions, IReadOnlyList<ModulePage> pages, IReadOnlyList<Type> workers,
-        IReadOnlyList<ModuleTask> tasks, string webFolder)
+        IReadOnlyList<ModuleTask> tasks, IReadOnlyList<ModuleAiUse> aiUses, string webFolder)
     {
         if (module.Id != id)
         {
@@ -183,6 +187,11 @@ internal static partial class ModuleRules
         if (tasks.GroupBy(t => t.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } taskTwice)
         {
             return $"The task '{taskTwice.Key}' is there twice.";
+        }
+
+        if (aiUses.Any(u => !Enum.IsDefined(u.Function) || !IsText(u.Purpose)) || aiUses.GroupBy(u => u.Function).Any(g => g.Count() > 1))
+        {
+            return "What it uses AI for needs a text in both languages, once for each function.";
         }
 
         return workers.FirstOrDefault(w => !typeof(IModuleWorker).IsAssignableFrom(w) || w.IsAbstract) is { } worker

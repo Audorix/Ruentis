@@ -7,6 +7,12 @@ public enum AiCapability
 
     /// <summary>Speech to text (Phase 91). Its limit and usage count seconds of audio instead of tokens.</summary>
     Speech = 2,
+
+    /// <summary>Conversations with tools and answers of a fixed form (Phase 175). Used by optional modules.</summary>
+    Assistants = 3,
+
+    /// <summary>Texts as numbers, for search by meaning (Phase 175). Used by optional modules.</summary>
+    Embeddings = 4,
 }
 
 /// <summary>Whose provider an organization uses. Without a setting, a capability is off.</summary>
