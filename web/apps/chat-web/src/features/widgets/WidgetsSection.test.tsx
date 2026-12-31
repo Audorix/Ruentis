@@ -166,6 +166,36 @@ describe('WidgetsSection', () => {
     expect(within(test).queryByTitle('Test conversation with Shop')).not.toBeInTheDocument();
   });
 
+  it('offers Romanian for the chat window and tries the chat in it (Phase 178)', async () => {
+    let testBody: unknown = null;
+    let saved: unknown = null;
+    mockFetch({
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
+      [`GET /api/v1/organizations/${org}/widgets`]: () => json(200, [{ ...widget, enabled: true, responders: [ana] }]),
+      [`PUT /api/v1/organizations/${org}/widgets/w-1`]: (init) => {
+        saved = JSON.parse(String(init?.body));
+        return json(200, { ...widget, enabled: true, defaultLanguage: 'ro' });
+      },
+      [`POST /api/v1/organizations/${org}/widgets/w-1/test-session`]: (init) => {
+        testBody = JSON.parse(String(init?.body));
+        return json(200, { token: 'tok-t', expiresAtUtc: '2099-01-01T00:00:00Z', visitorId: 'v-t', displayName: 'Test visitor', identified: false });
+      },
+      'DELETE /api/v1/widget/visitor/session': () => new Response(null, { status: 204 }),
+    });
+    const user = userEvent.setup();
+    render(<WidgetsSection organizationId={org} members={[ana]} />);
+    await user.click(await screen.findByRole('button', { name: 'Configure' }));
+    const editor = screen.getByRole('form', { name: 'Settings of Shop' });
+    await user.selectOptions(within(editor).getByLabelText('Language'), 'Română');
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
+    expect(await within(editor).findByText('Saved.')).toBeInTheDocument();
+    expect(saved).toMatchObject({ defaultLanguage: 'ro' });
+
+    await user.click(within(editor).getByRole('button', { name: 'Start a test conversation' }));
+    expect((await within(editor).findByTitle('Test conversation with Shop')).getAttribute('src')).toContain('&lang=ro&test=1');
+    expect(testBody).toEqual({ language: 'ro' });
+  });
+
   it('asks to switch the widget on before testing (Phase 57)', async () => {
     mockFetch({
       'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),

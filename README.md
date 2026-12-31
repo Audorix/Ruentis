@@ -81,7 +81,7 @@ If Ruentis is useful to you, a star helps other people find it. Questions and pr
   are never saved.
 - **Organizations:** members with roles, invitations, workspaces, **channels** (public or private),
   **teams**, **guests** in **partner rooms**, and organization-specific settings.
-- **Website chat:** embed a chat on any website with one script tag or a React component.
+- **Website chat:** embed a chat on any website with one script tag or a React component. The chat window speaks English, Spanish and Romanian.
   - Visitors can be anonymous or identified by a token your server signs.
   - Members answer in their normal chat.
   - Support agents work an inbox with subjects, assignment, internal notes and open, pending or

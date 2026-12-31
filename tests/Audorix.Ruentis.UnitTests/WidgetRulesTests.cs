@@ -154,6 +154,15 @@ public sealed class WidgetRulesTests
         Assert.True(limiter.TryAcquire("k", 2, TimeSpan.FromMinutes(1)));
     }
 
+    [Theory]
+    [InlineData("ro", "ro")]
+    [InlineData(" ES ", "es")]
+    [InlineData("auto", "en")]
+    [InlineData("fr", "en")]
+    [InlineData(null, "en")]
+    public void A_visitor_gets_a_language_the_chat_window_has(string? asked, string expected) =>
+        Assert.Equal(expected, Widget.VisitorLanguage(asked));
+
     private static string Encode(string json) => IdentityTokens.Base64UrlEncode(Encoding.UTF8.GetBytes(json));
 
     private static string Forge(string header, DateTimeOffset now) =>

@@ -51,6 +51,7 @@ Follow [docs/development/getting-started.md](docs/development/getting-started.md
   (all other pages and dialogs; `startTexts.test.ts` tells you when a text is in the wrong file), or the files of an
   area that loads its texts on demand: `locales/admin/{en,es}.json` (administration) and
   `locales/setup/{en,es}.json` (setup wizard), registered in `src/i18n/i18n.ts`;
+- texts of the website chat window (`embed` in `locales/pages/{en,es}.json`) also in Romanian: `src/embed/locales/ro.json`;
 - API error titles in `src/Api/Audorix.Ruentis.Api/Resources/Localization/ErrorMessages*.resx`.
 
 New error codes are lower_snake_case, stable, and get translations.

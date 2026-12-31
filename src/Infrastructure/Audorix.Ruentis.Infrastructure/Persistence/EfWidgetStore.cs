@@ -169,6 +169,15 @@ internal sealed class IdentityVisitorAccounts(UserManager<RuentisUser> users, Ru
         profile?.Rename(displayName, time.GetUtcNow());
     }
 
+    public async Task ChangeLanguageAsync(Guid userId, string language, CancellationToken cancellationToken)
+    {
+        var profile = await db.UserProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken).ConfigureAwait(false);
+        if (profile is not null && profile.UiLanguage != language)
+        {
+            profile.ChangeUiLanguage(language, time.GetUtcNow());
+        }
+    }
+
     public async Task<string> GetLanguageAsync(Guid userId, CancellationToken cancellationToken) =>
-        await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.UiLanguage).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is "es" ? "es" : "en";
+        Widget.VisitorLanguage(await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.UiLanguage).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false));
 }

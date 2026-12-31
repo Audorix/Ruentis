@@ -25,7 +25,7 @@ export interface RuentisWidgetOptions {
   widgetId: string;
   /** A JWT your server signed with the widget's secret (HS256; sub, name, email, aud, iat, exp). */
   identityToken?: string | null;
-  /** "en" or "es"; by default the widget's setting or the visitor's browser. */
+  /** "en", "es" or "ro"; by default the widget's setting or the visitor's browser. */
   language?: string;
   /** Open the chat panel right away. */
   open?: boolean;

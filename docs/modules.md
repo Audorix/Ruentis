@@ -141,6 +141,7 @@ every new message of a visitor and gives it the last messages and what the websi
 - **Say only what every visitor may know.** Only `CustomerId` and `Details` are signed by the website. Anything a visitor writes can be untrue.
 - **`Answer`** sends a text. **`HandOver`** lets people answer from now on, with a last text if you like. An empty answer, an error or more than
   90 seconds hands over too, so when in doubt, hand over.
+- **`Language`** is that of the chat window: `en`, `es` or `ro`. More can follow, so answer in English for one you do not know.
 - **The same question can come again** when a server stops in the middle. The visitor still gets one answer.
 - Nobody of the team watches while it answers. Do not promise anything, and do not change anything a person should decide.
 

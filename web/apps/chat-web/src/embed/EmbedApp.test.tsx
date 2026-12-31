@@ -492,6 +492,14 @@ describe('EmbedApp customer portal (Phase 60)', () => {
     expect(screen.getByLabelText('Write a message')).toBeInTheDocument();
   });
 
+  it('takes Romanian from the settings of the widget (Phase 178)', async () => {
+    mockFetch({
+      [`GET /api/v1/widget/${widgetId}/config?origin=${encodeURIComponent(shop)}`]: () => json(200, { ...config, defaultLanguage: 'ro' }),
+    });
+    render(<EmbedApp widgetId={widgetId} parentOrigin={shop} language="en" bridge={fakeBridge().bridge} realtimeFactory={fakeRealtime} />);
+    expect(await screen.findByRole('button', { name: 'Deschideți chatul' })).toBeInTheDocument();
+  });
+
   it('offers no portal to anonymous visitors', async () => {
     mockFetch({
       [`GET /api/v1/widget/${widgetId}/config?origin=${encodeURIComponent(shop)}`]: () => json(200, config),

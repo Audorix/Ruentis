@@ -79,6 +79,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Service accounts can post in channels (Phase 177).** Choose the channels for each account; it cannot read there and posts nowhere else.
   A repeated request does not post twice. Channel managers can stop an account in their channel. Existing accounts post nowhere until you
   choose a channel. See [the guide](docs/service-accounts.md) and [Phase 177](docs/releases/phase-177-service-accounts-post.md).
+- **Website chat in Romanian (Phase 178).** Visitors with a Romanian browser see it by themselves, or choose it in the settings. The line under
+  emailed answers now follows the customer's language too. The app for your team stays in English and Spanish. See
+  [Phase 178](docs/releases/phase-178-website-chat-in-romanian.md).
 
 ### Security
 

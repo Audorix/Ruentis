@@ -29,7 +29,7 @@ export function Layout({ identityToken }: { identityToken: string | null }) {
 | `baseUrl` | Your installation's origin. Its `widget.js` is loaded once per page. |
 | `widgetId` | From the organization's **Website chat** settings. |
 | `identityToken` | Optional. A JWT your **server** signs with the widget's signing secret: HS256, claims `sub` (your user id), `name`, `email`, `aud` (the widget id), `iat`, `exp` (at most one hour later by default). Changing it from a token to `null` ends the visitor session; do that when your user signs out. |
-| `language` | `en` or `es`. Defaults to the widget's setting or the visitor's browser. |
+| `language` | `en`, `es` or `ro`. Defaults to the widget's setting or the visitor's browser. |
 | `open` | Controls whether the panel is open. |
 | `onReady`, `onUnreadChange`, `onOpenChange`, `onError` | Callbacks. |
 

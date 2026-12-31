@@ -320,6 +320,8 @@ public sealed class ImportTests
 
         public Task RenameAsync(Guid userId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task ChangeLanguageAsync(Guid userId, string language, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<string> GetLanguageAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

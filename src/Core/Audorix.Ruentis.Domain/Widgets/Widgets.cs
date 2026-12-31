@@ -21,7 +21,13 @@ public sealed partial class Widget
     public const int TitleMaxLength = 80;
     public const int WelcomeMaxLength = 500;
     public const int MaxOrigins = 20;
-    public static readonly IReadOnlyList<string> Languages = ["auto", "en", "es"];
+
+    /// <summary>Of the chat window. It has more languages than the app: Romanian since Phase 178.</summary>
+    public static readonly IReadOnlyList<string> Languages = ["auto", "en", "es", "ro"];
+
+    /// <summary>The language of a visitor; English for one the chat window does not have.</summary>
+    public static string VisitorLanguage(string? language) =>
+        language?.Trim().ToLowerInvariant() is { } known && known != "auto" && Languages.Contains(known) ? known : "en";
 
     private Widget(Guid id, Guid organizationId, string name, Guid createdByUserId, DateTimeOffset createdAtUtc)
     {

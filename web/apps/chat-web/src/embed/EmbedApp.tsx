@@ -5,6 +5,7 @@ import type { ConversationEntryResponse, MessageAttachmentResponse, UserSummary,
 import { ApiError } from '../shared/api/httpClient';
 import { RichText } from '../shared/richText';
 import { HostBridge, type HostCommand } from './hostBridge';
+import { changeChatLanguage } from './languages';
 import { loadSession, saveSession, widgetApi, type StoredSession } from './widgetApi';
 import { VisitorRealtime } from './visitorRealtime';
 import { VisitorCases } from './VisitorCases';
@@ -77,7 +78,7 @@ type StoredWithSubject = StoredSession & { subject?: string | null };
  * so page views alone never create sessions or count against the anonymous limit.
  */
 export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, languageExplicit = false, bridge, test = false, realtimeFactory }: EmbedAppProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [language, setLanguage] = useState(initialLanguage);
   const [config, setConfig] = useState<WidgetConfigResponse | null | 'unavailable'>(null);
   const [open, setOpen] = useState(false);
@@ -141,8 +142,9 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   useEffect(() => {
     if (!ready || languageExplicit || ready.defaultLanguage === 'auto' || ready.defaultLanguage === language) return;
     setLanguage(ready.defaultLanguage);
-    void i18n.changeLanguage(ready.defaultLanguage);
-  }, [ready, languageExplicit, language, i18n]);
+    // Without a connection the chat stays in the language it has.
+    changeChatLanguage(ready.defaultLanguage).catch(() => undefined);
+  }, [ready, languageExplicit, language]);
 
   // ---- Session --------------------------------------------------------------------------------
   const startSession = useCallback(async (): Promise<StoredWithSubject> => {

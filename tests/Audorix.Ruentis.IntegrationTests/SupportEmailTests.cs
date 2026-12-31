@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Audorix.Ruentis.Application.Abstractions;
 using Audorix.Ruentis.Application.SupportEmail;
+using Audorix.Ruentis.Application.Widgets;
 using Audorix.Ruentis.IntegrationTests.Support;
 using static Audorix.Ruentis.IntegrationTests.Support.ApiSession;
 using static Audorix.Ruentis.IntegrationTests.Support.TestUsers;
@@ -34,15 +36,19 @@ public sealed class SupportEmailTests
         var (ana, anaId) = await SignedInAsync(api, "ana@example.org", "Ana");
         using var _1 = ana;
         var org = await CreateOrganizationAsync(ana);
+        var signingSecret = string.Empty;
         async Task<Guid> WidgetAsync(string name)
         {
-            var id = (await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{org}/widgets", new { name }))).GetProperty("widget").GetProperty("id").GetGuid();
+            var made = await JsonAsync(await ana.PostAsync($"/api/v1/organizations/{org}/widgets", new { name }));
+            var id = made.GetProperty("widget").GetProperty("id").GetGuid();
+            signingSecret = made.GetProperty("signingSecret").GetString()!;
             AssertStatus(HttpStatusCode.OK, await ana.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/widgets/{id}",
                 new { allowedOrigins = new[] { "https://shop.example.org" }, responderIds = new[] { anaId }, enabled = true }));
             return id;
         }
 
         var widget = await WidgetAsync("Shop");
+        var shopSecret = signingSecret;
         var other = await WidgetAsync("Other");
         var saved = await JsonAsync(await ana.SendAsync(HttpMethod.Put, $"/api/v1/organizations/{org}/widgets/{widget}", new { inboundEmail = " Support@Shop.Example.org " }));
         Assert.Equal(Support, saved.GetProperty("inboundEmail").GetString());
@@ -132,6 +138,23 @@ public sealed class SupportEmailTests
         }
 
         Assert.Equal(HttpStatusCode.BadRequest, (await PostRawAsync("not an email at all")).StatusCode);
+
+        // A customer of the website chat reads the line under the answer in the language of the chat window (Phase 178),
+        // also when they first came with another language.
+        using var customer = api.CreateHttpsClient();
+        var token = IdentityTokens.Sign(shopSecret, widget, "u-7", "Ion", "ion@example.org", DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
+        foreach (var language in new[] { "en", "ro" })
+        {
+            var session = await JsonAsync(await customer.PostAsJsonAsync($"/api/v1/widget/{widget}/sessions",
+                new { parentOrigin = "https://shop.example.org", language, identityToken = token }, Ct));
+            customer.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.GetProperty("token").GetString());
+        }
+
+        AssertStatus(HttpStatusCode.Created, await customer.PostAsJsonAsync("/api/v1/widget/visitor/messages", new { clientMessageId = "i1", body = "Unde este comanda?" }, Ct));
+        AssertStatus(HttpStatusCode.OK, await customer.PutAsJsonAsync("/api/v1/widget/visitor/reply-address", new { email = "ion@example.org" }, Ct));
+        var chat = (await JsonAsync(await customer.GetAsync("/api/v1/widget/visitor/conversation", Ct))).GetProperty("conversationId").GetGuid();
+        AssertStatus(HttpStatusCode.Created, await ana.PostAsync($"/api/v1/conversations/{chat}/messages", new { clientMessageId = "r2", body = "Azi." }));
+        Assert.Contains("Răspundeți la acest e-mail pentru a continua cazul nr. ", (await WaitForReplyAsync(api, 2)).TextBody, StringComparison.Ordinal);
     }
 
     [Fact]

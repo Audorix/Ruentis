@@ -731,7 +731,7 @@ These endpoints are for the embedded chat. Most integrations need only the loade
 
 - `GET /api/v1/widget/{widgetId}/config`: public appearance of an enabled widget.
 - `POST /api/v1/widget/{widgetId}/sessions` with `{ parentOrigin, language, identityToken? }`
-  → `{ token, expiresAtUtc, … }`. Send the token as `Authorization: Bearer` to the `/api/v1/widget/visitor/*`
+  → `{ token, expiresAtUtc, … }`. `language` is `en`, `es` or, since Phase 178, `ro`; any other means `en`. Send the token as `Authorization: Bearer` to the `/api/v1/widget/visitor/*`
   endpoints, and as `access_token` to the hub `/hubs/widget`.
 - **Identity tokens** are HS256 JWTs your **server** signs with the widget's signing secret.
   - Required claims: `sub`, `aud` (= the widget id), `iat`, `exp`. Optional: `name`, `email`, `details`.

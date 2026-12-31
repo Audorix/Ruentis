@@ -241,6 +241,12 @@ public sealed class WebsiteAssistantTests
         await test.SendAsync("Where are you?");
         var thread = await test.WaitForPeopleAsync();
         Assert.Equal("Eso no lo sé. Te responderá una persona.", Messages(thread)[^1].GetProperty("body").GetString());
+
+        // The assistant hears about Romanian too (Phase 178).
+        session = await JsonAsync(await shop.Ana.PostAsync($"{shop.Widgets}/{shop.Widget}/test-session", new { language = "ro" }));
+        using var romanian = new Visit(VisitorClient(api, session.GetProperty("token").GetString()!));
+        await romanian.SendAsync("Unde sunteți?");
+        Assert.Equal("Nu știu acest lucru. Vă va răspunde o persoană.", Messages(await romanian.WaitForPeopleAsync())[^1].GetProperty("body").GetString());
     }
 
     private static Dictionary<string, string?> With(ModuleTests.ModuleFolder folder) => new()

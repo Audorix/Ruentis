@@ -19,7 +19,7 @@ public interface IModuleWebsiteAssistant
     Task<ModuleWebsiteReply> AnswerAsync(ModuleWebsiteQuestion question, CancellationToken cancellationToken);
 }
 
-/// <param name="Language">Of the chat window: <c>en</c> or <c>es</c>. The visitor may write in another one.</param>
+/// <param name="Language">Of the chat window: <c>en</c>, <c>es</c> or <c>ro</c>, and perhaps more later. The visitor may write in another one.</param>
 /// <param name="IsTest">An owner tries the chat from its settings.</param>
 /// <param name="Messages">The last 30 messages with a text, the newest one last.</param>
 public sealed record ModuleWebsiteQuestion(

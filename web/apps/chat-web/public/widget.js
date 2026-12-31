@@ -4,7 +4,7 @@
  *
  *   <script src="https://chat.example.org/widget.js" data-widget-id="WIDGET-ID" async></script>
  *
- * Optional attributes: data-language="en|es", data-open="true".
+ * Optional attributes: data-language="en|es|ro", data-open="true".
  * JavaScript API (after load, or queue calls with window.RuentisWidget = window.RuentisWidget || [];):
  *   RuentisWidget.init({ widgetId, identityToken, language, open })
  *   RuentisWidget.identify(identityToken)   // a JWT your server signed (HS256, widget secret)

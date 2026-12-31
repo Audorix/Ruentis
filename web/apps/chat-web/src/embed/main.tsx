@@ -1,14 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './embed.css';
-import i18n, { initI18n, loadTextSections, toSupportedLanguage } from '../i18n/i18n';
 import { EmbedApp } from './EmbedApp';
 import { HostBridge, resolveParentOrigin } from './hostBridge';
+import { changeChatLanguage, initChatTexts, toChatLanguage } from './languages';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-await initI18n();
-await loadTextSections('pages');
+await initChatTexts();
 
 const search = new URLSearchParams(window.location.search);
 const widgetId = search.get('widget') ?? '';
@@ -16,8 +15,8 @@ const parentOrigin = resolveParentOrigin(search);
 const requested = search.get('lang');
 // Phase 57: framed by the widget settings for the owner's test conversation.
 const test = search.get('test') === '1';
-const language = requested ? toSupportedLanguage(requested) : toSupportedLanguage(navigator.language);
-await i18n.changeLanguage(language);
+const language = toChatLanguage(requested || navigator.language);
+await changeChatLanguage(language);
 
 const container = document.getElementById('root');
 if (container && GUID.test(widgetId) && parentOrigin) {

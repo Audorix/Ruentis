@@ -237,6 +237,7 @@ function WidgetEditor({
             <option value="auto">{t('widgets.languages.auto')}</option>
             <option value="en">English</option>
             <option value="es">Español</option>
+            <option value="ro">Română</option>
           </select>
         </div>
       </div>

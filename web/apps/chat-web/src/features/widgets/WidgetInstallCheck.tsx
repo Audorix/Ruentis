@@ -98,11 +98,13 @@ export function WidgetTestPanel({ organizationId, widget }: { organizationId: st
     if (session) void api.endTestSession(session.token);
   }, [session]);
 
+  // As visitors see it; with "Visitor's browser" in the owner's language.
+  const language = widget.defaultLanguage === 'auto' ? i18n.language : widget.defaultLanguage;
   const start = async () => {
     setError(null);
     setBusy(true);
     try {
-      const started = await api.startTestSession(organizationId, widget.id, i18n.language);
+      const started = await api.startTestSession(organizationId, widget.id, language);
       setTestCase(null);
       setSession(started);
       setRun((n) => n + 1);
@@ -117,7 +119,7 @@ export function WidgetTestPanel({ organizationId, widget }: { organizationId: st
   const caseLink = testCase
     ? `/support?org=${encodeURIComponent(organizationId)}&id=${encodeURIComponent(testCase.conversationId)}${testCase.waiting ? '&queue=waiting' : ''}`
     : null;
-  const src = `${origin}/embed.html?widget=${encodeURIComponent(widget.id)}&parent=${encodeURIComponent(origin)}&lang=${encodeURIComponent(i18n.language)}&test=1`;
+  const src = `${origin}/embed.html?widget=${encodeURIComponent(widget.id)}&parent=${encodeURIComponent(origin)}&lang=${encodeURIComponent(language)}&test=1`;
 
   return (
     <section className="cx-widget-test mt-4" aria-labelledby="widget-test-title">

@@ -16,6 +16,11 @@ public sealed class NotesWebsiteAssistant(NoteStore notes) : IModuleWebsiteAssis
             .Where(n => words.Any(w => CultureInfo.InvariantCulture.CompareInfo.IndexOf(n, w, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0))
             .Take(3).ToList();
         return found.Count > 0 ? ModuleWebsiteReply.Answer(string.Join("\n\n", found))
-            : ModuleWebsiteReply.HandOver(question.Language == "es" ? "Eso no lo sé. Te responderá una persona." : "I do not know that. A person will answer you.");
+            : ModuleWebsiteReply.HandOver(question.Language switch
+            {
+                "es" => "Eso no lo sé. Te responderá una persona.",
+                "ro" => "Nu știu acest lucru. Vă va răspunde o persoană.",
+                _ => "I do not know that. A person will answer you.", // Also for languages added later.
+            });
     }
 }

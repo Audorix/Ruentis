@@ -131,7 +131,10 @@ public interface IVisitorAccounts
 
     Task RenameAsync(Guid userId, string displayName, CancellationToken cancellationToken);
 
-    /// <summary>The language of the account's texts: <c>en</c> or <c>es</c>.</summary>
+    /// <summary>A returning customer uses the chat window in this language now.</summary>
+    Task ChangeLanguageAsync(Guid userId, string language, CancellationToken cancellationToken);
+
+    /// <summary>The language of the visitor's chat window, see <see cref="Widget.VisitorLanguage"/>.</summary>
     Task<string> GetLanguageAsync(Guid userId, CancellationToken cancellationToken);
 }
 

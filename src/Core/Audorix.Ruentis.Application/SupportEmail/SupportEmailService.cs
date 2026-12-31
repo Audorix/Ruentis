@@ -219,9 +219,8 @@ public sealed partial class SupportEmailService(
         var author = (await conversations.DescribeAsync([entry], cancellationToken).ConfigureAwait(false))[0].Actor?.DisplayName;
         var reference = conversation.CaseNumber is { } number ? $"[#{number}] " : string.Empty;
         var topic = conversation.EmailSubject is { } subject ? (subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? subject : "Re: " + subject) : widget.Title;
-        var footer = (entry.TranslatedTo is null ? "\n\n--\n" : "\n\n--\nThis answer was translated. ") + (conversation.CaseNumber is { } n
-            ? $"Reply to this email to continue case #{n}."
-            : "Reply to this email to continue.");
+        var footer = "\n\n--\n" + Footer(await accounts.GetLanguageAsync(conversation.CreatedByUserId, cancellationToken).ConfigureAwait(false),
+            conversation.CaseNumber, entry.TranslatedTo is not null);
         var body = entry.Body + footer;
         var threadIds = conversation.LastEmailMessageId is { } last ? new[] { last } : [];
         await sender.SendAsync(new EmailMessage(to, reference + topic, body, "<p>" + System.Net.WebUtility.HtmlEncode(entry.Body).Replace("\n", "<br>", StringComparison.Ordinal)
@@ -308,6 +307,18 @@ public sealed partial class SupportEmailService(
         return string.Join('\n', kept).Trim();
     }
 
+    /// <summary>In the language of the chat window the customer used; English for those who wrote by email.</summary>
+    public static string Footer(string language, long? caseNumber, bool translated)
+    {
+        var (note, reply, replyToCase) = language switch
+        {
+            "es" => ("Esta respuesta se tradujo.", "Responde a este correo para continuar.", "Responde a este correo para continuar con el caso #{0}."),
+            "ro" => ("Acest răspuns a fost tradus.", "Răspundeți la acest e-mail pentru a continua.", "Răspundeți la acest e-mail pentru a continua cazul nr. {0}."),
+            _ => ("This answer was translated.", "Reply to this email to continue.", "Reply to this email to continue case #{0}."),
+        };
+        return (translated ? note + " " : string.Empty) + (caseNumber is { } number ? string.Format(System.Globalization.CultureInfo.InvariantCulture, replyToCase, number) : reply);
+    }
+
     private static string Shorten(string? text, int max)
     {
         var value = (text ?? string.Empty).Trim();
@@ -320,6 +331,6 @@ public sealed partial class SupportEmailService(
     [GeneratedRegex(@"\[#(\d{1,18})\]", RegexOptions.CultureInvariant)]
     private static partial Regex CaseInSubject();
 
-    [GeneratedRegex(@"^(On .{4,200} wrote:|El .{4,200} escribió:)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(On .{4,200} wrote:|El .{4,200} escribió:|(În|Pe data de) .{4,200} a scris:)$", RegexOptions.CultureInvariant)]
     private static partial Regex QuoteHeader();
 }

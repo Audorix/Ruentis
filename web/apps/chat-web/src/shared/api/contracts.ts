@@ -1062,7 +1062,7 @@ export interface SessionResponse {
 // ---- Website widgets (Phase 10) ------------------------------------------------------------
 
 export type WidgetPosition = 'right' | 'left';
-export type WidgetLanguage = 'auto' | 'en' | 'es';
+export type WidgetLanguage = 'auto' | 'en' | 'es' | 'ro';
 
 /** A widget as its organization's managers see it; the signing secret is never included. */
 export interface WidgetResponse {

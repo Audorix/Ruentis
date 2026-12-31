@@ -1000,6 +1000,12 @@ public sealed class BusinessTests
         // Tests work for widgets that only serve signed-in customers, and end with their session.
         AssertStatus(HttpStatusCode.OK, await ana.SendAsync(HttpMethod.Put, widgetPath, new { allowAnonymous = false }));
         AssertStatus(HttpStatusCode.OK, await ana.PostAsync($"{widgetPath}/test-session", new { language = "es" }));
+
+        // The chat window also has Romanian (Phase 178); the app does not.
+        AssertStatus(HttpStatusCode.OK, await ana.SendAsync(HttpMethod.Put, widgetPath, new { defaultLanguage = "ro" }));
+        Assert.Equal("ro", (await JsonAsync(await real.GetAsync($"/api/v1/widget/{widget}/config", Ct))).GetProperty("defaultLanguage").GetString());
+        AssertStatus(HttpStatusCode.OK, await ana.PostAsync($"{widgetPath}/test-session", new { language = "ro" }));
+        Assert.Equal("widget_language_invalid", await ErrorCodeAsync(await ana.SendAsync(HttpMethod.Put, widgetPath, new { defaultLanguage = "fr" })));
         AssertStatus(HttpStatusCode.NoContent, await tester.DeleteAsync("/api/v1/widget/visitor/session", Ct));
         AssertStatus(HttpStatusCode.Unauthorized, await tester.GetAsync("/api/v1/widget/visitor/conversation", Ct));
 

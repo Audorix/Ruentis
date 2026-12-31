@@ -298,12 +298,13 @@ public sealed class VisitorService(
 
         var options = settings.Value;
         var now = time.GetUtcNow();
-        var lang = language?.Trim().ToLowerInvariant() is "es" ? "es" : "en";
+        var lang = Widget.VisitorLanguage(language);
         Visitor visitor;
         if (!string.IsNullOrWhiteSpace(identityToken))
         {
             var identity = Verify(widget, identityToken, now);
             visitor = await store.FindVisitorBySubjectAsync(widget.Id, identity.Subject, cancellationToken).ConfigureAwait(false) ?? await CreateIdentifiedAsync(widget, identity, lang, now, cancellationToken).ConfigureAwait(false);
+            await accounts.ChangeLanguageAsync(visitor.UserId, lang, cancellationToken).ConfigureAwait(false);
             await ApplyAsync(visitor, identity, now, cancellationToken).ConfigureAwait(false);
         }
         else
@@ -449,7 +450,7 @@ public sealed class VisitorService(
         }
 
         var now = time.GetUtcNow();
-        var lang = language?.Trim().ToLowerInvariant() is "es" ? "es" : "en";
+        var lang = Widget.VisitorLanguage(language);
         var userId = Guid.CreateVersion7(now);
         await accounts.CreateAsync(userId, TestVisitorName, lang, cancellationToken).ConfigureAwait(false);
         var visitor = Visitor.CreateTest(Guid.CreateVersion7(now), widget.Id, userId, TestVisitorName, now);

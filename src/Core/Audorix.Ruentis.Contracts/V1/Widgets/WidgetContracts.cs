@@ -5,7 +5,7 @@ namespace Audorix.Ruentis.Contracts.V1.Widgets;
 
 /// <summary>A website widget as its organization's managers see it. The signing secret is never included.</summary>
 /// <param name="Position"><c>right</c> or <c>left</c>.</param>
-/// <param name="DefaultLanguage"><c>auto</c>, <c>en</c> or <c>es</c>.</param>
+/// <param name="DefaultLanguage"><c>auto</c>, <c>en</c>, <c>es</c> or <c>ro</c>.</param>
 /// <param name="AllowedOrigins">Exact origins allowed to embed the widget, e.g. <c>https://shop.example.org</c>.</param>
 public sealed record WidgetResponse(
     Guid Id,

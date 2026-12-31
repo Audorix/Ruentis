@@ -141,7 +141,8 @@ export async function initI18n(): Promise<typeof i18n> {
     .init({
       resources,
       partialBundledLanguages: true,
-      supportedLngs: [...supportedLanguages],
+      // Romanian belongs to the website chat only, which brings its texts (embed/languages.ts).
+      supportedLngs: [...supportedLanguages, 'ro'],
       fallbackLng: fallbackLanguage,
       load: 'languageOnly',
       interpolation: { escapeValue: false },
