@@ -1,7 +1,7 @@
 # Phase 148: The Ruentis website
 
-The website for `ruentis.com` and `ruentis.app` is built. **It is not online yet**: that needs the owner's steps below. Nothing
-changes for installations, and the product itself keeps its old name until Phase 149.
+The website for `ruentis.com` and `ruentis.app` is built and online (checked on 1 January 2027). The owner's steps below are still open.
+Nothing changes for installations.
 
 The website has its own repository, [Audorix.KnockTwice.Web](https://github.com/Audorix/Audorix.KnockTwice.Web). Its README
 describes the settings, the DNS records and the checks after going online.
@@ -26,9 +26,8 @@ describes the settings, the DNS records and the checks after going online.
 
 ## Open, for the owner
 
-- [ ] Hosting for the website, with a certificate for `ruentis.com`, `ruentis.app` and `www.` of both.
-- [ ] DNS records for these four names. `ruentis.com` and `ruentis.app` reach the server and show "Coming Soon" (29 December
-      2026); the two `www.` names are missing. The steps are in `docs/windows-server.md` in the website's repository.
+- [x] Hosting for the website, with a certificate for `ruentis.com` and `ruentis.app`.
+- [ ] DNS records and a certificate for the two `www.` names, and sending visitors from `http://` to `https://`. The steps are in `docs/windows-server.md` in the website's repository.
 - [ ] A mailbox and an SMTP account for the contact form.
 - [ ] Approval of both privacy texts, which are marked as drafts: how long inquiries are kept, and the company's name, address and
       email for privacy requests. The app stores do not accept a draft.
