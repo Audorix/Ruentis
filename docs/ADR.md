@@ -1675,3 +1675,25 @@ whether a change made answers better (Phase 99).
 question up to three. Searching reads all sources of the organization each time, which is fine for the 200 that are possible.
 
 See the [Phase 99 record](releases/phase-99-answers-with-sources.md).
+
+## ADR-091: The AI names topics, the server counts them
+
+**Context:** People in support want to know what the cases are about and what becomes more, without showing anybody cases they may not see
+(Phase 100).
+
+**Decision:**
+
+- *The AI only names.* It gives each case one topic. Counting, comparing and linking is done by the server, so the numbers are right for the cases
+  behind them, and each number can be checked by opening these cases.
+- *Counted at every reading.* A report stores which case has which topic, not the totals. What the reader may see is asked again each time, in
+  the same way as for the inbox.
+- *Sentences are all or nothing.* A sentence about a topic may repeat something from any case. It is shown only while the reader may see every case
+  of the report.
+- *Both periods in one report.* Topics named on different days would not match. The period before is sorted again together with the new one.
+- *A report belongs to one person.* Sharing it would need a rule for readers with different rights; everybody can make their own.
+- *On request, with a permission of its own.* Hundreds of cases are sent at once, which is a different decision than help with one case.
+- *Tags only by hand.* A tag changes the case for everyone and is used in filters. Whoever manages the cases decides.
+
+**Consequences:** Every report costs again, also for cases that were sorted before. The numbers of an old report can become smaller.
+
+See the [Phase 100 record](releases/phase-100-support-insights.md).

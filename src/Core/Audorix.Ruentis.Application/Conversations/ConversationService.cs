@@ -99,6 +99,9 @@ public interface IConversationStore
     Task<IReadOnlyDictionary<Guid, ConversationEvent>> ListEdgeMessagesAsync(
         IReadOnlyCollection<Guid> conversationIds, bool newest, CancellationToken cancellationToken);
 
+    /// <summary>The first live main-timeline messages of a conversation, oldest first (Phase 100).</summary>
+    Task<IReadOnlyList<ConversationEvent>> ListFirstMessagesAsync(Guid conversationId, int limit, CancellationToken cancellationToken);
+
     /// <summary>Per assignee: how many of the organization's website conversations they have open and pending (Phase 54).</summary>
     Task<IReadOnlyDictionary<Guid, SupportLoad>> CountSupportLoadAsync(Guid organizationId, CancellationToken cancellationToken);
 

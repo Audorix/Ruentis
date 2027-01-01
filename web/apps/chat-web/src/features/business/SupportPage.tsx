@@ -40,6 +40,7 @@ import { CaseHelpBar, useCaseHelp, type CaseHelp } from './CaseHelp';
 import { CaseTicket } from './CaseTicket';
 import { CaseTags, fillSavedReply, PriorityChip, PrioritySelect, SavedReplies } from './CaseTools';
 import { DueChip, SupportOverview } from './SupportOverview';
+import { SupportTopics } from './SupportTopics';
 
 /** Organizations whose support inbox the user works: support agents and owners/administrators. */
 export { supportOrganizations } from '../../app/navigationRules';
@@ -199,6 +200,7 @@ function MobileSupport() {
         )}
         {organizationId && <SupportOverview organizationId={organizationId} />}
 {organizationId && <SupportAgents organizationId={organizationId} userId={user?.id} />}
+        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} />}
       </header>
 
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
@@ -634,6 +636,7 @@ function DesktopSupport() {
               <NavIcon name={inboxExpanded ? 'back' : 'list'} size={17} />
           {t(inboxExpanded ? 'support.desktop.collapseInbox' : 'support.desktop.expandInbox')}
         </button>
+        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} />}
       </div>
 
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}

@@ -1409,6 +1409,40 @@
       "missing": "No está en el conocimiento aprobado: {{text}}",
       "sources_one": "{{count}} fuente",
       "sources_other": "{{count}} fuentes"
+    },
+    "topics": {
+      "button": "Temas",
+      "title": "Temas de los casos",
+      "hint": "La IA da un tema a cada caso que puedes ver. Ruentis los cuenta y los compara con el periodo anterior.",
+      "period": "Periodo",
+      "days": "los últimos {{count}} días",
+      "start": "Buscar temas",
+      "again": "Buscar temas otra vez",
+      "sends": "Envía el comienzo de hasta 500 casos a {{receiver}}, sin las notas internas. Sustituye tu último informe.",
+      "running": "{{sorted}} de {{total}} casos clasificados…",
+      "stop": "Detener",
+      "delete": "Eliminar el informe",
+      "summary_one": "{{count}} caso",
+      "summary_other": "{{count}} casos",
+      "before": "{{count}} en el periodo anterior",
+      "of": "Últimos {{days}} días, a {{date}}. Escrito por IA: un caso puede estar en un tema equivocado.",
+      "partial": "Solo se usaron los 500 casos más recientes, así que no hay comparación.",
+      "stopped": "El informe no se terminó. Estos son los casos clasificados hasta ahora.",
+      "other_one": "{{count}} caso sin tema",
+      "other_other": "{{count}} casos sin tema",
+      "more": "{{count}} más que antes",
+      "fewer": "{{count}} menos que antes",
+      "same": "igual que antes",
+      "new": "nuevo",
+      "gone": "ya no hay",
+      "show": "Casos más recientes",
+      "case": "Caso #{{number}}",
+      "tag_one": "Añadir como etiqueta a {{count}} caso",
+      "tag_other": "Añadir como etiqueta a {{count}} casos",
+      "tagNamed": "Añadir «{{topic}}» como etiqueta a sus casos",
+      "tagged_one": "Etiqueta añadida a {{count}} caso.",
+      "tagged_other": "Etiqueta añadida a {{count}} casos.",
+      "kept": "Solo tú ves este informe. Se elimina después de 30 días."
     }
   },
   "business": {
@@ -2440,6 +2474,16 @@
       "off": "Dejar de permitir ayuda en los casos de soporte",
       "confirmTitle": "¿Permitir la ayuda en los casos de soporte?",
       "confirmText": "Cuando alguien lo pide, los mensajes del caso se envían al proveedor, y para un resumen o una nota de traspaso también las notas internas. Pueden contener datos personales de sus clientes: compruebe si tiene que informarles. Los borradores pueden tener errores y hay que leerlos antes de enviarlos."
+    },
+    "supportReports": {
+      "title": "Temas de los casos de soporte",
+      "hint": "Quienes trabajan en soporte pueden averiguar de qué tratan los casos que ven, y qué temas aumentaron o disminuyeron. Eligen un periodo. No se envía nada al proveedor hasta que alguien lo pide.",
+      "isOn": "Activado: se pueden buscar los temas de los casos de soporte.",
+      "isOff": "Desactivado: no se envían casos de soporte para buscar temas.",
+      "on": "Permitir buscar temas",
+      "off": "Dejar de permitir buscar temas",
+      "confirmTitle": "¿Permitir buscar los temas de los casos de soporte?",
+      "confirmText": "Cada vez que alguien lo pide, se envía al proveedor el comienzo de hasta 500 casos: lo primero que escribieron los clientes, con el asunto y las etiquetas, sin las notas internas. Puede contener datos personales de sus clientes: compruebe si tiene que informarles."
     }
   },
   "reporting": {
@@ -2699,7 +2743,10 @@
     "knowledge_question_too_long": "Es demasiado largo: una pregunta puede tener 1000 caracteres y la respuesta esperada, 2000.",
     "knowledge_test_limit": "Una organización puede tener como máximo 50 preguntas de prueba.",
     "knowledge_test_empty": "Añada primero una pregunta de prueba.",
-    "knowledge_test_running": "Las preguntas ya se están haciendo."
+    "knowledge_test_running": "Las preguntas ya se están haciendo.",
+    "support_report_empty": "En este periodo no hay casos que puedas ver.",
+    "support_report_running": "Tu informe ya se está preparando.",
+    "support_report_not_found": "Este informe o tema ya no existe."
   },
   "bots": {
     "title": "Bots y asistentes de IA",

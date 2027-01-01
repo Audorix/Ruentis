@@ -9194,6 +9194,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/ai/assistants/support-reports": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Lets people in support have the topics of the cases they see found, or not (owners). Off at first: each report sends the beginning of up to 500 cases.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSupportReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ai/assistants": {
       "get": {
         "tags": [
@@ -10665,6 +10706,139 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/KnowledgeTestsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/support/report": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "The caller's report about the topics of support cases, counted from the cases they may see now, and whether they can have a new one. Deleted after 30 days.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReportsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Has AI name a topic for the cases of the last days that the caller may see, and of as many days before, in the background. At most 500 cases. Replaces the caller's earlier report.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSupportReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReportsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Stops and deletes the caller's report. Tags stay.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/support/report/tags": {
+      "post": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Adds a topic as a tag to its cases in the period (people who manage support cases).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagSupportTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagSupportTopicResponse"
                 }
               }
             }
@@ -19088,6 +19262,10 @@
             "default": false
           },
           "supportHelp": {
+            "type": "boolean",
+            "default": false
+          },
+          "supportReports": {
             "type": "boolean",
             "default": false
           }
@@ -29063,6 +29241,17 @@
           }
         }
       },
+      "SetSupportReportsRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetSupportStatusRequest": {
         "required": [
           "status"
@@ -29416,6 +29605,28 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "StartSupportReportRequest": {
+        "required": [
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30152,6 +30363,139 @@
           }
         }
       },
+      "SupportReportResponse": {
+        "required": [
+          "state",
+          "days",
+          "startedAtUtc",
+          "model",
+          "total",
+          "sorted",
+          "partial",
+          "cases",
+          "before",
+          "other",
+          "topics",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sorted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "cases": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "before": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "other": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportTopicResponse"
+            }
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SupportReportsResponse": {
+        "required": [
+          "report",
+          "reason",
+          "receiver",
+          "canTag"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SupportReportResponse"
+              }
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receiver": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiReceiverResponse"
+              }
+            ]
+          },
+          "canTag": {
+            "type": "boolean"
+          }
+        }
+      },
       "SupportTagResponse": {
         "required": [
           "tag",
@@ -30215,6 +30559,88 @@
           }
         }
       },
+      "SupportTopicCaseResponse": {
+        "required": [
+          "conversationId",
+          "caseNumber",
+          "subject"
+        ],
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SupportTopicResponse": {
+        "required": [
+          "topic",
+          "about",
+          "cases",
+          "before",
+          "untagged",
+          "newest"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "about": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cases": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "before": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "untagged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "newest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportTopicCaseResponse"
+            }
+          }
+        }
+      },
       "SupportTranslationResponse": {
         "required": [
           "customerLanguage"
@@ -30226,6 +30652,36 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TagSupportTopicRequest": {
+        "required": [
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TagSupportTopicResponse": {
+        "required": [
+          "cases"
+        ],
+        "type": "object",
+        "properties": {
+          "cases": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

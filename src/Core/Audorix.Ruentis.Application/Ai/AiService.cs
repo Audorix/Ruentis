@@ -256,7 +256,28 @@ public sealed class AiService(
             new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["supportHelp"] = allowed }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Phase 100: people in support may have topics found for the cases they see. The provider gets the beginning of hundreds of cases.</summary>
+    public async Task SetSupportReportsAsync(Guid userId, Guid organizationId, bool allowed, CancellationToken cancellationToken)
+    {
+        await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        var setting = await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("ai_off");
+        if (setting.SupportReports == allowed)
+        {
+            return;
+        }
+
+        setting.AllowSupportReports(allowed);
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var stopped = allowed ? 0
+            : await jobs.CancelAllAsync(organizationId, AiCapability.Assistants, AiJobKind.SupportReport, "ai_off", time.GetUtcNow().UtcTicks, CancellationToken.None).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.AiSet, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["supportReports"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- Use ---
+
+    public async Task<bool> AllowsSupportReportsAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { SupportReports: true };
 
     public async Task<bool> AllowsSupportHelpAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { SupportHelp: true };

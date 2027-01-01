@@ -92,6 +92,11 @@ public sealed class AiSetting
 
     public void AllowSupportHelp(bool allowed) => SupportHelp = allowed;
 
+    /// <summary>For assistants: people in support may have the topics of many cases at once found (Phase 100).</summary>
+    public bool SupportReports { get; private set; }
+
+    public void AllowSupportReports(bool allowed) => SupportReports = allowed;
+
     /// <summary>Why the last request failed. Changed only in the database.</summary>
     public string? ErrorCode { get; private set; }
 

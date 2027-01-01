@@ -2481,3 +2481,25 @@ body {
 .cx-knowledge-right {
   color: var(--cx-ok);
 }
+
+/* Phase 100: topics of support cases. */
+.cx-support-topics .cx-support-agents-list {
+  right: auto;
+  left: 0;
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+.cx-support-desk-toolbar .cx-support-topics {
+  margin-left: auto;
+}
+
+.cx-support-desk-toolbar .cx-support-topics .cx-support-agents-list {
+  right: 0;
+  left: auto;
+}
+
+.cx-support-topics-list > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--cx-border);
+  overflow-wrap: anywhere;
+}

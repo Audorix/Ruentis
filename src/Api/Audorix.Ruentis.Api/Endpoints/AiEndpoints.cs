@@ -81,6 +81,12 @@ internal static class AiEndpoints
             await service.SetSupportHelpAsync(userId, organizationId, request.Allowed, ct);
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
         }).WithSummary("Lets people who answer support cases have a summary, a reply or a handoff note drafted, or not (owners). Off at first.");
+        assistants.MapPut("/support-reports", async (Guid organizationId, SetSupportReportsRequest request, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
+        {
+            var userId = http.User.RequireUserId();
+            await service.SetSupportReportsAsync(userId, organizationId, request.Allowed, ct);
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
+        }).WithSummary("Lets people in support have the topics of the cases they see found, or not (owners). Off at first: each report sends the beginning of up to 500 cases.");
         MapCapability(assistants,
             AiCapability.Assistants, "assistants", "a short answer of a fixed form");
         MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/embeddings").RequireAuthorization().WithTags("AI"),
@@ -267,7 +273,7 @@ internal static class AiEndpoints
         return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true, setting?.SupportReports == true);
     }
 
     internal static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

@@ -329,6 +329,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("support_help");
 
+                    b.Property<bool>("SupportReports")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("support_reports");
+
                     b.Property<bool>("VoiceNotes")
                         .HasColumnType("INTEGER")
                         .HasColumnName("voice_notes");
@@ -590,6 +594,126 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasDatabaseName("ix_knowledge_test_runs_organization_id");
 
                     b.ToTable("knowledge_test_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Cases")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("cases");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("days");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("error_code");
+
+                    b.Property<long>("FinishedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("finished_at_ticks");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("organization_id");
+
+                    b.Property<bool>("Partial")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("partial");
+
+                    b.Property<long>("StartedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("started_at_ticks");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_support_reports");
+
+                    b.HasIndex("OrganizationId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_support_reports_organization_id_user_id");
+
+                    b.ToTable("support_reports", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReportCase", b =>
+                {
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("report_id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<bool>("Earlier")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("earlier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("position");
+
+                    b.Property<bool>("Sorted")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sorted");
+
+                    b.Property<string>("Topic")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("topic");
+
+                    b.HasKey("ReportId", "ConversationId")
+                        .HasName("pk_support_report_cases");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_support_report_cases_conversation_id");
+
+                    b.ToTable("support_report_cases", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReportTopic", b =>
+                {
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("report_id");
+
+                    b.Property<string>("Topic")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("topic");
+
+                    b.Property<string>("About")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("about");
+
+                    b.HasKey("ReportId", "Topic")
+                        .HasName("pk_support_report_topics");
+
+                    b.ToTable("support_report_topics", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
@@ -6459,6 +6583,43 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_knowledge_test_runs_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReport", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_reports_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReportCase", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_report_cases_conversations_conversation_id");
+
+                    b.HasOne("Audorix.Ruentis.Domain.Ai.SupportReport", null)
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_report_cases_support_reports_report_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReportTopic", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Ai.SupportReport", null)
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_report_topics_support_reports_report_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>

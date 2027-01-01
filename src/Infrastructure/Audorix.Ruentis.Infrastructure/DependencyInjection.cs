@@ -173,6 +173,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Ai.IAiJobStore, EfAiJobStore>();
         services.AddScoped<Application.Ai.IKnowledgeStore, EfKnowledgeStore>();
         services.AddScoped<Application.Ai.IKnowledgeTestStore, EfKnowledgeTestStore>();
+        services.AddScoped<Application.Ai.ISupportReportStore, EfSupportReportStore>();
         services.AddSingleton<Application.Ai.IKnowledgePageReader, Ai.KnowledgePageReader>();
         services.AddHttpClient(Ai.KnowledgePageReader.HttpClientName)
             .RemoveAllLoggers()

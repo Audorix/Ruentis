@@ -24,11 +24,12 @@ internal sealed class EfKnowledgeTestStore(RuentisDbContext db) : IKnowledgeTest
 
     public async Task<IReadOnlyList<KnowledgeTestRunView>> ListRunsAsync(Guid organizationId, CancellationToken cancellationToken)
     {
+        // Running until the worker has noted how it ended, which is a moment after the job is done.
         var runs = await db.KnowledgeTestRuns.AsNoTracking().Where(r => r.OrganizationId == organizationId).OrderByDescending(r => r.StartedAtTicks)
             .Select(r => new
             {
                 Run = r,
-                Running = db.AiJobs.Any(j => j.Id == r.Id && (j.State == AiJobState.Waiting || j.State == AiJobState.Running)),
+                Running = r.FinishedAtTicks == 0 && db.AiJobs.Any(j => j.Id == r.Id && j.State != AiJobState.Cancelled),
                 Total = db.KnowledgeTestResults.Count(x => x.RunId == r.Id),
                 Waiting = db.KnowledgeTestResults.Count(x => x.RunId == r.Id && x.Verdict == KnowledgeVerdict.Waiting),
                 Right = db.KnowledgeTestResults.Count(x => x.RunId == r.Id && x.Verdict == KnowledgeVerdict.Right),

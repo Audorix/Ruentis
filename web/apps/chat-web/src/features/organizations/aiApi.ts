@@ -31,9 +31,9 @@ export const setSupportCases = async (organizationId: string, enabled: boolean) 
 export const allowSpeech = async (organizationId: string, what: 'voiceNotes' | 'recordings', allowed: boolean) =>
   (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'speech')}/${what === 'voiceNotes' ? 'voice-notes' : what}`, { allowed }))!;
 
-/** Meeting notes from a transcript (Phase 95), and drafts in support cases (Phase 97). */
-export const allowAssistants = async (organizationId: string, what: 'meetingNotes' | 'supportHelp', allowed: boolean) =>
-  (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'assistants')}/${what === 'meetingNotes' ? 'meeting-notes' : 'support-help'}`, { allowed }))!;
+/** Meeting notes from a transcript (Phase 95), drafts in support cases (Phase 97), and topics of support cases (Phase 100). */
+export const allowAssistants = async (organizationId: string, what: 'meetingNotes' | 'supportHelp' | 'supportReports', allowed: boolean) =>
+  (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'assistants')}/${{ meetingNotes: 'meeting-notes', supportHelp: 'support-help', supportReports: 'support-reports' }[what]}`, { allowed }))!;
 
 /** Phase 91: an owner's own try-out of speech-to-text. */
 const trialUrl = (organizationId: string) => `${url(organizationId, 'speech')}/trial`;

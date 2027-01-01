@@ -19,6 +19,7 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="Recordings">For <c>speech</c>: members may have long recordings and videos turned into text (Phase 93).</param>
 /// <param name="MeetingNotes">For <c>assistants</c>: people may have meeting notes written from a transcript (Phase 95).</param>
 /// <param name="SupportHelp">For <c>assistants</c>: people who answer support cases may have texts drafted (Phase 97).</param>
+/// <param name="SupportReports">For <c>assistants</c>: people in support may have the topics of their cases found (Phase 100).</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -38,7 +39,8 @@ public sealed record AiCapabilityResponse(
     IReadOnlyList<AiUseResponse>? UsedBy = null,
     bool Recordings = false,
     bool MeetingNotes = false,
-    bool SupportHelp = false);
+    bool SupportHelp = false,
+    bool SupportReports = false);
 
 /// <param name="Name">Of the module.</param>
 /// <param name="Purpose">What it uses AI for, in the language of the request.</param>

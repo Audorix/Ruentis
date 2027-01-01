@@ -85,6 +85,7 @@ internal sealed class EfAccountErasure(RuentisDbContext db, Application.Attachme
             // Phase 79: nobody can download the person's exports any more; the export job erases them.
             await db.ConversationExports.Where(e => e.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(e => e.KeptFromTicks, 0L), cancellationToken).ConfigureAwait(false);
             await db.AiJobs.Where(j => j.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await db.SupportReports.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false); // Phase 100
             await db.DriveConnections.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.SavedMessages.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.SavedSearches.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

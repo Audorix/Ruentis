@@ -1566,6 +1566,46 @@ export interface AiCapabilityResponse {
   meetingNotes?: boolean;
   /** For `assistants`: people who answer support cases may have texts drafted (Phase 97). */
   supportHelp?: boolean;
+  /** For `assistants`: people in support may have the topics of their cases found (Phase 100). */
+  supportReports?: boolean;
+}
+
+/** Phase 100: topics and trends of support cases, only from cases this person may see. */
+export interface SupportReports {
+  report: SupportReport | null;
+  /** Error code: why there cannot be a new one now. */
+  reason: string | null;
+  receiver: AiReceiver | null;
+  canTag: boolean;
+}
+
+export interface SupportReport {
+  state: 'running' | 'done' | 'stopped';
+  days: number;
+  startedAtUtc: string;
+  model: string;
+  /** The period before is included in these two. */
+  total: number;
+  sorted: number;
+  /** Only the newest cases. */
+  partial: boolean;
+  cases: number;
+  /** Null when it cannot be compared. */
+  before: number | null;
+  /** Cases without a topic. */
+  other: number;
+  topics: SupportTopic[];
+  error: string | null;
+}
+
+export interface SupportTopic {
+  topic: string;
+  about: string | null;
+  cases: number;
+  before: number | null;
+  /** Cases that can get it as a tag. */
+  untagged: number;
+  newest: { conversationId: string; caseNumber: number | null; subject: string | null }[];
 }
 
 /** `answer` (Phase 99) is a reply that uses only the approved knowledge. */

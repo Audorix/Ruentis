@@ -46,6 +46,7 @@ internal static class V1Endpoints
         group.MapAiEndpoints();
         Ai.KnowledgeSetup.MapKnowledgeEndpoints(group);
         Ai.KnowledgeTestEndpoints.MapKnowledgeTestEndpoints(group);
+        Ai.SupportReportEndpoints.MapSupportReportEndpoints(group);
         group.MapRecoveryEndpoints();
         group.MapProtectionEndpoints();
         group.MapReportEndpoints();

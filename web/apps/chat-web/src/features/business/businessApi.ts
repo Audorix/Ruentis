@@ -18,6 +18,7 @@ import type {
   SupportPriority,
   SupportStatus,
   SupportMetricsResponse,
+  SupportReports,
   SupportTagResponse,
   SupportTargetsResponse,
   TeamMemberResponse,
@@ -309,6 +310,26 @@ export async function getSupportMetrics(organizationId: string, days: number): P
 
 export async function setSupportTargets(organizationId: string, targets: SupportTargetsResponse): Promise<SupportTargetsResponse> {
   return (await sendJson<SupportTargetsResponse>('PUT', `${org(organizationId)}/support/targets`, targets))!;
+}
+
+// ---- Phase 100: topics of support cases, on request ------------------------------------------------
+
+const report = (organizationId: string) => `${org(organizationId)}/support/report`;
+
+export async function getSupportReport(organizationId: string): Promise<SupportReports> {
+  return (await getJson<SupportReports>(report(organizationId))).body!;
+}
+
+export async function startSupportReport(organizationId: string, days: number, language: string): Promise<SupportReports> {
+  return (await sendJson<SupportReports>('POST', report(organizationId), { days, language }))!;
+}
+
+export async function deleteSupportReport(organizationId: string): Promise<void> {
+  await sendJson('DELETE', report(organizationId));
+}
+
+export async function tagSupportTopic(organizationId: string, topic: string): Promise<number> {
+  return (await sendJson<{ cases: number }>('POST', `${report(organizationId)}/tags`, { topic }))!.cases;
 }
 
 export async function listSupportTags(organizationId: string): Promise<SupportTagResponse[]> {

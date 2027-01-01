@@ -1409,6 +1409,40 @@
       "missing": "Not in the approved knowledge: {{text}}",
       "sources_one": "{{count}} source",
       "sources_other": "{{count}} sources"
+    },
+    "topics": {
+      "button": "Topics",
+      "title": "Topics of the cases",
+      "hint": "AI names a topic for each case you can see. Ruentis counts them and compares them with the period before.",
+      "period": "Period",
+      "days": "the last {{count}} days",
+      "start": "Find topics",
+      "again": "Find topics again",
+      "sends": "Sends the beginning of up to 500 cases to {{receiver}}, without internal notes. Replaces your last report.",
+      "running": "{{sorted}} of {{total}} cases sorted…",
+      "stop": "Stop",
+      "delete": "Delete report",
+      "summary_one": "{{count}} case",
+      "summary_other": "{{count}} cases",
+      "before": "{{count}} in the period before",
+      "of": "Last {{days}} days, as of {{date}}. Written by AI: a case can be under the wrong topic.",
+      "partial": "Only the newest 500 cases were used, so there is no comparison.",
+      "stopped": "The report was not finished. These are the cases sorted so far.",
+      "other_one": "{{count}} case without a topic",
+      "other_other": "{{count}} cases without a topic",
+      "more": "{{count}} more than before",
+      "fewer": "{{count}} fewer than before",
+      "same": "as many as before",
+      "new": "new",
+      "gone": "none any more",
+      "show": "Newest cases",
+      "case": "Case #{{number}}",
+      "tag_one": "Add as a tag to {{count}} case",
+      "tag_other": "Add as a tag to {{count}} cases",
+      "tagNamed": "Add “{{topic}}” as a tag to its cases",
+      "tagged_one": "Tag added to {{count}} case.",
+      "tagged_other": "Tag added to {{count}} cases.",
+      "kept": "Only you see this report. It is deleted after 30 days."
     }
   },
   "business": {
@@ -2440,6 +2474,16 @@
       "off": "Stop allowing help in support cases",
       "confirmTitle": "Allow help in support cases?",
       "confirmText": "When somebody asks, the messages of the case are sent to the provider, and for a summary or a handoff note the internal notes as well. They can contain personal data of your customers: check whether you have to tell them. Drafts can be wrong and have to be read before they are sent."
+    },
+    "supportReports": {
+      "title": "Topics of support cases",
+      "hint": "People in support can find out what the cases they see are about, and which topics became more or less. They choose a period. Nothing is sent to the provider until somebody asks.",
+      "isOn": "On: topics of support cases can be found.",
+      "isOff": "Off: no support cases are sent to find topics.",
+      "on": "Allow finding topics",
+      "off": "Stop finding topics",
+      "confirmTitle": "Allow finding the topics of support cases?",
+      "confirmText": "Each time somebody asks, the beginning of up to 500 cases is sent to the provider: what the customers wrote first, with subject and tags, without internal notes. It can contain personal data of your customers: check whether you have to tell them."
     }
   },
   "reporting": {
@@ -2699,7 +2743,10 @@
     "knowledge_question_too_long": "This is too long: a question can have 1,000 characters, the expected answer 2,000.",
     "knowledge_test_limit": "An organization can have at most 50 test questions.",
     "knowledge_test_empty": "Add a test question first.",
-    "knowledge_test_running": "The questions are already being asked."
+    "knowledge_test_running": "The questions are already being asked.",
+    "support_report_empty": "There are no cases in this period that you can see.",
+    "support_report_running": "Your report is already being made.",
+    "support_report_not_found": "This report or topic is no longer there."
   },
   "bots": {
     "title": "Bots and AI assistants",

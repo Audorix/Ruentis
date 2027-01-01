@@ -640,6 +640,11 @@ internal sealed class EfConversationStore(RuentisDbContext db, TimeProvider time
         return rows.ToDictionary(e => e.ConversationId);
     }
 
+    public async Task<IReadOnlyList<ConversationEvent>> ListFirstMessagesAsync(Guid conversationId, int limit, CancellationToken cancellationToken) =>
+        await db.ConversationEvents.AsNoTracking().Where(e => e.ConversationId == conversationId
+                && e.Kind == ConversationEventKind.Message && e.DeletedAtUtc == null && (e.ThreadRootId == null || e.ShownInConversation))
+            .OrderBy(e => e.Sequence).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Add(SupportNote note) => db.SupportNotes.Add(note);
 
     public async Task<IReadOnlyList<SupportAssignmentEntry>> ListSupportAssignmentsAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken)

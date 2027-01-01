@@ -113,6 +113,12 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Ai.KnowledgeTestResult> KnowledgeTestResults => Set<Domain.Ai.KnowledgeTestResult>();
 
+    public DbSet<Domain.Ai.SupportReport> SupportReports => Set<Domain.Ai.SupportReport>();
+
+    public DbSet<Domain.Ai.SupportReportCase> SupportReportCases => Set<Domain.Ai.SupportReportCase>();
+
+    public DbSet<Domain.Ai.SupportReportTopic> SupportReportTopics => Set<Domain.Ai.SupportReportTopic>();
+
     public DbSet<Domain.Ai.AiUsage> AiUsage => Set<Domain.Ai.AiUsage>();
 
     public DbSet<Domain.Ai.AiJob> AiJobs => Set<Domain.Ai.AiJob>();

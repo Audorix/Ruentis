@@ -128,6 +128,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   it relies on, or says that no answer was found. The agent reads and sends it. Administrators add test questions and ask them before and after a
   change to see what it did to the answers. The mobile app needs a new build.
   See [Phase 99](docs/releases/phase-99-answers-with-sources.md).
+- **Topics of support cases (Phase 100).** On request, AI names a topic for each case you can see. Ruentis counts them, compares them with the
+  period before and shows the newest cases. Topics can be added as tags. Off until an owner allows it.
+  See [Phase 100](docs/releases/phase-100-support-insights.md).
 
 ### Security
 

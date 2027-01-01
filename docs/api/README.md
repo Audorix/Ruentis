@@ -227,6 +227,9 @@ See the [Phase 98 record](../releases/phase-98-approved-knowledge.md). With the 
 its `sources`; `text` is empty when there is no answer. `…/knowledge/tests` has questions to measure the answers with (Phase 99). See the
 [Phase 99 record](../releases/phase-99-answers-with-sources.md).
 
+`/api/v1/organizations/{id}/support/report` finds the topics of the support cases the caller may see, and counts them (Phase 100). `POST` starts a
+report in the background; ask for it with `GET` until `state` is not `running`. See the [Phase 100 record](../releases/phase-100-support-insights.md).
+
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as
 an upload. `documents[].copied` is then `true`.

@@ -94,7 +94,7 @@ public interface IAiJobStore
 public sealed record StoredTranscript(string Text, string? Lines);
 
 /// <summary>Speech-to-text jobs: an owner's try-out in the settings, and running what waits (Phase 91, ADR-055).</summary>
-public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, MeetingNotesService notes, KnowledgeTestService tests, OrganizationService organizations, TimeProvider time)
+public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, MeetingNotesService notes, KnowledgeTestService tests, SupportReportService reports, OrganizationService organizations, TimeProvider time)
 {
     public const long MaxTrialBytes = 5 * 1024 * 1024;
     public const int MaxTrialSeconds = 60;
@@ -212,6 +212,11 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
             return await tests.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
         }
 
+        if (job.Kind == AiJobKind.SupportReport)
+        {
+            return await reports.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
+        }
+
         string? text = null, error = null;
         if (job.Attempts > MaxAttempts)
         {
@@ -256,7 +261,8 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
     internal static TimeSpan? WaitAfter(string error, int attempts) =>
         error is "ai_provider_unavailable" or "ai_rate_limited" or VoiceNoteService.StorageUnavailable && attempts < MaxAttempts ? TimeSpan.FromSeconds(attempts == 1 ? 15 : 60) : null;
 
-    public Task<int> PurgeAsync(CancellationToken cancellationToken) => store.PurgeAsync((time.GetUtcNow() - KeptFor).UtcTicks, cancellationToken);
+    public async Task<int> PurgeAsync(CancellationToken cancellationToken) =>
+        await reports.PurgeAsync(cancellationToken).ConfigureAwait(false) + await store.PurgeAsync((time.GetUtcNow() - KeptFor).UtcTicks, cancellationToken).ConfigureAwait(false);
 
     private async Task RequireOwnerAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
