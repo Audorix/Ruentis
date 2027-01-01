@@ -120,6 +120,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   owner allows it, with the provider for AI assistants. If your own proxy gives up after less than 60 seconds, see the record. The mobile app
   needs a new build.
   See [Phase 97](docs/releases/phase-97-support-help.md).
+- **Approved knowledge (Phase 98).** Owners and administrators choose the questions, web pages and documents (text, Markdown, Word) that AI
+  assistants may base answers on, under **Organization → Settings → Approved knowledge**. Web pages are read again every day. What you withdraw
+  is deleted and no longer given out. Each assistant needs its own permission, which none has at first.
+  See [Phase 98](docs/releases/phase-98-approved-knowledge.md).
 
 ### Security
 

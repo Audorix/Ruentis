@@ -989,7 +989,10 @@
         "organization_bot_paused": "Bot paused",
         "organization_bot_resumed": "Bot resumed",
         "organization_bot_key_replaced": "Bot key replaced",
-        "organization_bot_withdrawn": "Bot withdrawn"
+        "organization_bot_withdrawn": "Bot withdrawn",
+        "organization_knowledge_added": "Approved knowledge added",
+        "organization_knowledge_changed": "Approved knowledge changed",
+        "organization_knowledge_withdrawn": "Approved knowledge withdrawn"
       }
     },
     "searchIndex": {

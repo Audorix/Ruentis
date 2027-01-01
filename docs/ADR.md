@@ -1627,3 +1627,26 @@ out by itself (Phase 97).
 **Consequences:** Proxies need to wait for a minute on this one address. Asking twice costs twice, because nothing is kept.
 
 See the [Phase 97 record](releases/phase-97-support-help.md).
+
+## ADR-089: Withdrawn knowledge is deleted, and every answer asks again
+
+**Context:** An organization should choose the FAQs, help articles and documents an assistant may use, keep them up to date, and be sure that a
+withdrawn source is in no later answer (Phase 98).
+
+**Decision:**
+
+- *Withdrawing deletes.* There is no state "withdrawn" that some query could forget to check. The audit log keeps the title, not the text.
+- *One way to read it.* Everything that answers uses `KnowledgeService.ListApprovedAsync` and `FindApprovedAsync` at the moment of the answer, and keeps
+  no copy or index of its own. If a later phase needs an index, it must be deleted with the source by the database.
+- *Text only.* Pages and files are turned into text when they arrive; files are not kept. What an administrator sees is what an answer gets.
+- *Adding is approving.* Only owners and administrators can, and a page is approved with its address: later changes by the owner of the website
+  are taken over. Approving every change again would leave old prices in the answers.
+- *Gone is withdrawn by the website.* A page that no longer exists is out of use at once. A website that is down is not, for a week.
+- *A switch for each assistant*, off at first, like support. It is read from the database with every request.
+- *No choice of sources per assistant.* All of it has to be fit for customers, which is easier to keep in mind than a table of permissions.
+- *No library for PDF.* Word and HTML are read with what was there already. PDF would need a new dependency that opens files from outside.
+
+**Consequences:** 200 sources with 100,000 characters are little for a large handbook. An assistant that is a program of its own can keep what it
+read; its documentation says not to.
+
+See the [Phase 98 record](releases/phase-98-approved-knowledge.md).

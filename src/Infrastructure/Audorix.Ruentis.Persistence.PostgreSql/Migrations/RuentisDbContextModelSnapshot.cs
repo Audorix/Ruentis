@@ -385,6 +385,81 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.ToTable("ai_usage", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("address");
+
+                    b.Property<long>("ApprovedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_at_ticks");
+
+                    b.Property<Guid>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<long>("ChangedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("changed_at_ticks");
+
+                    b.Property<long?>("CheckedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("checked_at_ticks");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<long?>("NextCheckTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("next_check_ticks");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_sources");
+
+                    b.HasIndex("NextCheckTicks")
+                        .HasDatabaseName("ix_knowledge_sources_next_check_ticks");
+
+                    b.HasIndex("OrganizationId", "Address")
+                        .IsUnique()
+                        .HasDatabaseName("ix_knowledge_sources_organization_id_address");
+
+                    b.ToTable("knowledge_sources", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2528,6 +2603,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("key_hash");
+
+                    b.Property<bool>("Knowledge")
+                        .HasColumnType("boolean")
+                        .HasColumnName("knowledge");
 
                     b.Property<long?>("LastUsedAtTicks")
                         .HasColumnType("bigint")
@@ -6220,6 +6299,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_ai_usage_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeSource", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_sources_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>

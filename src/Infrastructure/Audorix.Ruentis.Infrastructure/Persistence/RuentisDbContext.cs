@@ -105,6 +105,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Ai.AiSetting> AiSettings => Set<Domain.Ai.AiSetting>();
 
+    public DbSet<Domain.Ai.KnowledgeSource> KnowledgeSources => Set<Domain.Ai.KnowledgeSource>();
+
     public DbSet<Domain.Ai.AiUsage> AiUsage => Set<Domain.Ai.AiUsage>();
 
     public DbSet<Domain.Ai.AiJob> AiJobs => Set<Domain.Ai.AiJob>();

@@ -155,6 +155,7 @@ AI assistants are bots with `ai: { groups, support, workspaceIds, channelIds }` 
 409 `bot_not_allowed_here`. A bot that has `ai` keeps it: 409 `bot_stays_ai`. `GET …/bots/places` lists what an administrator can choose, and
 `GET /api/v1/conversations/{id}/bots/available` the bots for one group or channel. People in answers then have `ai: true` besides `bot: true`.
 With `support`, the assistant uses `GET /api/v1/bot/cases`, `GET …/cases/{id}/messages` and `POST …/cases/{id}/notes` (`text`, `clientNoteId`).
+With `knowledge`, it reads the approved knowledge at `GET /api/v1/bot/knowledge` and `GET …/knowledge/{id}`.
 
 Members can link documents from OneDrive and SharePoint (`microsoft`, Phase 81) and Google Drive (`google`,
 Phase 82) once the organization has set it up. `/api/v1/organizations/{id}/drives` has the status of each
@@ -220,6 +221,9 @@ where the words were said. See the [Phase 94 record](../releases/phase-94-transc
 `POST /api/v1/support/conversations/{id}/help` drafts a `summary`, a `reply` or a `handoff` note of a support case (Phase 97). The answer can take
 up to a minute; the text is only returned, not sent or saved. `GET` says whether it is possible and who would receive the case. Owners allow it
 with `PUT /api/v1/organizations/{id}/ai/assistants/support-help`.
+
+`/api/v1/organizations/{id}/knowledge` has the questions, web pages and documents AI answers may be based on (Phase 98, owners and administrators).
+See the [Phase 98 record](../releases/phase-98-approved-knowledge.md).
 
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as

@@ -380,6 +380,81 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.ToTable("ai_usage", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("address");
+
+                    b.Property<long>("ApprovedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("approved_at_ticks");
+
+                    b.Property<Guid>("ApprovedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<long>("ChangedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("changed_at_ticks");
+
+                    b.Property<long?>("CheckedAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("checked_at_ticks");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kind");
+
+                    b.Property<long?>("NextCheckTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("next_check_ticks");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_sources");
+
+                    b.HasIndex("NextCheckTicks")
+                        .HasDatabaseName("ix_knowledge_sources_next_check_ticks");
+
+                    b.HasIndex("OrganizationId", "Address")
+                        .IsUnique()
+                        .HasDatabaseName("ix_knowledge_sources_organization_id_address");
+
+                    b.ToTable("knowledge_sources", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2523,6 +2598,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT")
                         .HasColumnName("key_hash");
+
+                    b.Property<bool>("Knowledge")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("knowledge");
 
                     b.Property<long?>("LastUsedAtTicks")
                         .HasColumnType("INTEGER")
@@ -6203,6 +6282,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_ai_usage_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeSource", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_sources_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>

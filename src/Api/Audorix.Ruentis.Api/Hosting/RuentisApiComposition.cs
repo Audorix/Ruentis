@@ -232,6 +232,7 @@ public static class RuentisApiComposition
         services.AddHostedService<Recovery.BackupWarningWorker>();
         services.AddHostedService<Ai.AiLimitWarningWorker>();
         services.AddHostedService<Ai.AiJobWorker>();
+        services.AddHostedService<Ai.KnowledgeWorker>();
         return services;
     }
 

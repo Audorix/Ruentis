@@ -118,6 +118,9 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
     public Task<bool> MayHelpSupportAsync(Guid botId, CancellationToken cancellationToken) =>
         db.Bots.AnyAsync(b => b.Id == botId && b.IsAi && b.Support && b.State == BotState.Active, cancellationToken);
 
+    public Task<bool> MayReadKnowledgeAsync(Guid botId, CancellationToken cancellationToken) =>
+        db.Bots.AnyAsync(b => b.Id == botId && b.IsAi && b.Knowledge && b.State == BotState.Active, cancellationToken);
+
     public void Add(BotPlace place) => db.BotPlaces.Add(place);
 
     public void Remove(BotPlace place) => db.BotPlaces.Remove(place);

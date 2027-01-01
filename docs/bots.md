@@ -43,6 +43,9 @@ When an AI writes the messages of a bot, tick **An AI writes its messages**. Two
 | Groups of the organization | It may be added to groups |
 | Support | It reads all support cases and writes internal notes for the team. It cannot write to customers |
 
+**It may read the approved knowledge** lets it base answers on the questions, web pages and documents chosen under
+[Approved knowledge](releases/phase-98-approved-knowledge.md). It is off at first.
+
 Choosing a channel or group does not add it there yet: whoever may add it does that, as described above. Support works at once. Direct
 chats have their own switch, as for every bot.
 
@@ -94,6 +97,15 @@ An AI assistant with support also has these:
 | `GET /api/v1/bot/cases/{id}/messages` | The messages of a case, without internal notes |
 | `POST /api/v1/bot/cases/{id}/notes` | Adds an internal note: `text`, and `clientNoteId` so that sending it again does not write two |
 
+One with approved knowledge has these:
+
+| Request | What it does |
+|---|---|
+| `GET /api/v1/bot/knowledge` | What it may use now: title, kind, when it changed, and `link` for a web page |
+| `GET /api/v1/bot/knowledge/{id}` | The same with the `text` |
+
+Ask for the list before each answer, and delete what is no longer in it: somebody withdrew it.
+
 The program asks for messages, handles them, confirms them and asks again. Until it confirms, it gets the same messages again, also after a
 restart, so none is lost. It needs no address of its own that Ruentis could call.
 
@@ -135,6 +147,8 @@ When sending:
 | 401 | The key is wrong, was replaced, or the bot was withdrawn |
 | 403 `bot_paused` | An administrator paused it. Try again later |
 | 403 `bot_without_support` | Support was not chosen for it |
+| 403 `bot_without_knowledge` | It may not read the approved knowledge |
+| 404 `knowledge_not_found` | The source was withdrawn, or its web page is gone. Do not use it any more |
 | 404 `conversation_not_found` | It is not in this conversation, or not any more |
 | 409 `channel_archived` | The channel is archived |
 | 429 | Too many messages or requests. Wait a minute |

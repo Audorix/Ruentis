@@ -23,15 +23,20 @@ export function BotPlaces({ value, choosable, current, onChange }: {
     </div>
   );
   return (
-    <fieldset className="mb-3">
-      <legend className="form-label fs-6">{t('bots.places')}</legend>
-      <p className="cx-muted small">{t('bots.placesHint')}</p>
-      {choosable?.workspaces.map((w) => check(w.id, t('bots.workspace', { name: w.name }), null, value.workspaceIds.includes(w.id), (on) =>
-        onChange({ ...value, workspaceIds: on ? [...value.workspaceIds, w.id] : value.workspaceIds.filter((k) => k !== w.id) })))}
-      {check('groups', t('bots.groupsLong'), null, value.groups, (groups) => onChange({ ...value, groups }))}
-      {check('support', t('bots.supportLong'), t('bots.supportHint'), value.support, (support) => onChange({ ...value, support }))}
-      <ChannelChoice legend={t('bots.channels')} hint={t('bots.channelsHint')} choosable={choosable?.channels ?? null}
-        current={(current?.channels ?? []).map((c) => ({ ...c, archived: false }))} chosen={value.channelIds} onChange={(channelIds) => onChange({ ...value, channelIds })} />
-    </fieldset>
+    <>
+      <fieldset className="mb-3">
+        <legend className="form-label fs-6">{t('bots.places')}</legend>
+        <p className="cx-muted small">{t('bots.placesHint')}</p>
+        {choosable?.workspaces.map((w) => check(w.id, t('bots.workspace', { name: w.name }), null, value.workspaceIds.includes(w.id), (on) =>
+          onChange({ ...value, workspaceIds: on ? [...value.workspaceIds, w.id] : value.workspaceIds.filter((k) => k !== w.id) })))}
+        {check('groups', t('bots.groupsLong'), null, value.groups, (groups) => onChange({ ...value, groups }))}
+        {check('support', t('bots.supportLong'), t('bots.supportHint'), value.support, (support) => onChange({ ...value, support }))}
+        <ChannelChoice legend={t('bots.channels')} hint={t('bots.channelsHint')} choosable={choosable?.channels ?? null}
+          current={(current?.channels ?? []).map((c) => ({ ...c, archived: false }))} chosen={value.channelIds} onChange={(channelIds) => onChange({ ...value, channelIds })} />
+      </fieldset>
+      <div className="mb-3">
+        {check('knowledge', t('bots.knowledge'), t('bots.knowledgeHint'), value.knowledge, (knowledge) => onChange({ ...value, knowledge }))}
+      </div>
+    </>
   );
 }

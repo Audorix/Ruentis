@@ -12,7 +12,7 @@ import { BotPlaces } from './BotPlaces';
 const blank: api.BotSettings = { description: '', managersMayAdd: false, directChats: false, ai: null };
 const settingsOf = (bot: BotResponse): api.BotSettings => ({
   description: bot.description ?? '', managersMayAdd: bot.managersMayAdd, directChats: bot.directChats,
-  ai: bot.ai ? { groups: bot.ai.groups, support: bot.ai.support, workspaceIds: bot.ai.workspaces.map((p) => p.id), channelIds: bot.ai.channels.map((p) => p.id) } : null,
+  ai: bot.ai ? { groups: bot.ai.groups, support: bot.ai.support, knowledge: bot.ai.knowledge, workspaceIds: bot.ai.workspaces.map((p) => p.id), channelIds: bot.ai.channels.map((p) => p.id) } : null,
 });
 
 /** Phase 170: accounts for programs. Creating one here is the administrator's approval. */
@@ -106,7 +106,7 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
                 <div className="flex-grow-1 text-break">
                   <strong>{bot.name}</strong> {bot.ai && <span className="cx-tag cx-bot-tag">{t('conversations.ai')}</span>} {bot.paused && <span className="cx-tag">{t('bots.paused')}</span>}
                   {bot.description && <div>{bot.description}</div>}
-                  {bot.ai && <div>{whereText(bot)}</div>}
+                  {bot.ai && <div>{whereText(bot)}{bot.ai.knowledge && <> {t('bots.readsKnowledge')}</>}</div>}
                   <div className="cx-muted small">
                     {t('bots.keyEnding', { ending: bot.keyEnding })} · {t('bots.rooms', { count: bot.rooms })} · {bot.lastUsedAtUtc ? t('bots.lastUsed', { date: formatDateTime(bot.lastUsedAtUtc, i18n.language) }) : t('bots.neverUsed')}
                   </div>
@@ -162,7 +162,7 @@ function Settings({ value, places, bot, onChange }: { value: api.BotSettings; pl
       {!bot?.ai && (
         <div className="form-check mb-3">
           <input id={`${id}-ai`} type="checkbox" className="form-check-input" aria-describedby={`${id}-ai-hint`} checked={value.ai !== null}
-            onChange={(e) => onChange({ ...value, ai: e.target.checked ? { groups: false, support: false, workspaceIds: [], channelIds: [] } : null })} />
+            onChange={(e) => onChange({ ...value, ai: e.target.checked ? { groups: false, support: false, knowledge: false, workspaceIds: [], channelIds: [] } : null })} />
           <label htmlFor={`${id}-ai`} className="form-check-label">{t('bots.ai')}</label>
           <div id={`${id}-ai-hint`} className="form-text mt-0">{t(bot ? 'bots.aiHintExisting' : 'bots.aiHint')}</div>
         </div>

@@ -70,6 +70,9 @@ public interface IBotStore
     /// <summary>Whether it is an active AI assistant with support cases at this moment.</summary>
     Task<bool> MayHelpSupportAsync(Guid botId, CancellationToken cancellationToken);
 
+    /// <summary>Whether it is an active AI assistant with approved knowledge at this moment.</summary>
+    Task<bool> MayReadKnowledgeAsync(Guid botId, CancellationToken cancellationToken);
+
     void Add(BotPlace place);
 
     void Remove(BotPlace place);
@@ -91,7 +94,7 @@ public sealed record BotView(Bot Bot, int Rooms, BotPlaces? Places = null);
 /// </summary>
 public sealed partial class BotService(
     IBotStore store, IIntegrationStore cases, OrganizationService organizations, IOrganizationStore organizationStore, ConversationService conversations, MessagingService messaging, IVisitorAccounts accounts,
-    AuditService audit, IRateCounter limiter, IOptions<IntegrationSettings> settings, TimeProvider time)
+    Ai.KnowledgeService knowledge, AuditService audit, IRateCounter limiter, IOptions<IntegrationSettings> settings, TimeProvider time)
 {
     public const string KeyPrefix = "rtbot_";
     public const int MaxPerOrganization = 20;
@@ -374,6 +377,7 @@ public sealed partial class BotService(
             details["ai"] = true;
             details["groups"] = bot.Groups;
             details["support"] = bot.Support;
+            details["knowledge"] = bot.Knowledge;
             details["workspaceIds"] = places.Select(p => p.WorkspaceId).OfType<Guid>().ToList();
             details["channelIds"] = places.Select(p => p.ChannelId).OfType<Guid>().ToList(); // Without names: a private channel may be among them.
         }

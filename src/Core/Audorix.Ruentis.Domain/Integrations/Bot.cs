@@ -80,6 +80,9 @@ public sealed class Bot
     /// <summary>For an AI assistant: it reads support cases and writes internal notes for the team, never to the customer.</summary>
     public bool Support { get; private set; }
 
+    /// <summary>For an AI assistant: it reads the organization's approved knowledge (Phase 98).</summary>
+    public bool Knowledge { get; private set; }
+
     public long? LastUsedAtTicks { get; private set; }
 
     public static Bot Create(Guid id, Guid organizationId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc) =>
@@ -103,8 +106,8 @@ public sealed class Bot
         (Description, ManagersMayAdd, DirectChats) = (string.IsNullOrEmpty(text) ? null : text, managersMayAdd, directChats);
     }
 
-    /// <summary>Labels it as AI, if it is not yet, and sets where it may work besides its workspaces and channels.</summary>
-    public void UseAi(bool groups, bool support) => (IsAi, Groups, Support) = (true, groups, support);
+    /// <summary>Labels it as AI, if it is not yet, and sets where it may work besides its workspaces and channels, and what it may read.</summary>
+    public void UseAi(bool groups, bool support, bool knowledge) => (IsAi, Groups, Support, Knowledge) = (true, groups, support, knowledge);
 
     /// <summary>The previous key stops working at once.</summary>
     public void UseKey(string hash, string ending) => (KeyHash, KeyEnding) = (hash, ending);

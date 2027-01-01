@@ -1,15 +1,18 @@
 using System.Security.Cryptography;
 using System.Text;
+using Audorix.Ruentis.Application.Ai;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Conversations;
 using Audorix.Ruentis.Application.Widgets;
+using Audorix.Ruentis.Domain.Ai;
 using Audorix.Ruentis.Domain.Conversations;
 using Audorix.Ruentis.Domain.Integrations;
 
 namespace Audorix.Ruentis.Application.Integrations;
 
 /// <summary>Where an AI assistant may work, as an administrator chose it.</summary>
-public sealed record AiLimits(bool Groups, bool Support, IReadOnlyCollection<Guid> WorkspaceIds, IReadOnlyCollection<Guid> ChannelIds);
+/// <param name="Knowledge">It reads the organization's approved knowledge.</param>
+public sealed record AiLimits(bool Groups, bool Support, bool Knowledge, IReadOnlyCollection<Guid> WorkspaceIds, IReadOnlyCollection<Guid> ChannelIds);
 
 /// <param name="Name">Null when the person who asks may not see the workspace or channel.</param>
 public sealed record BotPlaceView(Guid Id, string? Name);
@@ -81,6 +84,30 @@ public sealed partial class BotService
         return await conversations.AddAssistantNoteAsync(bot.UserId, found.Id, id, text, cancellationToken).ConfigureAwait(false);
     }
 
+    // ---- The assistant itself, with approved knowledge (Phase 98) ---
+
+    /// <summary>What it may base answers on at this moment, without the texts.</summary>
+    public async Task<IReadOnlyList<KnowledgeItem>> ListKnowledgeAsync(Bot bot, CancellationToken cancellationToken)
+    {
+        await RequireKnowledgeAsync(bot, cancellationToken).ConfigureAwait(false);
+        return await knowledge.ListApprovedAsync(bot.OrganizationId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<KnowledgeSource> GetKnowledgeAsync(Bot bot, Guid sourceId, CancellationToken cancellationToken)
+    {
+        await RequireKnowledgeAsync(bot, cancellationToken).ConfigureAwait(false);
+        return await knowledge.FindApprovedAsync(bot.OrganizationId, sourceId, cancellationToken).ConfigureAwait(false) ?? throw new ResourceNotFoundException("knowledge_not_found");
+    }
+
+    private async Task RequireKnowledgeAsync(Bot bot, CancellationToken cancellationToken)
+    {
+        RequireActive(bot);
+        if (!await store.MayReadKnowledgeAsync(bot.Id, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ForbiddenException("bot_without_knowledge");
+        }
+    }
+
     private async Task<Conversation> RequireCaseAsync(Bot bot, Guid caseId, CancellationToken cancellationToken)
     {
         await RequireSupportAsync(bot, cancellationToken).ConfigureAwait(false);
@@ -118,7 +145,7 @@ public sealed partial class BotService
             throw new RequestValidationException("channelIds", "bot_places_limit");
         }
 
-        bot.UseAi(ai.Groups, ai.Support);
+        bot.UseAi(ai.Groups, ai.Support, ai.Knowledge);
         var current = (await store.ListPlacesAsync(bot.OrganizationId, cancellationToken).ConfigureAwait(false)).Where(p => p.BotId == bot.Id).ToList();
         foreach (var place in current.Where(p => p.WorkspaceId is { } w ? !workspaces.Contains(w) : !channels.Contains(p.ChannelId!.Value)))
         {

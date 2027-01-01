@@ -9,6 +9,8 @@ const one = (organizationId: string, id: string) => `${base(organizationId)}/${e
 export interface AiLimits {
   groups: boolean;
   support: boolean;
+  /** Phase 98: reads the approved knowledge. */
+  knowledge: boolean;
   workspaceIds: string[];
   channelIds: string[];
 }

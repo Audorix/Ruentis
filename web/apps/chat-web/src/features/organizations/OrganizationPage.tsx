@@ -28,6 +28,7 @@ import { OrganizationDirectorySection } from './OrganizationDirectorySection';
 import { OrganizationIntegrationsSection } from './OrganizationIntegrationsSection';
 import { OrganizationTicketsSection } from './OrganizationTicketsSection';
 import { OrganizationAiSection, OrganizationModuleAiSections, OrganizationSpeechSection } from './OrganizationAiSection';
+import { OrganizationKnowledgeSection } from './OrganizationKnowledgeSection';
 import { OrganizationImportsSection } from './OrganizationImportsSection';
 import { OrganizationSsoSection } from './OrganizationSsoSection';
 import { OrganizationTwoStepSection } from './OrganizationTwoStepSection';
@@ -313,6 +314,7 @@ function Organization() {
             {canManage && <OrganizationFileStoreSection organizationId={organization.id} />}
             {canManage && <OrganizationIntegrationsSection organizationId={organization.id} />}
             {canManage && <OrganizationBotsSection organizationId={organization.id} />}
+            {canManage && <OrganizationKnowledgeSection organizationId={organization.id} />}
             {canManage && <OrganizationTicketsSection organizationId={organization.id} />}
             {canManage && <OrganizationAiSection organizationId={organization.id} />}
             {canManage && <OrganizationSpeechSection organizationId={organization.id} />}

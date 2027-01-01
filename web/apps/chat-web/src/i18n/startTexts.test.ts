@@ -45,7 +45,7 @@ describe('texts of the up-front download', () => {
 
   // The chat shows an error by its code. Only errors of the settings pages may wait for `pages`.
   it('error texts that load later belong to pages', () => {
-    const ofPages = /^(widget|webhook|service_account|incoming_address|file_store|file_move|imports?|domain|directory|organization_(sso|domain)|branding|(disable_)?automatic_enrollment|remove_organization_sso|bots?|recurring|ai_recording|ai_voice_notes|transcript|notes|support_help)_|^too_many_recurring$|^recurrence_invalid$/;
+    const ofPages = /^(widget|webhook|service_account|incoming_address|file_store|file_move|imports?|domain|directory|organization_(sso|domain)|branding|(disable_)?automatic_enrollment|remove_organization_sso|bots?|recurring|ai_recording|ai_voice_notes|transcript|notes|support_help|knowledge)_|^too_many_recurring$|^recurrence_invalid$/;
     expect(Object.keys(pages.errors).filter((code) => !ofPages.test(code.replace(/^webhooks_/, 'webhook_').replace(/^(service_account|incoming_address)(e?s)_/, '$1_')))).toEqual([]);
     expect(Object.keys(start.errors)).toContain('bot_unavailable');
   });

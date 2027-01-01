@@ -519,8 +519,28 @@ export interface BotAi {
   groups: boolean;
   /** Reads support cases and writes internal notes, never to the customer. */
   support: boolean;
+  /** Phase 98: reads the organization's approved knowledge. */
+  knowledge: boolean;
   workspaces: BotPlace[];
   channels: BotPlace[];
+}
+
+/** Phase 98: something AI answers may be based on. */
+export interface KnowledgeSource {
+  id: string;
+  kind: 'question' | 'page' | 'document';
+  /** For a question, the question. */
+  title: string;
+  address: string | null;
+  fileName: string | null;
+  /** false for a page that is gone or could not be read for a week. */
+  inUse: boolean;
+  approvedBy: string | null;
+  approvedAtUtc: string;
+  changedAtUtc: string;
+  checkedAtUtc: string | null;
+  /** Error code: why a page could not be read the last time. */
+  problem: string | null;
 }
 
 export interface ChoosableBotPlaces {

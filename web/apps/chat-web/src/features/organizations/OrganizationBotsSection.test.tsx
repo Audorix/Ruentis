@@ -84,7 +84,7 @@ describe('bots', () => {
   it('makes an AI assistant that works only in chosen places, and keeps places the person cannot see', async () => {
     const ada = {
       ...bot, name: 'Ada',
-      ai: { groups: false, support: true, workspaces: [{ id: 'w1', name: 'Main' }], channels: [{ id: 'c9', name: null }] },
+      ai: { groups: false, support: true, knowledge: false, workspaces: [{ id: 'w1', name: 'Main' }], channels: [{ id: 'c9', name: null }] },
     };
     const sent: Record<string, unknown>[] = [];
     let all: unknown[] = [];
@@ -108,6 +108,7 @@ describe('bots', () => {
     await user.click(screen.getByLabelText('An AI writes its messages'));
     await user.click(await screen.findByLabelText('All channels of Main'));
     await user.click(screen.getByLabelText('Support'));
+    await user.click(screen.getByLabelText('It may read the approved knowledge'));
     await user.click(screen.getByRole('button', { name: 'Create bot' }));
     expect(await screen.findByText('May work in: Main, A channel you cannot see, support')).toBeInTheDocument();
     expect(screen.getByText('AI')).toBeInTheDocument();
@@ -119,8 +120,8 @@ describe('bots', () => {
     await user.click(form.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(sent).toHaveLength(2));
     expect(sent.map((s) => s.ai)).toEqual([
-      { groups: false, support: true, workspaceIds: ['w1'], channelIds: [] },
-      { groups: false, support: true, workspaceIds: ['w1'], channelIds: ['c9', 'c1'] },
+      { groups: false, support: true, knowledge: true, workspaceIds: ['w1'], channelIds: [] },
+      { groups: false, support: true, knowledge: false, workspaceIds: ['w1'], channelIds: ['c9', 'c1'] },
     ]);
   });
 

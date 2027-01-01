@@ -4,6 +4,7 @@ using Audorix.Ruentis.Api.Endpoints;
 using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Application.Integrations;
 using Audorix.Ruentis.Application.Users;
+using Audorix.Ruentis.Contracts.V1.Ai;
 using Audorix.Ruentis.Contracts.V1.Integrations;
 using Audorix.Ruentis.Domain.Integrations;
 using Microsoft.AspNetCore.Authentication;
@@ -85,7 +86,7 @@ internal static class BotEndpoints
         api.MapGet("", (HttpContext http) =>
         {
             var bot = BotAuthenticationHandler.Require(http);
-            return TypedResults.Ok(new BotSelfResponse(bot.Id, bot.UserId, bot.Name, bot.OrganizationId, bot.State == BotState.Paused, bot.IsAi, bot is { IsAi: true, Support: true }));
+            return TypedResults.Ok(new BotSelfResponse(bot.Id, bot.UserId, bot.Name, bot.OrganizationId, bot.State == BotState.Paused, bot.IsAi, bot is { IsAi: true, Support: true }, bot is { IsAi: true, Knowledge: true }));
         }).WithSummary("The bot the key belongs to, also while it is paused.");
         api.MapGet("/conversations", async (HttpContext http, BotService service, CancellationToken ct) =>
             TypedResults.Ok((await service.ListConversationsAsync(BotAuthenticationHandler.Require(http), ct))
@@ -121,6 +122,22 @@ internal static class BotEndpoints
             return TypedResults.Ok(new SentBotMessageResponse(message.Entry.Id, message.Entry.ConversationId, message.Entry.Sequence, message.Entry.CreatedAtUtc));
         }).WithSummary("Sends a message as the bot, optionally as a reply or in a thread. @everyone notifies nobody extra.");
         MapSupport(api.MapGroup("/cases"));
+        MapKnowledge(api.MapGroup("/knowledge"));
+    }
+
+    /// <summary>Phase 98. Asked anew for every answer, so that a source that was withdrawn is in none of them.</summary>
+    private static void MapKnowledge(RouteGroupBuilder api)
+    {
+        api.MapGet("", async (HttpContext http, BotService service, CancellationToken ct) =>
+            TypedResults.Ok(new BotKnowledgeResponse((await service.ListKnowledgeAsync(BotAuthenticationHandler.Require(http), ct))
+                .Select(s => new BotKnowledgeItemResponse(s.Id, Ai.KnowledgeSetup.Name(s.Kind), s.Title, s.Address, new DateTimeOffset(s.ChangedAtTicks, TimeSpan.Zero))).ToList())))
+            .WithSummary("For an AI assistant with approved knowledge: what it may base answers on now, without the texts. Ask before each answer and forget what is no longer in it.");
+        api.MapGet("/{sourceId:guid}", async (Guid sourceId, HttpContext http, BotService service, CancellationToken ct) =>
+        {
+            var source = await service.GetKnowledgeAsync(BotAuthenticationHandler.Require(http), sourceId, ct);
+            return TypedResults.Ok(new BotKnowledgeTextResponse(
+                source.Id, Ai.KnowledgeSetup.Name(source.Kind), source.Title, source.Address, new DateTimeOffset(source.ChangedAtTicks, TimeSpan.Zero), source.Text));
+        }).WithSummary("One of them with its text. 404 knowledge_not_found: it was withdrawn, or its page is gone.");
     }
 
     /// <summary>Phase 96. There is no way here to write to the customer.</summary>
@@ -153,11 +170,11 @@ internal static class BotEndpoints
         view.Bot.KeyEnding, view.Rooms, new DateTimeOffset(view.Bot.CreatedAtTicks, TimeSpan.Zero),
         view.Bot.LastUsedAtTicks is { } used ? new DateTimeOffset(used, TimeSpan.Zero) : null,
         view.Places is not { } places ? null : new BotAiResponse(view.Bot.Groups, view.Bot.Support,
-            places.Workspaces.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList(), places.Channels.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList()));
+            places.Workspaces.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList(), places.Channels.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList(), view.Bot.Knowledge));
 
     private static AvailableBotResponse ToAvailable(Bot bot, bool mayAdd) => new(bot.Id, bot.UserId, bot.Name, bot.Description, bot.DirectChats, mayAdd, bot.IsAi);
 
-    private static AiLimits? ToLimits(AiLimitsContract? ai) => ai is null ? null : new AiLimits(ai.Groups, ai.Support, ai.WorkspaceIds ?? [], ai.ChannelIds ?? []);
+    private static AiLimits? ToLimits(AiLimitsContract? ai) => ai is null ? null : new AiLimits(ai.Groups, ai.Support, ai.Knowledge, ai.WorkspaceIds ?? [], ai.ChannelIds ?? []);
 
     private static string Name(Domain.Conversations.ConversationType type) => type.ToString().ToLowerInvariant();
 }

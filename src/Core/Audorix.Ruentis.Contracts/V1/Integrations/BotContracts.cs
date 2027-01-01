@@ -14,7 +14,9 @@ public sealed record CreateBotRequest(string? Name, string? Description, bool Ma
 /// <param name="Support">It reads support cases and writes internal notes for the team, never to the customer.</param>
 /// <param name="WorkspaceIds">All channels of these workspaces, also later ones. It still has to be added to each.</param>
 /// <param name="ChannelIds">Single channels. You must manage each one you add.</param>
-public sealed record AiLimitsContract(bool Groups = false, bool Support = false, IReadOnlyList<Guid>? WorkspaceIds = null, IReadOnlyList<Guid>? ChannelIds = null);
+/// <param name="Knowledge">It reads the organization's approved knowledge.</param>
+public sealed record AiLimitsContract(bool Groups = false, bool Support = false, IReadOnlyList<Guid>? WorkspaceIds = null, IReadOnlyList<Guid>? ChannelIds = null,
+    bool Knowledge = false);
 
 /// <param name="Paused">Reads and sends nothing until it is resumed; messages wait for it.</param>
 /// <param name="Ai">Where an AI assistant may work. It leaves groups and channels that are no longer among them. A bot becomes an AI
@@ -28,7 +30,8 @@ public sealed record BotResponse(
     DateTimeOffset CreatedAtUtc, DateTimeOffset? LastUsedAtUtc, BotAiResponse? Ai = null);
 
 /// <summary>Where an AI assistant may work; null for any other bot.</summary>
-public sealed record BotAiResponse(bool Groups, bool Support, IReadOnlyList<BotPlaceResponse> Workspaces, IReadOnlyList<BotPlaceResponse> Channels);
+public sealed record BotAiResponse(
+    bool Groups, bool Support, IReadOnlyList<BotPlaceResponse> Workspaces, IReadOnlyList<BotPlaceResponse> Channels, bool Knowledge = false);
 
 /// <param name="Name">Null when you may not see it.</param>
 public sealed record BotPlaceResponse(Guid Id, string? Name);
@@ -46,7 +49,7 @@ public sealed record AddBotRequest(Guid BotId);
 
 // ---- For the bot itself ---
 
-public sealed record BotSelfResponse(Guid Id, Guid UserId, string Name, Guid OrganizationId, bool Paused, bool Ai = false, bool Support = false);
+public sealed record BotSelfResponse(Guid Id, Guid UserId, string Name, Guid OrganizationId, bool Paused, bool Ai = false, bool Support = false, bool Knowledge = false);
 
 /// <param name="Type"><c>direct</c>, <c>group</c> or <c>channel</c>.</param>
 /// <param name="Person">In a direct chat, who it is with.</param>

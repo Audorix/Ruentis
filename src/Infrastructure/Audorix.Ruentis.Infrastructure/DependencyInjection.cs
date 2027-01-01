@@ -171,6 +171,11 @@ public static class DependencyInjection
         services.AddSingleton<Application.Ai.IAiConversationClient, AiConversationClient>();
         services.AddSingleton<Application.Ai.IAiEmbeddingClient, AiEmbeddingClient>();
         services.AddScoped<Application.Ai.IAiJobStore, EfAiJobStore>();
+        services.AddScoped<Application.Ai.IKnowledgeStore, EfKnowledgeStore>();
+        services.AddSingleton<Application.Ai.IKnowledgePageReader, Ai.KnowledgePageReader>();
+        services.AddHttpClient(Ai.KnowledgePageReader.HttpClientName)
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(PublicHandler); // Administrators name the address (Phase 98).
         foreach (var ownNetwork in new[] { true, false })
         {
             services.AddHttpClient(ownNetwork ? AiTextClient.InstallationClientName : AiTextClient.OrganizationClientName, client =>

@@ -136,6 +136,9 @@ public static class AuditActions
     public const string TicketSystemRemoved = "organization.ticket_system_removed";
     public const string AiSet = "organization.ai_set";
     public const string AiSwitchedOff = "organization.ai_switched_off";
+    public const string KnowledgeAdded = "organization.knowledge_added";
+    public const string KnowledgeChanged = "organization.knowledge_changed";
+    public const string KnowledgeWithdrawn = "organization.knowledge_withdrawn";
     public const string ReportClosed = "report.closed";
     public const string ReportMessageDeleted = "report.message_deleted";
     public const string ReportMemberRemoved = "report.member_removed";
