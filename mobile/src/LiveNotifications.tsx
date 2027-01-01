@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 import { ruentis } from './api/ruentis';
 import { isAt, messageBanner, placeOf, privateInviteBanner, privateMessageBanner, reminderBanner, supportBanner, type Banner } from './banners';
 import { answerNotification, channelId, isAction, pushedMessage, type PushedMessage } from './notificationActions';
+import { clearUnknownNotices } from './phoneNotice';
 import { privateChatAt } from './privateChats';
 import { pushTarget } from './push';
 import { useSession } from './session';
@@ -41,6 +42,15 @@ export function LiveNotifications() {
     };
     void Notifications.getLastNotificationResponseAsync().then(open, () => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [started]);
+
+  // "New message" (the server could not be reached): whoever opens the app sees what it was about.
+  useEffect(() => {
+    if (!started) return;
+    const clear = () => void clearUnknownNotices().catch(() => undefined);
+    clear();
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && clear());
     return () => subscription.remove();
   }, [started]);
 

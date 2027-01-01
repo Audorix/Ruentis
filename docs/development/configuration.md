@@ -392,7 +392,7 @@ Editable live: `Identity:RegistrationMode`, `Identity:RememberedDeviceDays`, `Id
 `PrivateChats:MaxBytesPerChat`, `Localization:DefaultLanguage`, `Localization:SupportedLanguages`,
 `Audit:RetentionDays`, `Retention:VisitorInactiveDays`, `Retention:UnconfirmedAccountDays`,
 `Retention:MessageDays`, `Search:Enabled`, `Notifications:EmailEnabled`, `Notifications:PushEnabled`,
-`Notifications:EmailDelay`, `Notifications:EmailInterval`. Each save is validated with the same rules as startup (also across
+`Notifications:Phones`, `Notifications:EmailDelay`, `Notifications:EmailInterval`. Each save is validated with the same rules as startup (also across
 settings, e.g. a private chat's memory budget must hold its largest file).
 
 **Admin → Providers** edits `Email`, `Captcha`, `Storage` and `Scanning` in the installation
@@ -468,13 +468,15 @@ reminds you).
 | `Notifications:EmailDelay` | `00:15:00` | Live. A message is emailed only if still unread this long after it arrived (and the person is not connected). |
 | `Notifications:EmailInterval` | `01:00:00` | Live. At most one notification email per person in this interval ("batched"); "daily" waits 24 hours. |
 | `Notifications:PushEnabled` | `true` | Live. Web Push to subscribed browsers while the person has Ruentis closed. The VAPID key pair is created on first use and stored in the database (private key protected by Data Protection). |
+| `Notifications:Phones` | `own` | Live (Phase 126). How phones get notifications: `gateway` (Audorix's push gateway, for the app from the stores), `own` (this server's credentials below, for your own build of the app) or `off`. See [the choices](../mobile.md#set-up-push-notifications). |
+| `Notifications:GatewayUrl` | `https://push.ruentis.app` | The push gateway. HTTPS, without a path. |
 | `Notifications:PushContact` | `App:PublicBaseUrl` | The VAPID subject: a `mailto:` or `https:` contact the browser vendors' push services can reach. |
 | `Notifications:DispatchInterval` | `00:00:10` | How often new messages are pushed (emails are checked once a minute). |
 
 Push needs HTTPS (or `localhost`) and the service worker at `/sw.js`, which the web build and the
 nginx configuration serve from the site root.
 
-Push to the mobile app (Phase 74) uses the same switch, previews and quiet hours. Each kind of
+Push to the mobile app (Phase 74) uses the same switch, previews and quiet hours. With `Notifications:Phones` = `own`, each kind of
 phone needs its service's credentials; without them nothing is sent to those phones. Setup steps:
 [mobile app](../mobile.md#set-up-push-notifications).
 

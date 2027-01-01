@@ -2958,6 +2958,11 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("failures");
 
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("key_hash");
+
                     b.Property<DateTimeOffset?>("LastSuccessAtUtc")
                         .HasColumnType("TEXT")
                         .HasColumnName("last_success_at_utc");
@@ -3053,6 +3058,57 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasDatabaseName("ix_push_subscriptions_user_id");
 
                     b.ToTable("push_subscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Notifications.PushedNotice", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attempts");
+
+                    b.Property<Guid?>("ClaimedBy")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("claimed_by");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("device_id");
+
+                    b.Property<Guid?>("EntryId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("entry_id");
+
+                    b.Property<long>("ExpiresAtTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("expires_at_ticks");
+
+                    b.Property<long>("NextAttemptTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("next_attempt_ticks");
+
+                    b.Property<string>("ProtectedContent")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("protected_content");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pushed_notices");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_pushed_notices_device_id");
+
+                    b.HasIndex("ExpiresAtTicks")
+                        .HasDatabaseName("ix_pushed_notices_expires_at_ticks");
+
+                    b.HasIndex("NextAttemptTicks")
+                        .HasDatabaseName("ix_pushed_notices_next_attempt_ticks");
+
+                    b.ToTable("pushed_notices", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.ChannelTeam", b =>
@@ -5292,6 +5348,56 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Infrastructure.Notifications.PushGatewayRegistration", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("address");
+
+                    b.Property<DateTimeOffset?>("LastSentAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("last_sent_at_utc");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("problem");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("protected_key");
+
+                    b.Property<DateTimeOffset?>("RegisteredAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("registered_at_utc");
+
+                    b.Property<string>("ServerId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("server_id");
+
+                    b.Property<long>("WaitUntilTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wait_until_ticks");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_gateway_registration");
+
+                    b.ToTable("push_gateway_registration", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_push_gateway_registration_single", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Infrastructure.Notifications.PushQueueItem", b =>
                 {
                     b.Property<long>("Id")
@@ -6609,6 +6715,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_push_subscriptions_users_user_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Notifications.PushedNotice", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Notifications.NativePushDevice", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pushed_notices_native_push_devices_device_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Organizations.ChannelTeam", b =>

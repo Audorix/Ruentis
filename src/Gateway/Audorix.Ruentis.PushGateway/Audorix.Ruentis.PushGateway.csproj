@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Audorix.Ruentis.UnitTests" />
+    <InternalsVisibleTo Include="Audorix.Ruentis.IntegrationTests" />
   </ItemGroup>
 
 </Project>

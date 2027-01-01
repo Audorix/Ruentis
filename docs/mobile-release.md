@@ -54,13 +54,14 @@ This copies a file as Base64, ready to paste as a secret:
 
 Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership.
 
-1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.ruentis.app` and two identifiers,
-   both with **App Groups** turned on and set to that group:
+1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.ruentis.app` and three identifiers,
+   all with **App Groups** turned on and set to that group:
    - `com.ruentis.app`, the app, also with **Push Notifications**.
    - `com.ruentis.app.share`, the extension that receives what other apps share (Phase 142).
+   - `com.ruentis.app.notice`, the extension that completes notifications from the push gateway (Phase 126).
 2. Create an **Apple Distribution** certificate and export it with its private key as a `.p12` file
    with a password.
-3. Create an **App Store Connect** distribution profile for each of the two identifiers, with that certificate. Use
+3. Create an **App Store Connect** distribution profile for each of the three identifiers, with that certificate. Use
    plain names (letters, digits, spaces). The workflow reads the names and the team from the profiles.
 4. In [App Store Connect](https://appstoreconnect.apple.com/), create the app. Under **Users and
    Access → Integrations**, create an API key with the **App Manager** role.
@@ -70,6 +71,7 @@ Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) me
 | `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD` | The `.p12` file in Base64, and its password |
 | `IOS_PROFILE_BASE64` | The app's `.mobileprovision` file in Base64 |
 | `IOS_SHARE_PROFILE_BASE64` | The share extension's `.mobileprovision` file in Base64 |
+| `IOS_NOTICE_PROFILE_BASE64` | The notification extension's `.mobileprovision` file in Base64 |
 | `APP_STORE_CONNECT_KEY` | The text of the `.p8` API key (only for uploads) |
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | Shown next to the key |
 
@@ -117,7 +119,7 @@ Facts about the app for the Data safety form (Google) and App Privacy (Apple). C
 the forms' current questions; the answers are yours to give.
 
 - The app talks to the server the person enters, and to no server of Audorix unless Audorix runs
-  that one. It has no advertising or analytics.
+  that one. That server may pass notifications through Audorix's push gateway (below). It has no advertising or analytics.
 - After a crash it can send a report to that server, only when the person agrees (Phase 146): the error, its place in the code,
   the kind of page, the phone's model and system version, and the app's version. The server does not store who sent it.
   Declare it as diagnostics that are optional and not linked to the person.
@@ -125,8 +127,12 @@ the forms' current questions; the answers are yours to give.
   the photos and files the person picks or shares from other apps, the time zone (with quiet hours) and the push token.
 - While the app is open, the server shows contacts and people who share a chat that the person is online, typing, and which
   messages arrived and were read (Phase 140).
-- Push notifications pass through Google (FCM) or Apple (APNs), with the message text unless
+- Push notifications pass through Google (FCM) or Apple (APNs). With the push gateway (Phase 126), Audorix, Google and Apple get the
+  phone's push token, a random number for the notification and the number of the server, but no text and no names; the phone gets
+  the text from the server the person entered. A server with its own credentials sends the text through Google and Apple, unless
   **Show message text** is off.
+- The push token therefore reaches a server of Audorix when the person's server uses the gateway. The gateway keeps only a
+  fingerprint of it ([what the gateway learns](push-gateway.md#what-it-learns)).
 - Connections are encrypted (HTTPS). Drafts and unsent messages stay in the app's own storage, are
   left out of Google's backup and are deleted at sign-out.
 - Since Phase 133, the chat list and the newest messages of the chats opened on the phone stay in the app's own storage
@@ -179,7 +185,7 @@ Testing tracks can start without these. The public stores cannot:
       already public.
 - [ ] The app works with the servers of the last 12 months, and `released` in `mobile/src/versions.ts` is filled in for every
       released server version ([rules](development/app-versions.md)). For the first public app: Ruentis 2.0 is released.
-- [ ] The certificate and both profiles for iOS have not expired.
+- [ ] The certificate and all three profiles for iOS have not expired.
 
 **On the test build, on a real Android phone and a real iPhone**
 

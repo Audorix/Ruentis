@@ -55,7 +55,7 @@ describe('sharing from other apps on Android', () => {
 
 describe('the generated iOS project', () => {
   // What `expo prebuild` does on a Mac, without CocoaPods: the order of the plugins matters here.
-  const env = { ...process.env, RUENTIS_IOS_TEAM_ID: 'ABCDE12345', RUENTIS_IOS_PROFILE: 'Ruentis App Store', RUENTIS_IOS_SHARE_PROFILE: 'Ruentis Share App Store' };
+  const env = { ...process.env, RUENTIS_IOS_TEAM_ID: 'ABCDE12345', RUENTIS_IOS_PROFILE: 'Ruentis App Store', RUENTIS_IOS_SHARE_PROFILE: 'Ruentis Share App Store', RUENTIS_IOS_NOTICE_PROFILE: 'Ruentis Notice App Store' };
   const generate = `
     const { exp } = require('expo/config').getConfig(process.cwd(), { isModdedConfig: true });
     require('expo/config-plugins').compileModsAsync(exp, { projectRoot: process.argv[1], platforms: ['ios'] }).catch((e) => { console.error(e); process.exit(1); });
@@ -73,14 +73,15 @@ describe('the generated iOS project', () => {
 
   const read = (path) => readFileSync(join(folder, 'package', 'ios', path), 'utf8');
 
-  it('signs the app and its share extension for Release, each with its own profile', () => {
+  it('signs the app and its extensions for Release, each with its own profile', () => {
     const file = join(folder, 'package', 'ios', 'HelloWorld.xcodeproj', 'project.pbxproj');
     const output = readFileSync(file, 'utf8');
     expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Ruentis App Store"/g)).toHaveLength(1);
     expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Ruentis Share App Store"/g)).toHaveLength(1);
-    expect(output.match(/CODE_SIGN_STYLE = Manual/g)).toHaveLength(2);
-    expect(output.match(/CODE_SIGN_IDENTITY = "Apple Distribution"/g)).toHaveLength(2);
-    expect(output.match(/DEVELOPMENT_TEAM = "ABCDE12345"/g)).toHaveLength(2);
+    expect(output.match(/PROVISIONING_PROFILE_SPECIFIER = "Ruentis Notice App Store"/g)).toHaveLength(1);
+    expect(output.match(/CODE_SIGN_STYLE = Manual/g)).toHaveLength(3);
+    expect(output.match(/CODE_SIGN_IDENTITY = "Apple Distribution"/g)).toHaveLength(3);
+    expect(output.match(/DEVELOPMENT_TEAM = "ABCDE12345"/g)).toHaveLength(3);
     // The result is still a project Xcode's format parser accepts.
     expect(() => xcode.project(file).parseSync()).not.toThrow();
   });
@@ -91,7 +92,20 @@ describe('the generated iOS project', () => {
     expect(read('expo-sharing-extension/expo-sharing-extension.entitlements')).toContain(group);
     const info = read('expo-sharing-extension/Info.plist');
     expect(info).toMatch(/CFBundleDisplayName<\/key>\s*<string>Ruentis</);
+    expect(read('RuentisNotice/RuentisNotice.entitlements')).toContain(group);
     expect(info).toMatch(/MainTargetUrlScheme<\/key>\s*<string>ruentis</);
+  });
+});
+
+describe('the iPhone helper for notifications', () => {
+  const source = (name) => readFileSync(join(root, name), 'utf8');
+
+  it('finds the key where the app puts it', () => {
+    const swift = source('ios-notice/NoticeService.swift');
+    const app = source('src/phoneKey.ts');
+    for (const [pattern, inSwift] of [[/name = '([^']+)'/, (v) => `Data("${v}".utf8)`], [/accessGroup: '([^']+)'/, (v) => `"${v}"`], [/keychainService: '([^']+)'/, (v) => `"${v}:no-auth"`]]) {
+      expect(swift).toContain(inSwift(app.match(pattern)[1]));
+    }
   });
 });
 

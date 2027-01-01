@@ -7,15 +7,16 @@ using Microsoft.Extensions.Options;
 namespace Audorix.Ruentis.Infrastructure.Notifications;
 
 /// <summary>
-/// Push to the mobile app with this server's own credentials (Phase 74): Firebase Cloud Messaging for Android and the Apple
-/// Push Notification service for iOS. Credentials are read again when the settings change.
+/// Push to the mobile app, as <see cref="NotificationSettings.Phones"/> says: with this server's own credentials for Firebase Cloud
+/// Messaging and the Apple Push Notification service (Phase 74), or through the push gateway (Phase 126).
 /// </summary>
-internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, IOptionsMonitor<NotificationSettings> settings) : INativePushSender
+internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, PhoneGateway gateway, IOptionsMonitor<NotificationSettings> settings) : INativePushSender
 {
-    public bool Supports(string platform) => platform switch
+    public bool Supports(string platform) => (settings.CurrentValue.Phones, platform) switch
     {
-        NativePushDevice.Android => settings.CurrentValue.Fcm.IsConfigured,
-        NativePushDevice.Ios => settings.CurrentValue.Apns.IsConfigured,
+        (PhoneDelivery.Gateway, NativePushDevice.Android or NativePushDevice.Ios) => true,
+        (PhoneDelivery.Own, NativePushDevice.Android) => settings.CurrentValue.Fcm.IsConfigured,
+        (PhoneDelivery.Own, NativePushDevice.Ios) => settings.CurrentValue.Apns.IsConfigured,
         _ => false,
     };
 
@@ -23,6 +24,17 @@ internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, IOptionsM
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(payload);
+        if (settings.CurrentValue.Phones == PhoneDelivery.Gateway)
+        {
+            if (device.KeyHash is null)
+            {
+                return Task.FromResult(PushOutcome.Skipped);
+            }
+
+            gateway.Enqueue(device, payload);
+            return Task.FromResult(PushOutcome.Queued);
+        }
+
         return device.Platform == NativePushDevice.Ios
             ? apns.SendAsync(settings.CurrentValue.Apns, device.Token, ForApple(payload), payload.Tag, payload.Lifetime, cancellationToken)
             : fcm.SendAsync(settings.CurrentValue.Fcm, device.Token, ForGoogle(payload), payload.Tag, payload.Lifetime, cancellationToken);

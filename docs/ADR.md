@@ -1427,3 +1427,26 @@ See the [guide](push-gateway.md) and the [Phase 125 record](releases/phase-125-p
 
 **Consequences:** Notifications of the published app depend on a service of Audorix; while it is down, phones show new messages only when the app
 is opened. Google and Apple still learn when a phone gets a notification, and from which number.
+
+## ADR-080: The phone fetches the text of a notification with a key of its own
+
+**Context:** The push gateway passes on only a random id (ADR-079). Something has to turn it into "Ana: Lunch?" on a locked phone, while the
+app is closed (Phase 126).
+
+**Decision:**
+
+- *Three choices, and the old one stays the default.* An upgrade must not send tokens to Audorix without an administrator's decision.
+- *A key for this one purpose.* The phone makes a random key and gives it to its server, which keeps a hash. It opens the notifications of
+  that phone and nothing else. The app's session is not used: its access token is short-lived, and refreshing it from a helper beside the
+  app could end the session.
+- *The text waits on the server, encrypted, for as long as the notification is worth something.* It is checked again when the phone asks: a
+  deleted message, a lost chat or an ended session gives nothing.
+- *"New message" when the server cannot be reached.* A silent phone would hide that something arrived.
+- *The server registers and signs off by itself.* One choice in the settings is all an administrator does.
+- *An extension on iPhones, the existing background task on Android.* Apple lets nothing else change a notification before it is shown.
+
+See the [guide](push-gateway.md) and the [Phase 126 record](releases/phase-126-servers-use-the-gateway.md).
+
+**Consequences:** Phones need to reach the server for the text, which servers inside an office network do not offer everywhere. An iPhone must
+show something for every notification, so a message deleted meanwhile still says "New message" there. Apps from before this phase get nothing
+through the gateway.

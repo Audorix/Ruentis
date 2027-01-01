@@ -677,6 +677,39 @@
         }
       }
     },
+    "/api/v1/notifications/phone/{id}": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "What a notification from the push gateway says. Needs the phone's key in X-Ruentis-Phone-Key, not a session.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNotificationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/drafts": {
       "get": {
         "tags": [
@@ -10326,6 +10359,26 @@
         }
       }
     },
+    "/api/v1/admin/notifications/phones": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "How phones get notifications, and whether the push gateway works.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPhoneNotificationsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/branding": {
       "get": {
         "tags": [
@@ -17190,6 +17243,89 @@
           }
         }
       },
+      "AdminPhoneNotificationsResponse": {
+        "required": [
+          "delivery",
+          "pushEnabled",
+          "ownPlatforms",
+          "gatewayUrl",
+          "serverId",
+          "registeredAtUtc",
+          "lastSentAtUtc",
+          "problem",
+          "androidPhones",
+          "iosPhones",
+          "oldApps"
+        ],
+        "type": "object",
+        "properties": {
+          "delivery": {
+            "type": "string"
+          },
+          "pushEnabled": {
+            "type": "boolean"
+          },
+          "ownPlatforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gatewayUrl": {
+            "type": "string"
+          },
+          "serverId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "registeredAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSentAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "androidPhones": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "iosPhones": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "oldApps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AdminRenameOrganizationRequest": {
         "required": [
           "name"
@@ -23233,6 +23369,12 @@
               "null",
               "string"
             ]
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -23740,6 +23882,75 @@
           "rememberMe": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "PhoneNotificationResponse": {
+        "required": [
+          "title",
+          "body",
+          "url",
+          "tag",
+          "conversationId",
+          "sequence",
+          "threadRootId",
+          "unread",
+          "unreadTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "threadRootId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unread": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unreadTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -29584,6 +29795,9 @@
       "name": "Search"
     },
     {
+      "name": "Notifications"
+    },
+    {
       "name": "Drafts"
     },
     {
@@ -29648,9 +29862,6 @@
     },
     {
       "name": "Widgets"
-    },
-    {
-      "name": "Notifications"
     },
     {
       "name": "Scheduled messages"

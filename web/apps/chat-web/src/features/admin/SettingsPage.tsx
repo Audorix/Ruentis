@@ -9,6 +9,7 @@ import { formatBytes } from '../attachments/Attachments';
 import { errorMessage } from '../auth/errors';
 import * as api from './adminApi';
 import { adminUrl } from './adminRoute';
+import { PhoneNotificationsNote } from './PhoneNotificationsNote';
 import { groupIcons, humanDuration, removesData, sameValue, sectionsOf, settingGroups, unitOf, zeroMeaning, type SettingGroup } from './settings';
 import { ActionBar, DetailHead, EmptyState, ExplorerLink, Footnote, IconTile, Loading, PageHead, SearchBox, SourceTag, useLoad, useUnsavedGuard } from './ui';
 
@@ -269,7 +270,7 @@ function SettingRow({
     }
   }
 
-  const wide = setting.kind === 'extensions' || setting.kind === 'languages' || setting.kind === 'boolean';
+  const wide = setting.key === 'Notifications:Phones' || setting.kind === 'extensions' || setting.kind === 'languages' || setting.kind === 'boolean';
   return (
     <div className={`cx-adm-field${wide ? ' is-wide' : ''}${changed ? ' is-changed' : ''}`}>
       {setting.kind !== 'boolean' && setting.kind !== 'extensions' && (
@@ -283,6 +284,7 @@ function SettingRow({
         {changed && <span className="cx-adm-edited">{t('admin.unsaved.edited')}</span>}
         {onReset && <button type="button" className="btn btn-link btn-sm p-0" onClick={onReset}>{t('admin.reset')}</button>}
       </div>
+      {setting.key === 'Notifications:Phones' && <PhoneNotificationsNote choice={String(value)} saved={String(setting.value)} />}
       {fieldErrors.map((code) => (
         <div key={code} className="invalid-feedback d-block">{t(`admin.errors.${code}`, { defaultValue: t('fieldErrors.invalid') })}</div>
       ))}

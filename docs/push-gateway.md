@@ -3,8 +3,14 @@
 Google and Apple accept notifications for an app only from the company that published it. Ruentis is published once, by Audorix, but runs on
 the servers of many companies. The **push gateway** closes that gap: a small program that Audorix runs and that passes notifications on.
 
-> **Not open yet.** The program is built (Phase 125). Ruentis servers and the app start using it with Phase 126. Until then phones get
-> notifications only from [servers with their own credentials](mobile.md).
+> **Not running yet.** The program is built (Phase 125), and servers and the app can use it (Phase 126). Until Audorix runs it, phones get
+> notifications only from [servers with their own credentials](mobile.md#set-up-push-notifications).
+
+## For administrators
+
+Choose **Admin → Settings → Features → Notifications on phones → Audorix's push gateway**. Your server registers itself; nothing else
+is needed. It must be allowed to open `https://push.ruentis.app`. The page shows whether it works, when it last sent something, and how many
+phones are registered. With another choice, your server signs off at the gateway, which then forgets it.
 
 ## What it learns
 
@@ -15,7 +21,8 @@ the servers of many companies. The **push gateway** closes that gap: a small pro
 | When a server notifies how many phones | A total for each day | The time of each notification |
 | Text, names, conversations, unread counts | **Never** | **Never** |
 
-The phone asks its own server what the notification is about. An iPhone that cannot do that in time shows "New message".
+The phone asks its own server what the notification is about. A phone that cannot do that in time shows "New message": for example
+when your server can be reached only in the office. When a message was deleted meanwhile, Android shows nothing and an iPhone "New message".
 The gateway sees the address of the server that calls it, and uses it only in memory to limit new registrations.
 It forgets phones and figures after 90 days, a server that never sent anything after 30 days, and one that stopped after a year.
 Blocked servers stay.

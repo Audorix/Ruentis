@@ -21,6 +21,7 @@ public sealed class OpenEndpointTests
         "GET /api/v1/auth/organization-sso/{organizationId:guid}",
         "GET /api/v1/auth/passkey/app",
         "GET /api/v1/meta",
+        "GET /api/v1/notifications/phone/{id}",
         "GET /api/v1/setup/status",
         "GET /api/v1/widget/{widgetId:guid}/config",
         "GET /api/v1/widget/{widgetId:guid}/frame-policy",

@@ -38,6 +38,17 @@ public sealed class NotificationSettings
     /// <summary>The "subject" of VAPID (RFC 8292): a mailto: or https: contact for push services. Defaults to App:PublicBaseUrl.</summary>
     public string? PushContact { get; set; }
 
+    /// <summary>
+    /// Phase 126: how phones get notifications. <see cref="PhoneDelivery.Own"/>: with this server's own credentials, for a company's own
+    /// build of the app. <see cref="PhoneDelivery.Gateway"/>: through Audorix's gateway, for the app from the stores. <see cref="PhoneDelivery.Off"/>: not at all.
+    /// </summary>
+    public string Phones { get; set; } = PhoneDelivery.Own;
+
+    /// <summary>The push gateway (docs/push-gateway.md). Change only for a gateway of your own.</summary>
+    public string GatewayUrl { get; set; } = "https://push.ruentis.app";
+
+    public string GatewayAddress => GatewayUrl.Trim().TrimEnd('/');
+
     /// <summary>Phase 74: push to the Android app through Firebase Cloud Messaging.</summary>
     public FcmSettings Fcm { get; set; } = new();
 
@@ -68,10 +79,30 @@ public sealed class NotificationSettings
             errors.Add("Notifications:PushContact must be a mailto: or https: URL.");
         }
 
+        if (!PhoneDelivery.All.Contains(Phones))
+        {
+            errors.Add("Notifications:Phones must be own, gateway or off.");
+        }
+
+        if (!Uri.TryCreate(GatewayAddress, UriKind.Absolute, out var gateway) || gateway.Scheme != Uri.UriSchemeHttps || gateway.PathAndQuery != "/" || GatewayAddress.Length > 300)
+        {
+            errors.Add("Notifications:GatewayUrl must be an https address without a path.");
+        }
+
         errors.AddRange(Fcm.Validate());
         errors.AddRange(Apns.Validate());
         return errors;
     }
+}
+
+/// <summary>The choices for <see cref="NotificationSettings.Phones"/>.</summary>
+public static class PhoneDelivery
+{
+    public const string Own = "own";
+    public const string Gateway = "gateway";
+    public const string Off = "off";
+
+    public static IReadOnlyList<string> All { get; } = [Gateway, Own, Off];
 }
 
 /// <summary>
@@ -220,6 +251,12 @@ public enum PushOutcome
 
     /// <summary>Temporary failure (network, 429, 5xx).</summary>
     Failed = 3,
+
+    /// <summary>Phase 126: waits for the push gateway, once the caller saves.</summary>
+    Queued = 4,
+
+    /// <summary>Phase 126: an older app that cannot fetch the text of a notification.</summary>
+    Skipped = 5,
 }
 
 /// <summary>Web Push delivery (RFC 8030) with message encryption (RFC 8291) and VAPID (RFC 8292).</summary>
@@ -243,14 +280,34 @@ public interface INativePushSender
     Task<PushOutcome> SendAsync(NativePushDevice device, PushPayload payload, CancellationToken cancellationToken);
 }
 
+/// <summary>Phase 126: notifications for phones through the push gateway.</summary>
+public interface IPhoneGateway
+{
+    /// <summary>Sends what waits, registers this server first when needed, and signs it off when another choice was made.</summary>
+    Task RunAsync(CancellationToken cancellationToken);
+
+    /// <summary>What a notification says, for the phone it was sent to; null when the id or the key is wrong or the time is over.</summary>
+    Task<PhoneNotice?> ReadAsync(string? id, string? key, CancellationToken cancellationToken);
+
+    Task<PhoneGatewayStatus> GetStatusAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>What a phone shows for a notification from the gateway.</summary>
+public sealed record PhoneNotice(string Title, string Body, string Url, string Tag, PushedMessage? Message);
+
+/// <param name="Problem">A code for why it does not work at the moment.</param>
+/// <param name="OldApps">Phones whose app is too old for the gateway.</param>
+public sealed record PhoneGatewayStatus(string? ServerId, DateTimeOffset? RegisteredAtUtc, DateTimeOffset? LastSentAtUtc, string? Problem, int AndroidPhones, int IosPhones, int OldApps);
+
 /// <summary>
 /// What a push notification shows (the service worker or the phone renders it). <paramref name="Url"/>
 /// is the web app path to open; <paramref name="Tag"/> groups notifications (one per conversation).
 /// </summary>
 /// <param name="Message">For a new message (Phase 138): what phones need for their buttons and the count on the icon. Browsers do not get it.</param>
 /// <param name="Lifetime">After this time, an undelivered notification is of no use any more (Phase 144).</param>
+/// <param name="EntryId">The message whose text it shows (Phase 126).</param>
 public sealed record PushPayload(string Title, string Body, string Url, string Tag, [property: System.Text.Json.Serialization.JsonIgnore] PushedMessage? Message = null,
-    [property: System.Text.Json.Serialization.JsonIgnore] TimeSpan? Lifetime = null);
+    [property: System.Text.Json.Serialization.JsonIgnore] TimeSpan? Lifetime = null, [property: System.Text.Json.Serialization.JsonIgnore] Guid? EntryId = null);
 
 /// <summary>The message a notification is about, so it can be answered or marked as read without opening the app (Phase 138).</summary>
 /// <param name="ThreadRootId">Set for a reply that is only in its thread: the answer goes there too.</param>
@@ -589,6 +646,11 @@ public sealed class NotificationService(
                     phone.Delivered(time.GetUtcNow());
                     sent++;
                     break;
+                case PushOutcome.Queued:
+                    sent++;
+                    break;
+                case PushOutcome.Skipped:
+                    break;
                 case PushOutcome.Gone:
                     store.Remove(phone);
                     break;
@@ -870,7 +932,8 @@ public sealed class NotificationService(
                 spanish ? "Recordatorio" : "Reminder",
                 text is null ? (spanish ? $"Mensaje de {authorName}" : $"Message from {authorName}") : $"{authorName}: {text}",
                 "/" + path,
-                $"reminder-{entry.Id}");
+                $"reminder-{entry.Id}",
+                EntryId: entry.Id);
             await DeliverAsync((await TargetsAsync([userId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(userId), payload, cancellationToken)
                 .ConfigureAwait(false);
             await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -909,7 +972,7 @@ public sealed class NotificationService(
             body = spanish ? $"{authorName} envió un archivo" : $"{authorName} sent a file";
         }
 
-        return new PushPayload(title, body, $"/conversations?id={conversation.Id}", conversation.Id.ToString());
+        return new PushPayload(title, body, $"/conversations?id={conversation.Id}", conversation.Id.ToString(), EntryId: entry.Id);
     }
 
     /// <summary>Plain text without formatting markers (Phase 19), one line.</summary>
@@ -971,7 +1034,8 @@ public sealed class NotificationService(
     /// someone else on a shared phone) moves to the new sign-in. Allowed even while this server
     /// has no credentials for the platform, so phones are ready once they are set.
     /// </summary>
-    public async Task RegisterDeviceAsync(Guid userId, Guid sessionId, string? platform, string? token, CancellationToken cancellationToken)
+    /// <param name="key">Phase 126: the secret with which the phone will fetch what a notification says. Older apps have none.</param>
+    public async Task RegisterDeviceAsync(Guid userId, Guid sessionId, string? platform, string? token, string? key, CancellationToken cancellationToken)
     {
         if (!settings.Value.PushEnabled)
         {
@@ -990,13 +1054,29 @@ public sealed class NotificationService(
             throw new RequestValidationException(ex.Code == "push_platform_invalid" ? "platform" : "token", ex.Code);
         }
 
+        var hash = NativePushDevice.HashKey(key);
+        if (hash is null && !string.IsNullOrEmpty(key))
+        {
+            throw new RequestValidationException("key", "push_key_invalid");
+        }
+
         if (await store.FindDeviceAsync(value, cancellationToken).ConfigureAwait(false) is { } existing)
         {
-            existing.Renew(userId, sessionId);
+            if (existing.UserId != userId)
+            {
+                // Somebody else's now: what waits for the person before must not reach the new one.
+                store.Remove(existing);
+                await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                store.Add(NativePushDevice.Create(Guid.CreateVersion7(time.GetUtcNow()), userId, sessionId, kind, value, time.GetUtcNow(), hash));
+            }
+            else
+            {
+                existing.Renew(userId, sessionId, hash);
+            }
         }
         else
         {
-            store.Add(NativePushDevice.Create(Guid.CreateVersion7(time.GetUtcNow()), userId, sessionId, kind, value, time.GetUtcNow()));
+            store.Add(NativePushDevice.Create(Guid.CreateVersion7(time.GetUtcNow()), userId, sessionId, kind, value, time.GetUtcNow(), hash));
         }
 
         await store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

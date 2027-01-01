@@ -1,4 +1,4 @@
-import type { TwoStepUse } from '../../shared/api/contracts';
+import type { AdminPhoneNotificationsResponse, TwoStepUse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
 /** Typed calls to /api/v1/admin (Phase 9). Each one needs its own permission; the server checks it. */
@@ -240,6 +240,8 @@ export interface ProtectionItem {
   days: number | null;
   serverKeyId: string | null;
 }
+
+export const getPhoneNotifications = async () => (await getJson<AdminPhoneNotificationsResponse>('/api/v1/admin/notifications/phones')).body!;
 
 export const getProtection = async () => (await getJson<{ items: ProtectionItem[] }>('/api/v1/admin/protection')).body!;
 

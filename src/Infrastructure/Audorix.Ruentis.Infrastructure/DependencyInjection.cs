@@ -136,7 +136,11 @@ public static class DependencyInjection
             .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(PublicHandler); // The browser names the address (Phase 163).
         // Phase 74: push to the mobile app (FCM for Android, APNs over HTTP/2 for iOS).
-        services.AddSingleton<Application.Notifications.INativePushSender, Notifications.NativePushSender>();
+        services.AddScoped<Application.Notifications.INativePushSender, Notifications.NativePushSender>();
+        // Phase 126: or through the push gateway.
+        services.AddScoped<Notifications.PhoneGateway>();
+        services.AddScoped<Application.Notifications.IPhoneGateway>(sp => sp.GetRequiredService<Notifications.PhoneGateway>());
+        services.AddHttpClient(Notifications.PhoneGateway.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         PhonePush.PhonePushServices.AddPhonePush(services);
         services.AddScoped<Application.Organizations.IOrganizationRemoval, EfOrganizationRemoval>();
         services.AddScoped<Application.Administration.IMessageRetentionStore, EfMessageRetentionStore>();

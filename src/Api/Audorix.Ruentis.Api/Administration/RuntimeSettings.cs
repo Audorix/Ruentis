@@ -6,6 +6,7 @@ using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Application.Localization;
 using Audorix.Ruentis.Application.Messaging;
+using Audorix.Ruentis.Application.Notifications;
 using Audorix.Ruentis.Application.PrivateChats;
 using Microsoft.Extensions.Configuration.Json;
 
@@ -164,6 +165,7 @@ internal static class RuntimeSettingsCatalog
         new("AI:OfferToOrganizations", "features", SettingKind.Boolean),
         new("Notifications:EmailEnabled", "features", SettingKind.Boolean),
         new("Notifications:PushEnabled", "features", SettingKind.Boolean),
+        new("Notifications:Phones", "features", SettingKind.Choice, Choices: PhoneDelivery.All),
         new("Notifications:EmailDelay", "limits", SettingKind.Duration, 0, (long)TimeSpan.FromDays(1).TotalSeconds),
         new("Notifications:EmailInterval", "limits", SettingKind.Duration, 0, (long)TimeSpan.FromDays(7).TotalSeconds),
         new("Attachments:MaxFileSize", "limits", SettingKind.Bytes, 1024, 5L * 1024 * 1024 * 1024),
@@ -277,6 +279,7 @@ internal static class RuntimeSettingDefaults
         "Identity:RememberedDeviceDays" => (long)new AccountSettings().RememberedDeviceDays,
         "Identity:NewDeviceEmail" or "Identity:AdministratorTwoStepByProvider" or "Organizations:AllowCreation" or "Discovery:AllowEmailLookup" or "Discovery:AllowOrganizationDirectory" or "PrivateChats:Enabled" or "Attachments:Enabled" or "Widgets:Enabled" or "Search:Enabled" or "Notifications:EmailEnabled" or "Notifications:PushEnabled" => true,
         "AI:OfferToOrganizations" => new Application.Ai.AiSettings().OfferToOrganizations,
+        "Notifications:Phones" => PhoneDelivery.Own,
         "Notifications:EmailDelay" => (long)new Application.Notifications.NotificationSettings().EmailDelay.TotalSeconds,
         "Notifications:EmailInterval" => (long)new Application.Notifications.NotificationSettings().EmailInterval.TotalSeconds,
         "Attachments:MaxFileSize" => new AttachmentSettings().MaxFileSize,

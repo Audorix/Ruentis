@@ -294,6 +294,10 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Notifications.NativePushDevice> NativePushDevices => Set<Domain.Notifications.NativePushDevice>();
 
+    public DbSet<Domain.Notifications.PushedNotice> PushedNotices => Set<Domain.Notifications.PushedNotice>();
+
+    public DbSet<Notifications.PushGatewayRegistration> PushGatewayRegistrations => Set<Notifications.PushGatewayRegistration>();
+
     /// <summary>
     /// Creation ticks for new history entries, and a search queue row (Phase 14) for every message
     /// that is created, edited or deleted, in the same transaction as the change.

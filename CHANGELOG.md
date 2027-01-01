@@ -83,8 +83,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   emailed answers now follows the customer's language too. The app for your team stays in English and Spanish. See
   [Phase 178](docs/releases/phase-178-website-chat-in-romanian.md).
 - **Push gateway (Phase 125).** A small service that Audorix will run, so that every company's server can notify phones. It never gets a text or a
-  name. Servers and the app start using it with the next phase; nothing changes for you yet. See [the guide](docs/push-gateway.md) and
-  [Phase 125](docs/releases/phase-125-push-gateway.md).
+  name. See [the guide](docs/push-gateway.md) and [Phase 125](docs/releases/phase-125-push-gateway.md).
+- **Choose how phones get notifications (Phase 126).** Under **Admin → Settings → Features**: through Audorix's push gateway, with your
+  server's own credentials, or not at all; the page says what each choice sends where. With the gateway, Google, Apple and Audorix never see
+  a text or a name: the phone gets the text from your server, and shows "New message" when it cannot. Nothing changes until you choose the
+  gateway, which is not running yet. The mobile app needs a new build. See [Phase 126](docs/releases/phase-126-servers-use-the-gateway.md).
 
 ### Security
 

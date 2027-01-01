@@ -44,7 +44,10 @@
       "invitation": "Only with an organization invitation",
       "closed": "Closed",
       "en": "English",
-      "es": "Español"
+      "es": "Español",
+      "gateway": "Audorix's push gateway",
+      "own": "This server's own credentials",
+      "off": "None"
     },
     "registrationModes": {
       "open": "Open",
@@ -483,6 +486,7 @@
         "Search_Enabled": "Message search",
         "Notifications_EmailEnabled": "Email notifications",
         "Notifications_PushEnabled": "Push notifications",
+        "Notifications_Phones": "Notifications on phones",
         "Notifications_EmailDelay": "Unread email delay",
         "Notifications_EmailInterval": "Minimum email interval",
         "AI_OfferToOrganizations": "Offer AI provider to organizations"
@@ -493,6 +497,34 @@
       "groupsLabel": "Setting groups",
       "find": "Find a setting",
       "results": "Matching settings",
+      "phones": {
+        "gateway": "For the Ruentis app from the stores. Google or Apple, and Audorix, learn which phone gets a notification and when, but never what it says or from whom. The phone gets the text from this server. Where it cannot reach this server, it shows \"New message\".",
+        "own": "Only for your own build of the app, made with the same Firebase project and Apple team. The text of notifications passes through Google and Apple.",
+        "off": "Phones show new messages only while the app is open.",
+        "android": "Android",
+        "ios": "iPhone",
+        "pushOff": "Push notifications are switched off.",
+        "noCredentials": "No credentials are set, so phones get nothing.",
+        "credentials": "Credentials are set for: {{platforms}}",
+        "registering": "Registering at the gateway…",
+        "registered": "Ready. Nothing sent yet.",
+        "lastSent": "Works. Last notification: {{date}}",
+        "count": "Registered phones: {{android}} Android, {{ios}} iPhone.",
+        "oldApps_one": "{{count}} of them needs a newer app.",
+        "oldApps_other": "{{count}} of them need a newer app.",
+        "server": "Number of this server at the gateway: {{id}}",
+        "problems": {
+          "gateway_unreachable": "The gateway cannot be reached. This server tries again by itself; check that it may open connections to the internet.",
+          "key_invalid": "The gateway no longer knows this server. It registers again by itself.",
+          "server_blocked": "Audorix has blocked this server. Phones get nothing. Please contact Audorix.",
+          "registration_closed": "The gateway takes no new servers at the moment.",
+          "too_many_registrations": "Too many servers were registered from this address today. It is tried again later.",
+          "too_many_notifications": "Too many notifications at once. The rest follow a little later.",
+          "daily_limit": "This server has reached the number of notifications for today. More are sent tomorrow.",
+          "phone_limit": "This server has more phones than the gateway allows. New phones get nothing.",
+          "not_available": "The gateway cannot reach one kind of phone at the moment."
+        }
+      },
       "zeroUnlimited": "0 means unlimited",
       "extensionsCount_one": "{{count}} type allowed",
       "extensionsCount_other": "{{count}} types allowed",

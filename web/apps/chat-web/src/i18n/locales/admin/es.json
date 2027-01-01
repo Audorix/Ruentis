@@ -44,7 +44,10 @@
       "invitation": "Solo con invitación de una organización",
       "closed": "Cerrado",
       "en": "English",
-      "es": "Español"
+      "es": "Español",
+      "gateway": "Pasarela de notificaciones de Audorix",
+      "own": "Credenciales propias de este servidor",
+      "off": "Ninguna"
     },
     "registrationModes": {
       "open": "Abierto",
@@ -483,6 +486,7 @@
         "Search_Enabled": "Búsqueda de mensajes",
         "Notifications_EmailEnabled": "Notificaciones por correo",
         "Notifications_PushEnabled": "Notificaciones push",
+        "Notifications_Phones": "Notificaciones en teléfonos",
         "Notifications_EmailDelay": "Espera antes del correo de no leídos",
         "Notifications_EmailInterval": "Intervalo mínimo entre correos",
         "AI_OfferToOrganizations": "Ofrecer el proveedor de IA a las organizaciones"
@@ -493,6 +497,34 @@
       "groupsLabel": "Grupos de configuración",
       "find": "Buscar un ajuste",
       "results": "Ajustes encontrados",
+      "phones": {
+        "gateway": "Para la app Ruentis de las tiendas. Google o Apple, y Audorix, saben qué teléfono recibe una notificación y cuándo, pero nunca qué dice ni de quién es. El teléfono obtiene el texto de este servidor. Si no puede conectarse, muestra «Nuevo mensaje».",
+        "own": "Solo para tu propia compilación de la app, hecha con el mismo proyecto de Firebase y el mismo equipo de Apple. El texto de las notificaciones pasa por Google y Apple.",
+        "off": "Los teléfonos muestran mensajes nuevos solo con la app abierta.",
+        "android": "Android",
+        "ios": "iPhone",
+        "pushOff": "Las notificaciones push están desactivadas.",
+        "noCredentials": "No hay credenciales: los teléfonos no reciben nada.",
+        "credentials": "Hay credenciales para: {{platforms}}",
+        "registering": "Registrando en la pasarela…",
+        "registered": "Listo. Aún no se ha enviado nada.",
+        "lastSent": "Funciona. Última notificación: {{date}}",
+        "count": "Teléfonos registrados: {{android}} Android, {{ios}} iPhone.",
+        "oldApps_one": "{{count}} de ellos necesita una app más reciente.",
+        "oldApps_other": "{{count}} de ellos necesitan una app más reciente.",
+        "server": "Número de este servidor en la pasarela: {{id}}",
+        "problems": {
+          "gateway_unreachable": "No se puede conectar con la pasarela. Este servidor lo intenta de nuevo; comprueba que pueda abrir conexiones a internet.",
+          "key_invalid": "La pasarela ya no conoce este servidor. Se registra de nuevo automáticamente.",
+          "server_blocked": "Audorix ha bloqueado este servidor. Los teléfonos no reciben nada. Ponte en contacto con Audorix.",
+          "registration_closed": "La pasarela no acepta servidores nuevos por ahora.",
+          "too_many_registrations": "Hoy se han registrado demasiados servidores desde esta dirección. Se intentará más tarde.",
+          "too_many_notifications": "Demasiadas notificaciones a la vez. El resto llega un poco más tarde.",
+          "daily_limit": "Este servidor ha alcanzado el número de notificaciones de hoy. Mañana se envían más.",
+          "phone_limit": "Este servidor tiene más teléfonos de los que permite la pasarela. Los nuevos no reciben nada.",
+          "not_available": "La pasarela no puede llegar a un tipo de teléfono por ahora."
+        }
+      },
       "zeroUnlimited": "0 significa sin límite",
       "extensionsCount_one": "{{count}} tipo permitido",
       "extensionsCount_other": "{{count}} tipos permitidos",

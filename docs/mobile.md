@@ -202,15 +202,27 @@ Notifications and settings (Phase 74):
   text**, **Quiet hours** (from and to, in the phone's time zone; saved on the server, so they also
   apply to the browser) and **Sign out**. Signing out stops notifications to the phone.
 - When notifications cannot work, Settings says why: switched off for the app in the phone's
-  settings (with a button to open them), the server has no credentials for this kind of phone, or
+  settings (with a button to open them), the server does not notify this kind of phone, or
   the app was built without a Firebase configuration.
 
 ### Set up push notifications
 
-Each server sends to phones directly, with its own credentials: Firebase Cloud Messaging (FCM)
-for Android and the Apple Push Notification service (APNs) for iOS. The app and the server must
-use the same Firebase project and Apple team. Without credentials the server sends nothing to
-phones of that kind, and everything else works as before.
+Administrators choose under **Admin → Settings → Features → Notifications on phones** (Phase 126):
+
+| Choice | For | Google and Apple learn | Audorix learns |
+| --- | --- | --- | --- |
+| **Audorix's push gateway** | The app from the stores | Which phone gets a notification, when, and the server's number | The same |
+| **This server's own credentials** (default) | Your own build of the app | That, and the text of the notification | Nothing |
+| **None** | Phones show new messages only while the app is open | Nothing | Nothing |
+
+**With the gateway** there is nothing to set up: the server registers itself within a few seconds. The page says whether it works. The
+phone gets the text from your server, so it must reach the server where the person is; elsewhere it shows "New message". Phones
+register a key of their own for this; an app that is too old for it gets nothing through the gateway. See
+[the push gateway](push-gateway.md). It is not running yet.
+
+**With its own credentials** the server sends to phones directly: Firebase Cloud Messaging (FCM) for Android and the Apple Push
+Notification service (APNs) for iOS. The app and the server must use the same Firebase project and Apple team. Without credentials
+the server sends nothing to phones of that kind, and everything else works as before. The rest of this section is about that.
 
 **Android (Firebase Cloud Messaging)**
 

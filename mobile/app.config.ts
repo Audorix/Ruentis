@@ -78,8 +78,10 @@ const config: ExpoConfig = {
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#087e76', mode: apnsEnvironment }],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
     './plugins/withoutBackgroundFetch',
-    // These two change what expo-sharing adds, so they stand before it: plugins listed first run last.
-    ['./plugins/withStoreSigning', { teamId: process.env.RUENTIS_IOS_TEAM_ID, profile: process.env.RUENTIS_IOS_PROFILE, shareProfile: process.env.RUENTIS_IOS_SHARE_PROFILE }],
+    // Signing and incoming shares change what the plugins below add, so they stand before them: plugins listed first run last.
+    ['./plugins/withStoreSigning', { teamId: process.env.RUENTIS_IOS_TEAM_ID, profile: process.env.RUENTIS_IOS_PROFILE, shareProfile: process.env.RUENTIS_IOS_SHARE_PROFILE, noticeProfile: process.env.RUENTIS_IOS_NOTICE_PROFILE }],
+    // Phase 126: completes notifications from the push gateway on iPhones; also to be registered with Apple.
+    ['./plugins/withNotices', { bundleIdentifier: 'com.ruentis.app.notice', appGroupId: 'group.com.ruentis.app' }],
     './plugins/withIncomingShares',
     // Phase 142: other apps offer Ruentis for sharing. On iPhones a small extension receives it and passes it on
     // through the app group; both identifiers must be registered with Apple (docs/mobile-release.md).

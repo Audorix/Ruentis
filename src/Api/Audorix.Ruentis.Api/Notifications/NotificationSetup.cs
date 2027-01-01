@@ -1,6 +1,9 @@
+using System.Threading.RateLimiting;
 using Audorix.Ruentis.Api.Identity;
+using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Notifications;
 using Audorix.Ruentis.Contracts.V1.Notifications;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace Audorix.Ruentis.Api.Notifications;
@@ -8,9 +11,21 @@ namespace Audorix.Ruentis.Api.Notifications;
 /// <summary>Notifications (Phase 15): push subscription endpoints (browsers, and phones since Phase 74) and the dispatcher.</summary>
 internal static class NotificationSetup
 {
+    private const string PhoneRateLimitPolicy = "phone-notifications";
+    private const string PhoneKeyHeader = "X-Ruentis-Phone-Key";
+
+    /// <summary>For each address. All phones of an office can share one, and a message in a channel wakes them together.</summary>
+    private const int PhoneRequestsPerMinute = 3000;
+
     public static IServiceCollection AddRuentisNotificationDispatch(this IServiceCollection services)
     {
         services.AddHostedService<NotificationDispatchService>();
+        services.Configure<RateLimiterOptions>(options => options.AddPolicy(PhoneRateLimitPolicy, context =>
+        {
+            var address = Application.Common.ClientAddress.Key(context.Connection.RemoteIpAddress) ?? "unknown";
+            var counter = context.RequestServices.GetRequiredService<IRateCounter>();
+            return RateLimitPartition.Get($"phone|{address}", _ => new ScaleOut.CounterRateLimiter(counter, $"phone:{address}", PhoneRequestsPerMinute, TimeSpan.FromMinutes(1)));
+        }));
         return services;
     }
 
@@ -39,7 +54,7 @@ internal static class NotificationSetup
             .WithSummary("The phone platforms this server can push to (android, ios).");
         devices.MapPost(string.Empty, async (NativePushDeviceRequest request, HttpContext http, NotificationService notifications, CancellationToken ct) =>
         {
-            await notifications.RegisterDeviceAsync(http.User.RequireUserId(), http.User.RequireSessionId(), request.Platform, request.Token, ct);
+            await notifications.RegisterDeviceAsync(http.User.RequireUserId(), http.User.RequireSessionId(), request.Platform, request.Token, request.Key, ct);
             return TypedResults.NoContent();
         }).WithSummary("Registers this phone for push notifications. Push stops when this sign-in ends.");
         devices.MapPost("/remove", async (NativePushDeviceRequest request, HttpContext http, NotificationService notifications, CancellationToken ct) =>
@@ -47,6 +62,17 @@ internal static class NotificationSetup
             await notifications.UnregisterDeviceAsync(http.User.RequireUserId(), request.Platform, request.Token, ct);
             return TypedResults.NoContent();
         }).WithMetadata(new Identity.AllowedWithoutTwoStep()).WithSummary("Stops push notifications to this phone.");
+
+        // Phase 126: asked by the phone itself, which may have no session at hand (an iPhone's helper has none).
+        v1.MapGet("/notifications/phone/{id}", async (string id, HttpContext http, IPhoneGateway gateway, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return await gateway.ReadAsync(id, http.Request.Headers[PhoneKeyHeader], ct) is { } notice
+                ? Results.Ok(new PhoneNotificationResponse(notice.Title, notice.Body, notice.Url, notice.Tag, notice.Message?.ConversationId, notice.Message?.Sequence,
+                    notice.Message?.ThreadRootId, notice.Message?.Unread, notice.Message?.UnreadTotal))
+                : Results.NotFound();
+        }).AllowAnonymous().RequireRateLimiting(PhoneRateLimitPolicy).WithTags("Notifications").Produces<PhoneNotificationResponse>().Produces(StatusCodes.Status404NotFound)
+            .WithSummary("What a notification from the push gateway says. Needs the phone's key in X-Ruentis-Phone-Key, not a session.");
         return v1;
     }
 }
@@ -69,6 +95,7 @@ internal sealed class NotificationDispatchService(
                 var emailDue = time.GetUtcNow() - lastEmail >= TimeSpan.FromMinutes(1) || settings.Value.DispatchInterval < TimeSpan.FromSeconds(1);
                 await using var scope = scopes.CreateAsyncScope();
                 var result = await scope.ServiceProvider.GetRequiredService<NotificationService>().RunAsync(emailDue, stoppingToken).ConfigureAwait(false);
+                await scope.ServiceProvider.GetRequiredService<IPhoneGateway>().RunAsync(stoppingToken).ConfigureAwait(false);
                 if (emailDue)
                 {
                     lastEmail = time.GetUtcNow();

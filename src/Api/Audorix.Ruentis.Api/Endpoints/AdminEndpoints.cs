@@ -9,11 +9,13 @@ using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Conversations;
 using Audorix.Ruentis.Application.Identity;
 using Audorix.Ruentis.Application.Installations;
+using Audorix.Ruentis.Application.Notifications;
 using Audorix.Ruentis.Application.Organizations;
 using Audorix.Ruentis.Application.PrivateChats;
 using Audorix.Ruentis.Application.Realtime;
 using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Contracts.V1.Admin;
+using Audorix.Ruentis.Contracts.V1.Notifications;
 using Audorix.Ruentis.Domain.Authorization;
 using Audorix.Ruentis.Domain.Attachments;
 using Audorix.Ruentis.Domain.Organizations;
@@ -70,6 +72,15 @@ internal static class AdminEndpoints
             TypedResults.Ok((await settings.SaveAsync(http.User.RequireUserId(), http.User.RequireSessionId(), request.Values, ct)).Select(ToResponse).ToList()))
             .RequireAuthorization("settings.manage")
             .WithSummary("Changes live settings; they apply to the next request. A null value resets a setting. Keys set by the environment are locked.");
+
+        admin.MapGet("/notifications/phones", async (IPhoneGateway gateway, IOptionsSnapshot<NotificationSettings> settings, CancellationToken ct) =>
+        {
+            var status = await gateway.GetStatusAsync(ct);
+            var options = settings.Value;
+            string[] own = [.. options.Fcm.IsConfigured ? ["android"] : Array.Empty<string>(), .. options.Apns.IsConfigured ? ["ios"] : Array.Empty<string>()];
+            return TypedResults.Ok(new AdminPhoneNotificationsResponse(options.Phones, options.PushEnabled, own, options.GatewayAddress, status.ServerId, status.RegisteredAtUtc,
+                status.LastSentAtUtc, status.Problem, status.AndroidPhones, status.IosPhones, status.OldApps));
+        }).RequireAuthorization("settings.read").WithSummary("How phones get notifications, and whether the push gateway works.");
 
         // ---- Branding removal key (LICENSE, "Attribution") ----
         admin.MapGet("/branding", (BrandingManager branding) => TypedResults.Ok(branding.Describe()))

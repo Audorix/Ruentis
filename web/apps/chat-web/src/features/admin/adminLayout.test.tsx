@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n, { initI18n } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
@@ -43,6 +43,29 @@ describe('administration layout', () => {
     await i18n.changeLanguage('en');
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it('says what each way to notify phones sends where, and whether it works', async () => {
+    let phones = { delivery: 'gateway', pushEnabled: true, ownPlatforms: [], gatewayUrl: 'https://push.test', serverId: 's-1', registeredAtUtc: '2027-01-04T10:00:00Z', lastSentAtUtc: null,
+      problem: null as string | null, androidPhones: 3, iosPhones: 1, oldApps: 1 };
+    const routes = {
+      'GET /api/v1/admin/settings': () => json(200, [setting('Notifications:Phones', 'features', 'choice', 'gateway', { choices: ['gateway', 'own', 'off'] })]),
+      'GET /api/v1/admin/notifications/phones': () => json(200, phones),
+    };
+    const user = show('/admin?tab=settings&group=features', routes);
+    expect(await screen.findByText('Ready. Nothing sent yet.')).toBeInTheDocument();
+    expect(screen.getByText(/never what it says or from whom/)).toBeInTheDocument();
+    expect(screen.getByText(/3 Android, 1 iPhone\. 1 of them needs a newer app\./)).toBeInTheDocument();
+
+    // Another choice is explained before it is saved; the state of the old one is not shown with it.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Notifications on phones' }), 'own');
+    expect(screen.getByText(/passes through Google and Apple/)).toBeInTheDocument();
+    expect(screen.queryByText('Ready. Nothing sent yet.')).toBeNull();
+
+    cleanup();
+    phones = { ...phones, problem: 'server_blocked' };
+    show('/admin?tab=settings&group=features', routes);
+    expect(await screen.findByText(/Audorix has blocked this server/)).toBeInTheDocument();
+  });
 
   it('keeps changes across the categories, asks before leaving, and can stay', async () => {
     const user = show('/admin?tab=settings&group=features', { 'GET /api/v1/admin/settings': () => json(200, settings) });

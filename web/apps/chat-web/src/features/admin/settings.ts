@@ -21,7 +21,7 @@ export const settingSections: Record<SettingGroup, { key: string; icon: NavIconN
   ],
   features: [
     { key: 'features', icon: 'grid', settings: ['PrivateChats:Enabled', 'Attachments:Enabled', 'Widgets:Enabled', 'Search:Enabled', 'AI:OfferToOrganizations'] },
-    { key: 'notifications', icon: 'bell', settings: ['Notifications:EmailEnabled', 'Notifications:PushEnabled'] },
+    { key: 'notifications', icon: 'bell', settings: ['Notifications:EmailEnabled', 'Notifications:PushEnabled', 'Notifications:Phones'] },
   ],
   limits: [
     { key: 'messages', icon: 'message', settings: ['Messaging:MaxLength', 'Messaging:EditWindow', 'Notifications:EmailDelay', 'Notifications:EmailInterval'] },

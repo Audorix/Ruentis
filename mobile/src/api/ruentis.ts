@@ -358,7 +358,8 @@ export const ruentis = {
   // Push to this phone (Phase 74).
   pushPlatforms: async (api: ApiClient) => (await api.get<NativePushConfigurationResponse>('/api/v1/notifications/devices'))?.platforms ?? [],
 
-  registerDevice: (api: ApiClient, platform: 'android' | 'ios', token: string) => api.send('POST', '/api/v1/notifications/devices', { platform, token }),
+  registerDevice: (api: ApiClient, platform: 'android' | 'ios', token: string, key?: string) =>
+    api.send('POST', '/api/v1/notifications/devices', { platform, token, ...(key ? { key } : {}) }),
 
   unregisterDevice: (api: ApiClient, platform: 'android' | 'ios', token: string) => api.send('POST', '/api/v1/notifications/devices/remove', { platform, token }),
 

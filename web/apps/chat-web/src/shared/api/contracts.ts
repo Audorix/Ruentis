@@ -770,6 +770,41 @@ export interface UserPreferences {
   translationLanguage?: string | null;
 }
 
+/** Phase 126: what a notification from the push gateway says; the phone asks its server for it. */
+export interface PhoneNotificationResponse {
+  title: string;
+  body: string;
+  /** The web app's path it leads to. */
+  url: string;
+  /** Notifications with the same tag replace each other. */
+  tag: string;
+  /** For a new message, like the values after it. */
+  conversationId: string | null;
+  sequence: number | null;
+  threadRootId: string | null;
+  unread: number | null;
+  unreadTotal: number | null;
+}
+
+/** Phase 126: how phones get notifications, for administrators. */
+export interface AdminPhoneNotificationsResponse {
+  delivery: 'gateway' | 'own' | 'off';
+  pushEnabled: boolean;
+  /** Platforms the server has credentials of its own for. */
+  ownPlatforms: ('android' | 'ios')[];
+  gatewayUrl: string;
+  /** The server's number at the gateway, once it is registered. */
+  serverId: string | null;
+  registeredAtUtc: string | null;
+  lastSentAtUtc: string | null;
+  /** A code for why the gateway does not work at the moment. */
+  problem: string | null;
+  androidPhones: number;
+  iosPhones: number;
+  /** Phones whose app is too old for the gateway. */
+  oldApps: number;
+}
+
 /** Phase 74: the phone platforms a server can push to (those it has FCM or APNs credentials for). */
 export interface NativePushConfigurationResponse {
   platforms: ('android' | 'ios')[];

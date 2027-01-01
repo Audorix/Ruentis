@@ -6,12 +6,13 @@
  * runs, so no path or password is ever written to a file. Without them an APK is signed with the
  * debug key (for testing) and an app bundle, which is only useful for the Play Store, is refused.
  *
- * iOS: when RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE and RUENTIS_IOS_SHARE_PROFILE are set,
- * the app and its share extension (and only they: CocoaPods targets accept no provisioning profile)
- * are signed by hand, each with its own profile.
+ * iOS: when RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE, RUENTIS_IOS_SHARE_PROFILE and
+ * RUENTIS_IOS_NOTICE_PROFILE are set, the app and its two extensions (and only they: CocoaPods
+ * targets accept no provisioning profile) are signed by hand, each with its own profile.
  */
 const { withAppBuildGradle, withXcodeProject, IOSConfig } = require('expo/config-plugins');
 const { EXTENSION } = require('./withIncomingShares');
+const { NOTICE_EXTENSION } = require('./withNotices');
 
 const MARKER = '// ruentis-store-signing';
 
@@ -54,12 +55,14 @@ function addGradleSigning(contents) {
   );
 }
 
-/** Signs the Release configurations of the app and its share extension with a distribution certificate and their profiles. */
-function addXcodeSigning(project, { teamId, profile, shareProfile }) {
+/** Signs the Release configurations of the app and its extensions with a distribution certificate and their profiles. */
+function addXcodeSigning(project, { teamId, profile, shareProfile, noticeProfile }) {
   sign(project, IOSConfig.Target.findFirstNativeTarget(project), teamId, profile);
-  const share = IOSConfig.Target.getNativeTargets(project).find(([, target]) => target.name.replace(/"/g, '') === EXTENSION);
-  if (!share) throw new Error('withStoreSigning: the share extension is missing. List this plugin before expo-sharing in app.config.ts.');
-  sign(project, share, teamId, shareProfile);
+  for (const [name, itsProfile] of [[EXTENSION, shareProfile], [NOTICE_EXTENSION, noticeProfile]]) {
+    const extension = IOSConfig.Target.getNativeTargets(project).find(([, target]) => target.name.replace(/"/g, '') === name);
+    if (!extension) throw new Error(`withStoreSigning: ${name} is missing. List this plugin before withNotices and expo-sharing in app.config.ts.`);
+    sign(project, extension, teamId, itsProfile);
+  }
   return project;
 }
 
@@ -80,16 +83,17 @@ function sign(project, [targetId, target], teamId, profile) {
   project.addTargetAttribute('ProvisioningStyle', 'Manual', { uuid: targetId });
 }
 
-function withStoreSigning(config, { teamId, profile, shareProfile } = {}) {
+function withStoreSigning(config, { teamId, profile, shareProfile, noticeProfile } = {}) {
+  const all = [teamId, profile, shareProfile, noticeProfile];
   config = withAppBuildGradle(config, (mod) => {
     mod.modResults.contents = addGradleSigning(mod.modResults.contents);
     return mod;
   });
-  if (!teamId && !profile && !shareProfile) return config;
-  if (!teamId || !profile || !shareProfile) throw new Error('Set RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE and RUENTIS_IOS_SHARE_PROFILE, or none of them.');
-  if (/["\\\r\n]/.test(teamId + profile + shareProfile)) throw new Error('The Apple team id and profile names cannot contain quotes, backslashes or line breaks.');
+  if (!all.some(Boolean)) return config;
+  if (!all.every(Boolean)) throw new Error('Set RUENTIS_IOS_TEAM_ID, RUENTIS_IOS_PROFILE, RUENTIS_IOS_SHARE_PROFILE and RUENTIS_IOS_NOTICE_PROFILE, or none of them.');
+  if (/["\\\r\n]/.test(all.join(''))) throw new Error('The Apple team id and profile names cannot contain quotes, backslashes or line breaks.');
   return withXcodeProject(config, (mod) => {
-    mod.modResults = addXcodeSigning(mod.modResults, { teamId, profile, shareProfile });
+    mod.modResults = addXcodeSigning(mod.modResults, { teamId, profile, shareProfile, noticeProfile });
     return mod;
   });
 }

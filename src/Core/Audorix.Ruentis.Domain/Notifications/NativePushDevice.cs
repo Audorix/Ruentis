@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace Audorix.Ruentis.Domain.Notifications;
 
 /// <summary>
@@ -38,21 +41,34 @@ public sealed class NativePushDevice
     /// <summary>The FCM registration token or the APNs device token (hex).</summary>
     public string Token { get; private set; }
 
+    /// <summary>
+    /// Phase 126: SHA-256 (hex) of the secret with which the phone fetches what a notification from the push gateway says. Null for
+    /// apps that cannot.
+    /// </summary>
+    public string? KeyHash { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public DateTimeOffset? LastSuccessAtUtc { get; private set; }
 
     public int Failures { get; private set; }
 
-    public static NativePushDevice Create(Guid id, Guid userId, Guid sessionId, string? platform, string? token, DateTimeOffset nowUtc)
+    public static NativePushDevice Create(Guid id, Guid userId, Guid sessionId, string? platform, string? token, DateTimeOffset nowUtc, string? keyHash = null)
     {
         var kind = NormalizePlatform(platform);
-        return new(id, userId, sessionId, kind, ValidToken(kind, token), nowUtc);
+        return new(id, userId, sessionId, kind, ValidToken(kind, token), nowUtc) { KeyHash = keyHash };
     }
 
-    /// <summary>The same phone registered again (after signing in again, or as another person).</summary>
-    public void Renew(Guid userId, Guid sessionId)
+    /// <summary>The hash of a phone's secret (32 to 100 letters, digits, "-" and "_"), or null when it is none.</summary>
+    public static string? HashKey(string? key) =>
+        key is { Length: >= 32 and <= 100 } && key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+            ? Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(key)))
+            : null;
+
+    /// <summary>The same phone registered again, for example after signing in again.</summary>
+    public void Renew(Guid userId, Guid sessionId, string? keyHash = null)
     {
+        KeyHash = keyHash;
         UserId = userId;
         SessionId = sessionId;
         Failures = 0;

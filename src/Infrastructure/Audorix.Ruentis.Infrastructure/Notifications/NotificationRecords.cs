@@ -73,8 +73,38 @@ internal sealed class NativePushDeviceConfiguration : IEntityTypeConfiguration<N
         builder.Property(d => d.Id).ValueGeneratedNever();
         builder.Property(d => d.Platform).HasMaxLength(10).IsRequired();
         builder.Property(d => d.Token).HasMaxLength(NativePushDevice.TokenMaxLength).IsRequired();
+        builder.Property(d => d.KeyHash).HasMaxLength(64);
         builder.HasIndex(d => d.Token).IsUnique();
         builder.HasIndex(d => d.UserId);
         builder.HasOne<RuentisUser>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class PushedNoticeConfiguration : IEntityTypeConfiguration<PushedNotice>
+{
+    public void Configure(EntityTypeBuilder<PushedNotice> builder)
+    {
+        builder.ToTable("pushed_notices");
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.Id).HasMaxLength(PushedNotice.IdMaxLength).ValueGeneratedNever();
+        builder.Property(n => n.ProtectedContent).IsRequired();
+        builder.HasIndex(n => n.DeviceId);
+        builder.HasIndex(n => n.NextAttemptTicks);
+        builder.HasIndex(n => n.ExpiresAtTicks);
+        builder.HasOne<NativePushDevice>().WithMany().HasForeignKey(n => n.DeviceId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class PushGatewayRegistrationConfiguration : IEntityTypeConfiguration<PushGatewayRegistration>
+{
+    public void Configure(EntityTypeBuilder<PushGatewayRegistration> builder)
+    {
+        builder.ToTable("push_gateway_registration", t => t.HasCheckConstraint("ck_push_gateway_registration_single", "id = 1"));
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
+        builder.Property(r => r.Address).HasMaxLength(300).IsRequired();
+        builder.Property(r => r.ServerId).HasMaxLength(64).IsRequired();
+        builder.Property(r => r.ProtectedKey).HasMaxLength(2000).IsRequired();
+        builder.Property(r => r.Problem).HasMaxLength(50);
     }
 }
