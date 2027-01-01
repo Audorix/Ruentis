@@ -209,6 +209,7 @@ public sealed class WebsiteAssistantTests
             using var emil = await shop.VisitAsync("u-2");
             await emil.SendAsync("Hello");
             await emil.WaitForAsync("Answer: Hello");
+            await shop.WaitUntilAnsweredAsync(); // Otherwise the turn is repeated after the restart, without the module.
             token = emil.Http.DefaultRequestHeaders.Authorization!.Parameter!;
         }
 
