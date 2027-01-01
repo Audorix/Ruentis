@@ -484,9 +484,25 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("attachment_id");
 
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("approved_by_user_id");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("TEXT")
                         .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset?>("CorrectedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("corrected_at_utc");
+
+                    b.Property<Guid?>("CorrectedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("corrected_by_user_id");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("TEXT")
@@ -499,6 +515,13 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<Guid>("MessageId")
                         .HasColumnType("TEXT")
                         .HasColumnName("message_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1)
+                        .HasColumnName("revision");
 
                     b.Property<string>("Text")
                         .IsRequired()

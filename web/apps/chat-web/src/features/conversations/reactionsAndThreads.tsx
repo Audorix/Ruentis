@@ -34,7 +34,15 @@ const maxReactionLength = 32;
 /** Upserts by id keeping the newest version (shared with the main timeline). */
 export function upsertEntry(entries: ConversationEntryResponse[], entry: ConversationEntryResponse): ConversationEntryResponse[] {
   const existing = entries.find((e) => e.id === entry.id);
-  if (existing && (existing.version ?? 1) >= (entry.version ?? 1)) return entries;
+  if (existing && (existing.version ?? 1) >= (entry.version ?? 1)) {
+    // The text of a recording is written, corrected and approved without a new version of the message: the newer text counts.
+    const files = existing.attachments?.map((file) => {
+      const now = entry.attachments?.find((a) => a.id === file.id);
+      return now && (now.transcriptRevision ?? 0) > (file.transcriptRevision ?? 0) ? now : file;
+    });
+    if (existing.deletedAtUtc || !files?.some((file, i) => file !== existing.attachments![i])) return entries;
+    return entries.map((e) => (e === existing ? { ...existing, attachments: files } : e));
+  }
   // Reactions and the thread summary change without a new version: keep what is known locally.
   const merged: ConversationEntryResponse = existing
     ? { ...entry, reactions: entry.deletedAtUtc ? null : entry.reactions ?? existing.reactions ?? null, thread: entry.thread ?? existing.thread ?? null }
@@ -454,7 +462,7 @@ export function ThreadPanel({
                   }
                 />
               )}
-              <AttachmentList items={entry.attachments ?? []} urlFor={attachmentLink} transcription={transcription} />
+              <AttachmentList items={entry.attachments ?? []} urlFor={attachmentLink} transcription={transcription} sender={entry.actor?.id} />
               <LinkedDocuments
                 items={entry.documents}
                 onSaveCopy={entry.actor?.id === me ? async (index) => {

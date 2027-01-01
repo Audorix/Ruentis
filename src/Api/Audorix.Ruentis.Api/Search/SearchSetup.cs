@@ -37,13 +37,14 @@ internal static class SearchSetup
             var page = await search.SearchAsync(http.User.RequireUserId(),
                 new SearchRequest(q, conversationId, senderId, from, to, hasFiles, DecodeCursor(cursor), limit, oldestFirst), ct);
             return TypedResults.Ok(new SearchResponse(
-                page.Items.Select(i => new SearchResultResponse(ConversationEndpoints.ToSummary(i.Conversation), ConversationEndpoints.ToEntry(i.Message))).ToList(),
+                page.Items.Select(i => new SearchResultResponse(ConversationEndpoints.ToSummary(i.Conversation), ConversationEndpoints.ToEntry(i.Message),
+                    i.Spoken.Select(s => new SpokenMatchResponse(s.AttachmentId, s.Start, s.Text)).ToList())).ToList(),
                 page.Next is { } next ? EncodeCursor(next) : null,
                 page.Counts is { } counts ? new SearchCountsResponse(counts.Total, counts.WithFiles) : null));
         })
             .RequireAuthorization()
             .WithTags("Search")
-            .WithSummary("Searches the messages the caller can read (from their join), newest first (order=oldest for oldest first). Every word of q matches as a prefix, case- and accent-insensitive; message text and attachment file names. Optional filters: conversationId, senderId, from/to (UTC), hasFiles. The first page also has counts (all matches, and those with files).");
+            .WithSummary("Searches the messages the caller can read (from their join), newest first (order=oldest for oldest first). Every word of q matches as a prefix, case- and accent-insensitive; message text, attachment file names and approved transcripts of recordings. Optional filters: conversationId, senderId, from/to (UTC), hasFiles. The first page also has counts (all matches, and those with files).");
 
         // Phase 70: saved search filters, each person's own.
         var saved = v1.MapGroup("/search/saved").RequireAuthorization().WithTags("Search");

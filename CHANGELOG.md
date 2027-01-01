@@ -101,6 +101,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Long recordings and videos as text (Phase 93).** Audio files and the sound of videos, up to four hours, become text with times, and with
   speakers where the provider tells them apart. Choosing a line plays the recording from there. Off until an owner allows it, separately from
   voice notes. The mobile app needs a new build. See [Phase 93](docs/releases/phase-93-recording-transcripts.md).
+- **Transcripts can be corrected, approved and found (Phase 94).** Whoever sent a recording, managers of the group or channel, and the
+  support team can correct its text and approve it. Search finds approved texts and says at what time the words were said. A correction
+  replaces the text; the earlier one is not kept. On the web, new texts now appear for everybody without reloading. The mobile app needs
+  a new build.
+  See [Phase 94](docs/releases/phase-94-transcript-corrections.md).
 
 ### Security
 

@@ -3,8 +3,10 @@ using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Conversations;
 using Audorix.Ruentis.Application.Messaging;
 using Audorix.Ruentis.Application.Translation;
+using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Domain.Ai;
 using Audorix.Ruentis.Domain.Attachments;
+using Audorix.Ruentis.Domain.Conversations;
 
 namespace Audorix.Ruentis.Application.Ai;
 
@@ -12,19 +14,27 @@ namespace Audorix.Ruentis.Application.Ai;
 /// <param name="Text">What is said; empty when nobody speaks.</param>
 /// <param name="CanCancel">The caller asked for it, and it is not finished.</param>
 /// <param name="Lines">For a long recording: the text with its times (Phase 93).</param>
-public sealed record TranscriptView(string? Text, AiJob? Job, bool CanCancel, IReadOnlyList<TranscriptLine>? Lines = null);
+/// <param name="Review">When there is a text (Phase 94).</param>
+public sealed record TranscriptView(string? Text, AiJob? Job, bool CanCancel, IReadOnlyList<TranscriptLine>? Lines = null, TranscriptReview? Review = null);
+
+/// <summary>What people did with a transcript (Phase 94).</summary>
+/// <param name="CanCorrect">The caller may correct and approve it.</param>
+/// <param name="Corrected">Who changed it last, and when; null while it is what the AI wrote. Without a person when the account is gone.</param>
+/// <param name="Approved">Who approved it as it is now.</param>
+public sealed record TranscriptReview(int Revision, bool CanCorrect, (UserSummary? By, DateTimeOffset At)? Corrected, (UserSummary? By, DateTimeOffset At)? Approved);
 
 /// <summary>What the caller can have turned into text in a conversation: null, or an error code that says why not.</summary>
 /// <param name="VoiceNotes">Audio of up to five minutes.</param>
 /// <param name="Recordings">Longer audio, and videos (Phase 93).</param>
 /// <param name="Provider">Who receives it, when one of them is possible.</param>
-public sealed record TranscriptionChoice(string? VoiceNotes, string? Recordings, AiTextProvider? Provider);
+/// <param name="CanCorrect">The caller may correct and approve the texts of everybody's recordings (Phase 94), not only of their own.</param>
+public sealed record TranscriptionChoice(string? VoiceNotes, string? Recordings, AiTextProvider? Provider, bool CanCorrect = false);
 
 /// <summary>
 /// Voice notes, and since Phase 93 long recordings, as text (ADR-056, ADR-084): on request, in organizations whose owners allow it. The
 /// text belongs to the message, so everybody who can read that sees it, and it is paid for once.
 /// </summary>
-public sealed class VoiceNoteService(IAiJobStore store, AiService ai, AttachmentService attachments, ConversationService conversations, MessagingService messaging, TimeProvider time)
+public sealed class VoiceNoteService(IAiJobStore store, AiService ai, AttachmentService attachments, ConversationService conversations, MessagingService messaging, IUserDirectory directory, TimeProvider time)
 {
     public const int MaxSeconds = 5 * 60;
 
@@ -46,24 +56,115 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
         var allowed = await ai.FindAllowedSpeechAsync(organizationId, cancellationToken).ConfigureAwait(false);
         if (allowed is { VoiceNotes: false, Recordings: false })
         {
-            return new TranscriptionChoice("ai_off", "ai_off", null);
+            return new TranscriptionChoice("ai_off", "ai_off", null, CanCorrectAll(conversation, me));
         }
 
         var found = await ai.FindAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false);
-        return new TranscriptionChoice(allowed.VoiceNotes ? found.Reason : "ai_off", allowed.Recordings ? found.Reason : "ai_off", found.Provider);
+        return new TranscriptionChoice(allowed.VoiceNotes ? found.Reason : "ai_off", allowed.Recordings ? found.Reason : "ai_off", found.Provider, CanCorrectAll(conversation, me));
     }
 
     public async Task<TranscriptView> GetAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
-        await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
-        return await ViewAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        return await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false);
+    }
+
+    // ---- Corrections (Phase 94, ADR-085) ---
+
+    /// <summary>
+    /// Replaces the text, for everybody. A long recording keeps its times: <paramref name="lines"/> are the texts of its lines in
+    /// their order, and a line without text goes. A correction ends an approval, unless it is approved at once.
+    /// </summary>
+    public async Task<TranscriptView> CorrectAsync(
+        Guid userId, Guid attachmentId, int revision, string? text, IReadOnlyList<string?>? lines, bool approve, CancellationToken cancellationToken)
+    {
+        var file = await RequireCorrectableAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        var now = time.GetUtcNow();
+        await PublishAsync(await store.ChangeTranscriptAsync(attachmentId, revision, transcript =>
+        {
+            var written = RecordingService.ReadLines(transcript.Lines);
+            if (written is null)
+            {
+                transcript.Correct(text is null ? throw new RequestValidationException("text", "transcript_invalid") : Clean(text, MaxTextLength, keepBreaks: true), null, userId, now);
+            }
+            else
+            {
+                if (lines is null || lines.Count != written.Count)
+                {
+                    throw new RequestValidationException("lines", "transcript_invalid");
+                }
+
+                var corrected = written.Zip(lines, (line, said) => line with { Text = Clean(said, MaxLineLength, keepBreaks: false) }).Where(l => l.Text.Length > 0).ToList();
+                if (corrected.Sum(l => (long)l.Text.Length) > MaxRecordingLength)
+                {
+                    throw new RequestValidationException("lines", "transcript_too_long");
+                }
+
+                var (all, json) = RecordingService.WriteLines(corrected);
+                transcript.Correct(all, json, userId, now);
+            }
+
+            if (approve)
+            {
+                transcript.SetApproved(true, userId, now);
+            }
+        }, now, PublishRetry, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Says that the text is right, or takes that back. Search finds approved texts only.</summary>
+    public async Task<TranscriptView> ApproveAsync(Guid userId, Guid attachmentId, int revision, bool approved, CancellationToken cancellationToken)
+    {
+        var file = await RequireCorrectableAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        var now = time.GetUtcNow();
+        await PublishAsync(await store.ChangeTranscriptAsync(attachmentId, revision, t => t.SetApproved(approved, userId, now), now, PublishRetry, cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false);
+        return await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false);
+    }
+
+    private const int MaxTextLength = 50_000;
+    private const int MaxLineLength = 5_000;
+    private const int MaxRecordingLength = 500_000;
+
+    private static string Clean(string? text, int maxLength, bool keepBreaks)
+    {
+        var clean = new string((text ?? string.Empty).ReplaceLineEndings("\n").Select(c => c == '\n' && keepBreaks ? c : char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        return clean.Length <= maxLength ? clean : throw new RequestValidationException(keepBreaks ? "text" : "lines", "transcript_too_long");
+    }
+
+    /// <summary>As for deleting messages: managers of a group or channel. In support conversations everybody who answers there.</summary>
+    private static bool CanCorrectAll(Conversation conversation, ConversationParticipant me) => !me.IsVisitor && !me.IsBot && conversation.ArchivedAtUtc is null && conversation.Type switch
+    {
+        ConversationType.Group or ConversationType.Channel => me.Can(ConversationPermission.ManageMembers),
+        ConversationType.Website => true,
+        _ => false,
+    };
+
+    private async Task<bool> CanCorrectAsync(Guid userId, Attachment file, CancellationToken cancellationToken)
+    {
+        var (conversation, me) = await conversations.RequireAccessAsync(userId, file.ConversationId, cancellationToken).ConfigureAwait(false);
+        return conversation.ArchivedAtUtc is null && ((file.OwnerUserId == userId && !me.IsVisitor) || CanCorrectAll(conversation, me));
+    }
+
+    private async Task<Attachment> RequireCorrectableAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        return await CanCorrectAsync(userId, file, cancellationToken).ConfigureAwait(false) ? file : throw new ForbiddenException();
+    }
+
+    private async Task PublishAsync(Guid? update, CancellationToken cancellationToken)
+    {
+        if (update is { } id)
+        {
+            await messaging.DispatchAsync(id, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Asks for the text. When it exists, or somebody has asked already, nothing new is sent.</summary>
     public async Task<TranscriptView> StartAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
-        if (await ViewAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false) is { } known && (known.Text is not null || known.Job is { IsUnfinished: true }))
+        if (await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false) is { } known && (known.Text is not null || known.Job is { IsUnfinished: true }))
         {
             return known;
         }
@@ -104,13 +205,13 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
                 await store.FindForAttachmentAsync(attachmentId, cancellationToken).ConfigureAwait(false), time.GetUtcNow())
             : AiJob.VoiceNote(Guid.CreateVersion7(), organizationId, userId, attachmentId, file.ContentType, seconds, time.GetUtcNow());
         await store.AddForAttachmentAsync(job, cancellationToken).ConfigureAwait(false); // Somebody else may have been faster: then theirs is shown.
-        return await ViewAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        return await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Only for whoever asked; others may be waiting for the same text.</summary>
     public async Task<TranscriptView> CancelAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
-        await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
         if (await store.FindForAttachmentAsync(attachmentId, cancellationToken).ConfigureAwait(false) is { IsUnfinished: true } job)
         {
             if (job.UserId != userId)
@@ -121,7 +222,7 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
             await store.CancelAsync(job.Id, time.GetUtcNow().UtcTicks, cancellationToken).ConfigureAwait(false);
         }
 
-        return await ViewAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
+        return await ViewAsync(userId, file, cancellationToken).ConfigureAwait(false);
     }
 
     // ---- For the worker ---
@@ -171,12 +272,20 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
         return FileTypes.KindOf(file.ContentType) is FileKind.Audio or FileKind.Video ? file : throw new RequestValidationException("file", "ai_audio_invalid");
     }
 
-    private async Task<TranscriptView> ViewAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
+    private async Task<TranscriptView> ViewAsync(Guid userId, Attachment file, CancellationToken cancellationToken)
     {
         // The job first: when it finishes in between, the text is there.
-        var job = await store.FindForAttachmentAsync(attachmentId, cancellationToken).ConfigureAwait(false);
-        return await store.FindTranscriptAsync(attachmentId, cancellationToken).ConfigureAwait(false) is { } transcript
-            ? new TranscriptView(transcript.Text, null, false, RecordingService.ReadLines(transcript.Lines))
-            : new TranscriptView(null, job, job is { IsUnfinished: true } && job.UserId == userId);
+        var job = await store.FindForAttachmentAsync(file.Id, cancellationToken).ConfigureAwait(false);
+        if (await store.FindTranscriptAsync(file.Id, cancellationToken).ConfigureAwait(false) is not { } transcript)
+        {
+            return new TranscriptView(null, job, job is { IsUnfinished: true } && job.UserId == userId);
+        }
+
+        var people = new[] { transcript.CorrectedByUserId, transcript.ApprovedByUserId }.OfType<Guid>().Distinct().ToList();
+        var names = people.Count == 0 ? null : await directory.GetSummariesAsync(people, cancellationToken).ConfigureAwait(false);
+        (UserSummary?, DateTimeOffset)? Done(Guid? by, DateTimeOffset? at) => by is { } id && at is { } when ? (names?.GetValueOrDefault(id), when) : null;
+        return new TranscriptView(transcript.Text, null, false, RecordingService.ReadLines(transcript.Lines), new TranscriptReview(
+            transcript.Revision, await CanCorrectAsync(userId, file, cancellationToken).ConfigureAwait(false),
+            Done(transcript.CorrectedByUserId, transcript.CorrectedAtUtc), Done(transcript.ApprovedByUserId, transcript.ApprovedAtUtc)));
     }
 }

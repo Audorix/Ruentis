@@ -29,6 +29,8 @@ export interface ShownAttachment {
   size: number;
   transcript?: string | null;
   hasTranscript?: boolean;
+  transcriptRevision?: number | null;
+  transcriptStatus?: string | null;
 }
 
 /**
@@ -36,11 +38,12 @@ export interface ShownAttachment {
  * audio and video in a player (Phase 67), everything else as a download card. Links open the
  * authorized API URL; nothing is cached publicly.
  */
-export function AttachmentList({ items, urlFor, transcription }: {
+export function AttachmentList({ items, urlFor, transcription, sender }: {
   items: readonly ShownAttachment[];
   urlFor: (item: ShownAttachment, download: boolean) => string;
   /** Phase 92: where recordings can be turned into text. */
   transcription?: Transcription | undefined;
+  sender?: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   if (items.length === 0) return null;
@@ -54,7 +57,7 @@ export function AttachmentList({ items, urlFor, transcription }: {
             </a>
           </li>
         ) : item.kind === 'audio' || item.kind === 'video' ? (
-          <MediaAttachment key={item.id} item={item} urlFor={urlFor} transcription={transcription} />
+          <MediaAttachment key={item.id} item={item} urlFor={urlFor} transcription={transcription} sender={sender} />
         ) : (
           <li key={item.id} className="cx-attachment is-file">
             <FileGlyph />
@@ -82,10 +85,11 @@ export function AttachmentList({ items, urlFor, transcription }: {
  * answers byte ranges, so seeking works. When the browser cannot play the format (QuickTime in
  * most browsers, for example), the player gives way to a note, and Download always stays.
  */
-function MediaAttachment({ item, urlFor, transcription }: {
+function MediaAttachment({ item, urlFor, transcription, sender }: {
   item: ShownAttachment;
   urlFor: (item: ShownAttachment, download: boolean) => string;
   transcription: Transcription | undefined;
+  sender: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const [unplayable, setUnplayable] = useState(false);
@@ -116,7 +120,7 @@ function MediaAttachment({ item, urlFor, transcription }: {
       </span>
       {(transcription || item.transcript != null || item.hasTranscript) && (
         <Suspense fallback={null}>
-          <VoiceText id={item.id} text={item.transcript ?? null} video={video} hasTranscript={item.hasTranscript ?? false} media={media} transcription={transcription} />
+          <VoiceText id={item.id} text={item.transcript ?? null} video={video} hasTranscript={item.hasTranscript ?? false} revision={item.transcriptRevision} status={item.transcriptStatus} sender={sender} media={media} transcription={transcription} />
         </Suspense>
       )}
     </li>

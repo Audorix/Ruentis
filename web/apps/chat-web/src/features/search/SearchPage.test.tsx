@@ -60,7 +60,7 @@ describe('Search (Phase 14)', () => {
       'GET /api/v1/conversations': () => json(200, [conversation('c1', 'Presupuestos 2026'), conversation('c2', 'Trip')]),
       'GET /api/v1/search?q=presup': () => {
         requests.push('first');
-        return json(200, { items: [{ conversation: { ...conversation('c2', 'Trip'), organizationName: 'Iron Motors' }, message: found }], nextCursor: 'next', counts });
+        return json(200, { items: [{ conversation: { ...conversation('c2', 'Trip'), organizationName: 'Iron Motors' }, message: found, spoken: [{ attachmentId: 'f1', start: 725, text: 'Un presupuesto nuevo' }] }], nextCursor: 'next', counts });
       },
       'GET /api/v1/search?q=presup&cursor=next': () => {
         requests.push('more');
@@ -96,7 +96,8 @@ describe('Search (Phase 14)', () => {
 
     // The result: highlighted words, its file, place, and a link to the message (Phase 18).
     const card = screen.getByRole('button', { name: /^Ben/ });
-    expect(within(card).getByText('presupuesto').tagName).toBe('MARK');
+    expect(within(card).getAllByText('presupuesto').map((m) => m.tagName)).toEqual(['MARK', 'MARK']);
+    expect(within(card).getByText('In the recording at 12:05:')).toBeInTheDocument();
     expect(within(card).getByText('Trip · Iron Motors')).toBeInTheDocument();
     expect(screen.getByText('Presupuesto', { selector: '.cx-file-chip mark' })).toBeInTheDocument(); // file names match too
     expect(screen.getByRole('link', { name: 'View in conversation' })).toHaveAttribute('href', '/conversations?id=c2&message=m1');

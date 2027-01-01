@@ -15,6 +15,7 @@ import { NavIcon } from '../../shared/components/NavIcon';
 import { formatDateTime } from '../../shared/format';
 import { toPlainText } from '../../shared/richText';
 import { formatBytes } from '../attachments/Attachments';
+import { clock } from '../attachments/TranscriptReview';
 import { attachmentUrl } from '../attachments/attachmentsApi';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
@@ -472,6 +473,12 @@ function ResultCard({ item, terms, asFile, selected, onSelect, onToggleSaved }: 
           {asFile && files.length > 0 && <span className="cx-result-place">{t('search.sharedBy', { name: author })}</span>}
           {place}
           {body && <span className="cx-result-text"><Marked text={body} terms={terms} /></span>}
+          {!hidden && (item.spoken ?? []).map((s, i) => (
+            <span key={i} className="cx-result-text">
+              <span className="cx-muted">{s.start === null ? t('search.spoken') : t('search.spokenAt', { time: clock(s.start) })} </span>
+              <Marked text={s.text} terms={terms} />
+            </span>
+          ))}
         </span>
       </button>
       <div className="cx-result-actions">

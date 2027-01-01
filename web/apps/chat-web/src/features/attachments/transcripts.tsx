@@ -13,6 +13,9 @@ export interface Transcription {
   available: boolean;
   /** Also for videos and long recordings (Phase 93). */
   recordings: boolean;
+  /** Phase 94: this person may correct and approve the texts of everybody's recordings here. */
+  canCorrect: boolean;
+  userId: string | undefined;
   /** Asks the server once for each conversation, or again. */
   check: (again?: boolean) => void;
   /** Asks the person first when recordings go to a receiver they have not agreed to yet. */
@@ -50,5 +53,7 @@ export function useTranscription(conversationId: string): Transcription {
   }, [confirm, key, receiver, t]);
   const recordings = state?.recordings === true;
   const available = state?.available === true || recordings;
-  return useMemo(() => ({ available, recordings, check, accept, dialog }), [accept, available, check, dialog, recordings]);
+  const canCorrect = state?.canCorrect === true;
+  const userId = user?.id;
+  return useMemo(() => ({ available, recordings, canCorrect, userId, check, accept, dialog }), [accept, available, canCorrect, check, dialog, recordings, userId]);
 }

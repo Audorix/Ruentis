@@ -588,7 +588,7 @@
         "tags": [
           "Search"
         ],
-        "summary": "Searches the messages the caller can read (from their join), newest first (order=oldest for oldest first). Every word of q matches as a prefix, case- and accent-insensitive; message text and attachment file names. Optional filters: conversationId, senderId, from/to (UTC), hasFiles. The first page also has counts (all matches, and those with files).",
+        "summary": "Searches the messages the caller can read (from their join), newest first (order=oldest for oldest first). Every word of q matches as a prefix, case- and accent-insensitive; message text, attachment file names and approved transcripts of recordings. Optional filters: conversationId, senderId, from/to (UTC), hasFiles. The first page also has counts (all matches, and those with files).",
         "parameters": [
           {
             "name": "q",
@@ -9320,6 +9320,45 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Corrects the text, for everybody: whoever sent the recording, managers of the group or channel, and in support conversations whoever answers there. The earlier text is not kept.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectTranscriptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/attachments/{attachmentId}/transcript/cancel": {
@@ -9339,6 +9378,47 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attachments/{attachmentId}/transcript/approval": {
+      "put": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Approves the text or takes that back, for whoever may correct it. Search finds approved texts only.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveTranscriptRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -18256,6 +18336,26 @@
           }
         }
       },
+      "ApproveTranscriptRequest": {
+        "required": [
+          "revision",
+          "approved"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        }
+      },
       "AppSignInRequest": {
         "required": [
           "code",
@@ -20336,6 +20436,41 @@
             "default": false
           },
           "assistantAnswers": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CorrectTranscriptRequest": {
+        "required": [
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "approve": {
             "type": "boolean",
             "default": false
           }
@@ -23199,6 +23334,21 @@
           "hasTranscript": {
             "type": "boolean",
             "default": false
+          },
+          "transcriptRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "transcriptStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26064,7 +26214,8 @@
       "SearchResultResponse": {
         "required": [
           "conversation",
-          "message"
+          "message",
+          "spoken"
         ],
         "type": "object",
         "properties": {
@@ -26073,6 +26224,12 @@
           },
           "message": {
             "$ref": "#/components/schemas/ConversationEntryResponse"
+          },
+          "spoken": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpokenMatchResponse"
+            }
           }
         }
       },
@@ -27054,6 +27211,32 @@
                 "$ref": "#/components/schemas/AiJobResponse"
               }
             ]
+          }
+        }
+      },
+      "SpokenMatchResponse": {
+        "required": [
+          "attachmentId",
+          "start",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -28154,6 +28337,10 @@
           "recordings": {
             "type": "boolean",
             "default": false
+          },
+          "canCorrect": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -28200,6 +28387,29 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TranscriptMarkResponse": {
+        "required": [
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSummaryResponse"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -28255,6 +28465,58 @@
             "items": {
               "$ref": "#/components/schemas/TranscriptLineResponse"
             }
+          },
+          "review": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TranscriptReviewResponse"
+              }
+            ]
+          }
+        }
+      },
+      "TranscriptReviewResponse": {
+        "required": [
+          "revision",
+          "canCorrect",
+          "corrected",
+          "approved"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "canCorrect": {
+            "type": "boolean"
+          },
+          "corrected": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TranscriptMarkResponse"
+              }
+            ]
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TranscriptMarkResponse"
+              }
+            ]
           }
         }
       },

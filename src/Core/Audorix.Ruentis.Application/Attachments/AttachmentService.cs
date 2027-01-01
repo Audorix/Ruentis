@@ -11,7 +11,15 @@ namespace Audorix.Ruentis.Application.Attachments;
 /// <summary>An attachment as shown with its message.</summary>
 /// <param name="Transcript">Phase 92: what is said in a voice note, once somebody has asked for it.</param>
 /// <param name="HasTranscript">Phase 93: there is a text of a long recording. It is fetched on its own.</param>
-public sealed record AttachmentView(Guid Id, string FileName, string ContentType, FileKind Kind, long Size, string? Transcript = null, bool HasTranscript = false);
+/// <param name="TranscriptRevision">Phase 94: changes when somebody corrects or approves the text.</param>
+/// <param name="TranscriptStatus"><c>corrected</c>, <c>approved</c>, or null for what the AI wrote.</param>
+public sealed record AttachmentView(Guid Id, string FileName, string ContentType, FileKind Kind, long Size, string? Transcript = null, bool HasTranscript = false, int? TranscriptRevision = null, string? TranscriptStatus = null);
+
+/// <param name="Text">Null for a long recording, whose text is fetched on its own.</param>
+public sealed record TranscriptSummary(string? Text, int Revision, bool Corrected, bool Approved)
+{
+    public string? Status => Approved ? "approved" : Corrected ? "corrected" : null;
+}
 
 /// <summary>An attachment with its stored content, for download.</summary>
 public sealed record AttachmentContent(Attachment Attachment, Stream Content);

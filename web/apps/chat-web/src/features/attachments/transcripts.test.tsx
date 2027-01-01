@@ -4,8 +4,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n, { initI18n, loadTextSections } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { json, mockFetch } from '../../test/fetchRoutes';
+import type { ConversationEntryResponse } from '../../shared/api/contracts';
+import { upsertEntry } from '../conversations/reactionsAndThreads';
 import { useTranscription } from './transcripts';
-import { clock, VoiceText } from './VoiceText';
+import { clock } from './TranscriptReview';
+import { VoiceText } from './VoiceText';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 'ben' } }) }));
 
@@ -83,13 +86,14 @@ describe('Voice notes as text (Phase 92)', () => {
     await waitFor(() => expect(asked).toBe(2));
   });
 
-  it('shows what came with the message without asking the server', async () => {
+  it('shows what came with the message and asks only who may correct it', async () => {
     const checks = serve({});
     render(<Chat texts={['Hello', '']} />);
     expect(screen.getByText('Hello')).toBeInTheDocument();
     expect(screen.getByText('No words were recognized.')).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(checks()).toBe(0);
+    expect(checks()).toBe(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('checks once for a conversation and offers nothing where it is off', async () => {
@@ -178,5 +182,103 @@ describe('Voice notes as text (Phase 92)', () => {
     await waitFor(() => expect(checks()).toBe(1));
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  const review = { revision: 1, canCorrect: true, corrected: null as object | null, approved: null as object | null };
+  const ana = { by: { id: 'ana', displayName: 'Ana', initials: 'A' }, at: '2027-01-01T10:00:00Z' };
+  const done = { ...job, state: 'done', canCancel: false };
+
+  it('lets the sender correct and approve a voice note (Phase 94)', async () => {
+    const sent: unknown[] = [];
+    let refuse = true;
+    const checks = serve({
+      [`GET ${url}`]: () => json(200, { ...done, text: 'The budjet', review }),
+      [`PUT ${url}`]: (init?: RequestInit) => {
+        sent.push(JSON.parse(String(init?.body)));
+        if (refuse) return json(409, { code: 'transcript_changed' });
+        return json(200, { ...done, text: 'The budget', review: { ...review, revision: 3, corrected: ana, approved: ana } });
+      },
+      [`PUT ${url}/approval`]: (init?: RequestInit) => {
+        sent.push(JSON.parse(String(init?.body)));
+        return json(200, { ...done, text: 'The budget', review: { ...review, revision: 4, corrected: ana } });
+      },
+    });
+    function Note({ text = 'The budjet', revision = 1 }) {
+      return <VoiceText id="v1" text={text} revision={revision} sender="ben" transcription={useTranscription('c1')} />;
+    }
+    const user = userEvent.setup();
+    const { rerender } = render(<Note />);
+    await user.click(screen.getByRole('button', { name: 'Correct' }));
+    const field = await screen.findByRole('textbox');
+    await user.clear(field);
+    await user.type(field, 'The budget');
+
+    // What was typed survives a refusal, and is not thrown away without asking.
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Somebody changed this text');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(screen.getByRole('alertdialog')).getAllByRole('button', { name: 'Cancel' })[0]!);
+    expect(field).toHaveValue('The budget');
+    refuse = false;
+    await user.click(screen.getByRole('button', { name: 'Save and approve' }));
+    expect(await screen.findByText('Text of the recording, approved')).toBeInTheDocument();
+    expect(screen.getByText('The budget')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Take approval back' }));
+    expect(await screen.findByText('Text of the recording, written by AI and corrected')).toBeInTheDocument();
+    expect(sent).toEqual([
+      { revision: 1, approve: false, text: 'The budget' },
+      { revision: 1, approve: true, text: 'The budget' },
+      { revision: 3, approved: false },
+    ]);
+
+    // A newer text from somebody else comes with the message.
+    rerender(<Note text="The whole budget" revision={5} />);
+    expect(screen.getByText('The whole budget')).toBeInTheDocument();
+    expect(checks()).toBe(0);
+  });
+
+  it('corrects the lines of a long recording and fetches what others changed', async () => {
+    const lines = [{ start: 0, end: 2, text: 'Welcom' }, { start: 5, end: 9, text: 'Ehm' }];
+    let found: object = { ...done, text: 'x', lines, review };
+    let sent: unknown;
+    serve({
+      [`GET ${url}`]: () => json(200, found),
+      [`PUT ${url}`]: (init?: RequestInit) => {
+        sent = JSON.parse(String(init?.body));
+        found = { ...done, text: 'Welcome', lines: [{ ...lines[0], text: 'Welcome' }], review: { ...review, revision: 2, corrected: ana } };
+        return json(200, found);
+      },
+    });
+    const Recording = ({ revision = 1 }) => <VoiceText id="v1" text={null} hasTranscript revision={revision} transcription={useTranscription('c1')} />;
+    const user = userEvent.setup();
+    const { rerender } = render(<Recording />);
+    await user.click(screen.getByRole('button', { name: 'Show transcript' }));
+    await user.click(await screen.findByRole('button', { name: 'Correct' }));
+    const first = screen.getByRole('textbox', { name: 'Text at 0:00' });
+    await user.type(first, 'e');
+    await user.clear(screen.getByRole('textbox', { name: 'Text at 0:05' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/^Corrected by Ana,/)).toBeInTheDocument();
+    expect(sent).toEqual({ revision: 1, approve: false, lines: ['Welcome', ''] });
+
+    found = { ...done, text: 'x', lines: [{ ...lines[0], text: 'Welcome all' }], review: { ...review, revision: 3, canCorrect: false, corrected: ana, approved: ana } };
+    rerender(<Recording revision={3} />);
+    expect(await screen.findByText('Welcome all')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Correct' })).not.toBeInTheDocument();
+  });
+});
+
+describe('A live update of a transcript', () => {
+  it('reaches the message although its version stays, and an older one does not', () => {
+    const message = (transcriptRevision: number | null, transcript: string | null, more: object = {}) =>
+      ({ id: 'm1', sequence: 1, version: 1, saved: true, attachments: [{ id: 'v1', transcript, transcriptRevision }, { id: 'v2' }], ...more }) as unknown as ConversationEntryResponse;
+    const first = [message(null, null)];
+    const written = upsertEntry(first, message(1, 'Bring the contacts', { saved: null }));
+    expect(written[0]!.attachments![0]!.transcript).toBe('Bring the contacts');
+    expect(written[0]!.saved).toBe(true);
+    const corrected = upsertEntry(written, message(2, 'Bring the contracts'));
+    expect(corrected[0]!.attachments![0]!.transcript).toBe('Bring the contracts');
+    expect(upsertEntry(corrected, message(1, 'Bring the contacts'))).toBe(corrected);
+    expect(upsertEntry(corrected, message(2, 'Bring the contracts'))).toBe(corrected);
   });
 });

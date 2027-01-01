@@ -39,6 +39,8 @@ public sealed class RecordingService(IAiJobStore store, AiService ai, Attachment
 
     internal static IReadOnlyList<TranscriptLine>? ReadLines(string? json) => json is null ? null : JsonSerializer.Deserialize<List<TranscriptLine>>(json, Json);
 
+    internal static StoredTranscript WriteLines(List<TranscriptLine> lines) => new(string.Join('\n', lines.Select(l => l.Text)), JsonSerializer.Serialize(lines, Json));
+
     /// <summary>One turn of a claimed job: to its end, or until others wait.</summary>
     internal async Task<AiJobState?> RunAsync(AiJob job, Guid leaseToken, CancellationToken cancellationToken, CancellationToken stopping)
     {
@@ -76,7 +78,7 @@ public sealed class RecordingService(IAiJobStore store, AiService ai, Attachment
                 }
             }
 
-            var transcript = new StoredTranscript(string.Join('\n', written.Lines.Select(l => l.Text)), JsonSerializer.Serialize(written.Lines, Json));
+            var transcript = WriteLines(written.Lines);
             if (await store.FinishTranscriptAsync(job, leaseToken, transcript, time.GetUtcNow(), VoiceNoteService.PublishRetry, stopping).ConfigureAwait(false) is not { } update)
             {
                 return null;

@@ -315,6 +315,13 @@ export const ruentis = {
 
   cancelTranscript: async (api: ApiClient, attachmentId: string) => (await api.send<VoiceTranscript>('POST', `${transcriptOf(attachmentId)}/cancel`))!,
 
+  // Phase 94: for whoever sent the recording or manages the conversation.
+  correctTranscript: async (api: ApiClient, attachmentId: string, body: { revision: number; text?: string; lines?: string[]; approve: boolean }) =>
+    (await api.send<VoiceTranscript>('PUT', transcriptOf(attachmentId), body))!,
+
+  approveTranscript: async (api: ApiClient, attachmentId: string, revision: number, approved: boolean) =>
+    (await api.send<VoiceTranscript>('PUT', `${transcriptOf(attachmentId)}/approval`, { revision, approved }))!,
+
   // Drafts (Phase 20): one per conversation and thread, shared by every device.
   drafts: async (api: ApiClient) => (await api.get<DraftResponse[]>('/api/v1/drafts')) ?? [],
 

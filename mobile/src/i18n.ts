@@ -896,6 +896,14 @@ export function transcriptText(key: keyof typeof webEn.transcript, values: Recor
   return fillIn((lang === 'es' ? webEs : webEn).transcript[key], values);
 }
 
+/** What the text of a recording is: written by AI, corrected or approved (Phase 94). */
+export const transcriptLabel = (status: string | null | undefined, lang: Language = language) =>
+  transcriptText(status === 'approved' ? 'labelApproved' : status === 'corrected' ? 'labelCorrected' : 'label', {}, lang);
+export const spokenText = (time: string | null, lang: Language = language) => {
+  const { spoken, spokenAt } = (lang === 'es' ? webEs : webEn).search;
+  return time === null ? spoken : fillIn(spokenAt, { time });
+};
+
 /** The languages messages can be translated into, in their own words. */
 export const translationLanguages = Object.entries(languageNames);
 export const languageName = (code: string) => (languageNames as Record<string, string>)[code] ?? code;

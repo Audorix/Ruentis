@@ -1,4 +1,5 @@
 using Audorix.Ruentis.Application.Ai;
+using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Messaging;
 using Audorix.Ruentis.Domain.Ai;
 using Audorix.Ruentis.Domain.Attachments;
@@ -101,8 +102,44 @@ internal sealed class EfAiJobStore(RuentisDbContext db) : IAiJobStore
     public Task<AiJob?> FindForAttachmentAsync(Guid attachmentId, CancellationToken cancellationToken) =>
         db.AiJobs.AsNoTracking().FirstOrDefaultAsync(j => j.AttachmentId == attachmentId, cancellationToken);
 
-    public Task<StoredTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken) =>
-        db.AttachmentTranscripts.AsNoTracking().Where(t => t.AttachmentId == attachmentId).Select(t => new StoredTranscript(t.Text, t.Lines)).FirstOrDefaultAsync(cancellationToken);
+    public Task<AttachmentTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken) =>
+        db.AttachmentTranscripts.AsNoTracking().FirstOrDefaultAsync(t => t.AttachmentId == attachmentId, cancellationToken);
+
+    public async Task<Guid?> ChangeTranscriptAsync(
+        Guid attachmentId, int revision, Action<AttachmentTranscript> change, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        db.ChangeTracker.Clear();
+        var transcript = await db.AttachmentTranscripts.FirstOrDefaultAsync(t => t.AttachmentId == attachmentId, cancellationToken).ConfigureAwait(false);
+        if (transcript is null || transcript.Revision != revision)
+        {
+            throw new ConflictException("transcript_changed");
+        }
+
+        change(transcript);
+        if (transcript.Revision == revision)
+        {
+            return null;
+        }
+
+        var message = await db.ConversationEvents.AsNoTracking().FirstAsync(e => e.Id == transcript.MessageId, cancellationToken).ConfigureAwait(false);
+        var update = OutboxMessage.Create(Guid.CreateVersion7(nowUtc), message, OutboxMessage.MessageUpdated, nowUtc, publishRetry);
+        db.OutboxMessages.Add(update);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("transcript_changed");
+        }
+        finally
+        {
+            db.ChangeTracker.Clear();
+        }
+
+        return update.Id;
+    }
 
     public async Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, StoredTranscript transcript, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken)
     {
@@ -212,6 +249,7 @@ internal sealed class AttachmentTranscriptConfiguration : IEntityTypeConfigurati
         builder.HasKey(t => t.AttachmentId);
         builder.Property(t => t.AttachmentId).ValueGeneratedNever();
         builder.HasIndex(t => t.MessageId);
+        builder.Property(t => t.Revision).IsConcurrencyToken().HasDefaultValue(1);
         builder.HasOne<Attachment>().WithOne().HasForeignKey<AttachmentTranscript>(t => t.AttachmentId).OnDelete(DeleteBehavior.Cascade);
     }
 }

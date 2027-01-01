@@ -1,7 +1,7 @@
 import type { TranscriptionAvailability, VoiceTranscript } from '@contracts';
 import { ApiError } from '../api/client';
 import { Transcriber } from '../chat/transcriber';
-import { transcriptText } from '../i18n';
+import { spokenText, transcriptLabel, transcriptText } from '../i18n';
 
 const on: TranscriptionAvailability = { available: true, reason: null, receiver: null };
 const job = (state: VoiceTranscript['state'], more: Partial<VoiceTranscript> = {}): VoiceTranscript => ({ state, text: null, error: null, nextAttemptAt: null, canCancel: state === 'running', ...more });
@@ -57,6 +57,13 @@ describe('Transcriber', () => {
   it('uses the web app’s texts', () => {
     expect(transcriptText('action', {}, 'es')).toBe('Convertir en texto');
     expect(transcriptText('again', { time: '10:15' }, 'en')).toBe('Trying again at 10:15');
+    // Phase 94.
+    expect(['approved', 'corrected', null].map((status) => transcriptLabel(status, 'en'))).toEqual([
+      'Text of the recording, approved',
+      'Text of the recording, written by AI and corrected',
+      'Text of the recording, written by AI',
+    ]);
+    expect([spokenText('12:05', 'es'), spokenText(null, 'en')]).toEqual(['En la grabación, en 12:05:', 'In the recording:']);
   });
 
   it('offers videos only where long recordings are allowed', async () => {

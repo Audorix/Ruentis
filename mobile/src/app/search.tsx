@@ -6,7 +6,8 @@ import type { SearchResultResponse } from '@contracts';
 import { ruentis } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton } from '@/components';
 import { isHidden } from '@/blocking';
-import { errorText, formatTime, hiddenText, namedWithBot, t } from '@/i18n';
+import { errorText, formatTime, hiddenText, namedWithBot, spokenText, t } from '@/i18n';
+import { formatDuration } from '@/mediaRules';
 import { conversationName, excerpt, highlight, messageTarget, queryTerms, searchable } from '@/search';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -164,6 +165,21 @@ export default function SearchScreen() {
                   )}
                 </Text>
               ))}
+              {!hidden &&
+                (item.spoken ?? []).map((s, n) => (
+                  <Text key={`s${n}`} numberOfLines={3} style={{ color: palette.text }}>
+                    <Text style={{ color: palette.muted }}>{spokenText(s.start === null ? null : formatDuration(s.start))} </Text>
+                    {highlight(excerpt(s.text, terms), terms).map((part, i) =>
+                      part.match ? (
+                        <Text key={i} style={{ fontWeight: '700', backgroundColor: palette.mine }}>
+                          {part.text}
+                        </Text>
+                      ) : (
+                        part.text
+                      ),
+                    )}
+                  </Text>
+                ))}
             </Pressable>
           );
         }}

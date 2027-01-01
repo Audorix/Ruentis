@@ -205,6 +205,10 @@ Long recordings and videos work the same way where an owner allows them (`record
 done, `lines` with times in seconds and, from some providers, speakers. The message only says `hasTranscript`. See the
 [Phase 93 record](../releases/phase-93-recording-transcripts.md).
 
+`PUT` corrects the text and `PUT …/transcript/approval` approves it or takes that back (Phase 94). Both need the `revision` from
+`review`; 409 `transcript_changed` means that somebody else was faster. Search finds approved texts, and its results say in `spoken`
+where the words were said. See the [Phase 94 record](../releases/phase-94-transcript-corrections.md).
+
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as
 an upload. `documents[].copied` is then `true`.

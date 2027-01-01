@@ -1472,7 +1472,9 @@
     "openConversation": "Open conversation",
     "download": "Download {{name}}",
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "spoken": "In the recording:",
+    "spokenAt": "In the recording at {{time}}:"
   },
   "planning": {
     "repeating": {
@@ -2610,7 +2612,10 @@
     "ai_voice_notes_off": "Here, only recordings longer than five minutes can be turned into text.",
     "ai_recording_over_limit": "This recording is longer than the minutes left this month. An owner can raise the limit.",
     "ai_recording_too_long": "This recording is too long. Four hours is the most.",
-    "ai_recording_no_sound": "This video has no sound."
+    "ai_recording_no_sound": "This video has no sound.",
+    "transcript_changed": "Somebody changed this text in the meantime. Close it and look at the new one first.",
+    "transcript_invalid": "The text does not fit this recording. Open it again.",
+    "transcript_too_long": "This text is too long."
   },
   "bots": {
     "title": "Bots",
@@ -2668,6 +2673,21 @@
     "playFrom": "Play from {{time}}",
     "speaker": "Speaker {{name}}",
     "speakerInPart": "Speaker {{name}}, part {{part}}",
-    "partsHint": "Speakers are told apart within each part only."
+    "partsHint": "Speakers are told apart within each part only.",
+    "labelCorrected": "Text of the recording, written by AI and corrected",
+    "labelApproved": "Text of the recording, approved",
+    "correct": "Correct",
+    "approve": "Approve",
+    "withdraw": "Take approval back",
+    "save": "Save",
+    "saveAndApprove": "Save and approve",
+    "hint": "Your changes replace the text for everybody. Search finds approved texts only.",
+    "linesHint": "Empty a line to remove it.",
+    "lineAt": "Text at {{time}}",
+    "correctedBy": "Corrected by {{name}}, {{date}}",
+    "approvedBy": "Approved by {{name}}, {{date}}",
+    "discard": "Discard changes",
+    "discardTitle": "Discard your corrections?",
+    "discardText": "What you changed in this text is lost."
   }
 }

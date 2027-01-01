@@ -95,7 +95,7 @@ If Ruentis is useful to you, a star helps other people find it. Questions and pr
   readable ("Deleted user").
 - **Notifications:** email when messages stay unread (batched, daily or off) and browser push while
   Ruentis is closed, following each person's preview setting.
-- **Search:** find messages and file names across your conversations (prefix, accent-blind), with
+- **Search:** find messages, file names and approved transcripts across your conversations (prefix, accent-blind), with
   filters; database full-text by default, OpenSearch optional.
 - **Data retention:** inactive website visitors and never confirmed accounts are removed
   automatically; message retention can be switched on.

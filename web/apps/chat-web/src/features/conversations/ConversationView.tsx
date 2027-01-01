@@ -1655,7 +1655,7 @@ function MessageItem({
           ) : (
             <>
               {entry.body && <MessageText entry={entry} me={me} mentions={mentionsOf(entry, names, me)} translations={translations} />}
-              <AttachmentList items={entry.attachments ?? []} urlFor={attachmentLink} transcription={transcription} />
+              <AttachmentList items={entry.attachments ?? []} urlFor={attachmentLink} transcription={transcription} sender={entry.actor?.id} />
               <LinkedDocuments items={entry.documents} onSaveCopy={mine ? onSaveCopy : undefined} />
             </>
           )}

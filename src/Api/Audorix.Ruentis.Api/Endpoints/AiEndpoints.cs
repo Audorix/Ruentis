@@ -4,6 +4,7 @@ using Audorix.Ruentis.Api.Modules;
 using Audorix.Ruentis.Application.Ai;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Translation;
+using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Contracts.V1.Ai;
 using Audorix.Ruentis.Contracts.V1.Conversations;
 using Audorix.Ruentis.Domain.Ai;
@@ -74,7 +75,7 @@ internal static class AiEndpoints
         v1.MapGet("/conversations/{conversationId:guid}/transcription", async (Guid conversationId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
         {
             var found = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
-            return TypedResults.Ok(new TranscriptionAvailabilityResponse(found.VoiceNotes is null, found.VoiceNotes, ToReceiver(found.Provider), found.Recordings is null));
+            return TypedResults.Ok(new TranscriptionAvailabilityResponse(found.VoiceNotes is null, found.VoiceNotes, ToReceiver(found.Provider), found.Recordings is null, found.CanCorrect));
         }).RequireAuthorization().WithTags("Attachments").WithSummary("Whether the caller can have voice notes, and long recordings, of the conversation turned into text, and who would receive them.");
         var transcript = v1.MapGroup("/attachments/{attachmentId:guid}/transcript").RequireAuthorization().WithTags("Attachments");
         transcript.MapGet("", async (Guid attachmentId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
@@ -86,6 +87,12 @@ internal static class AiEndpoints
         transcript.MapPost("/cancel", async (Guid attachmentId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Ok(ToTranscript(await service.CancelAsync(http.User.RequireUserId(), attachmentId, ct))))
             .WithSummary("Stops it, for whoever asked.");
+        transcript.MapPut("", async (Guid attachmentId, CorrectTranscriptRequest request, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
+            TypedResults.Ok(ToTranscript(await service.CorrectAsync(http.User.RequireUserId(), attachmentId, request.Revision, request.Text, request.Lines, request.Approve, ct))))
+            .WithSummary("Corrects the text, for everybody: whoever sent the recording, managers of the group or channel, and in support conversations whoever answers there. The earlier text is not kept.");
+        transcript.MapPut("/approval", async (Guid attachmentId, ApproveTranscriptRequest request, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
+            TypedResults.Ok(ToTranscript(await service.ApproveAsync(http.User.RequireUserId(), attachmentId, request.Revision, request.Approved, ct))))
+            .WithSummary("Approves the text or takes that back, for whoever may correct it. Search finds approved texts only.");
 
         // Phase 89: members of an organization need no permission; the service decides.
         var conversations = v1.MapGroup("/conversations/{conversationId:guid}").RequireAuthorization().WithTags("Messages");
@@ -151,11 +158,15 @@ internal static class AiEndpoints
 
     private static TranscriptResponse ToTranscript(TranscriptView view) => view switch
     {
-        { Text: { } text } => new("done", text, null, null, false, null, view.Lines?.Select(l => new TranscriptLineResponse(l.Start, l.End, l.Text, l.Speaker, l.Section)).ToList()),
+        { Text: { } text } => new("done", text, null, null, false, null, view.Lines?.Select(l => new TranscriptLineResponse(l.Start, l.End, l.Text, l.Speaker, l.Section)).ToList(),
+            view.Review is { } review ? new TranscriptReviewResponse(review.Revision, review.CanCorrect, ToMark(review.Corrected), ToMark(review.Approved)) : null),
         { Job: { } job } => new(job.State.ToString().ToLowerInvariant(), null, job.ErrorCode, job is { State: AiJobState.Waiting, Attempts: > 0 } ? At(job.AvailableTicks) : null, view.CanCancel,
             job is { Kind: AiJobKind.Recording } ? job.Progress : null),
         _ => new("none", null, null, null, false),
     };
+
+    private static TranscriptMarkResponse? ToMark((UserSummary? By, DateTimeOffset At)? mark) =>
+        mark is { } done ? new(done.By is null ? null : OrganizationEndpoints.ToUser(done.By), done.At) : null;
 
     private static DateTimeOffset At(long ticks) => new(ticks, TimeSpan.Zero);
 

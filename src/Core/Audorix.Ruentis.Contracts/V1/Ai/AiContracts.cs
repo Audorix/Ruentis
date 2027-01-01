@@ -1,3 +1,5 @@
+using Audorix.Ruentis.Contracts.V1.Users;
+
 namespace Audorix.Ruentis.Contracts.V1.Ai;
 
 /// <summary>What an organization's AI settings say for one capability (Phase 88). Never contains the key.</summary>
@@ -72,7 +74,8 @@ public sealed record SetRecordingsRequest(bool Allowed);
 /// <param name="Reason">When not: an error code such as <c>ai_off</c> or <c>ai_limit_reached</c>, or <c>ai_not_allowed</c>.</param>
 /// <param name="Receiver">Who receives the recordings.</param>
 /// <param name="Recordings">Longer audio, and videos (Phase 93). A decision of its own.</param>
-public sealed record TranscriptionAvailabilityResponse(bool Available, string? Reason, AiReceiverResponse? Receiver, bool Recordings = false);
+/// <param name="CanCorrect">The caller may correct and approve the texts of everybody's recordings here (Phase 94), not only of their own.</param>
+public sealed record TranscriptionAvailabilityResponse(bool Available, string? Reason, AiReceiverResponse? Receiver, bool Recordings = false, bool CanCorrect = false);
 
 /// <summary>A voice note (Phase 92) or a long recording (Phase 93) as text.</summary>
 /// <param name="State"><c>none</c>, <c>waiting</c>, <c>running</c>, <c>done</c>, <c>failed</c> or <c>cancelled</c>.</param>
@@ -81,8 +84,28 @@ public sealed record TranscriptionAvailabilityResponse(bool Available, string? R
 /// <param name="CanCancel">Only whoever asked can.</param>
 /// <param name="Progress">For a long recording, while it is not done: percent.</param>
 /// <param name="Lines">For a long recording, when it is done.</param>
+/// <param name="Review">When it is done (Phase 94).</param>
 public sealed record TranscriptResponse(
-    string State, string? Text, string? Error, DateTimeOffset? NextAttemptAt, bool CanCancel, int? Progress = null, IReadOnlyList<TranscriptLineResponse>? Lines = null);
+    string State, string? Text, string? Error, DateTimeOffset? NextAttemptAt, bool CanCancel, int? Progress = null, IReadOnlyList<TranscriptLineResponse>? Lines = null,
+    TranscriptReviewResponse? Review = null);
+
+/// <summary>What people did with the text.</summary>
+/// <param name="Revision">Send it with a correction or an approval. When it is no longer the current one, the answer is 409 <c>transcript_changed</c>.</param>
+/// <param name="CanCorrect">The caller may correct and approve it.</param>
+/// <param name="Corrected">The last correction; null while it is what the AI wrote.</param>
+/// <param name="Approved">Null when nobody approved it as it is now. Search finds approved texts only.</param>
+public sealed record TranscriptReviewResponse(int Revision, bool CanCorrect, TranscriptMarkResponse? Corrected, TranscriptMarkResponse? Approved);
+
+/// <param name="By">Null when the account is gone.</param>
+public sealed record TranscriptMarkResponse(UserSummaryResponse? By, DateTimeOffset At);
+
+/// <param name="Text">For a voice note: the whole text.</param>
+/// <param name="Lines">For a long recording: the texts of all its lines, in their order. A line with an empty text is removed.</param>
+/// <param name="Approve">Also approves it.</param>
+public sealed record CorrectTranscriptRequest(int Revision, string? Text = null, IReadOnlyList<string>? Lines = null, bool Approve = false);
+
+/// <param name="Approved">False takes an approval back.</param>
+public sealed record ApproveTranscriptRequest(int Revision, bool Approved);
 
 /// <param name="Start">In seconds from the beginning of the recording.</param>
 /// <param name="Speaker">Who speaks, as far as the provider tells people apart: for example <c>A</c>. Not a name.</param>

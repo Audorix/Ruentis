@@ -19,10 +19,15 @@ internal sealed class EfAttachmentStore(RuentisDbContext db) : IAttachmentStore
             .Where(a => a.MessageEntryId != null && messageEntryIds.Contains(a.MessageEntryId.Value) && a.Status == AttachmentStatus.Ready)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<IReadOnlyDictionary<Guid, string?>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyDictionary<Guid, TranscriptSummary>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken) =>
         await db.AttachmentTranscripts.AsNoTracking().Where(t => attachmentIds.Contains(t.AttachmentId))
-            .Select(t => new { t.AttachmentId, Text = t.Lines == null ? t.Text : null })
-            .ToDictionaryAsync(t => t.AttachmentId, t => t.Text, cancellationToken).ConfigureAwait(false);
+            .Select(t => new { t.AttachmentId, Summary = new TranscriptSummary(t.Lines == null ? t.Text : null, t.Revision, t.CorrectedAtUtc != null, t.ApprovedAtUtc != null) })
+            .ToDictionaryAsync(t => t.AttachmentId, t => t.Summary, cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AttachmentTranscript>> ListApprovedTranscriptsAsync(IReadOnlyCollection<Guid> messageEntryIds, CancellationToken cancellationToken) =>
+        await db.AttachmentTranscripts.AsNoTracking()
+            .Where(t => t.ApprovedAtUtc != null && messageEntryIds.Contains(t.MessageId) && db.Attachments.Any(a => a.Id == t.AttachmentId && a.Status == AttachmentStatus.Ready))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Attachment>> ListForMessageAsync(Guid messageEntryId, CancellationToken cancellationToken) =>
         await db.Attachments.Where(a => a.MessageEntryId == messageEntryId).ToListAsync(cancellationToken).ConfigureAwait(false);

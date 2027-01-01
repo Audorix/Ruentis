@@ -206,7 +206,10 @@ public interface IAttachmentStore
     Task<IReadOnlyList<Attachment>> ListReadyForMessagesAsync(IReadOnlyCollection<Guid> messageEntryIds, CancellationToken cancellationToken);
 
     /// <summary>Phase 92: what is said in these files, where somebody has asked for it.</summary>
-    Task<IReadOnlyDictionary<Guid, string?>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, TranscriptSummary>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken);
+
+    /// <summary>Phase 94: the approved texts of the files of these messages (read only).</summary>
+    Task<IReadOnlyList<AttachmentTranscript>> ListApprovedTranscriptsAsync(IReadOnlyCollection<Guid> messageEntryIds, CancellationToken cancellationToken);
 
     /// <summary>Every attachment linked to the message (tracked, for deletion).</summary>
     Task<IReadOnlyList<Attachment>> ListForMessageAsync(Guid messageEntryId, CancellationToken cancellationToken);

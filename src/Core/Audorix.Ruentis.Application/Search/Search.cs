@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Audorix.Ruentis.Application.Attachments;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Conversations;
 using Audorix.Ruentis.Application.Messaging;
@@ -188,7 +189,8 @@ public sealed record SearchRequest(
     string? Query, Guid? ConversationId, Guid? SenderId, DateTimeOffset? From, DateTimeOffset? To, bool? HasFiles, SearchCursor? After, int? Limit,
     bool OldestFirst = false);
 
-public sealed record SearchResultView(ConversationSummaryView Conversation, HistoryEntryView Message);
+/// <param name="Spoken">Phase 94: where the words were said, in approved transcripts of the message's recordings.</param>
+public sealed record SearchResultView(ConversationSummaryView Conversation, HistoryEntryView Message, IReadOnlyList<SpokenMatch> Spoken);
 
 /// <param name="Counts">On the first page only (no cursor): how many messages match in all.</param>
 public sealed record SearchPage(IReadOnlyList<SearchResultView> Items, SearchCursor? Next, SearchCounts? Counts = null);
@@ -206,6 +208,7 @@ public sealed class SearchService(
     ISearchBacklog queue,
     ConversationService conversations,
     IConversationStore store,
+    IAttachmentStore attachments,
     MessagingService messaging,
     IOptionsSnapshot<SearchSettings> settings)
 {
@@ -281,7 +284,9 @@ public sealed class SearchService(
         // With the caller's own state (saved), for the bookmark on each result (redesign 2026-11).
         var views = await conversations.WithCallerStateAsync(userId, await messaging.ViewsAsync(live, cancellationToken).ConfigureAwait(false), cancellationToken)
             .ConfigureAwait(false);
-        var items = views.Select(v => new SearchResultView(visible[v.Entry.ConversationId], v)).ToList();
+        var recordings = views.Where(v => v.Attachments?.Any(a => a.TranscriptStatus == "approved") == true).Select(v => v.Entry.Id).ToList();
+        var spoken = (recordings.Count == 0 ? [] : await attachments.ListApprovedTranscriptsAsync(recordings, cancellationToken).ConfigureAwait(false)).ToLookup(t => t.MessageId);
+        var items = views.Select(v => new SearchResultView(visible[v.Entry.ConversationId], v, spoken[v.Entry.Id].SelectMany(t => SpokenMatch.Find(t, terms)).ToList())).ToList();
         var next = matches.Count > limit ? new SearchCursor(page[^1].CreatedAtTicks, page[^1].EntryId) : null;
         return new SearchPage(items, next, counts);
     }

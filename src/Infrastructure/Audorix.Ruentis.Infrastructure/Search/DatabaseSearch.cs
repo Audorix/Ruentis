@@ -13,6 +13,9 @@ namespace Audorix.Ruentis.Infrastructure.Search;
 /// <summary>The search queue (Phase 14) in the application database.</summary>
 internal sealed class EfSearchBacklog(RuentisDbContext db, TimeProvider time) : ISearchBacklog
 {
+    /// <summary>Characters of transcripts for one message: more than a recording of four hours has, and within what PostgreSQL can index (1 MB).</summary>
+    private const int MaximumSpoken = 250_000;
+
     public async Task<IReadOnlyList<SearchQueueEntry>> TakeAsync(int limit, CancellationToken cancellationToken) =>
         await db.SearchQueue.AsNoTracking().OrderBy(q => q.Id).Take(limit)
             .Select(q => new SearchQueueEntry(q.Id, q.EntryId)).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -29,10 +32,20 @@ internal sealed class EfSearchBacklog(RuentisDbContext db, TimeProvider time) : 
             .Where(a => a.MessageEntryId != null && entryIds.Contains(a.MessageEntryId.Value) && a.Status == AttachmentStatus.Ready)
             .Select(a => new { EntryId = a.MessageEntryId!.Value, a.FileName })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Phase 94: what people approved of the recordings.
+        var spoken = (await db.AttachmentTranscripts.AsNoTracking()
+                .Where(t => entryIds.Contains(t.MessageId) && t.ApprovedAtUtc != null && db.Attachments.Any(a => a.Id == t.AttachmentId && a.Status == AttachmentStatus.Ready))
+                .OrderBy(t => t.AttachmentId).Select(t => new { t.MessageId, t.Text }).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .ToLookup(t => t.MessageId, t => t.Text);
         return entries.Select(e =>
         {
             var names = files.Where(f => f.EntryId == e.Id).Select(f => f.FileName).ToList();
             var text = SearchText.Normalize(string.Join(' ', names.Prepend(e.Body ?? string.Empty)));
+            if (string.Join(' ', spoken[e.Id]) is { Length: > 0 } said)
+            {
+                text = $"{text} {SearchText.Normalize(said.Length > MaximumSpoken ? said[..MaximumSpoken] : said)}";
+            }
+
             return new SearchDocument(e.Id, e.ConversationId, e.Sequence, e.ActorUserId, e.CreatedAtUtc, names.Count > 0, text);
         }).ToList();
     }

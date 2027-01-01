@@ -1537,3 +1537,24 @@ See the [Phase 93 record](releases/phase-93-recording-transcripts.md).
 
 **Consequences:** New formats have to be added by hand, and videos with uncompressed sound cannot be read. The reader of damaged files must never
 fail in another way or work without end, which a test tries with more than a thousand damaged files.
+
+## ADR-085: People correct and approve transcripts, and only approved ones are found
+
+**Context:** Speech to text makes mistakes, and search makes a mistake easy to find and to believe. Transcripts should be corrected and
+approved by authorized people, and approved ones found by search within the conversation's access (Phase 94).
+
+**Decision:**
+
+- *Who:* whoever sent the recording, and those who may delete other people's messages in a group or channel; in support conversations
+  everybody who answers. No new permission, because these people can already decide what of a message stays.
+- *One text:* a correction replaces it and the earlier text is not kept, as it may contain what should not be there. Who corrected and
+  approved it last, and when, is recorded.
+- *An approval is for one text.* Every correction ends it. Each change names the revision the person has seen; another one is refused.
+- *Times stay.* A long recording is corrected line by line, so a line always leads to the right place.
+- *Search:* approved texts become part of the message's entry in the index, so the access rules and every search provider work
+  unchanged. At most 250,000 characters for a message, within what PostgreSQL can index. The place in the recording is looked up in
+  the stored text when a result is shown, and only if it is still approved.
+
+**Consequences:** Existing transcripts are found only after somebody approves them. Speakers and times cannot be corrected.
+
+See the [Phase 94 record](releases/phase-94-transcript-corrections.md).

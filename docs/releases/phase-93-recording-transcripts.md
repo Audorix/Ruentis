@@ -92,7 +92,7 @@ build; older ones do not show these texts.
 
 ## Known limits
 
-- The text cannot be corrected or searched yet. That is Phase 94.
+- Correcting and searching the text came with [Phase 94](phase-94-transcript-corrections.md).
 - Conversation exports do not contain it.
 - The size of a file is still limited by the installation's upload limit.
 - Speakers have letters, not names.

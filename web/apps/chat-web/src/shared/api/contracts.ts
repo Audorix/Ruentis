@@ -218,6 +218,15 @@ export interface UserSummary {
 export interface SearchResultResponse {
   conversation: ConversationSummaryResponse;
   message: ConversationEntryResponse;
+  /** Phase 94: where words of the search were said, in approved transcripts. */
+  spoken?: SpokenMatch[];
+}
+
+export interface SpokenMatch {
+  attachmentId: string;
+  /** In seconds from the beginning of the recording; null for voice notes. */
+  start: number | null;
+  text: string;
 }
 
 export interface SearchResponse {
@@ -834,6 +843,10 @@ export interface MessageAttachmentResponse {
   transcript?: string | null;
   /** Phase 93: there is a text of a long recording or video, which is fetched on its own. */
   hasTranscript?: boolean;
+  /** Phase 94: changes with every correction and approval of the text. */
+  transcriptRevision?: number | null;
+  /** By a person; null for what the AI wrote. */
+  transcriptStatus?: 'corrected' | 'approved' | null;
 }
 
 export type AttachmentStatus = 'pending_upload' | 'quarantined' | 'ready' | 'rejected' | 'deleted';
@@ -1529,6 +1542,8 @@ export interface TranscriptionAvailability {
   available: boolean;
   /** Phase 93: longer audio, and videos. */
   recordings?: boolean;
+  /** Phase 94: also the texts of other people's recordings. */
+  canCorrect?: boolean;
   reason: string | null;
   receiver: AiReceiver | null;
 }
@@ -1544,6 +1559,22 @@ export interface VoiceTranscript {
   progress?: number | null;
   /** Phase 93, for a long recording. */
   lines?: TranscriptLine[] | null;
+  /** Phase 94, when there is a text. */
+  review?: TranscriptReview | null;
+}
+
+/** What people did with a transcript. */
+export interface TranscriptReview {
+  /** Goes with every correction and approval, so nobody changes what they have not seen. */
+  revision: number;
+  canCorrect: boolean;
+  corrected: TranscriptMark | null;
+  approved: TranscriptMark | null;
+}
+
+export interface TranscriptMark {
+  by: UserSummary | null;
+  at: string;
 }
 
 /** Phase 93: what was said at one place of a long recording. Times are seconds from its beginning. */

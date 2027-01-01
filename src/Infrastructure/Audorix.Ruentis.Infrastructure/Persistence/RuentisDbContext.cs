@@ -358,9 +358,14 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
         void Changed(Guid conversationId, Guid entryId) =>
             changes.TryAdd(entryId, new ChangeLogItem { ConversationId = conversationId, EntryId = entryId, RecordedTicks = now.UtcTicks });
 
-        foreach (var entry in ChangeTracker.Entries<Domain.Attachments.AttachmentTranscript>().Where(t => t.State == EntityState.Added))
+        foreach (var entry in ChangeTracker.Entries<Domain.Attachments.AttachmentTranscript>().Where(t => t.State is EntityState.Added or EntityState.Modified))
         {
             Changed(entry.Entity.ConversationId, entry.Entity.MessageId);
+            if (entry.State == EntityState.Modified)
+            {
+                // Phase 94: an approved text is found by search; it may have been approved, corrected or taken back.
+                queued.Add(new Search.SearchQueueItem { EntryId = entry.Entity.MessageId, ConversationId = entry.Entity.ConversationId, EnqueuedAtTicks = now.UtcTicks });
+            }
         }
 
         foreach (var entry in ChangeTracker.Entries<Domain.Conversations.ConversationEvent>())

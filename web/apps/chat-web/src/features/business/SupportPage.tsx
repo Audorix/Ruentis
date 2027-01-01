@@ -1123,7 +1123,7 @@ function MessageLine({ entry, fromCustomer, transcription }: { entry: Conversati
   const time = new Date(entry.createdAtUtc).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
   const deleted = !!entry.deletedAtUtc;
   const body = deleted ? <em className="cx-muted">{t('messages.deleted')}</em> : entry.body ? <RichText text={entry.body} /> : null;
-  const attachments = <AttachmentList items={entry.attachments ?? []} urlFor={(a, download) => files.attachmentUrl(a.id, download)} transcription={transcription} />;
+  const attachments = <AttachmentList items={entry.attachments ?? []} urlFor={(a, download) => files.attachmentUrl(a.id, download)} transcription={transcription} sender={entry.actor?.id} />;
   if (fromCustomer || !entry.actor) {
     return (
       <div className="cx-support-msg is-customer">

@@ -2,6 +2,7 @@ using Audorix.Ruentis.Application.Attachments;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Organizations;
 using Audorix.Ruentis.Domain.Ai;
+using Audorix.Ruentis.Domain.Attachments;
 using Audorix.Ruentis.Domain.Organizations;
 
 namespace Audorix.Ruentis.Application.Ai;
@@ -48,7 +49,14 @@ public interface IAiJobStore
 
     Task<AiJob?> FindForAttachmentAsync(Guid attachmentId, CancellationToken cancellationToken);
 
-    Task<StoredTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken);
+    /// <summary>Read only.</summary>
+    Task<AttachmentTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Phase 94: changes the text somebody has seen as <paramref name="revision"/>, and records that the message changed. The outbox
+    /// row to publish, null when nothing is different. Throws <c>transcript_changed</c> when somebody else was faster, or it is gone.
+    /// </summary>
+    Task<Guid?> ChangeTranscriptAsync(Guid attachmentId, int revision, Action<AttachmentTranscript> change, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finishes the job, saves the text and records that the message changed, all at once. The outbox

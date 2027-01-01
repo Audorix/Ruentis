@@ -810,11 +810,9 @@ public sealed partial class ConversationService(
         var transcripts = spoken.Count == 0 ? null : await attachments.ListTranscriptsAsync(spoken, cancellationToken).ConfigureAwait(false);
         var files = ready.GroupBy(a => a.MessageEntryId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.CreatedAtUtc).ThenBy(a => a.Id)
-                .Select(a => Attachments.AttachmentService.ToView(a) with
-                {
-                    Transcript = transcripts?.GetValueOrDefault(a.Id),
-                    HasTranscript = transcripts?.TryGetValue(a.Id, out var text) == true && text is null,
-                }).ToList());
+                .Select(a => transcripts?.GetValueOrDefault(a.Id) is { } written
+                    ? Attachments.AttachmentService.ToView(a) with { Transcript = written.Text, HasTranscript = written.Text is null, TranscriptRevision = written.Revision, TranscriptStatus = written.Status }
+                    : Attachments.AttachmentService.ToView(a)).ToList());
         var reactions = messageIds.Count == 0 || fresh.IsNew
             ? []
             : (await store.ListReactionsAsync(messageIds, cancellationToken).ConfigureAwait(false))

@@ -9420,6 +9420,27 @@ button.cx-person:hover .cx-person-name {
   font-variant-numeric: tabular-nums;
 }
 
+/* Phase 94: correcting it. */
+.cx-voice-text figure {
+  flex-basis: 100%;
+  margin: 0;
+}
+.cx-transcript.is-editing {
+  display: grid;
+  gap: 0.5rem;
+}
+.cx-transcript.is-editing ol {
+  max-height: 24rem;
+}
+.cx-transcript textarea {
+  field-sizing: content;
+}
+.cx-transcript-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* Phase 91: what a provider understood. */
 .cx-speech-text {
   margin: 0 0 0.75rem;

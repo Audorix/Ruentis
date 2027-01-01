@@ -1472,7 +1472,9 @@
     "openConversation": "Abrir conversación",
     "download": "Descargar {{name}}",
     "today": "Hoy",
-    "yesterday": "Ayer"
+    "yesterday": "Ayer",
+    "spoken": "En la grabación:",
+    "spokenAt": "En la grabación, en {{time}}:"
   },
   "planning": {
     "repeating": {
@@ -2610,7 +2612,10 @@
     "ai_voice_notes_off": "Aquí solo se pueden convertir en texto grabaciones de más de cinco minutos.",
     "ai_recording_over_limit": "Esta grabación dura más que los minutos que quedan este mes. Un propietario puede aumentar el límite.",
     "ai_recording_too_long": "Esta grabación es demasiado larga. El máximo son cuatro horas.",
-    "ai_recording_no_sound": "Este vídeo no tiene sonido."
+    "ai_recording_no_sound": "Este vídeo no tiene sonido.",
+    "transcript_changed": "Alguien ha cambiado este texto mientras tanto. Ciérrelo y mire primero el nuevo.",
+    "transcript_invalid": "El texto no corresponde a esta grabación. Ábralo de nuevo.",
+    "transcript_too_long": "Este texto es demasiado largo."
   },
   "bots": {
     "title": "Bots",
@@ -2668,6 +2673,21 @@
     "playFrom": "Reproducir desde {{time}}",
     "speaker": "Hablante {{name}}",
     "speakerInPart": "Hablante {{name}}, parte {{part}}",
-    "partsHint": "Los hablantes solo se distinguen dentro de cada parte."
+    "partsHint": "Los hablantes solo se distinguen dentro de cada parte.",
+    "labelCorrected": "Texto de la grabación, escrito por IA y corregido",
+    "labelApproved": "Texto de la grabación, aprobado",
+    "correct": "Corregir",
+    "approve": "Aprobar",
+    "withdraw": "Retirar la aprobación",
+    "save": "Guardar",
+    "saveAndApprove": "Guardar y aprobar",
+    "hint": "Sus cambios sustituyen el texto para todos. La búsqueda solo encuentra textos aprobados.",
+    "linesHint": "Vacíe una línea para quitarla.",
+    "lineAt": "Texto en {{time}}",
+    "correctedBy": "Corregido por {{name}}, {{date}}",
+    "approvedBy": "Aprobado por {{name}}, {{date}}",
+    "discard": "Descartar cambios",
+    "discardTitle": "¿Descartar sus correcciones?",
+    "discardText": "Se pierde lo que ha cambiado en este texto."
   }
 }

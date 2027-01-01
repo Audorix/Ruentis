@@ -3,7 +3,12 @@ using Audorix.Ruentis.Contracts.V1.Conversations;
 namespace Audorix.Ruentis.Contracts.V1.Search;
 
 /// <summary>A message found by search, with the conversation it belongs to.</summary>
-public sealed record SearchResultResponse(ConversationSummaryResponse Conversation, ConversationEntryResponse Message);
+/// <param name="Spoken">Where words of the search were said, in approved transcripts of its recordings (Phase 94). At most two places for each.</param>
+public sealed record SearchResultResponse(ConversationSummaryResponse Conversation, ConversationEntryResponse Message, IReadOnlyList<SpokenMatchResponse> Spoken);
+
+/// <param name="Start">In seconds from the beginning of the recording; null for voice notes.</param>
+/// <param name="Text">What was said there, shortened when it is long.</param>
+public sealed record SpokenMatchResponse(Guid AttachmentId, double? Start, string Text);
 
 /// <param name="Items">Newest first, or oldest first with <c>order=oldest</c>.</param>
 /// <param name="NextCursor">Pass as <c>cursor</c> (with the same filters and order) for more results; null when there are none.</param>
