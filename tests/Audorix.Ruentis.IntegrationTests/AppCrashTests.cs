@@ -54,6 +54,9 @@ public sealed class AppCrashTests
         // Erased when nobody reported it again for 90 days.
         Assert.Equal(0, await RetainAsync(api, 89));
         Assert.Equal(1, await RetainAsync(api, 91));
+
+        // So late, the sign-in has been erased too.
+        AssertStatus(HttpStatusCode.OK, await admin.LoginAsync("admin@example.org", Password));
         Assert.Equal(0, (await JsonAsync(await admin.GetAsync("/api/v1/admin/app-crashes"))).GetArrayLength());
     }
 
