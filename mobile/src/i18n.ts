@@ -896,6 +896,12 @@ export function transcriptText(key: keyof typeof webEn.transcript, values: Recor
   return fillIn((lang === 'es' ? webEs : webEn).transcript[key], values);
 }
 
+/** The web app's texts about meeting notes (Phase 95). */
+export function notesText(key: Exclude<keyof typeof webEn.notes, 'add'>, values: Record<string, string> = {}, lang: Language = language): string {
+  return fillIn((lang === 'es' ? webEs : webEn).notes[key], values);
+}
+export const notesAddText = (list: keyof typeof webEn.notes.add, lang: Language = language) => (lang === 'es' ? webEs : webEn).notes.add[list];
+
 /** What the text of a recording is: written by AI, corrected or approved (Phase 94). */
 export const transcriptLabel = (status: string | null | undefined, lang: Language = language) =>
   transcriptText(status === 'approved' ? 'labelApproved' : status === 'corrected' ? 'labelCorrected' : 'label', {}, lang);

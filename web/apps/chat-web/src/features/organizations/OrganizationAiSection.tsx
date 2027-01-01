@@ -26,8 +26,8 @@ export function OrganizationSpeechSection({ organizationId }: { organizationId: 
     <CapabilitySection organizationId={organizationId} capability="speech">
       {({ refresh, ...parts }) => (
         <>
-          <AllowedSpeech what="voiceNotes" organizationId={organizationId} {...parts} />
-          <AllowedSpeech what="recordings" organizationId={organizationId} {...parts} />
+          <Allowed what="voiceNotes" organizationId={organizationId} {...parts} />
+          <Allowed what="recordings" organizationId={organizationId} {...parts} />
           {parts.ai.canChange && <SpeechTrial organizationId={organizationId} onFinished={refresh} />}
         </>
       )}
@@ -35,11 +35,13 @@ export function OrganizationSpeechSection({ organizationId }: { organizationId: 
   );
 }
 
-/** Phase 175: what only optional modules use. Shown when there is such a module, or while it is still switched on. */
+/** Phase 95: meeting notes. Phase 175: what optional modules use; search by meaning is shown when there is such a module, or while it is still on. */
 export function OrganizationModuleAiSections({ organizationId }: { organizationId: string }) {
   return (
     <>
-      <CapabilitySection organizationId={organizationId} capability="assistants" />
+      <CapabilitySection organizationId={organizationId} capability="assistants">
+        {(parts) => <Allowed what="meetingNotes" organizationId={organizationId} {...parts} />}
+      </CapabilitySection>
       <CapabilitySection organizationId={organizationId} capability="embeddings" />
     </>
   );
@@ -145,17 +147,17 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
   const most = ai === null ? null : speech ? ai.monthlyMinuteLimit ?? null : ai.monthlyTokenLimit;
   const stopped = on && most !== null && used >= most;
   const amount = (value: number) => (speech ? value.toLocaleString(i18n.language, { maximumFractionDigits: 1 }) : number(value));
-  if (forModules && !on && !ai?.usedBy?.length && error === null) return null;
+  if (capability === 'embeddings' && !on && !ai?.usedBy?.length && error === null) return null;
   return (
     <section className="cx-card" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="cx-card-title">{t(text('title'))}</h2>
       <p className="cx-muted">{t(text('hint'))}</p>
-      {forModules && (ai?.usedBy?.length ? (
+      {(forModules && ai?.usedBy?.length ? (
         <>
           <p className="mb-1">{t('ai.usedBy')}</p>
           <ul className="cx-ai-uses">{ai.usedBy.map((use) => <li key={`${use.name} ${use.purpose}`}><strong>{use.name}:</strong> {use.purpose}</li>)}</ul>
         </>
-      ) : <p>{t('ai.usedByNone')}</p>)}
+      ) : capability === 'embeddings' && <p>{t('ai.usedByNone')}</p>)}
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
       {saved && <FormAlert tone="success">{t(text('saved'))}</FormAlert>}
       {ai && (
@@ -238,13 +240,12 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
   );
 }
 
-/** Phase 90: cases translated both ways, after the owner has checked the quality. */
-/** Phase 92: a switch of its own. Whoever allowed the provider has not decided that members send it their voice notes, or whole meetings (Phase 93). */
-function AllowedSpeech({ what, organizationId, ai, busy, run, setAi, confirm }: { what: 'voiceNotes' | 'recordings'; organizationId: string } & Omit<Parts, 'refresh'>) {
+/** Phase 92: a switch of its own. Whoever allowed the provider has not decided that members send it their voice notes, or whole meetings (Phase 93, 95). */
+function Allowed({ what, organizationId, ai, busy, run, setAi, confirm }: { what: 'voiceNotes' | 'recordings' | 'meetingNotes'; organizationId: string } & Omit<Parts, 'refresh'>) {
   const { t } = useTranslation();
   const change = async (allowed: boolean) => {
     if (allowed && !(await confirm({ title: t(`ai.${what}.confirmTitle`), text: t(`ai.${what}.confirmText`), confirmLabel: t(`ai.${what}.on`), tone: 'primary' }))) return;
-    await run(async () => setAi(await api.allowSpeech(organizationId, what, allowed)));
+    await run(async () => setAi(await (what === 'meetingNotes' ? api.allowMeetingNotes(organizationId, allowed) : api.allowSpeech(organizationId, what, allowed))));
   };
   return (
     <div className="mt-4">
@@ -262,6 +263,7 @@ function AllowedSpeech({ what, organizationId, ai, busy, run, setAi, confirm }: 
   );
 }
 
+/** Phase 90: cases translated both ways, after the owner has checked the quality. */
 function SupportCases({ organizationId, ai, busy, run, setAi, confirm }: { organizationId: string } & Omit<Parts, 'refresh'>) {
   const { t } = useTranslation();
   const switchSupport = async (enabled: boolean) => {

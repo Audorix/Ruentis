@@ -1,15 +1,17 @@
-import { Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TranscriptLine, TranscriptMark, VoiceTranscript } from '@contracts';
 import { ruentis } from '@/api/ruentis';
 import { AudioPlayer } from '@/chat/AudioPlayer';
+import { GrowingField } from '@/chat/GrowingField';
+import { openNotes } from '@/chat/useTranscriber';
 import { playback, usePlaying } from '@/chat/player';
 import { showFile } from '@/chat/showFile';
 import { downloadFile, openAttachment, type OpenableFile } from '@/files';
 import { LinkButton, PrimaryButton } from '@/components';
-import { errorText, formatTime, t, transcriptLabel, transcriptText } from '@/i18n';
+import { errorText, formatTime, notesText, t, transcriptLabel, transcriptText } from '@/i18n';
 import { formatDuration } from '@/mediaRules';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
@@ -37,6 +39,15 @@ export default function TranscriptScreen() {
     ruentis.transcript(api, file.id).then(setFound, fail);
   }, [api, file.id, fail]);
   useEffect(look, [look]);
+  // Phase 95: whoever may correct this text may have meeting notes written from it, where owners allow it.
+  const [notes, setNotes] = useState(false);
+  const mayWrite = !!found?.lines && found.review?.canCorrect === true;
+  useFocusEffect(
+    useCallback(() => {
+      if (!api || !mayWrite) return;
+      ruentis.notes(api, file.id).then((answer) => setNotes(answer.canWrite || answer.state !== 'none'), () => undefined);
+    }, [api, file.id, mayWrite]),
+  );
   const discard = useCallback(
     (leave: () => void) =>
       Alert.alert(transcriptText('discardTitle'), transcriptText('discardText'), [
@@ -136,6 +147,7 @@ export default function TranscriptScreen() {
                     title={transcriptText(review.approved ? 'withdraw' : 'approve')}
                     onPress={() => !busy && send(() => ruentis.approveTranscript(api, file.id, review.revision, !review.approved))}
                   />
+                  {notes && <LinkButton title={notesText('title')} onPress={() => openNotes(file)} />}
                 </View>
               )}
             </View>
@@ -153,7 +165,7 @@ export default function TranscriptScreen() {
                       </Text>
                     </Pressable>
                   )}
-                  <Field
+                  <GrowingField
                     label={timed ? transcriptText('lineAt', { time: formatDuration(item.start) }) : transcriptText('labelCorrected')}
                     text={texts.current[index] ?? ''}
                     maxLength={timed ? 5000 : 50000}
@@ -201,21 +213,5 @@ export default function TranscriptScreen() {
         </View>
       )}
     </KeyboardAvoidingView>
-  );
-}
-
-/** Keeps its own text: the one it began with must not change while somebody types, or the phone puts it back and loses letters. */
-function Field({ label, text, maxLength, onChange }: { label: string; text: string; maxLength: number; onChange: (text: string) => void }) {
-  const palette = usePalette();
-  const [start] = useState(text);
-  return (
-    <TextInput
-      accessibilityLabel={label}
-      defaultValue={start}
-      maxLength={maxLength}
-      multiline
-      onChangeText={onChange}
-      style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: palette.text, backgroundColor: palette.surface, fontSize: 16 }}
-    />
   );
 }

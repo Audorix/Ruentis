@@ -9078,6 +9078,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/ai/assistants/meeting-notes": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Lets members have meeting notes written from the transcript of a recording, or not (owners). Off at first.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMeetingNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ai/assistants": {
       "get": {
         "tags": [
@@ -9426,6 +9467,171 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attachments/{attachmentId}/notes": {
+      "get": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Meeting notes of a recording: shared ones for everybody who can read the message, a draft for those who may correct it.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingNotesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Has a draft written from the transcript in the background. Nothing is shared. Also tries again after a failure.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingNotesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Saves corrected notes, as a draft or for everybody who can read the message. The earlier notes are not kept.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMeetingNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingNotesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Deletes a draft. Shared notes have to be taken back first.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/attachments/{attachmentId}/notes/cancel": {
+      "post": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Stops it, for whoever asked.",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingNotesResponse"
                 }
               }
             }
@@ -17796,6 +18002,10 @@
           "recordings": {
             "type": "boolean",
             "default": false
+          },
+          "meetingNotes": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -23199,6 +23409,116 @@
           }
         }
       },
+      "MeetingNotesResponse": {
+        "required": [
+          "state",
+          "error",
+          "nextAttemptAt",
+          "canCancel",
+          "canWrite",
+          "receiver",
+          "canEdit",
+          "revision",
+          "summary",
+          "decisions",
+          "tasks",
+          "edited",
+          "shared"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "receiver": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiReceiverResponse"
+              }
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "decisions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "tasks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "edited": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TranscriptMarkResponse"
+              }
+            ]
+          },
+          "shared": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TranscriptMarkResponse"
+              }
+            ]
+          }
+        }
+      },
       "MentionCountResponse": {
         "required": [
           "unread"
@@ -23349,6 +23669,19 @@
               "null",
               "string"
             ]
+          },
+          "notesRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasNotes": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -23577,6 +23910,37 @@
             ]
           },
           "key": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "NoteItemContract": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "moments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "who": {
             "type": [
               "null",
               "string"
@@ -25964,6 +26328,56 @@
           }
         }
       },
+      "SaveMeetingNotesRequest": {
+        "required": [
+          "revision",
+          "summary",
+          "decisions",
+          "tasks",
+          "share"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "decisions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "tasks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NoteItemContract"
+            }
+          },
+          "share": {
+            "type": "boolean"
+          }
+        }
+      },
       "SaveSavedReplyRequest": {
         "required": [
           "title",
@@ -26784,6 +27198,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SetMeetingNotesRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
           }
         }
       },

@@ -193,7 +193,7 @@ Speech to text has the same settings at `/api/v1/organizations/{id}/ai/speech`, 
 Owners try it with `POST …/ai/speech/trial` (one audio file, up to a minute), which answers 202 with a job; `GET` returns
 its state and the text. See the [Phase 91 record](../releases/phase-91-speech-to-text-and-ai-jobs.md).
 
-AI for optional modules has the same settings at `/api/v1/organizations/{id}/ai/assistants` and `/ai/embeddings` (Phase 175). `usedBy` lists
+AI for meeting notes and optional modules has the same settings at `/api/v1/organizations/{id}/ai/assistants` and `/ai/embeddings` (Phase 175). `usedBy` lists
 the modules that use it and what for. See the [Phase 175 record](../releases/phase-175-ai-for-modules.md).
 
 Voice notes can be turned into text where an owner allows it (Phase 92). `GET /api/v1/conversations/{id}/transcription`
@@ -208,6 +208,9 @@ done, `lines` with times in seconds and, from some providers, speakers. The mess
 `PUT` corrects the text and `PUT …/transcript/approval` approves it or takes that back (Phase 94). Both need the `revision` from
 `review`; 409 `transcript_changed` means that somebody else was faster. Search finds approved texts, and its results say in `spoken`
 where the words were said. See the [Phase 94 record](../releases/phase-94-transcript-corrections.md).
+
+`/api/v1/attachments/{id}/notes` has the meeting notes of a long recording (Phase 95): `POST` has a draft written, `GET` returns it, and
+`PUT` saves it with `share: true` for everybody who can read the message. See the [Phase 95 record](../releases/phase-95-meeting-notes.md).
 
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as

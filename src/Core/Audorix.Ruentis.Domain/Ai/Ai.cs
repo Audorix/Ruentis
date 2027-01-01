@@ -8,7 +8,7 @@ public enum AiCapability
     /// <summary>Speech to text (Phase 91). Its limit and usage count seconds of audio instead of tokens.</summary>
     Speech = 2,
 
-    /// <summary>Conversations with tools and answers of a fixed form (Phase 175). Used by optional modules.</summary>
+    /// <summary>Conversations with tools and answers of a fixed form (Phase 175). Used for meeting notes (Phase 95) and by optional modules.</summary>
     Assistants = 3,
 
     /// <summary>Texts as numbers, for search by meaning (Phase 175). Used by optional modules.</summary>
@@ -81,6 +81,11 @@ public sealed class AiSetting
     public bool Recordings { get; private set; }
 
     public void AllowRecordings(bool allowed) => Recordings = allowed;
+
+    /// <summary>For assistants: people may have notes written from the transcript of a meeting (Phase 95).</summary>
+    public bool MeetingNotes { get; private set; }
+
+    public void AllowMeetingNotes(bool allowed) => MeetingNotes = allowed;
 
     /// <summary>Why the last request failed. Changed only in the database.</summary>
     public string? ErrorCode { get; private set; }

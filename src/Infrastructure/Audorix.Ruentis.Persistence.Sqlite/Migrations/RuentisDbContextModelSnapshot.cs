@@ -289,6 +289,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("error_code");
 
+                    b.Property<bool>("MeetingNotes")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("meeting_notes");
+
                     b.Property<string>("Model")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT")
@@ -535,6 +539,59 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasDatabaseName("ix_attachment_transcripts_message_id");
 
                     b.ToTable("attachment_transcripts", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.RecordingNotes", b =>
+                {
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset?>("EditedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("edited_at_utc");
+
+                    b.Property<Guid?>("EditedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("edited_by_user_id");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset?>("SharedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("shared_at_utc");
+
+                    b.Property<Guid?>("SharedByUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("shared_by_user_id");
+
+                    b.Property<bool>("WasShared")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("was_shared");
+
+                    b.Property<DateTimeOffset>("WrittenAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("written_at_utc");
+
+                    b.HasKey("AttachmentId")
+                        .HasName("pk_recording_notes");
+
+                    b.ToTable("recording_notes", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Authorization.AccessGroup", b =>
@@ -6118,6 +6175,16 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_attachment_transcripts_attachments_attachment_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.RecordingNotes", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Attachments.AttachmentTranscript", null)
+                        .WithOne()
+                        .HasForeignKey("Audorix.Ruentis.Domain.Attachments.RecordingNotes", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recording_notes_attachment_transcripts_attachment_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Authorization.AccessGroup", b =>

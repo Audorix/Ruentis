@@ -66,8 +66,15 @@ internal static class AiEndpoints
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Speech, ct)));
         }).WithSummary("Lets members have audio of more than five minutes and videos turned into text, or not (owners). Off at first.");
 
-        // Phase 175: used by optional modules.
-        MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/assistants").RequireAuthorization().WithTags("AI"),
+        // Phase 175: used by optional modules. Phase 95: and for meeting notes.
+        var assistants = v1.MapGroup("/organizations/{organizationId:guid}/ai/assistants").RequireAuthorization().WithTags("AI");
+        assistants.MapPut("/meeting-notes", async (Guid organizationId, SetMeetingNotesRequest request, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
+        {
+            var userId = http.User.RequireUserId();
+            await service.SetMeetingNotesAsync(userId, organizationId, request.Allowed, ct);
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
+        }).WithSummary("Lets members have meeting notes written from the transcript of a recording, or not (owners). Off at first.");
+        MapCapability(assistants,
             AiCapability.Assistants, "assistants", "a short answer of a fixed form");
         MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/embeddings").RequireAuthorization().WithTags("AI"),
             AiCapability.Embeddings, "search by meaning", "the embedding of one word");
@@ -93,6 +100,27 @@ internal static class AiEndpoints
         transcript.MapPut("/approval", async (Guid attachmentId, ApproveTranscriptRequest request, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Ok(ToTranscript(await service.ApproveAsync(http.User.RequireUserId(), attachmentId, request.Revision, request.Approved, ct))))
             .WithSummary("Approves the text or takes that back, for whoever may correct it. Search finds approved texts only.");
+
+        // Phase 95: notes of a recorded meeting.
+        var notes = v1.MapGroup("/attachments/{attachmentId:guid}/notes").RequireAuthorization().WithTags("Attachments");
+        notes.MapGet("", async (Guid attachmentId, HttpContext http, MeetingNotesService service, CancellationToken ct) =>
+            TypedResults.Ok(ToNotes(await service.GetAsync(http.User.RequireUserId(), attachmentId, ct))))
+            .WithSummary("Meeting notes of a recording: shared ones for everybody who can read the message, a draft for those who may correct it.");
+        notes.MapPost("", async (Guid attachmentId, HttpContext http, MeetingNotesService service, CancellationToken ct) =>
+            TypedResults.Accepted((string?)null, ToNotes(await service.StartAsync(http.User.RequireUserId(), attachmentId, ct))))
+            .WithSummary("Has a draft written from the transcript in the background. Nothing is shared. Also tries again after a failure.");
+        notes.MapPost("/cancel", async (Guid attachmentId, HttpContext http, MeetingNotesService service, CancellationToken ct) =>
+            TypedResults.Ok(ToNotes(await service.CancelAsync(http.User.RequireUserId(), attachmentId, ct))))
+            .WithSummary("Stops it, for whoever asked.");
+        notes.MapPut("", async (Guid attachmentId, SaveMeetingNotesRequest request, HttpContext http, MeetingNotesService service, CancellationToken ct) =>
+            TypedResults.Ok(ToNotes(await service.SaveAsync(http.User.RequireUserId(), attachmentId, request.Revision,
+                new MeetingNotes(ToItems(request.Summary), ToItems(request.Decisions), ToItems(request.Tasks)), request.Share, ct))))
+            .WithSummary("Saves corrected notes, as a draft or for everybody who can read the message. The earlier notes are not kept.");
+        notes.MapDelete("", async (Guid attachmentId, int revision, HttpContext http, MeetingNotesService service, CancellationToken ct) =>
+        {
+            await service.DeleteAsync(http.User.RequireUserId(), attachmentId, revision, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Deletes a draft. Shared notes have to be taken back first.");
 
         // Phase 89: members of an organization need no permission; the service decides.
         var conversations = v1.MapGroup("/conversations/{conversationId:guid}").RequireAuthorization().WithTags("Messages");
@@ -165,6 +193,16 @@ internal static class AiEndpoints
         _ => new("none", null, null, null, false),
     };
 
+    private static MeetingNotesResponse ToNotes(MeetingNotesView view) => new(
+        view.Notes is not null ? "done" : view.Job?.State.ToString().ToLowerInvariant() ?? "none", view.Job?.ErrorCode,
+        view.Job is { State: AiJobState.Waiting, Attempts: > 0 } job ? At(job.AvailableTicks) : null, view.CanCancel,
+        view.Notes is null && view.Reason is null, ToReceiver(view.Provider), view.CanEdit, view.Revision,
+        ToItems(view.Notes?.Summary), ToItems(view.Notes?.Decisions), ToItems(view.Notes?.Tasks), ToMark(view.Edited), ToMark(view.Shared));
+
+    private static List<NoteItemContract>? ToItems(IReadOnlyList<NoteItem>? items) => items?.Select(i => new NoteItemContract(i.Text, i.Moments, i.Who)).ToList();
+
+    private static List<NoteItem> ToItems(IReadOnlyList<NoteItemContract>? items) => items?.Select(i => new NoteItem(i?.Text ?? string.Empty, i?.Moments ?? [], i?.Who)).ToList() ?? [];
+
     private static TranscriptMarkResponse? ToMark((UserSummary? By, DateTimeOffset At)? mark) =>
         mark is { } done ? new(done.By is null ? null : OrganizationEndpoints.ToUser(done.By), done.At) : null;
 
@@ -200,7 +238,7 @@ internal static class AiEndpoints
         return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true);
     }
 
     private static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

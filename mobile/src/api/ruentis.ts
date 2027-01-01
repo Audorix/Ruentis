@@ -15,6 +15,7 @@ import type {
   ConversationSummaryResponse,
   CurrentUserResponse,
   DeletedMessagesResponse,
+  MeetingNotesResponse,
   MentionPageResponse,
   MyGuestInvitationResponse,
   MyInvitationResponse,
@@ -53,8 +54,10 @@ import type {
 } from '@contracts';
 import { ApiClient, ApiError } from './client';
 import { assignment, inboxQuery, type InboxFilter } from '../support';
+import type { SaveNotes } from '../chat/notesDraft';
 import { FileUpload } from './fileUpload';
 
+const notesOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/notes`;
 const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIComponent(attachmentId)}/transcript`;
 
 /** Whether the answer is a Ruentis server's configuration, of any version. */
@@ -321,6 +324,17 @@ export const ruentis = {
 
   approveTranscript: async (api: ApiClient, attachmentId: string, revision: number, approved: boolean) =>
     (await api.send<VoiceTranscript>('PUT', `${transcriptOf(attachmentId)}/approval`, { revision, approved }))!,
+
+  // Meeting notes (Phase 95).
+  notes: async (api: ApiClient, attachmentId: string) => (await api.get<MeetingNotesResponse>(notesOf(attachmentId)))!,
+
+  writeNotes: async (api: ApiClient, attachmentId: string) => (await api.send<MeetingNotesResponse>('POST', notesOf(attachmentId)))!,
+
+  cancelNotes: async (api: ApiClient, attachmentId: string) => (await api.send<MeetingNotesResponse>('POST', `${notesOf(attachmentId)}/cancel`))!,
+
+  saveNotes: async (api: ApiClient, attachmentId: string, body: SaveNotes) => (await api.send<MeetingNotesResponse>('PUT', notesOf(attachmentId), body))!,
+
+  deleteNotes: (api: ApiClient, attachmentId: string, revision: number) => api.send('DELETE', `${notesOf(attachmentId)}?revision=${revision}`),
 
   // Drafts (Phase 20): one per conversation and thread, shared by every device.
   drafts: async (api: ApiClient) => (await api.get<DraftResponse[]>('/api/v1/drafts')) ?? [],

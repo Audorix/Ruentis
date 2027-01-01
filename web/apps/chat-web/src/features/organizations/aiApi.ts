@@ -31,6 +31,10 @@ export const setSupportCases = async (organizationId: string, enabled: boolean) 
 export const allowSpeech = async (organizationId: string, what: 'voiceNotes' | 'recordings', allowed: boolean) =>
   (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'speech')}/${what === 'voiceNotes' ? 'voice-notes' : what}`, { allowed }))!;
 
+/** Phase 95: members may have meeting notes written from a transcript, or not. */
+export const allowMeetingNotes = async (organizationId: string, allowed: boolean) =>
+  (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'assistants')}/meeting-notes`, { allowed }))!;
+
 /** Phase 91: an owner's own try-out of speech-to-text. */
 const trialUrl = (organizationId: string) => `${url(organizationId, 'speech')}/trial`;
 export const getTrial = async (organizationId: string) => (await getJson<SpeechTrial>(trialUrl(organizationId))).body!.trial;

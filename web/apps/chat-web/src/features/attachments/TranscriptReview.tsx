@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptReview, VoiceTranscript } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
@@ -137,7 +138,7 @@ function Editor({ transcript, busy, problem, seek, speaker, onSave, onClose }: {
           <button type="button" className="btn btn-sm btn-link" disabled={busy} onClick={() => void close()}>{t('transcript.cancel')}</button>
         </div>
       </form>
-      {dialog}
+      {createPortal(dialog, document.body)}
     </>
   );
 }

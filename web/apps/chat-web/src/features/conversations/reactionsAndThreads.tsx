@@ -35,10 +35,11 @@ const maxReactionLength = 32;
 export function upsertEntry(entries: ConversationEntryResponse[], entry: ConversationEntryResponse): ConversationEntryResponse[] {
   const existing = entries.find((e) => e.id === entry.id);
   if (existing && (existing.version ?? 1) >= (entry.version ?? 1)) {
-    // The text of a recording is written, corrected and approved without a new version of the message: the newer text counts.
+    // The text of a recording and its notes change without a new version of the message. Their revisions only go up.
+    const age = (a: NonNullable<ConversationEntryResponse['attachments']>[number]) => (a.transcriptRevision ?? 0) + (a.notesRevision ?? 0);
     const files = existing.attachments?.map((file) => {
       const now = entry.attachments?.find((a) => a.id === file.id);
-      return now && (now.transcriptRevision ?? 0) > (file.transcriptRevision ?? 0) ? now : file;
+      return now && age(now) > age(file) ? now : file;
     });
     if (existing.deletedAtUtc || !files?.some((file, i) => file !== existing.attachments![i])) return entries;
     return entries.map((e) => (e === existing ? { ...existing, attachments: files } : e));

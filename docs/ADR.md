@@ -1558,3 +1558,27 @@ approved by authorized people, and approved ones found by search within the conv
 **Consequences:** Existing transcripts are found only after somebody approves them. Speakers and times cannot be corrected.
 
 See the [Phase 94 record](releases/phase-94-transcript-corrections.md).
+
+## ADR-086: Meeting notes are a draft until a person shares them
+
+**Context:** A summary, decisions and action items should be made from a recorded meeting, with links to the moments they come from,
+and a person should correct the draft before sharing it (Phase 95). Notes are read instead of the recording, so a mistake in them
+weighs more than one in a transcript.
+
+**Decision:**
+
+- *From the transcript:* the provider for assistants gets the corrected text, not the sound. It is a switch of its own, off at first,
+  because the whole meeting goes to what may be another provider.
+- *Who:* whoever may correct the transcript. They also see the draft; for everybody else it does not exist. Sharing is only possible
+  from the form for corrections, so nobody shares what they have not had before them.
+- *Moments:* the AI names line numbers of the transcript, and the server turns them into times. What does not exist is left out, so a
+  link never leads to an invented place.
+- *Notes belong to the recording.* They are no message of their own: access, retention and deletion follow the message with the
+  recording, in the database by a cascade from the transcript. Support conversations have none, because the visitor would read them.
+- *Revisions only go up*, also after a draft was deleted, so that apps recognize the newest state.
+- *The transcript is data.* It is sent as the message of a user, the instructions say not to follow it, no tools are offered, and the
+  answer has a fixed form. What remains is a wrong text, which a person checks.
+
+**Consequences:** Notes cannot be found by search and nobody is notified about them. Meetings of support cases need another way.
+
+See the [Phase 95 record](releases/phase-95-meeting-notes.md).

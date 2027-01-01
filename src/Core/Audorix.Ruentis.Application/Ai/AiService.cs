@@ -222,7 +222,28 @@ public sealed class AiService(
             new Dictionary<string, object?> { ["capability"] = AiCapability.Speech.ToString(), ["recordings"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Phase 95: people may have meeting notes written from a transcript. The provider for assistants gets the whole transcript.</summary>
+    public async Task SetMeetingNotesAsync(Guid userId, Guid organizationId, bool allowed, CancellationToken cancellationToken)
+    {
+        await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        var setting = await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("ai_off");
+        if (setting.MeetingNotes == allowed)
+        {
+            return;
+        }
+
+        setting.AllowMeetingNotes(allowed);
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var stopped = allowed ? 0
+            : await jobs.CancelAllAsync(organizationId, AiCapability.Assistants, AiJobKind.MeetingNotes, "ai_off", time.GetUtcNow().UtcTicks, CancellationToken.None).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.AiSet, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["meetingNotes"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- Use ---
+
+    public async Task<bool> AllowsMeetingNotesAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { MeetingNotes: true };
 
     public async Task<(bool VoiceNotes, bool Recordings)> FindAllowedSpeechAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await store.FindSettingAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false) is { } setting ? (setting.VoiceNotes, setting.Recordings) : default;

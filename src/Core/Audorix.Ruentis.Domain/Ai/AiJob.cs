@@ -19,6 +19,9 @@ public enum AiJobKind
 
     /// <summary>A long recording or a video, sent in parts (Phase 93). <see cref="AiJob.Result"/> has what is done so far.</summary>
     Recording = 3,
+
+    /// <summary>A draft of meeting notes from the transcript of a recording (Phase 95).</summary>
+    MeetingNotes = 4,
 }
 
 /// <summary>
@@ -96,6 +99,14 @@ public sealed class AiJob
             AttachmentId = attachmentId,
             ContentType = contentType,
             AudioSeconds = audioSeconds,
+            AvailableTicks = nowUtc.UtcTicks,
+            RequestedTicks = nowUtc.UtcTicks,
+        };
+
+    public static AiJob MeetingNotes(Guid id, Guid organizationId, Guid userId, Guid attachmentId, DateTimeOffset nowUtc) =>
+        new(id, organizationId, userId, AiCapability.Assistants, AiJobKind.MeetingNotes)
+        {
+            AttachmentId = attachmentId,
             AvailableTicks = nowUtc.UtcTicks,
             RequestedTicks = nowUtc.UtcTicks,
         };

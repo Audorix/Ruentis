@@ -146,6 +146,17 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
         return conversation.ArchivedAtUtc is null && ((file.OwnerUserId == userId && !me.IsVisitor) || CanCorrectAll(conversation, me));
     }
 
+    /// <summary>
+    /// Phase 95: whoever may correct the transcript, in conversations of an organization. Not in support conversations, where
+    /// shared notes would reach the visitor.
+    /// </summary>
+    internal async Task<bool> CanWriteNotesAsync(Guid userId, Attachment file, CancellationToken cancellationToken)
+    {
+        var (conversation, me) = await conversations.RequireAccessAsync(userId, file.ConversationId, cancellationToken).ConfigureAwait(false);
+        return conversation.OrganizationId is not null && conversation.Type != ConversationType.Website && !me.IsBot
+            && await CanCorrectAsync(userId, file, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<Attachment> RequireCorrectableAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
@@ -212,7 +223,7 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
     public async Task<TranscriptView> CancelAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var file = await RequireRecordingAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
-        if (await store.FindForAttachmentAsync(attachmentId, cancellationToken).ConfigureAwait(false) is { IsUnfinished: true } job)
+        if (await store.FindForAttachmentAsync(attachmentId, cancellationToken).ConfigureAwait(false) is { IsUnfinished: true, Kind: not AiJobKind.MeetingNotes } job)
         {
             if (job.UserId != userId)
             {
@@ -261,7 +272,7 @@ public sealed class VoiceNoteService(IAiJobStore store, AiService ai, Attachment
 
     private static Exception Refused(string reason) => reason == MessageTranslationService.NotAllowed ? new ForbiddenException() : new ConflictException(reason);
 
-    private async Task<Attachment> RequireRecordingAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
+    internal async Task<Attachment> RequireRecordingAsync(Guid userId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var file = await attachments.AuthorizeReadAsync(userId, attachmentId, cancellationToken).ConfigureAwait(false);
         if (!file.IsLinked)

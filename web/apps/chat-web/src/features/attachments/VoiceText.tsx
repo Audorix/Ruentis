@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptLine, VoiceTranscript } from '../../shared/api/contracts';
 import { ApiError, getJson, sendJson } from '../../shared/api/httpClient';
 import { errorMessage } from '../auth/errors';
+import { MeetingNotes } from './MeetingNotes';
 import { clock, Marks, Reviewed, statusOf, transcriptLabel, transcriptUrl as url } from './TranscriptReview';
 import type { Transcription } from './transcripts';
 
 const unavailable = new Set(['ai_off', 'ai_not_configured', 'ai_not_offered', 'ai_not_allowed', 'ai_limit_reached']);
 
 /** Under a voice note, a long recording or a video: its text, or the way to it. */
-export function VoiceText({ id, text, video = false, hasTranscript = false, revision, status, sender, media = null, transcription, pollMs = 2000 }: {
+export function VoiceText({ id, text, video = false, hasTranscript = false, revision, status, notes = false, notesRevision, sender, media = null, transcription, pollMs = 2000 }: {
   id: string;
   text: string | null;
   video?: boolean;
@@ -18,6 +19,9 @@ export function VoiceText({ id, text, video = false, hasTranscript = false, revi
   /** Phase 94: which text it is, and whether people corrected or approved it. */
   revision?: number | null | undefined;
   status?: string | null | undefined;
+  /** Phase 95: there are shared meeting notes, and which. */
+  notes?: boolean | undefined;
+  notesRevision?: number | null | undefined;
   /** Who sent the recording: they may correct its text, like those who manage the conversation. */
   sender?: string | undefined;
   /** The player, for going to what was said; null when the browser cannot play the file. */
@@ -67,7 +71,10 @@ export function VoiceText({ id, text, video = false, hasTranscript = false, revi
     }
   };
 
-  if (job?.lines || hasTranscript) return <Transcript id={id} known={job?.lines ? job : null} revision={revision} media={media} />;
+  if (job?.lines || hasTranscript) return (
+    <Transcript id={id} known={job?.lines ? job : null} revision={revision} media={media}
+      notes={(look, seek) => <MeetingNotes id={id} shared={notes} revision={notesRevision} look={look} userId={transcription?.userId} seek={seek} pollMs={pollMs} />} />
+  );
   // What came with the message, or the answer to this person's own change when that is newer.
   const answer = job?.state === 'done' && (text === null || (job.review?.revision ?? 0) > (revision ?? 0)) ? job : null;
   const written = answer ? answer.text : text;
@@ -118,7 +125,13 @@ export function VoiceText({ id, text, video = false, hasTranscript = false, revi
 }
 
 /** Phase 93: the text of a long recording, with times that lead to the place in the player. */
-function Transcript({ id, known, revision, media }: { id: string; known: VoiceTranscript | null; revision: number | null | undefined; media: HTMLMediaElement | null }) {
+function Transcript({ id, known, revision, media, notes }: {
+  id: string;
+  known: VoiceTranscript | null;
+  revision: number | null | undefined;
+  media: HTMLMediaElement | null;
+  notes: (look: boolean, seek: ((line: { start: number }) => void) | undefined) => ReactNode;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(known !== null);
   const [found, setFound] = useState(known);
@@ -173,6 +186,7 @@ function Transcript({ id, known, revision, media }: { id: string; known: VoiceTr
           <Marks review={found.review} />
         </Reviewed>
       )}
+      {notes(open && found?.review?.canCorrect === true, media ? goTo : undefined)}
     </div>
   );
 }

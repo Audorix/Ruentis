@@ -18,7 +18,7 @@ const on = (capability: string, usedBy: { name: string; purpose: string }[] | nu
 });
 const notes = [{ name: 'Notes', purpose: 'Finds notes by their meaning.' }];
 
-describe('AI for optional modules (Phase 175)', () => {
+describe('AI for meeting notes and optional modules (Phases 95 and 175)', () => {
   beforeAll(async () => {
     await initI18n();
   });
@@ -30,16 +30,17 @@ describe('AI for optional modules (Phase 175)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('is not mentioned when no module uses it', async () => {
+  it('mentions the search only when a module uses it, and assistants always, for meeting notes', async () => {
     const seen = vi.fn();
     mockFetch({
       [`GET ${url('assistants')}`]: () => { seen(); return json(200, off('assistants', null)); },
       [`GET ${url('embeddings')}`]: () => { seen(); return json(200, off('embeddings', null)); },
     });
-    const { container } = render(<OrganizationModuleAiSections organizationId="o1" />);
+    render(<OrganizationModuleAiSections organizationId="o1" />);
     await waitFor(() => expect(seen).toHaveBeenCalledTimes(2));
-    await Promise.resolve();
-    expect(container).toBeEmptyDOMElement();
+    expect(await screen.findByRole('region', { name: 'AI assistants' })).toBeInTheDocument();
+    expect(screen.getAllByRole('region')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Allow meeting notes' })).not.toBeInTheDocument(); // Only with a provider.
   });
 
   it('says which module uses it, offers no Claude for the search, and can be switched off without a module', async () => {
@@ -48,6 +49,10 @@ describe('AI for optional modules (Phase 175)', () => {
     mockFetch({
       ...csrf,
       [`GET ${url('assistants')}`]: () => json(200, on('assistants', null)),
+      [`PUT ${url('assistants')}/meeting-notes`]: (init) => {
+        sent.push(JSON.parse(String(init?.body)));
+        return json(200, { ...on('assistants', null), meetingNotes: true });
+      },
       [`GET ${url('embeddings')}`]: () => json(200, current),
       [`PUT ${url('embeddings')}`]: (init) => {
         sent.push(JSON.parse(String(init?.body)));
@@ -67,7 +72,14 @@ describe('AI for optional modules (Phase 175)', () => {
     expect(sent).toEqual([{ source: 'own', provider: 'OpenAICompatible', endpoint: 'https://ai.example.org/v1', model: 'small', monthlyTokenLimit: 1000000 }]);
 
     const assistants = within(await screen.findByRole('region', { name: 'AI assistants' }));
-    expect(assistants.getByText('No installed module uses it any more. You can switch it off.')).toBeInTheDocument();
     expect(assistants.getByRole('button', { name: 'Switch off' })).toBeInTheDocument();
+
+    // Meeting notes are a decision of their own, and the owner reads first what it means.
+    await userEvent.click(assistants.getByRole('button', { name: 'Allow meeting notes' }));
+    const dialog = within(screen.getByRole('alertdialog'));
+    expect(dialog.getByText(/whole transcript of the meeting is sent/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Allow meeting notes' }));
+    expect(await assistants.findByText('On: people can have meeting notes written.')).toBeInTheDocument();
+    expect(sent[1]).toEqual({ allowed: true });
   });
 });

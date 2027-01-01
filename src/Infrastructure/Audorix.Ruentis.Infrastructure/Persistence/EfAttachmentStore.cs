@@ -21,7 +21,10 @@ internal sealed class EfAttachmentStore(RuentisDbContext db) : IAttachmentStore
 
     public async Task<IReadOnlyDictionary<Guid, TranscriptSummary>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken) =>
         await db.AttachmentTranscripts.AsNoTracking().Where(t => attachmentIds.Contains(t.AttachmentId))
-            .Select(t => new { t.AttachmentId, Summary = new TranscriptSummary(t.Lines == null ? t.Text : null, t.Revision, t.CorrectedAtUtc != null, t.ApprovedAtUtc != null) })
+            .Select(t => new { t.AttachmentId, Summary = new TranscriptSummary(
+                t.Lines == null ? t.Text : null, t.Revision, t.CorrectedAtUtc != null, t.ApprovedAtUtc != null,
+                db.RecordingNotes.Where(n => n.AttachmentId == t.AttachmentId && n.WasShared).Select(n => (int?)n.Revision).FirstOrDefault(),
+                db.RecordingNotes.Any(n => n.AttachmentId == t.AttachmentId && n.SharedAtUtc != null)) })
             .ToDictionaryAsync(t => t.AttachmentId, t => t.Summary, cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<AttachmentTranscript>> ListApprovedTranscriptsAsync(IReadOnlyCollection<Guid> messageEntryIds, CancellationToken cancellationToken) =>

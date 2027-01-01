@@ -8,8 +8,11 @@ namespace Audorix.Ruentis.Contracts.V1.Attachments;
 /// <param name="HasTranscript">There is a text of a long recording or video (Phase 93): <c>GET /api/v1/attachments/{id}/transcript</c>.</param>
 /// <param name="TranscriptRevision">When there is a text: changes with every correction and approval (Phase 94).</param>
 /// <param name="TranscriptStatus"><c>corrected</c> or <c>approved</c> by a person; null for what the AI wrote, and without a text.</param>
+/// <param name="NotesRevision">Changes with the meeting notes (Phase 95). Null until they are shared for the first time.</param>
+/// <param name="HasNotes">There are shared meeting notes: <c>GET /api/v1/attachments/{id}/notes</c>.</param>
 public sealed record MessageAttachmentResponse(
-    Guid Id, string FileName, string ContentType, string Kind, long Size, string? Transcript = null, bool HasTranscript = false, int? TranscriptRevision = null, string? TranscriptStatus = null);
+    Guid Id, string FileName, string ContentType, string Kind, long Size, string? Transcript = null, bool HasTranscript = false, int? TranscriptRevision = null, string? TranscriptStatus = null,
+    int? NotesRevision = null, bool HasNotes = false);
 
 /// <summary>An uploaded attachment.</summary>
 /// <param name="Status"><c>pending_upload</c>, <c>quarantined</c> (waiting for a malware scan), <c>ready</c>, <c>rejected</c> or <c>deleted</c>. Only ready attachments can be sent.</param>

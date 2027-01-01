@@ -64,6 +64,20 @@ public interface IAiJobStore
     /// </summary>
     Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, StoredTranscript transcript, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken);
 
+    // Phase 95: meeting notes, made from a transcript.
+
+    /// <summary>Read only.</summary>
+    Task<RecordingNotes?> FindNotesAsync(Guid attachmentId, CancellationToken cancellationToken);
+
+    /// <summary>Finishes the job and saves its draft at once. False when the job was given up or the transcript is gone.</summary>
+    Task<bool> FinishNotesAsync(AiJob job, Guid leaseToken, string content, DateTimeOffset nowUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the notes somebody has seen as <paramref name="revision"/>. When others see them, or did, the message changes as well:
+    /// then the answer is the outbox row to publish. Throws <c>notes_changed</c> when somebody else was faster, or they are gone.
+    /// </summary>
+    Task<Guid?> ChangeNotesAsync(Guid attachmentId, int revision, Action<RecordingNotes> change, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken);
+
     // Phase 93: long recordings, part by part.
 
     /// <summary>Keeps what is done. The next part has all its attempts again. False when the job is no longer this worker's.</summary>
@@ -80,7 +94,7 @@ public interface IAiJobStore
 public sealed record StoredTranscript(string Text, string? Lines);
 
 /// <summary>Speech-to-text jobs: an owner's try-out in the settings, and running what waits (Phase 91, ADR-055).</summary>
-public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, OrganizationService organizations, TimeProvider time)
+public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, MeetingNotesService notes, OrganizationService organizations, TimeProvider time)
 {
     public const long MaxTrialBytes = 5 * 1024 * 1024;
     public const int MaxTrialSeconds = 60;
@@ -186,6 +200,11 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
         if (job.Kind == AiJobKind.Recording)
         {
             return await recordings.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
+        }
+
+        if (job.Kind == AiJobKind.MeetingNotes)
+        {
+            return await notes.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
         }
 
         string? text = null, error = null;

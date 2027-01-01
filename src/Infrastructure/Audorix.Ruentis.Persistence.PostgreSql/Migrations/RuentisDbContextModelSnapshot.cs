@@ -294,6 +294,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("error_code");
 
+                    b.Property<bool>("MeetingNotes")
+                        .HasColumnType("boolean")
+                        .HasColumnName("meeting_notes");
+
                     b.Property<string>("Model")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -540,6 +544,59 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasDatabaseName("ix_attachment_transcripts_message_id");
 
                     b.ToTable("attachment_transcripts", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.RecordingNotes", b =>
+                {
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset?>("EditedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at_utc");
+
+                    b.Property<Guid?>("EditedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edited_by_user_id");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset?>("SharedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("shared_at_utc");
+
+                    b.Property<Guid?>("SharedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shared_by_user_id");
+
+                    b.Property<bool>("WasShared")
+                        .HasColumnType("boolean")
+                        .HasColumnName("was_shared");
+
+                    b.Property<DateTimeOffset>("WrittenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at_utc");
+
+                    b.HasKey("AttachmentId")
+                        .HasName("pk_recording_notes");
+
+                    b.ToTable("recording_notes", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Authorization.AccessGroup", b =>
@@ -6135,6 +6192,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_attachment_transcripts_attachments_attachment_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.RecordingNotes", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Attachments.AttachmentTranscript", null)
+                        .WithOne()
+                        .HasForeignKey("Audorix.Ruentis.Domain.Attachments.RecordingNotes", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recording_notes_attachment_transcripts_attachment_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Authorization.AccessGroup", b =>

@@ -2375,14 +2375,14 @@
     "usedByNone": "Ya no lo usa ningún módulo instalado. Puede desactivarlo.",
     "assistants": {
       "title": "Asistentes de IA",
-      "hint": "Los módulos opcionales pueden hacer preguntas a un proveedor de IA y recibir respuestas. Los mensajes de sus miembros solo se envían si un módulo lo indica aquí abajo.",
-      "isOff": "Desactivado: los módulos no pueden usar ningún proveedor de IA.",
-      "isOn": "Activado: lo que preguntan los módulos se envía a {{receiver}}.",
+      "hint": "Se usan para las notas de reuniones y en módulos opcionales que hacen preguntas a un proveedor de IA. Los mensajes de sus miembros solo se envían si un módulo lo indica aquí abajo.",
+      "isOff": "Desactivado: no hay notas de reuniones y los módulos no pueden usar ningún proveedor de IA.",
+      "isOn": "Activado: lo que piden las notas de reuniones y los módulos se envía a {{receiver}}.",
       "limitHint": "Texto enviado y recibido en conjunto. Al llegar al límite, los asistentes se detienen hasta el mes siguiente. Los propietarios reciben un correo al 80 % y al 100 %.",
       "testHint": "Antes de guardar se envía una pregunta corta para comprobar la conexión.",
-      "saved": "Guardado. Los módulos ya pueden usar el proveedor.",
+      "saved": "Guardado. Las notas de reuniones y los módulos ya pueden usar el proveedor.",
       "offTitle": "¿Desactivar los asistentes de IA?",
-      "offText": "Los asistentes dejan de responder y se elimina la clave guardada."
+      "offText": "Los asistentes dejan de responder, no se escriben más notas de reuniones y se elimina la clave guardada."
     },
     "embeddings": {
       "title": "Búsqueda por significado",
@@ -2395,6 +2395,16 @@
       "saved": "Guardado. Los módulos ya pueden usar el proveedor.",
       "offTitle": "¿Desactivar la búsqueda por significado?",
       "offText": "No se envían más textos y se elimina la clave guardada."
+    },
+    "meetingNotes": {
+      "title": "Notas de reuniones",
+      "hint": "Se puede encargar un resumen, las decisiones y las tareas a partir de la transcripción de una grabación larga: pueden hacerlo quien la envió y quienes administran el grupo o canal. Reciben un borrador, lo corrigen y lo comparten con todas las personas que pueden leer el mensaje. No se envía nada hasta que alguien lo pide.",
+      "isOn": "Activado: se pueden encargar notas de reuniones.",
+      "isOff": "Desactivado: no se envían transcripciones para notas de reuniones.",
+      "on": "Permitir notas de reuniones",
+      "off": "Dejar de permitir notas de reuniones",
+      "confirmTitle": "¿Permitir las notas de reuniones?",
+      "confirmText": "Cuando alguien lo pide, la transcripción completa de la reunión se envía al proveedor. Las notas escritas por IA pueden tener errores: pida a su equipo que las revise antes de compartirlas."
     }
   },
   "reporting": {
@@ -2615,7 +2625,15 @@
     "ai_recording_no_sound": "Este vídeo no tiene sonido.",
     "transcript_changed": "Alguien ha cambiado este texto mientras tanto. Ciérrelo y mire primero el nuevo.",
     "transcript_invalid": "El texto no corresponde a esta grabación. Ábralo de nuevo.",
-    "transcript_too_long": "Este texto es demasiado largo."
+    "transcript_too_long": "Este texto es demasiado largo.",
+    "notes_changed": "Alguien ha cambiado estas notas mientras tanto. Ciérrelas y mire primero las nuevas.",
+    "notes_shared": "Estas notas están compartidas. Retírelas primero.",
+    "notes_empty": "Todavía no hay nada que compartir.",
+    "notes_invalid": "No se pueden guardar estas notas.",
+    "notes_item_too_long": "Uno de los textos es demasiado largo.",
+    "notes_no_transcript": "Esta grabación no tiene una transcripción con tiempos.",
+    "notes_nothing_said": "Nadie habla en esta grabación.",
+    "notes_too_long": "Esta grabación es demasiado larga para las notas."
   },
   "bots": {
     "title": "Bots",
@@ -2689,5 +2707,42 @@
     "discard": "Descartar cambios",
     "discardTitle": "¿Descartar sus correcciones?",
     "discardText": "Se pierde lo que ha cambiado en este texto."
+  },
+  "notes": {
+    "title": "Notas de la reunión",
+    "write": "Escribir notas de la reunión",
+    "consentTitle": "¿Encargar las notas de la reunión?",
+    "consentText": "Se envía el texto completo de esta grabación a {{receiver}}. Recibirá un borrador. Las demás personas solo lo ven cuando alguien lo comparta.",
+    "running": "Escribiendo las notas…",
+    "failed": "Sin notas.",
+    "label": "Escrito por IA",
+    "draft": "Borrador escrito por IA. Solo lo ven quienes pueden corregir la transcripción.",
+    "editedBy": "Corregido por {{name}}, {{date}}",
+    "sharedBy": "Compartido por {{name}}, {{date}}",
+    "empty": "La IA no encontró nada para las notas.",
+    "summary": "Resumen",
+    "decisions": "Decisiones",
+    "tasks": "Tareas",
+    "show": "Mostrar notas de la reunión",
+    "hide": "Ocultar notas de la reunión",
+    "gone": "Estas notas ya no están compartidas.",
+    "correct": "Corregir y compartir",
+    "edit": "Editar notas",
+    "takeBack": "Retirar las notas",
+    "delete": "Eliminar borrador",
+    "deleteTitle": "¿Eliminar este borrador?",
+    "deleteText": "Se pierden las notas y sus correcciones. Puede encargar otras nuevas.",
+    "hint": "La IA comete errores. Revise las notas antes de compartirlas. Vacíe un campo para quitarlo.",
+    "who": "Quién",
+    "whoOf": "Quién hace la tarea {{number}}",
+    "add": {
+      "summary": "Añadir un punto",
+      "decisions": "Añadir una decisión",
+      "tasks": "Añadir una tarea"
+    },
+    "share": "Compartir con todos aquí",
+    "saveShared": "Guardar para todos",
+    "save": "Guardar borrador",
+    "discardText": "Se pierde lo que ha cambiado en estas notas."
   }
 }

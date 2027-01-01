@@ -106,6 +106,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   replaces the text; the earlier one is not kept. On the web, new texts now appear for everybody without reloading. The mobile app needs
   a new build.
   See [Phase 94](docs/releases/phase-94-transcript-corrections.md).
+- **Meeting notes (Phase 95).** From the transcript of a long recording, AI writes a draft with a summary, decisions and action items,
+  each with links to the moments they come from. Whoever may correct the transcript sees the draft, corrects it and shares it with
+  everybody who can read the message. Off until an owner allows it, with the provider for AI assistants. The mobile app needs a new
+  build.
+  See [Phase 95](docs/releases/phase-95-meeting-notes.md).
 
 ### Security
 

@@ -178,6 +178,79 @@ internal sealed class EfAiJobStore(RuentisDbContext db) : IAiJobStore
         return update.Id;
     }
 
+    public Task<RecordingNotes?> FindNotesAsync(Guid attachmentId, CancellationToken cancellationToken) =>
+        db.RecordingNotes.AsNoTracking().FirstOrDefaultAsync(n => n.AttachmentId == attachmentId, cancellationToken);
+
+    public async Task<bool> FinishNotesAsync(AiJob job, Guid leaseToken, string content, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (await Held(job.Id, leaseToken).ExecuteUpdateAsync(s => s
+                .SetProperty(j => j.State, AiJobState.Done)
+                .SetProperty(j => j.LeaseToken, (Guid?)null)
+                .SetProperty(j => j.ErrorCode, (string?)null)
+                .SetProperty(j => j.FinishedTicks, nowUtc.UtcTicks), cancellationToken).ConfigureAwait(false) == 0
+            || await FindTranscriptAsync(job.AttachmentId!.Value, cancellationToken).ConfigureAwait(false) is not { } transcript)
+        {
+            return false; // The deletion of the message removes the job as well.
+        }
+
+        db.ChangeTracker.Clear();
+        var notes = await db.RecordingNotes.FirstOrDefaultAsync(n => n.AttachmentId == job.AttachmentId, cancellationToken).ConfigureAwait(false);
+        if (notes is null)
+        {
+            notes = RecordingNotes.For(transcript);
+            db.RecordingNotes.Add(notes);
+        }
+
+        // A transcript deleted in this moment refuses the notes: they belong to it in the database.
+        notes.Write(content, nowUtc);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        db.ChangeTracker.Clear();
+        return true;
+    }
+
+    public async Task<Guid?> ChangeNotesAsync(
+        Guid attachmentId, int revision, Action<RecordingNotes> change, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        db.ChangeTracker.Clear();
+        var notes = await db.RecordingNotes.FirstOrDefaultAsync(n => n.AttachmentId == attachmentId, cancellationToken).ConfigureAwait(false);
+        if (notes?.Content is null || notes.Revision != revision)
+        {
+            throw new ConflictException("notes_changed");
+        }
+
+        change(notes);
+        if (notes.Revision == revision)
+        {
+            return null;
+        }
+
+        OutboxMessage? update = null;
+        if (notes.WasShared)
+        {
+            var message = await db.ConversationEvents.AsNoTracking().FirstAsync(e => e.Id == notes.MessageId, cancellationToken).ConfigureAwait(false);
+            update = OutboxMessage.Create(Guid.CreateVersion7(nowUtc), message, OutboxMessage.MessageUpdated, nowUtc, publishRetry);
+            db.OutboxMessages.Add(update);
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("notes_changed");
+        }
+        finally
+        {
+            db.ChangeTracker.Clear();
+        }
+
+        return update?.Id;
+    }
+
     public async Task<bool> SaveProgressAsync(Guid jobId, Guid leaseToken, string result, int percent, int audioSeconds, CancellationToken cancellationToken) =>
         await Held(jobId, leaseToken).ExecuteUpdateAsync(s => s
             .SetProperty(j => j.Result, result)
@@ -251,6 +324,18 @@ internal sealed class AttachmentTranscriptConfiguration : IEntityTypeConfigurati
         builder.HasIndex(t => t.MessageId);
         builder.Property(t => t.Revision).IsConcurrencyToken().HasDefaultValue(1);
         builder.HasOne<Attachment>().WithOne().HasForeignKey<AttachmentTranscript>(t => t.AttachmentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RecordingNotesConfiguration : IEntityTypeConfiguration<RecordingNotes>
+{
+    public void Configure(EntityTypeBuilder<RecordingNotes> builder)
+    {
+        builder.ToTable("recording_notes");
+        builder.HasKey(n => n.AttachmentId);
+        builder.Property(n => n.AttachmentId).ValueGeneratedNever();
+        builder.Property(n => n.Revision).IsConcurrencyToken();
+        builder.HasOne<AttachmentTranscript>().WithOne().HasForeignKey<RecordingNotes>(n => n.AttachmentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

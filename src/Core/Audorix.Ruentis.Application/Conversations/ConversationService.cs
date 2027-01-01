@@ -811,7 +811,7 @@ public sealed partial class ConversationService(
         var files = ready.GroupBy(a => a.MessageEntryId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.CreatedAtUtc).ThenBy(a => a.Id)
                 .Select(a => transcripts?.GetValueOrDefault(a.Id) is { } written
-                    ? Attachments.AttachmentService.ToView(a) with { Transcript = written.Text, HasTranscript = written.Text is null, TranscriptRevision = written.Revision, TranscriptStatus = written.Status }
+                    ? Attachments.AttachmentService.ToView(a) with { Transcript = written.Text, HasTranscript = written.Text is null, TranscriptRevision = written.Revision, TranscriptStatus = written.Status, NotesRevision = written.NotesRevision, HasNotes = written.HasNotes }
                     : Attachments.AttachmentService.ToView(a)).ToList());
         var reactions = messageIds.Count == 0 || fresh.IsNew
             ? []

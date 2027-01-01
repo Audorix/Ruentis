@@ -15,8 +15,9 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="SupportCases">Support cases are translated both ways (Phase 90).</param>
 /// <param name="MonthlyMinuteLimit">For <c>speech</c>, instead of the limit in tokens.</param>
 /// <param name="VoiceNotes">For <c>speech</c>: members may have voice notes turned into text (Phase 92).</param>
-/// <param name="UsedBy">For <c>assistants</c> and <c>embeddings</c>: the optional modules that use it, and what for (Phase 175). Without one it has no effect.</param>
+/// <param name="UsedBy">For <c>assistants</c> and <c>embeddings</c>: the optional modules that use it, and what for (Phase 175).</param>
 /// <param name="Recordings">For <c>speech</c>: members may have long recordings and videos turned into text (Phase 93).</param>
+/// <param name="MeetingNotes">For <c>assistants</c>: people may have meeting notes written from a transcript (Phase 95).</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -34,7 +35,8 @@ public sealed record AiCapabilityResponse(
     long? MonthlyMinuteLimit = null,
     bool VoiceNotes = false,
     IReadOnlyList<AiUseResponse>? UsedBy = null,
-    bool Recordings = false);
+    bool Recordings = false,
+    bool MeetingNotes = false);
 
 /// <param name="Name">Of the module.</param>
 /// <param name="Purpose">What it uses AI for, in the language of the request.</param>
@@ -68,6 +70,28 @@ public sealed record AiJobResponse(
 public sealed record SetVoiceNotesRequest(bool Allowed);
 
 public sealed record SetRecordingsRequest(bool Allowed);
+
+public sealed record SetMeetingNotesRequest(bool Allowed);
+
+/// <summary>Notes of a recorded meeting (Phase 95).</summary>
+/// <param name="State"><c>none</c>, <c>waiting</c>, <c>running</c>, <c>done</c>, <c>failed</c> or <c>cancelled</c>. Drafts are <c>none</c> for everybody who cannot edit them.</param>
+/// <param name="CanWrite">The caller can have a draft written now; <paramref name="Receiver"/> then gets the transcript.</param>
+/// <param name="CanEdit">The caller may correct and share them: whoever sent the recording, and managers of the group or channel.</param>
+/// <param name="Revision">Send it with every change. When it is no longer the current one, the answer is 409 <c>notes_changed</c>.</param>
+/// <param name="Edited">Who changed them last; null while they are what the AI wrote.</param>
+/// <param name="Shared">Null for a draft.</param>
+public sealed record MeetingNotesResponse(
+    string State, string? Error, DateTimeOffset? NextAttemptAt, bool CanCancel, bool CanWrite, AiReceiverResponse? Receiver, bool CanEdit, int Revision,
+    IReadOnlyList<NoteItemContract>? Summary, IReadOnlyList<NoteItemContract>? Decisions, IReadOnlyList<NoteItemContract>? Tasks,
+    TranscriptMarkResponse? Edited, TranscriptMarkResponse? Shared);
+
+/// <param name="Moments">Where in the recording it was said, in seconds: up to three.</param>
+/// <param name="Who">For an action item, in words.</param>
+public sealed record NoteItemContract(string Text, IReadOnlyList<double>? Moments = null, string? Who = null);
+
+/// <param name="Share">For everybody who can read the message. False saves a draft, or takes shared notes back.</param>
+public sealed record SaveMeetingNotesRequest(
+    int Revision, IReadOnlyList<NoteItemContract>? Summary, IReadOnlyList<NoteItemContract>? Decisions, IReadOnlyList<NoteItemContract>? Tasks, bool Share);
 
 /// <summary>Whether the caller can have voice notes of a conversation turned into text (Phase 92).</summary>
 /// <param name="Available">Audio of up to five minutes.</param>

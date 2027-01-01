@@ -30,6 +30,8 @@ export interface ShownAttachment {
   transcript?: string | null;
   hasTranscript?: boolean;
   transcriptRevision?: number | null;
+  notesRevision?: number | null;
+  hasNotes?: boolean;
   transcriptStatus?: string | null;
 }
 
@@ -120,7 +122,7 @@ function MediaAttachment({ item, urlFor, transcription, sender }: {
       </span>
       {(transcription || item.transcript != null || item.hasTranscript) && (
         <Suspense fallback={null}>
-          <VoiceText id={item.id} text={item.transcript ?? null} video={video} hasTranscript={item.hasTranscript ?? false} revision={item.transcriptRevision} status={item.transcriptStatus} sender={sender} media={media} transcription={transcription} />
+          <VoiceText id={item.id} text={item.transcript ?? null} video={video} hasTranscript={item.hasTranscript ?? false} revision={item.transcriptRevision} status={item.transcriptStatus} notes={item.hasNotes} notesRevision={item.notesRevision} sender={sender} media={media} transcription={transcription} />
         </Suspense>
       )}
     </li>

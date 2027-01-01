@@ -847,6 +847,10 @@ export interface MessageAttachmentResponse {
   transcriptRevision?: number | null;
   /** By a person; null for what the AI wrote. */
   transcriptStatus?: 'corrected' | 'approved' | null;
+  /** Phase 95: changes with the meeting notes, once they have been shared. */
+  notesRevision?: number | null;
+  /** There are shared meeting notes. */
+  hasNotes?: boolean;
 }
 
 export type AttachmentStatus = 'pending_upload' | 'quarantined' | 'ready' | 'rejected' | 'deleted';
@@ -1514,6 +1518,8 @@ export interface AiCapabilityResponse {
   monthlyMinuteLimit?: number | null;
   /** Phase 175, for assistants and embeddings: the optional modules that use it. */
   usedBy?: { name: string; purpose: string }[] | null;
+  /** For `assistants`: people may have meeting notes written (Phase 95). */
+  meetingNotes?: boolean;
 }
 
 /** Phase 91: work that waits for an AI provider. */
@@ -1575,6 +1581,33 @@ export interface TranscriptReview {
 export interface TranscriptMark {
   by: UserSummary | null;
   at: string;
+}
+
+/** Phase 95: notes of a recorded meeting. `none` also when there is a draft this person may not see. */
+export interface MeetingNotesResponse {
+  state: 'none' | 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
+  error: string | null;
+  nextAttemptAt: string | null;
+  canCancel: boolean;
+  /** This person can have a draft written; the receiver then gets the transcript. */
+  canWrite: boolean;
+  receiver: AiReceiver | null;
+  canEdit: boolean;
+  revision: number;
+  summary: NoteItem[] | null;
+  decisions: NoteItem[] | null;
+  tasks: NoteItem[] | null;
+  edited: TranscriptMark | null;
+  /** Null for a draft. */
+  shared: TranscriptMark | null;
+}
+
+export interface NoteItem {
+  text: string;
+  /** Where in the recording it was said, in seconds. */
+  moments: number[];
+  /** For an action item. */
+  who?: string | null;
 }
 
 /** Phase 93: what was said at one place of a long recording. Times are seconds from its beginning. */

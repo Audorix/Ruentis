@@ -9435,6 +9435,26 @@ button.cx-person:hover .cx-person-name {
 .cx-transcript textarea {
   field-sizing: content;
 }
+.cx-notes {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid var(--bs-primary);
+}
+.cx-notes h4,
+.cx-notes legend {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.cx-notes ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.cx-note {
+  margin-block: 0.25rem;
+}
 .cx-transcript-actions {
   display: flex;
   flex-wrap: wrap;

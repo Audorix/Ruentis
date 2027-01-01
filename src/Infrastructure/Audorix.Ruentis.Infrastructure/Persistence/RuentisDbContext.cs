@@ -72,6 +72,7 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     /// <summary>Phase 92: what is said in voice notes.</summary>
     public DbSet<Domain.Attachments.AttachmentTranscript> AttachmentTranscripts => Set<Domain.Attachments.AttachmentTranscript>();
+    public DbSet<Domain.Attachments.RecordingNotes> RecordingNotes => Set<Domain.Attachments.RecordingNotes>();
 
     public DbSet<StoredMessageTranslation> MessageTranslations => Set<StoredMessageTranslation>();
 
@@ -366,6 +367,11 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
                 // Phase 94: an approved text is found by search; it may have been approved, corrected or taken back.
                 queued.Add(new Search.SearchQueueItem { EntryId = entry.Entity.MessageId, ConversationId = entry.Entity.ConversationId, EnqueuedAtTicks = now.UtcTicks });
             }
+        }
+
+        foreach (var notes in ChangeTracker.Entries<Domain.Attachments.RecordingNotes>().Where(n => n.State is EntityState.Added or EntityState.Modified && n.Entity.WasShared))
+        {
+            Changed(notes.Entity.ConversationId, notes.Entity.MessageId);
         }
 
         foreach (var entry in ChangeTracker.Entries<Domain.Conversations.ConversationEvent>())

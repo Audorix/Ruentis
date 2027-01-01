@@ -5,7 +5,8 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import type { ConversationEntryResponse, MessageAttachmentResponse } from '@contracts';
 import { ApiError } from '@/api/client';
 import { ruentis } from '@/api/ruentis';
-import { errorText, formatTime, receiverText, t, transcriptLabel, transcriptText } from '@/i18n';
+import { errorText, formatTime, notesText, receiverText, t, transcriptLabel, transcriptText } from '@/i18n';
+import type { OpenableFile } from '@/files';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 import { Transcriber } from './transcriber';
@@ -59,6 +60,11 @@ export function useTranscriber(conversationId: string, entries: readonly Convers
 
 export type Transcription = ReturnType<typeof useTranscriber>;
 
+const paramsOf = ({ id, fileName, contentType, kind, size }: OpenableFile) => ({ file: JSON.stringify({ id, fileName, contentType, kind, size }) });
+
+/** Phase 95: meeting notes have a screen of their own. */
+export const openNotes = (file: OpenableFile) => router.push({ pathname: '/notes', params: paramsOf(file) });
+
 /** Under a voice note, a long recording or a video: its text, or the way to it. */
 export function VoiceText({ file, mine, transcription }: { file: MessageAttachmentResponse; mine: boolean; transcription: Transcription | undefined }) {
   const palette = usePalette();
@@ -70,11 +76,15 @@ export function VoiceText({ file, mine, transcription }: { file: MessageAttachme
     </Pressable>
   );
   // Phase 93: a text with times has a screen of its own. Phase 94: texts are corrected and approved there.
-  const open = () => {
-    const { id, fileName, contentType, kind, size } = file;
-    router.push({ pathname: '/transcript', params: { file: JSON.stringify({ id, fileName, contentType, kind, size }) } });
-  };
-  if (file.hasTranscript || job?.lines) return link(transcriptText('show'), open);
+  const open = () => router.push({ pathname: '/transcript', params: paramsOf(file) });
+  if (file.hasTranscript || job?.lines) {
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8 }}>
+        {link(transcriptText('show'), open)}
+        {file.hasNotes && link(notesText('show'), () => openNotes(file))}
+      </View>
+    );
+  }
   const text = file.transcript ?? (job?.state === 'done' ? job.text : null);
   if (text != null) {
     return (
