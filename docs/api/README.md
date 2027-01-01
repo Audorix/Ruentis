@@ -217,6 +217,10 @@ where the words were said. See the [Phase 94 record](../releases/phase-94-transc
 `/api/v1/attachments/{id}/notes` has the meeting notes of a long recording (Phase 95): `POST` has a draft written, `GET` returns it, and
 `PUT` saves it with `share: true` for everybody who can read the message. See the [Phase 95 record](../releases/phase-95-meeting-notes.md).
 
+`POST /api/v1/support/conversations/{id}/help` drafts a `summary`, a `reply` or a `handoff` note of a support case (Phase 97). The answer can take
+up to a minute; the text is only returned, not sent or saved. `GET` says whether it is possible and who would receive the case. Owners allow it
+with `PUT /api/v1/organizations/{id}/ai/assistants/support-help`.
+
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as
 an upload. `documents[].copied` is then `true`.

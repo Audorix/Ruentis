@@ -249,6 +249,10 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
         return notes.Select(n => new SupportNoteView(n, authors.GetValueOrDefault(n.AuthorUserId))).ToList();
     }
 
+    /// <summary>The case, for someone who may answer and manage it.</summary>
+    internal async Task<Conversation> RequireManagedCaseAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken) =>
+        (await RequireSupportConversationAsync(userId, conversationId, cancellationToken, requireManage: true).ConfigureAwait(false)).Conversation;
+
     /// <summary>Adds an internal note. Only staff are told about it; the customer never is.</summary>
     public async Task<SupportNoteView> AddSupportNoteAsync(Guid userId, Guid conversationId, string? body, CancellationToken cancellationToken)
     {

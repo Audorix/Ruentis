@@ -1544,6 +1544,22 @@ export interface AiCapabilityResponse {
   usedBy?: { name: string; purpose: string }[] | null;
   /** For `assistants`: people may have meeting notes written (Phase 95). */
   meetingNotes?: boolean;
+  /** For `assistants`: people who answer support cases may have texts drafted (Phase 97). */
+  supportHelp?: boolean;
+}
+
+export type SupportHelpKind = 'summary' | 'reply' | 'handoff';
+
+/** Phase 97: whether texts can be drafted in a support case, and who would receive it. */
+export interface SupportHelpAvailabilityResponse {
+  reason: string | null;
+  receiver: AiReceiver | null;
+}
+
+export interface SupportHelpResponse {
+  text: string;
+  /** Only the newest part of a long case was used. */
+  partial: boolean;
 }
 
 /** Phase 91: work that waits for an AI provider. */

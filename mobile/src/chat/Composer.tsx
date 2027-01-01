@@ -14,7 +14,7 @@ import { draftScope, type OutboxMessage } from '@/localStore';
 import { caretAfter, mentionedIds } from '@/mentions';
 import { useSession } from '@/session';
 import { shareInbox } from '@/incomingShare';
-import { appended } from '@/support';
+import { appended, below } from '@/support';
 import { SheetBack, SheetMenu, SwitchRow } from '@/components';
 import { usePalette } from '@/theme';
 import { newClientMessageId } from '@/timeline';
@@ -84,7 +84,7 @@ export function Composer({
   /** Phase 141: what must happen before a message or file can go out (taking part in a support case); nothing when it has. */
   prepare?: () => Promise<void> | undefined;
   /** Phase 141: text to put behind what is written; a new object each time. */
-  insert?: { text: string } | null;
+  insert?: { text: string; below?: boolean } | null;
   onSaved: (entry: ConversationEntryResponse) => void;
   onError: (message: string | null) => void;
   /** Says for a moment that something went well. */
@@ -181,7 +181,7 @@ export function Composer({
   const latest = useRef({ draft, changeDraft, attach: async (_pick: () => Promise<LocalFile[]>) => {} });
   latest.current = { ...latest.current, draft, changeDraft };
   useEffect(() => {
-    if (insert) latest.current.changeDraft(appended(latest.current.draft, insert.text));
+    if (insert) latest.current.changeDraft((insert.below ? below : appended)(latest.current.draft, insert.text));
   }, [insert]);
 
   // Phase 142: what another app shared, once the draft from the server is in the field.

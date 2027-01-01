@@ -4899,6 +4899,35 @@ button.cx-person:hover .cx-person-name {
   margin-top: 0.5rem;
 }
 
+/* Phase 97: drafts by AI, above the field they can go into */
+
+.cx-support-help {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+}
+
+.cx-support-help-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+}
+
+.cx-support-help-draft {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-sm);
+}
+
+.cx-support-help-text {
+  max-height: 7rem;
+  margin-bottom: 0.4rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .cx-support-composer-hint {
   margin: 0.4rem 0 0;
   color: var(--cx-text-muted);

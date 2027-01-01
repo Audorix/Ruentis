@@ -115,6 +115,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   everywhere and works only in the workspaces, channels and groups administrators chose. In support it writes internal notes for the team,
   never to customers. Changes are in the audit log. The label in the mobile app needs a new build.
   See [Phase 96](docs/releases/phase-96-ai-participants.md).
+- **Help for support agents (Phase 97).** In a support case, AI writes a summary, drafts a reply or drafts a handoff note when an agent asks.
+  The agent reads it, changes it and sends it; nothing goes out by itself, and a reply is written without your internal notes. Off until an
+  owner allows it, with the provider for AI assistants. If your own proxy gives up after less than 60 seconds, see the record. The mobile app
+  needs a new build.
+  See [Phase 97](docs/releases/phase-97-support-help.md).
 
 ### Security
 

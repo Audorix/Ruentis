@@ -18,6 +18,7 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="UsedBy">For <c>assistants</c> and <c>embeddings</c>: the optional modules that use it, and what for (Phase 175).</param>
 /// <param name="Recordings">For <c>speech</c>: members may have long recordings and videos turned into text (Phase 93).</param>
 /// <param name="MeetingNotes">For <c>assistants</c>: people may have meeting notes written from a transcript (Phase 95).</param>
+/// <param name="SupportHelp">For <c>assistants</c>: people who answer support cases may have texts drafted (Phase 97).</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -36,7 +37,8 @@ public sealed record AiCapabilityResponse(
     bool VoiceNotes = false,
     IReadOnlyList<AiUseResponse>? UsedBy = null,
     bool Recordings = false,
-    bool MeetingNotes = false);
+    bool MeetingNotes = false,
+    bool SupportHelp = false);
 
 /// <param name="Name">Of the module.</param>
 /// <param name="Purpose">What it uses AI for, in the language of the request.</param>
@@ -72,6 +74,20 @@ public sealed record SetVoiceNotesRequest(bool Allowed);
 public sealed record SetRecordingsRequest(bool Allowed);
 
 public sealed record SetMeetingNotesRequest(bool Allowed);
+
+public sealed record SetSupportHelpRequest(bool Allowed);
+
+/// <param name="Reason">Why texts cannot be drafted now, as an error code; null when they can.</param>
+/// <param name="Receiver">Who would receive the case.</param>
+public sealed record SupportHelpAvailabilityResponse(string? Reason, AiReceiverResponse? Receiver);
+
+/// <param name="Kind"><c>summary</c>, <c>reply</c> or <c>handoff</c>.</param>
+/// <param name="Language">For a summary or handoff note, for example <c>es</c>. A reply is in the customer's language.</param>
+public sealed record DraftSupportHelpRequest(string? Kind, string? Language = null);
+
+/// <param name="Text">A draft. It is not saved and was not sent to anybody.</param>
+/// <param name="Partial">Only the newest part of a long case was used.</param>
+public sealed record SupportHelpResponse(string Text, bool Partial);
 
 /// <summary>Notes of a recorded meeting (Phase 95).</summary>
 /// <param name="State"><c>none</c>, <c>waiting</c>, <c>running</c>, <c>done</c>, <c>failed</c> or <c>cancelled</c>. Drafts are <c>none</c> for everybody who cannot edit them.</param>

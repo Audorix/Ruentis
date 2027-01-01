@@ -2,7 +2,7 @@ import type { ConversationEntryResponse, OrganizationResponse, SupportNoteRespon
 import { ApiClient } from '../api/client';
 import { ruentis } from '../api/ruentis';
 import { agoText, dueText } from '../i18n';
-import { appended, assignment, caseLines, fillSavedReply, inboxQuery, newTag, possibleAssignees, queueFilter, supportOrganizations } from '../support';
+import { appended, assignment, below, caseLines, fillSavedReply, inboxQuery, newTag, possibleAssignees, queueFilter, supportOrganizations } from '../support';
 
 jest.mock('expo-file-system', () => ({}));
 
@@ -64,6 +64,8 @@ describe('a support case (Phase 141)', () => {
     expect(appended('', 'Hello')).toBe('Hello');
     expect(appended('Good morning.', 'Hello')).toBe('Good morning. Hello');
     expect(appended('Good morning.\n', 'Hello')).toBe('Good morning.\nHello');
+    expect(below(' ', 'Hello')).toBe('Hello');
+    expect(below('Good morning. ', 'Hello')).toBe('Good morning.\n\nHello');
   });
 
   it('offers agents and managers, you first, and whoever has the case', () => {

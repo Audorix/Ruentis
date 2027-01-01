@@ -1605,3 +1605,25 @@ channels or support, with an audit entry for every change (Phase 96).
 cases of the organization. Ruentis brings no assistant that answers by itself; a program does, with its own AI.
 
 See the [Phase 96 record](releases/phase-96-ai-participants.md).
+
+## ADR-088: Support drafts go to whoever asked and nowhere else
+
+**Context:** Support agents should get a case summary, a reply draft and a handoff note on request. The agent edits and sends; nothing may go
+out by itself (Phase 97).
+
+**Decision:**
+
+- *There is nothing that could send.* The request returns a text. Putting it into a reply or a note, and sending it, are the same steps as for
+  text a person typed. The draft is not saved, so there is no copy with its own access and retention rules.
+- *A decision of its own for owners*, off at first. Connecting a provider for meeting notes does not mean that customers' messages may go there.
+  It is checked before every request.
+- *Whoever may manage the case may ask.* The check is the one for internal notes, so nobody learns from a summary what they could not read.
+- *No internal notes for a reply.* An instruction to keep them out could fail; what is not sent cannot appear in the answer.
+- *The case is data.* Every message is a line of JSON that says who wrote it, so a customer cannot write in the team's name. The AI has no
+  tools, and a person reads the text before it is used.
+- *The agent waits for the answer*, at most 55 seconds, instead of a queued job. A text that arrives after the agent has moved on is of no use.
+- *Replies are not labelled as AI.* A person has read, changed and sent them, and answers for them.
+
+**Consequences:** Proxies need to wait for a minute on this one address. Asking twice costs twice, because nothing is kept.
+
+See the [Phase 97 record](releases/phase-97-support-help.md).

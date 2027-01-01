@@ -330,6 +330,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("support_cases");
 
+                    b.Property<bool>("SupportHelp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("support_help");
+
                     b.Property<bool>("VoiceNotes")
                         .HasColumnType("boolean")
                         .HasColumnName("voice_notes");

@@ -39,6 +39,9 @@ import type {
   SearchResponse,
   SessionResponse,
   SupportConversationResponse,
+  SupportHelpAvailabilityResponse,
+  SupportHelpKind,
+  SupportHelpResponse,
   SupportInboxPageResponse,
   SupportNoteResponse,
   SupportPriority,
@@ -438,6 +441,11 @@ export const ruentis = {
   /** The whole history for support staff, taking part or not. */
   supportHistory: async (api: ApiClient, id: string, before?: string) =>
     (await api.get<ConversationHistoryResponse>(`${supportCase(id)}/history${before ? `?before=${encodeURIComponent(before)}` : ''}`)) ?? { items: [], nextCursor: null, hasMore: false },
+
+  /** Whether AI can draft texts in the case, and who would receive it (Phase 97). */
+  caseHelp: async (api: ApiClient, id: string) => (await api.get<SupportHelpAvailabilityResponse>(`${supportCase(id)}/help`))!,
+  /** Takes up to a minute. Nothing is sent to the customer or saved. */
+  draftForCase: async (api: ApiClient, id: string, kind: SupportHelpKind, language: string) => (await api.send<SupportHelpResponse>('POST', `${supportCase(id)}/help`, { kind, language }, 75000))!,
 
   /** Internal: the customer never sees them. */
   supportNotes: async (api: ApiClient, id: string) => (await api.get<SupportNoteResponse[]>(`${supportCase(id)}/notes`)) ?? [],

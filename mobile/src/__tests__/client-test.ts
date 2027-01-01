@@ -34,6 +34,27 @@ describe('ApiClient', () => {
     await expect(offline.get('/api/v1/users/me')).rejects.toMatchObject({ kind: 'network' });
   });
 
+  it('waits longer than usual for a draft in a support case, but not for ever', async () => {
+    jest.useFakeTimers();
+    try {
+      let sent: unknown;
+      const api = new ApiClient('https://x', ((url: RequestInfo | URL, init?: RequestInit) => {
+        if (String(url).endsWith('/csrf')) return Promise.resolve(json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }));
+        sent = [String(url), JSON.parse(String(init!.body))];
+        return new Promise((_, reject) => init!.signal!.addEventListener('abort', () => reject(new Error('aborted'))));
+      }) as unknown as typeof fetch);
+      let failure: unknown;
+      ruentis.draftForCase(api, 'c1', 'reply', 'es').catch((error) => (failure = error));
+      await jest.advanceTimersByTimeAsync(60000);
+      expect(sent).toEqual(['https://x/api/v1/support/conversations/c1/help', { kind: 'reply', language: 'es' }]);
+      expect(failure).toBeUndefined();
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(failure).toMatchObject({ kind: 'timeout' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('reports a signed-out session as no user', async () => {
     const api = new ApiClient('https://x', (async () => json(401, { code: 'unauthorized' })) as unknown as typeof fetch);
     expect(await ruentis.me(api)).toBeNull();

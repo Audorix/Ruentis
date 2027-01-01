@@ -9153,6 +9153,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/ai/assistants/support-help": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Lets people who answer support cases have a summary, a reply or a handoff note drafted, or not (owners). Off at first.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSupportHelpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ai/assistants": {
       "get": {
         "tags": [
@@ -9501,6 +9542,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/help": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Whether the caller can have texts drafted by AI in this case, and who would receive it.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportHelpAvailabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Drafts a summary, a reply or a handoff note from the case. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSupportHelpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportHelpResponse"
                 }
               }
             }
@@ -18262,6 +18373,10 @@
           "meetingNotes": {
             "type": "boolean",
             "default": false
+          },
+          "supportHelp": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -22261,6 +22376,26 @@
           "updatedAtUtc": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DraftSupportHelpRequest": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27747,6 +27882,17 @@
           }
         }
       },
+      "SetSupportHelpRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetSupportPriorityRequest": {
         "required": [
           "priority"
@@ -28478,6 +28624,46 @@
             "items": {
               "$ref": "#/components/schemas/SupportCustomerDetail"
             }
+          }
+        }
+      },
+      "SupportHelpAvailabilityResponse": {
+        "required": [
+          "reason",
+          "receiver"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receiver": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiReceiverResponse"
+              }
+            ]
+          }
+        }
+      },
+      "SupportHelpResponse": {
+        "required": [
+          "text",
+          "partial"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
           }
         }
       },
@@ -31072,6 +31258,9 @@
       "name": "AI"
     },
     {
+      "name": "Support"
+    },
+    {
       "name": "Reports"
     },
     {
@@ -31082,9 +31271,6 @@
     },
     {
       "name": "Guests"
-    },
-    {
-      "name": "Support"
     },
     {
       "name": "Widgets"

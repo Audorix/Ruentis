@@ -23,6 +23,7 @@ import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { caseLines, fillSavedReply, type CaseLine } from '@/support';
 import { CaseChips } from '@/support/CaseChips';
+import { CaseHelp } from '@/support/CaseHelp';
 import { NoteComposer } from '@/support/NoteComposer';
 import { SavedReplies } from '@/support/SavedReplies';
 import { useCaseChange, useCaseEvents } from '@/support/useCase';
@@ -54,7 +55,8 @@ export default function CaseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   const [replies, setReplies] = useState(false);
-  const [insert, setInsert] = useState<{ text: string } | null>(null);
+  const [insert, setInsert] = useState<{ text: string; below?: boolean } | null>(null);
+  const [noteInsert, setNoteInsert] = useState<{ text: string } | null>(null);
   const tools = useMessageTools(id, entries, setEntries, setError);
   const typing = useTyping(id, tools.detail);
   const participating = useRef(false);
@@ -261,6 +263,16 @@ export default function CaseScreen() {
               </Pressable>
             )}
           </View>
+          <View style={{ alignItems: 'flex-start', paddingHorizontal: 14, paddingTop: 6 }}>
+            <CaseHelp
+              caseId={id}
+              onUse={(target, text) => {
+                setMode(target);
+                if (target === 'reply') setInsert({ text, below: true });
+                else setNoteInsert({ text });
+              }}
+            />
+          </View>
           <Text style={{ color: mode === 'note' ? palette.text : palette.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 6 }}>
             {mode === 'note' ? support.noteHint : item.replyEmail ? fill(support.replyHintEmail, { email: item.replyEmail }) : support.replyHint}
           </Text>
@@ -282,7 +294,15 @@ export default function CaseScreen() {
               onNotice={tools.notify}
             />
           </View>
-          {mode === 'note' && <NoteComposer caseId={id} onSaved={(note) => setNotes((current) => [...current.filter((n) => n.id !== note.id), note])} onError={setError} />}
+          {mode === 'note' && (
+            <NoteComposer
+              caseId={id}
+              insert={noteInsert}
+              onInserted={() => setNoteInsert(null)}
+              onSaved={(note) => setNotes((current) => [...current.filter((n) => n.id !== note.id), note])}
+              onError={setError}
+            />
+          )}
         </View>
       )}
       <View style={{ paddingBottom: insets.bottom }}>

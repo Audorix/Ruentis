@@ -1384,7 +1384,26 @@
       "targetsHint": "Minutes from the case starting to the team’s first reply (1 minute to 7 days, counted around the clock). Owners and administrators can change them."
     },
     "viaEmail": "Email",
-    "replyHintEmail": "Replies are visible to the customer and are also emailed to {{email}} if this chat has a support email address."
+    "replyHintEmail": "Replies are visible to the customer and are also emailed to {{email}} if this chat has a support email address.",
+    "help": {
+      "title": "Help from AI",
+      "summary": "Summarize the case",
+      "reply": "Draft a reply",
+      "handoff": "Draft a handoff note",
+      "writing": "Writing…",
+      "summaryDone": "Summary, written by AI.",
+      "replyDone": "Reply draft, written by AI.",
+      "handoffDone": "Handoff note, written by AI.",
+      "check": "Check it before you use it.",
+      "checkReply": "Check it before you send it. It was written without your internal notes.",
+      "partial": "Only the newest part of this long case was used.",
+      "putReply": "Put in the reply",
+      "putNote": "Put in an internal note",
+      "close": "Close",
+      "consentTitle": "Let AI help with this case?",
+      "consentText": "The messages of the case are sent to {{receiver}}, and for a summary or a handoff note the internal notes as well. You get a draft. The customer gets nothing until you send it yourself.",
+      "consent": "Continue"
+    }
   },
   "business": {
     "settingsTitle": "Channels and guests",
@@ -2375,14 +2394,14 @@
     "usedByNone": "No installed module uses it any more. You can switch it off.",
     "assistants": {
       "title": "AI assistants",
-      "hint": "Used for meeting notes, and by optional modules that ask an AI provider questions. Your members’ messages are only sent if a module says so below.",
-      "isOff": "Off: no meeting notes, and modules cannot use an AI provider.",
-      "isOn": "On: what meeting notes and modules ask is sent to {{receiver}}.",
+      "hint": "Used for meeting notes, for drafts in support cases, and by optional modules that ask an AI provider questions. Your members’ messages are only sent if something below says so.",
+      "isOff": "Off: no meeting notes, no drafts in support cases, and modules cannot use an AI provider.",
+      "isOn": "On: what you allow below is sent to {{receiver}}.",
       "limitHint": "Sent and received text together. At the limit assistants stop until the next month. Owners get an email at 80% and at 100%.",
       "testHint": "Before saving, a small question is sent to check the connection.",
-      "saved": "Saved. Meeting notes and modules can use the provider now.",
+      "saved": "Saved. Now you can allow below what it is used for.",
       "offTitle": "Switch AI assistants off?",
-      "offText": "Assistants stop answering, no more meeting notes are written, and the saved key is removed."
+      "offText": "Assistants stop answering, no more meeting notes or drafts are written, and the saved key is removed."
     },
     "embeddings": {
       "title": "Search by meaning",
@@ -2405,6 +2424,16 @@
       "off": "Stop allowing meeting notes",
       "confirmTitle": "Allow meeting notes?",
       "confirmText": "When somebody asks, the whole transcript of the meeting is sent to the provider. Notes written by AI can be wrong: tell your people to check them before they share them."
+    },
+    "supportHelp": {
+      "title": "Help in support cases",
+      "hint": "People who answer support cases can have a summary, a reply or a handoff note drafted. They read and change the text, and only they send it. Nothing is sent to the provider until somebody asks.",
+      "isOn": "On: drafts can be written in support cases.",
+      "isOff": "Off: no support cases are sent for drafts.",
+      "on": "Allow help in support cases",
+      "off": "Stop allowing help in support cases",
+      "confirmTitle": "Allow help in support cases?",
+      "confirmText": "When somebody asks, the messages of the case are sent to the provider, and for a summary or a handoff note the internal notes as well. They can contain personal data of your customers: check whether you have to tell them. Drafts can be wrong and have to be read before they are sent."
     }
   },
   "reporting": {
@@ -2637,7 +2666,8 @@
     "bot_not_allowed_here": "An administrator has not chosen this place for this AI assistant.",
     "bot_stays_ai": "An AI assistant cannot become an ordinary bot, because its messages stay.",
     "bot_without_support": "Support was not chosen for this AI assistant.",
-    "bot_places_limit": "Choose at most 50 places."
+    "bot_places_limit": "Choose at most 50 places.",
+    "support_help_nothing": "There is nothing in this case yet to write about."
   },
   "bots": {
     "title": "Bots and AI assistants",

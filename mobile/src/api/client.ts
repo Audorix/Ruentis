@@ -66,7 +66,7 @@ export class ApiClient {
    * POST/PUT/DELETE with the antiforgery header; a stale token is fetched again once. A `FileUpload`
    * body is sent as a multipart upload (with a longer time limit).
    */
-  async send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T | undefined> {
+  async send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, timeoutMs?: number): Promise<T | undefined> {
     for (let attempt = 0; ; attempt++) {
       if (!this.csrf) {
         const token = await this.request<CsrfTokenResponse>('GET', '/api/v1/auth/csrf');
@@ -74,7 +74,7 @@ export class ApiClient {
         this.csrf = { token: token.token, header: token.headerName };
       }
       try {
-        return await this.request<T>(method, path, body, { [this.csrf.header]: this.csrf.token });
+        return await this.request<T>(method, path, body, { [this.csrf.header]: this.csrf.token }, timeoutMs);
       } catch (error) {
         if (attempt === 0 && error instanceof ApiError && error.code === 'csrf_token_invalid') {
           this.resetCsrf();
@@ -93,9 +93,9 @@ export class ApiClient {
   }
 
   /** `no-store`: Android would otherwise keep answers with messages in its cache, also after signing out (Phase 144). */
-  private async request<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T | undefined> {
+  private async request<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, timeoutMs?: number): Promise<T | undefined> {
     const upload = body instanceof FileUpload;
-    const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', 'Cache-Control': 'no-store', ...extraHeaders }, upload ? 120000 : this.timeoutMs);
+    const response = await this.fetchRaw(method, path, body, { Accept: 'application/json', 'Cache-Control': 'no-store', ...extraHeaders }, timeoutMs ?? (upload ? 120000 : this.timeoutMs));
     if (!response.ok) throw await this.failure(response);
     // The API never answers with a page: this is a Wi-Fi sign-in page or a proxy in its place.
     if (isPage(response)) throw new ApiError('network');

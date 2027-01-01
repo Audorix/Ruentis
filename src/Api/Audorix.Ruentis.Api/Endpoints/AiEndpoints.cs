@@ -74,6 +74,12 @@ internal static class AiEndpoints
             await service.SetMeetingNotesAsync(userId, organizationId, request.Allowed, ct);
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
         }).WithSummary("Lets members have meeting notes written from the transcript of a recording, or not (owners). Off at first.");
+        assistants.MapPut("/support-help", async (Guid organizationId, SetSupportHelpRequest request, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
+        {
+            var userId = http.User.RequireUserId();
+            await service.SetSupportHelpAsync(userId, organizationId, request.Allowed, ct);
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
+        }).WithSummary("Lets people who answer support cases have a summary, a reply or a handoff note drafted, or not (owners). Off at first.");
         MapCapability(assistants,
             AiCapability.Assistants, "assistants", "a short answer of a fixed form");
         MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/embeddings").RequireAuthorization().WithTags("AI"),
@@ -100,6 +106,26 @@ internal static class AiEndpoints
         transcript.MapPut("/approval", async (Guid attachmentId, ApproveTranscriptRequest request, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Ok(ToTranscript(await service.ApproveAsync(http.User.RequireUserId(), attachmentId, request.Revision, request.Approved, ct))))
             .WithSummary("Approves the text or takes that back, for whoever may correct it. Search finds approved texts only.");
+
+        // Phase 97: drafts for people who answer a support case. Nothing here sends or saves.
+        var help = v1.MapGroup("/support/conversations/{conversationId:guid}/help").RequireAuthorization().WithTags("Support");
+        help.MapGet("", async (Guid conversationId, HttpContext http, SupportHelpService service, CancellationToken ct) =>
+        {
+            var found = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
+            return TypedResults.Ok(new SupportHelpAvailabilityResponse(found.Reason, ToReceiver(found.Provider)));
+        }).WithSummary("Whether the caller can have texts drafted by AI in this case, and who would receive it.");
+        help.MapPost("", async (Guid conversationId, DraftSupportHelpRequest request, HttpContext http, SupportHelpService service, CancellationToken ct) =>
+        {
+            var kind = request.Kind switch
+            {
+                "summary" => SupportHelpKind.Summary,
+                "reply" => SupportHelpKind.Reply,
+                "handoff" => SupportHelpKind.Handoff,
+                _ => throw new RequestValidationException("kind", "value_invalid"),
+            };
+            var draft = await service.DraftAsync(http.User.RequireUserId(), conversationId, kind, request.Language, ct);
+            return TypedResults.Ok(new SupportHelpResponse(draft.Text, draft.Partial));
+        }).WithSummary("Drafts a summary, a reply or a handoff note from the case. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply.");
 
         // Phase 95: notes of a recorded meeting.
         var notes = v1.MapGroup("/attachments/{attachmentId:guid}/notes").RequireAuthorization().WithTags("Attachments");
@@ -238,7 +264,7 @@ internal static class AiEndpoints
         return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true);
     }
 
     private static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

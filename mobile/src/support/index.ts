@@ -76,6 +76,9 @@ export function fillSavedReply(body: string, values: { customer: string; agent: 
 /** Text put behind what is already written. */
 export const appended = (draft: string, text: string) => (!draft.trim() ? text : /\s$/.test(draft) ? draft + text : `${draft} ${text}`);
 
+/** A whole text, such as a draft by AI, goes below what is written (Phase 97). */
+export const below = (written: string, text: string) => (written.trim() ? `${written.trimEnd()}\n\n${text}` : text);
+
 /** Who can be given a case: support agents, owners and administrators, and whoever has it now. */
 export function possibleAssignees(members: OrganizationMembersResponse['members'], current: UserSummary | null, me: string | undefined): UserSummary[] {
   const people = members.filter((m) => m.supportAgent || m.role === 'owner' || m.role === 'administrator').map((m) => m.user);

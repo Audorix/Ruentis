@@ -87,6 +87,11 @@ public sealed class AiSetting
 
     public void AllowMeetingNotes(bool allowed) => MeetingNotes = allowed;
 
+    /// <summary>For assistants: people who answer support cases may have a summary, a reply or a handoff note drafted (Phase 97).</summary>
+    public bool SupportHelp { get; private set; }
+
+    public void AllowSupportHelp(bool allowed) => SupportHelp = allowed;
+
     /// <summary>Why the last request failed. Changed only in the database.</summary>
     public string? ErrorCode { get; private set; }
 

@@ -240,7 +240,26 @@ public sealed class AiService(
             new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["meetingNotes"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Phase 97: people who answer support cases may have texts drafted. The provider for assistants gets the whole case.</summary>
+    public async Task SetSupportHelpAsync(Guid userId, Guid organizationId, bool allowed, CancellationToken cancellationToken)
+    {
+        await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        var setting = await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("ai_off");
+        if (setting.SupportHelp == allowed)
+        {
+            return;
+        }
+
+        setting.AllowSupportHelp(allowed);
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.AiSet, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["supportHelp"] = allowed }, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- Use ---
+
+    public async Task<bool> AllowsSupportHelpAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { SupportHelp: true };
 
     public async Task<bool> AllowsMeetingNotesAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { MeetingNotes: true };
@@ -332,14 +351,18 @@ public sealed class AiService(
 
     /// <summary>The next answer of a conversation, within the limit (Phase 175). Tools are asked for, never used here.</summary>
     /// <exception cref="ArgumentException">Every provider would refuse the conversation.</exception>
-    public Task<AiReply> AskAsync(Guid organizationId, AiConversation conversation, CancellationToken cancellationToken)
+    public Task<AiReply> AskAsync(Guid organizationId, AiConversation conversation, CancellationToken cancellationToken) =>
+        AskAsync(organizationId, conversation, null, cancellationToken);
+
+    /// <param name="patience">Shorter than usual, when a person waits for the answer.</param>
+    public Task<AiReply> AskAsync(Guid organizationId, AiConversation conversation, TimeSpan? patience, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(conversation);
         return conversation.FindMistake() is { } mistake
             ? throw new ArgumentException(mistake, nameof(conversation))
             : SpendAsync(organizationId, AiCapability.Assistants, 1000 + (conversation.Length / 4), async provider =>
             {
-                var reply = await conversations.AskAsync(provider, conversation, cancellationToken).ConfigureAwait(false);
+                var reply = await conversations.AskAsync(patience is { } time ? provider with { Timeout = time } : provider, conversation, cancellationToken).ConfigureAwait(false);
                 return (reply, reply.InputTokens, reply.OutputTokens);
             }, cancellationToken);
     }

@@ -36,6 +36,7 @@ import { listMembers, listOrganizations } from '../organizations/organizationsAp
 import { useRealtime } from '../realtime/RealtimeContext';
 import * as api from './businessApi';
 import { CaseCustomer } from './CaseCustomer';
+import { CaseHelpBar, useCaseHelp, type CaseHelp } from './CaseHelp';
 import { CaseTicket } from './CaseTicket';
 import { CaseTags, fillSavedReply, PriorityChip, PrioritySelect, SavedReplies } from './CaseTools';
 import { DueChip, SupportOverview } from './SupportOverview';
@@ -827,6 +828,7 @@ function SupportConversation({
   const c = item.conversation;
   const id = c.conversationId;
   const transcription = useTranscription(id);
+  const help = useCaseHelp(id);
   const [entries, setEntries] = useState<ConversationEntryResponse[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [notes, setNotes] = useState<SupportNoteResponse[]>([]);
@@ -1053,8 +1055,19 @@ function SupportConversation({
           <label className="form-label mt-3" htmlFor="support-handoff-note">{t('support.transfer.note')}</label>
           <textarea id="support-handoff-note" className="form-control" rows={3} maxLength={4000} value={handoffNote}
             onChange={(e) => setHandoffNote(e.target.value)} placeholder={t('support.transfer.notePlaceholder')} />
+          {help.offered && (
+            <div className="cx-support-help-choices mt-2">
+              <span className="cx-tag cx-bot-tag">{t('conversations.ai')}</span>
+              <button type="button" className="btn btn-sm btn-link p-0" disabled={help.busy !== null} onClick={() => void help.draft('handoff').then((made) => {
+                if (made) setHandoffNote((note) => joinTexts(note, made.text));
+              })}>{t('support.help.handoff')}</button>
+              {help.busy && <span className="cx-meta" role="status">{t('support.help.writing')}</span>}
+              {help.error !== null && <span className="cx-meta" role="alert">{errorMessage(help.error, t)}</span>}
+            </div>
+          )}
         </ConfirmDialog>
       )}
+      {help.dialog}
 
       <div className="cx-support-timeline" ref={timeline} aria-live="polite">
         {entries === null ? (
@@ -1098,7 +1111,7 @@ function SupportConversation({
         )}
       </div>
 
-      <Composer conversationId={id} organizationId={organizationId} caseNumber={c.caseNumber ?? null} customer={customerFirst} ensureJoined={ensureJoined}
+      <Composer conversationId={id} organizationId={organizationId} caseNumber={c.caseNumber ?? null} customer={customerFirst} ensureJoined={ensureJoined} help={help}
         emailTo={c.replyEmail ?? null}
         onSent={() => {
           onChanged();
@@ -1197,6 +1210,7 @@ function Composer({
   caseNumber,
   customer,
   ensureJoined,
+  help,
   onSent,
   onError,
 }: {
@@ -1207,6 +1221,7 @@ function Composer({
   caseNumber: number | null;
   customer: string;
   ensureJoined: () => Promise<void>;
+  help: CaseHelp;
   onSent: () => void;
   onError: (error: unknown) => void;
 }) {
@@ -1237,6 +1252,16 @@ function Composer({
     supportDraftStore.set(conversationId, { ...supportDraftStore.get(conversationId), [mode]: text });
     setMode(nextMode);
     setText(supportDraftStore.get(conversationId)?.[nextMode] ?? '');
+  };
+
+  /** A draft goes below what is already written. Nothing is sent. */
+  const put = (target: 'reply' | 'note', draft: string) => {
+    const stored = { ...supportDraftStore.get(conversationId), [mode]: text };
+    const next = joinTexts(stored[target] ?? '', draft);
+    supportDraftStore.set(conversationId, { ...stored, [target]: next });
+    setMode(target);
+    setText(next);
+    requestAnimationFrame(() => box.current?.focus());
   };
 
   useEffect(() => {
@@ -1303,6 +1328,7 @@ function Composer({
         void submit();
       }}
     >
+      <CaseHelpBar key={conversationId} help={help} onUse={put} />
       <div className="cx-support-composer-tabs" role="tablist" aria-label={t('support.composerLabel')}>
         {(['reply', 'note'] as const).map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} className={`cx-support-composer-tab${mode === m ? ' is-active' : ''}`}
@@ -1369,6 +1395,8 @@ function Composer({
 // ---- Helpers --------------------------------------------------------------------------------
 
 /** The customer's avatar: initials of the name and a colour stable per conversation. */
+const joinTexts = (written: string, added: string) => (written.trim() ? `${written.trimEnd()}\n\n${added}` : added);
+
 function customerOf(id: string, name: string): Pick<UserSummary, 'id' | 'avatar'> {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
   return { id, avatar: { initials } };

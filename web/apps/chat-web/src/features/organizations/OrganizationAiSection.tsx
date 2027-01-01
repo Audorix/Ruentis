@@ -40,7 +40,12 @@ export function OrganizationModuleAiSections({ organizationId }: { organizationI
   return (
     <>
       <CapabilitySection organizationId={organizationId} capability="assistants">
-        {(parts) => <Allowed what="meetingNotes" organizationId={organizationId} {...parts} />}
+        {(parts) => (
+          <>
+            <Allowed what="meetingNotes" organizationId={organizationId} {...parts} />
+            <Allowed what="supportHelp" organizationId={organizationId} {...parts} />
+          </>
+        )}
       </CapabilitySection>
       <CapabilitySection organizationId={organizationId} capability="embeddings" />
     </>
@@ -240,12 +245,12 @@ function CapabilitySection({ organizationId, capability, children }: { organizat
   );
 }
 
-/** Phase 92: a switch of its own. Whoever allowed the provider has not decided that members send it their voice notes, or whole meetings (Phase 93, 95). */
-function Allowed({ what, organizationId, ai, busy, run, setAi, confirm }: { what: 'voiceNotes' | 'recordings' | 'meetingNotes'; organizationId: string } & Omit<Parts, 'refresh'>) {
+/** Phase 92: a switch of its own. Whoever allowed the provider has not decided that members send it their voice notes, or whole meetings (Phase 93, 95) and support cases (Phase 97). */
+function Allowed({ what, organizationId, ai, busy, run, setAi, confirm }: { what: 'voiceNotes' | 'recordings' | 'meetingNotes' | 'supportHelp'; organizationId: string } & Omit<Parts, 'refresh'>) {
   const { t } = useTranslation();
   const change = async (allowed: boolean) => {
     if (allowed && !(await confirm({ title: t(`ai.${what}.confirmTitle`), text: t(`ai.${what}.confirmText`), confirmLabel: t(`ai.${what}.on`), tone: 'primary' }))) return;
-    await run(async () => setAi(await (what === 'meetingNotes' ? api.allowMeetingNotes(organizationId, allowed) : api.allowSpeech(organizationId, what, allowed))));
+    await run(async () => setAi(await (what === 'meetingNotes' || what === 'supportHelp' ? api.allowAssistants(organizationId, what, allowed) : api.allowSpeech(organizationId, what, allowed))));
   };
   return (
     <div className="mt-4">

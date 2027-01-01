@@ -325,6 +325,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("support_cases");
 
+                    b.Property<bool>("SupportHelp")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("support_help");
+
                     b.Property<bool>("VoiceNotes")
                         .HasColumnType("INTEGER")
                         .HasColumnName("voice_notes");

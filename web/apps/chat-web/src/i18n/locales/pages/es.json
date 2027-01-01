@@ -1384,7 +1384,26 @@
       "targetsHint": "Minutos desde que empieza el caso hasta la primera respuesta del equipo (de 1 minuto a 7 días, contando todas las horas). Pueden cambiarlos propietarios y administradores."
     },
     "viaEmail": "Correo",
-    "replyHintEmail": "Las respuestas son visibles para el cliente y también se envían a {{email}} si este chat tiene una dirección de correo de soporte."
+    "replyHintEmail": "Las respuestas son visibles para el cliente y también se envían a {{email}} si este chat tiene una dirección de correo de soporte.",
+    "help": {
+      "title": "Ayuda de la IA",
+      "summary": "Resumir el caso",
+      "reply": "Redactar una respuesta",
+      "handoff": "Redactar una nota de traspaso",
+      "writing": "Escribiendo…",
+      "summaryDone": "Resumen escrito por IA.",
+      "replyDone": "Borrador de respuesta escrito por IA.",
+      "handoffDone": "Nota de traspaso escrita por IA.",
+      "check": "Revísalo antes de usarlo.",
+      "checkReply": "Revísalo antes de enviarlo. Se escribió sin tus notas internas.",
+      "partial": "Solo se usó la parte más reciente de este caso largo.",
+      "putReply": "Poner en la respuesta",
+      "putNote": "Poner en una nota interna",
+      "close": "Cerrar",
+      "consentTitle": "¿Quieres que la IA ayude con este caso?",
+      "consentText": "Los mensajes del caso se envían a {{receiver}}, y para un resumen o una nota de traspaso también las notas internas. Recibes un borrador. El cliente no recibe nada hasta que tú lo envíes.",
+      "consent": "Continuar"
+    }
   },
   "business": {
     "settingsTitle": "Canales e invitados",
@@ -2375,14 +2394,14 @@
     "usedByNone": "Ya no lo usa ningún módulo instalado. Puede desactivarlo.",
     "assistants": {
       "title": "Asistentes de IA",
-      "hint": "Se usan para las notas de reuniones y en módulos opcionales que hacen preguntas a un proveedor de IA. Los mensajes de sus miembros solo se envían si un módulo lo indica aquí abajo.",
-      "isOff": "Desactivado: no hay notas de reuniones y los módulos no pueden usar ningún proveedor de IA.",
-      "isOn": "Activado: lo que piden las notas de reuniones y los módulos se envía a {{receiver}}.",
+      "hint": "Se usan para las notas de reuniones, para borradores en los casos de soporte y en módulos opcionales que hacen preguntas a un proveedor de IA. Los mensajes de sus miembros solo se envían si se indica aquí abajo.",
+      "isOff": "Desactivado: no hay notas de reuniones ni borradores en los casos de soporte, y los módulos no pueden usar ningún proveedor de IA.",
+      "isOn": "Activado: lo que permita aquí abajo se envía a {{receiver}}.",
       "limitHint": "Texto enviado y recibido en conjunto. Al llegar al límite, los asistentes se detienen hasta el mes siguiente. Los propietarios reciben un correo al 80 % y al 100 %.",
       "testHint": "Antes de guardar se envía una pregunta corta para comprobar la conexión.",
-      "saved": "Guardado. Las notas de reuniones y los módulos ya pueden usar el proveedor.",
+      "saved": "Guardado. Ahora puede permitir aquí abajo para qué se usa.",
       "offTitle": "¿Desactivar los asistentes de IA?",
-      "offText": "Los asistentes dejan de responder, no se escriben más notas de reuniones y se elimina la clave guardada."
+      "offText": "Los asistentes dejan de responder, no se escriben más notas de reuniones ni borradores y se elimina la clave guardada."
     },
     "embeddings": {
       "title": "Búsqueda por significado",
@@ -2405,6 +2424,16 @@
       "off": "Dejar de permitir notas de reuniones",
       "confirmTitle": "¿Permitir las notas de reuniones?",
       "confirmText": "Cuando alguien lo pide, la transcripción completa de la reunión se envía al proveedor. Las notas escritas por IA pueden tener errores: pida a su equipo que las revise antes de compartirlas."
+    },
+    "supportHelp": {
+      "title": "Ayuda en los casos de soporte",
+      "hint": "Quienes responden casos de soporte pueden encargar el borrador de un resumen, de una respuesta o de una nota de traspaso. Leen y cambian el texto, y solo esas personas lo envían. No se envía nada al proveedor hasta que alguien lo pide.",
+      "isOn": "Activado: se pueden encargar borradores en los casos de soporte.",
+      "isOff": "Desactivado: no se envían casos de soporte para borradores.",
+      "on": "Permitir ayuda en los casos de soporte",
+      "off": "Dejar de permitir ayuda en los casos de soporte",
+      "confirmTitle": "¿Permitir la ayuda en los casos de soporte?",
+      "confirmText": "Cuando alguien lo pide, los mensajes del caso se envían al proveedor, y para un resumen o una nota de traspaso también las notas internas. Pueden contener datos personales de sus clientes: compruebe si tiene que informarles. Los borradores pueden tener errores y hay que leerlos antes de enviarlos."
     }
   },
   "reporting": {
@@ -2637,7 +2666,8 @@
     "bot_not_allowed_here": "Un administrador no ha elegido este lugar para este asistente de IA.",
     "bot_stays_ai": "Un asistente de IA no puede volver a ser un bot normal, porque sus mensajes se conservan.",
     "bot_without_support": "No se eligió soporte para este asistente de IA.",
-    "bot_places_limit": "Elija como máximo 50 lugares."
+    "bot_places_limit": "Elija como máximo 50 lugares.",
+    "support_help_nothing": "En este caso todavía no hay nada sobre lo que escribir."
   },
   "bots": {
     "title": "Bots y asistentes de IA",
