@@ -194,9 +194,14 @@ export function fileBacking(name: string): Backing {
 
 /** The file for one account on one server (the server address is hashed into the name). */
 export function storeFileName(server: string, userId: string): string {
+  return `local-${shortHash(`${server}|${userId}`)}.json`;
+}
+
+/** For names of files and folders. */
+export function shortHash(text: string): string {
   let hash = 5381;
-  for (const char of `${server}|${userId}`) hash = ((hash * 33) ^ char.charCodeAt(0)) >>> 0;
-  return `local-${hash.toString(16)}.json`;
+  for (const char of text) hash = ((hash * 33) ^ char.charCodeAt(0)) >>> 0;
+  return hash.toString(16);
 }
 
 /**

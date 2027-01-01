@@ -808,6 +808,8 @@ export interface AdminPhoneNotificationsResponse {
 /** Phase 74: the phone platforms a server can push to (those it has FCM or APNs credentials for). */
 export interface NativePushConfigurationResponse {
   platforms: ('android' | 'ios')[];
+  /** Phase 128: this server's number at the push gateway, which stands in its notifications. */
+  gatewayServer: string | null;
 }
 
 /** Phase 66: times are HH:mm in the IANA time zone (the browser's when saved). */

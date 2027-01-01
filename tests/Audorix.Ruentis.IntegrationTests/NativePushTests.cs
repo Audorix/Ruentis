@@ -49,9 +49,14 @@ public sealed class NativePushTests
         var config = await JsonAsync(await ben.GetAsync("/api/v1/notifications/devices"));
         Assert.Equal(["android", "ios"], config.GetProperty("platforms").EnumerateArray().Select(p => p.GetString()));
 
+        // Phase 128: the phone's secret for this server. Its hash tells an app with several servers whose notification it is.
+        var key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        var source = Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(key)))[..16];
+        Assert.Equal(JsonValueKind.Null, config.GetProperty("gatewayServer").ValueKind);
+
         // Ben's phones register; bad platforms and tokens are refused, naming the field.
-        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "android", token = FcmToken }));
-        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "iOS", token = $"<{ApnsToken.ToUpperInvariant()}>" }));
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "android", token = FcmToken, key }));
+        AssertStatus(HttpStatusCode.NoContent, await ben.PostAsync("/api/v1/notifications/devices", new { platform = "iOS", token = $"<{ApnsToken.ToUpperInvariant()}>", key }));
         Assert.Contains("push_platform_invalid", await (await ben.PostAsync("/api/v1/notifications/devices", new { platform = "windows", token = FcmToken })).Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
         Assert.Contains("push_token_invalid", await (await ben.PostAsync("/api/v1/notifications/devices", new { platform = "ios", token = "not-hex" })).Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
 
@@ -78,7 +83,7 @@ public sealed class NativePushTests
             Assert.Equal(FcmToken, m.GetProperty("token").GetString());
             Assert.Equal(("Ana", "Are you there?"), (m.GetProperty("data").GetProperty("title").GetString(), m.GetProperty("data").GetProperty("message").GetString()));
             Assert.Equal($"/conversations?id={direct}", m.GetProperty("data").GetProperty("url").GetString());
-            Assert.Equal("messages", m.GetProperty("data").GetProperty("channelId").GetString());
+            Assert.Equal(("messages", source), (m.GetProperty("data").GetProperty("channelId").GetString(), m.GetProperty("data").GetProperty("source").GetString()));
 
             // Phase 138: the app draws the notification, with buttons to answer and mark as read.
             // Two are unread, as in the chat list: the line saying that Ana started the chat counts too.
@@ -111,6 +116,7 @@ public sealed class NativePushTests
             var data = body.RootElement.GetProperty("body");
             Assert.Equal(($"/conversations?id={direct}", direct.ToString()), (data.GetProperty("url").GetString(), data.GetProperty("conversationId").GetString()));
             Assert.True(data.GetProperty("sequence").GetInt64() > 0);
+            Assert.Equal(source, data.GetProperty("source").GetString());
         }
 
         // Without previews only the sender is named. The access token is reused.

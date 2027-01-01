@@ -23,6 +23,7 @@ phones are registered. With another choice, your server signs off at the gateway
 
 The phone asks its own server what the notification is about. A phone that cannot do that in time shows "New message": for example
 when your server can be reached only in the office. When a message was deleted meanwhile, Android shows nothing and an iPhone "New message".
+When a phone uses several servers through the gateway (Phase 128), the gateway, Google and Apple can tell that it is the same phone.
 The gateway sees the address of the server that calls it, and uses it only in memory to limit new registrations.
 It forgets phones and figures after 90 days, a server that never sent anything after 30 days, and one that stopped after a year.
 Blocked servers stay.

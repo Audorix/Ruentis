@@ -6,7 +6,9 @@ import { ruentis } from './api/ruentis';
 import { storeFileName } from './localStore';
 import { channelId, setUpActions } from './notificationActions';
 import { forgetPhoneKey, phoneKeyFor } from './phoneKey';
+import { noticeServer } from './noticeServer';
 import { noticeId } from './phoneNotice';
+import { servers } from './servers';
 
 /**
  * Push notifications on this phone (Phase 74). The server sends them through Firebase Cloud
@@ -38,7 +40,10 @@ export function setUpNotifications(channelName: string): void {
         // Android has a task that shows it with its text; iPhones have completed it before.
         return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
       }
-      const own = !!request.content.data?.banner || !!request.content.data?.notice;
+      const { data } = request.content;
+      // Another server than the open one may push what its closed connection could not say (Phase 128).
+      const elsewhere = (await noticeServer(data)) !== servers.current().current;
+      const own = !!data?.banner || !!data?.notice || elsewhere;
       return { shouldShowBanner: own, shouldShowList: true, shouldPlaySound: own, shouldSetBadge: false };
     },
   });
@@ -77,7 +82,7 @@ export function enablePush(api: ApiClient, server: string, userId: string): Prom
 }
 
 async function enable(api: ApiClient, server: string, userId: string, ask: boolean): Promise<PushState> {
-  const platforms = await ruentis.pushPlatforms(api);
+  const { platforms, gatewayServer } = await ruentis.pushConfiguration(api);
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
   await SecureStore.setItemAsync(choiceKey(server, userId), 'on');
@@ -85,20 +90,20 @@ async function enable(api: ApiClient, server: string, userId: string, ask: boole
   if (!platforms.includes(devicePlatform)) return 'server';
   const value = await token();
   if (!value) return 'unavailable';
-  await ruentis.registerDevice(api, devicePlatform, value, await phoneKeyFor(server));
+  await ruentis.registerDevice(api, devicePlatform, value, await phoneKeyFor(server, gatewayServer));
   return 'on';
 }
 
 /** Switches notifications off for this phone; it stays off until switched on again here. */
 export async function disablePush(api: ApiClient, server: string, userId: string): Promise<PushState> {
   await SecureStore.setItemAsync(choiceKey(server, userId), 'off');
-  await forgetDevice(api);
+  await forgetDevice(api, server);
   return 'off';
 }
 
 /** Signing out: the server stops pushing to this phone (it would also stop once the session ends). */
-export async function forgetDevice(api: ApiClient): Promise<void> {
-  await forgetPhoneKey();
+export async function forgetDevice(api: ApiClient, server: string): Promise<void> {
+  await forgetPhoneKey(server);
   const value = await token();
   if (value) await ruentis.unregisterDevice(api, devicePlatform, value).catch(() => undefined);
 }

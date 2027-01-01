@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { acting, type Acting } from './accounts';
 import { ruentis } from './api/ruentis';
 import { t } from './i18n';
-import { acting, type Acting } from './savedSession';
+import { noticeServer } from './noticeServer';
 
 /**
  * The buttons on a message notification (Phase 138): answer, and mark as read. On Android they work
@@ -62,9 +63,10 @@ const handled = new Set<string>();
  * Does what a button says. The same press can arrive twice (as an event and as a task), so it is
  * done once; an answer also has the same client message id each time, which the server stores once.
  */
-export async function answerNotification(response: Response, who: () => Promise<Acting | null> = acting): Promise<void> {
+export async function answerNotification(response: Response, who: (server: string | null) => Promise<Acting | null> = (server) => (server ? acting(server) : Promise.resolve(null))): Promise<void> {
   const { request, date } = response.notification;
-  const message = pushedMessage(dataOf(request.content));
+  const data = dataOf(request.content);
+  const message = pushedMessage(data);
   if (!isAction(response) || !message) return;
   const key = `${request.identifier}|${date}|${response.actionIdentifier}`;
   if (handled.has(key)) return;
@@ -73,7 +75,7 @@ export async function answerNotification(response: Response, who: () => Promise<
   const { conversationId, sequence, threadRootId } = message;
   const reply = response.actionIdentifier === replyAction ? (response.userText ?? '').trim() : null;
   if (reply === '') return;
-  const session = await who();
+  const session = await who(await noticeServer(data));
   if (!session) {
     await tell(response, t.replySignedOut);
     return;
@@ -98,7 +100,7 @@ async function tell(response: Response, body: string): Promise<void> {
   const { identifier, content } = response.notification.request;
   await Notifications.scheduleNotificationAsync({
     identifier,
-    content: { title: content.title, body, data: { ...(dataOf(content) as Record<string, unknown> | null), notice: true } },
+    content: { title: content.title, ...(content.subtitle ? { subtitle: content.subtitle } : {}), body, data: { ...(dataOf(content) as Record<string, unknown> | null), notice: true } },
     trigger: Platform.OS === 'android' ? { channelId } : null,
   }).catch(() => undefined);
 }

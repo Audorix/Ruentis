@@ -7,6 +7,7 @@ import { appLock } from './appLock';
 import { CopyrightNotice, DangerButton, LinkButton, OutlineButton, PrimaryButton } from './components';
 import { t } from './i18n';
 import { askForOwner, canAskForOwner, hideInSwitcher } from './phoneOwner';
+import { isSignedIn, useServers } from './servers';
 import { useSession } from './session';
 import { layout, usePalette } from './theme';
 
@@ -30,7 +31,11 @@ export function useOnVisible(run: () => void): void {
  * behind it, with what was typed. When the app starts, there are no screens yet, so none shows for a moment.
  */
 export function LockGate({ children }: { children: ReactNode }) {
-  const { user, ready } = useSession();
+  const session = useSession();
+  const { ready } = session;
+  // The lock guards the chats of every server, also while the open one asks to sign in (Phase 128).
+  const others = useServers().servers.some(isSignedIn);
+  const user = !!session.user || others;
   const { settings, locked, covered, concealed } = useLock();
   const hidden = settings.hide || concealed > 0;
   const [started, setStarted] = useState(!locked);
@@ -80,7 +85,8 @@ function Cover() {
 }
 
 function LockPage({ starting }: { starting?: boolean }) {
-  const { signOut, brandingRemoved } = useSession();
+  const { signOutEverywhere, brandingRemoved } = useSession();
+  const several = useServers().servers.filter(isSignedIn).length > 1;
   const palette = usePalette();
   const [busy, setBusy] = useState(false);
   const [possible, setPossible] = useState(true);
@@ -115,7 +121,7 @@ function LockPage({ starting }: { starting?: boolean }) {
 
   const leave = () => {
     setBusy(true);
-    void signOut().then(() => {
+    void signOutEverywhere().then(() => {
       // While the app starts there are no screens yet: the first one leads to the sign-in.
       if (starting) return;
       if (router.canDismiss()) router.dismissAll();
@@ -130,7 +136,7 @@ function LockPage({ starting }: { starting?: boolean }) {
         <Text accessibilityRole="header" style={[layout.title, { color: palette.text, textAlign: 'center' }]}>
           {t.lock.title}
         </Text>
-        <Text style={text}>{leaving ? t.lock.signOutWarning : possible ? t.lock.page : t.lock.phoneUnlocked}</Text>
+        <Text style={text}>{leaving ? (several ? t.lock.signOutEverywhere : t.lock.signOutWarning) : possible ? t.lock.page : t.lock.phoneUnlocked}</Text>
         {leaving ? (
           <>
             <DangerButton title={t.signOut} busy={busy} onPress={leave} />

@@ -1,24 +1,22 @@
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
-import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { AuthConfigurationResponse, CurrentUserResponse } from '@contracts';
-import { ApiClient, ApiError } from './api/client';
+import { accountOn, unsentOn } from './accounts';
+import type { ApiClient } from './api/client';
 import { isConfiguration, ruentis } from './api/ruentis';
 import type { BlockedIds } from './blocking';
 import { finishSignIn, onArrived, openSignIn, takeArrived } from './browserSignIn';
-import { appLock } from './appLock';
-import { clearDownloads } from './files';
-import { errorText, language } from './i18n';
-import { fileBacking, LocalStore, storeFileName } from './localStore';
-import { deviceFolder, OfflineCopy } from './offline';
-import { Outbox } from './outbox';
-import { forgetDevice, onTokenChange, syncPush, type PushState } from './push';
+import { errorText } from './i18n';
+import type { LocalStore } from './localStore';
+import { OfflineCopy } from './offline';
+import type { Outbox } from './outbox';
+import { onTokenChange, syncPush, type PushState } from './push';
 import { Realtime } from './realtime/realtime';
-import { Deliveries } from './receipts';
-import { serverKey, setActing, signOutKey } from './savedSession';
+import { trackDeliveries } from './receipts';
+import { isSignedIn, servers, useServers } from './servers';
 import { answerWithin, checkSession, type SessionState } from './sessionCheck';
+import { accountDeleted, sessionEnded, signOutOf, tellSignedOut } from './signingOut';
 import { checkVersions, type VersionState } from './versions';
 
 const appVersion = Constants.expoConfig?.version ?? null;
@@ -34,6 +32,7 @@ export interface EndedSession {
 
 interface Session {
   ready: boolean;
+  /** The open server (Phase 128); the others are in servers.ts. */
   server: string | null;
   api: ApiClient | null;
   realtime: Realtime | null;
@@ -61,83 +60,89 @@ interface Session {
   versions: VersionState;
   /** Asks the server again, after an update of it or of the app. */
   reloadConfig: () => Promise<void>;
-  chooseServer: (address: string) => Promise<void>;
-  forgetServer: () => Promise<void>;
   /** `code`: from the authenticator app, or a recovery code (Phase 155). */
   signIn: (email: string, password: string, code?: string, rememberDevice?: boolean) => Promise<void>;
   /** Google, Microsoft, Apple or an organization, in the phone's browser (Phase 134). */
   signInWithBrowser: (path: string) => Promise<void>;
   /** What went wrong with the last sign-in in the browser. */
   browserError: string | null;
-  /** Deletes the account on the server and everything of it on this phone. */
   /** Phase 156: asks the server again what holds the person back. */
   checkUser: () => Promise<void>;
+  /** Deletes the account on the server and everything of it on this phone. */
   deleteAccount: (confirmation: { password?: string; confirmEmail?: string }) => Promise<void>;
+  /** Signs out of the open server only. */
   signOut: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
 }
 
 const nobody: BlockedIds = new Set();
+/** Before a server is chosen there is nothing to keep. */
+const noCopy = new OfflineCopy({ read: () => null, write: () => undefined, remove: () => undefined, clear: () => undefined });
+
+/** What is known of the open server. It names it, so nothing of the one before shows after switching. */
+interface Opened {
+  server: string | null;
+  ready: boolean;
+  user: CurrentUserResponse | null;
+  config: AuthConfigurationResponse | null;
+  browserError: string | null;
+  push: PushState | null;
+}
+
+const closed = (server: string | null): Opened => ({ server, ready: false, user: null, config: null, browserError: null, push: null });
+
 const SessionContext = createContext<Session | null>(null);
 
 /**
- * The chosen server and who is signed in. The session itself is the server's cookie, kept by the
- * platform's cookie store; the server address is kept in secure storage.
+ * The open server and who is signed in there. The session itself is the server's cookie, kept by the
+ * platform's cookie store for each server; their addresses are kept in secure storage (servers.ts).
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [server, setServer] = useState<string | null>(null);
-  const [user, setUser] = useState<CurrentUserResponse | null>(null);
-  const [config, setConfig] = useState<AuthConfigurationResponse | null>(null);
+  const { current: server, servers: saved } = useServers();
+  const [opened, setOpened] = useState(() => closed(server));
+  const { ready, user, config, browserError, push } = opened.server === server ? opened : closed(server);
+  /** What is learned about a server counts only while it is the open one. */
+  const learn = useCallback((at: string | null, what: Partial<Opened>) => setOpened((o) => (o.server === at ? { ...o, ...what } : o)), []);
   const brandingRemoved = config?.brandingRemoved === true;
   const versions = useMemo(() => checkVersions(config, appVersion), [config]);
-  const [browserError, setBrowserError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<BlockedIds>(nobody);
-  const [push, setPush] = useState<PushState | null>(null);
-  const api = useMemo(() => (server ? new ApiClient(server, undefined, () => language) : null), [server]);
-  const asking = useRef(api);
-  asking.current = api;
+  const api = server ? accountOn(server).api : null;
+  const copy = server ? accountOn(server).copy : noCopy;
   const userId = user?.id ?? null;
   const realtime = useMemo(() => (server && userId ? new Realtime(server) : null), [server, userId]);
   /** Phase 156: until the person uses two-step sign-in, the server answers nothing but their account. */
   const heldBack = user?.twoStepRule?.appBlocked === true;
-  const [copy] = useState(() => new OfflineCopy(deviceFolder()));
-  const [ended, setEnded] = useState<EndedSession | null>(null);
   /** Who is signed in right now, for answers that arrive later; null while signing out. */
   const current = useRef<CurrentUserResponse | null>(null);
-  const store = useMemo(() => (server && userId ? new LocalStore(fileBacking(storeFileName(server, userId))) : null), [server, userId]);
-  const outbox = useMemo(() => (store && api ? new Outbox(store, api) : null), [store, api]);
+  const { store, outbox } = server && userId ? unsentOn(server, userId) : { store: null, outbox: null };
 
-  // Phase 138: notification buttons act for whoever is signed in here.
-  useEffect(() => {
-    if (ready) setActing(api && store && outbox ? { api, store, outbox } : null);
-  }, [ready, api, store, outbox]);
+  const entry = saved.find((s) => s.address === server);
+  const before = !user && entry?.ended ? entry.person : null;
+  const endedId = before?.id;
+  const endedEmail = before?.email;
+  const ended = useMemo<EndedSession | null>(
+    () => (server && endedId && endedEmail ? { email: endedEmail, unsent: unsentOn(server, endedId).store.allOutbox().length } : null),
+    [server, endedId, endedEmail],
+  );
 
   /** The server confirmed this user: after signing in, on starting and after changing preferences. */
   const confirmed = useCallback(
     (at: string, next: CurrentUserResponse) => {
-      current.current = next;
-      copy.confirm(at, next);
-      setEnded(null);
-      setUser(next);
+      accountOn(at).copy.confirm(at, next);
+      servers.signedIn(at, next);
+      if (servers.current().current === at) current.current = next;
+      learn(at, { user: next });
     },
-    [copy],
+    [learn],
   );
 
-  /** Erases the messages and files kept on the phone; drafts and unsent messages stay. */
-  const forgetChats = useCallback(() => {
-    copy.clear();
-    clearDownloads();
-    void Notifications.dismissAllNotificationsAsync().catch(() => undefined);
-  }, [copy]);
-
   const endSession = useCallback(
-    (at: string, who: CurrentUserResponse) => {
-      current.current = null;
-      forgetChats();
-      setEnded({ email: who.email, unsent: new LocalStore(fileBacking(storeFileName(at, who.id))).allOutbox().length });
-      setUser(null);
+    (at: string) => {
+      if (servers.current().current === at) current.current = null;
+      sessionEnded(at);
+      learn(at, { user: null });
     },
-    [forgetChats],
+    [learn],
   );
 
   /** The browser came back from a sign-in: exchanges its code for a session. */
@@ -147,50 +152,66 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const next = await finishSignIn(client, address);
         if (!next) return;
-        await SecureStore.deleteItemAsync(signOutKey);
         confirmed(client.baseUrl, next);
-        setBrowserError(null);
+        learn(client.baseUrl, { browserError: null });
       } catch (error) {
-        setBrowserError(errorText(error));
+        learn(client.baseUrl, { browserError: errorText(error) });
       }
     },
-    [confirmed],
+    [confirmed, learn],
   );
 
+  /** The app starts; afterwards, servers are opened by switching. */
+  const starting = useRef(true);
   useEffect(() => {
+    const first = starting.current;
+    starting.current = false;
+    let left = false;
+    current.current = null;
+    setOpened(closed(server));
     void (async () => {
-      const saved = await SecureStore.getItemAsync(serverKey).catch(() => null);
-      if (saved) {
-        const client = new ApiClient(saved, undefined, () => language);
-        setServer(saved);
-        if ((await SecureStore.getItemAsync(signOutKey).catch(() => null)) === saved) {
-          await finishSignOut(client);
+      if (server) {
+        const client = accountOn(server).api;
+        if (servers.current().leaving.includes(server)) {
+          await tellSignedOut(server);
         } else {
-          const last = copy.lastUser(saved);
+          const last = accountOn(server).copy.lastUser(server);
           const apply = (answer: SessionState) => {
-            if (answer.state === 'user') confirmed(saved, answer.user);
-            else if (answer.state === 'ended' && last) endSession(saved, last);
+            if (answer.state === 'user') confirmed(server, answer.user);
+            else if (answer.state === 'ended') endSession(server);
           };
           const check = checkSession(client);
-          const answer = last ? await answerWithin(check, openWithinMs) : await check;
+          // Switching shows the kept chats at once; its session was watched until now.
+          const answer = last ? await answerWithin(check, first ? openWithinMs : 0) : await check;
+          if (left) return;
           if (answer.state !== 'unknown') {
             apply(answer);
           } else if (last) {
             // No connection, or a slow one: the app opens with what it kept.
+            servers.signedIn(server, last);
             current.current = last;
-            setUser(last);
+            learn(server, { user: last });
             void check.then((late) => {
-              if (current.current === last) apply(late);
+              if (!left && current.current === last) apply(late);
             });
           }
         }
         // The system closed the app while the browser was in front: the sign-in still finishes.
-        const arrived = takeArrived();
+        const arrived = left ? null : takeArrived();
         if (arrived) await finishBrowser(client, arrived);
       }
-      setReady(true);
+      if (!left) learn(server, { ready: true });
     })();
-  }, [copy, confirmed, endSession, finishBrowser]);
+    return () => {
+      left = true;
+    };
+  }, [server, learn, confirmed, endSession, finishBrowser]);
+
+  // Servers that could not be told of a sign-out, also those no longer in the list.
+  useEffect(() => {
+    const { leaving, current: open } = servers.current();
+    for (const address of leaving) if (address !== open) void tellSignedOut(address);
+  }, []);
 
   useEffect(() => {
     if (ready && api) return onArrived((address) => void finishBrowser(api, address));
@@ -200,10 +221,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!api || !server || !current.current) return;
     const answer = await checkSession(api);
     const who = current.current;
-    // Signed out, or another server was chosen meanwhile.
-    if (!who || asking.current !== api) return;
+    // Signed out, or another server was opened meanwhile.
+    if (!who || servers.current().current !== server) return;
     if (answer.state === 'user' && answer.user.id === who.id) confirmed(server, answer.user);
-    else if (answer.state !== 'unknown') endSession(server, who);
+    else if (answer.state !== 'unknown') endSession(server);
   }, [api, server, confirmed, endSession]);
 
   // Phase 133: the server refused a call, or live updates broke off: is the session still there?
@@ -217,16 +238,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         checking = false;
       });
     };
-    api.onAnswer = (status) => {
+    const answered = (status: number) => {
       if (status === 401) check();
       else realtime.retryNow();
     };
+    api.onAnswer = answered;
     api.onHeldBack = () => {
       if (!current.current?.twoStepRule?.appBlocked) check();
     };
     const offs = [realtime.onLost(check), realtime.onReconnected(check)];
     return () => {
-      api.onAnswer = null;
+      if (api.onAnswer === answered) api.onAnswer = null;
       api.onHeldBack = null;
       offs.forEach((off) => off());
     };
@@ -240,11 +262,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const next = await ruentis.config(api);
       // Something else that answered in its place says nothing about the server.
-      if (asked.current === api && isConfiguration(next)) setConfig(next);
+      if (asked.current === api && isConfiguration(next)) learn(api.baseUrl, { config: next });
     } catch {
       // Offline: what was known stays.
     }
-  }, [api]);
+  }, [api, learn]);
 
   useEffect(() => {
     asked.current = null;
@@ -286,16 +308,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [api, realtime, copy]);
 
-  // Phase 140: the authors see that their messages reached this phone.
-  useEffect(() => {
-    if (!api || !realtime || !userId) return;
-    const deliveries = new Deliveries((id, sequence) => ruentis.markDelivered(api, id, sequence), userId);
-    const offs = [realtime.onMessage((type, event) => type === 'MessageCreated' && deliveries.arrived(event)), copy.onList((list) => deliveries.listed(list))];
-    return () => {
-      offs.forEach((off) => off());
-      deliveries.stop();
-    };
-  }, [api, realtime, userId, copy]);
+  useEffect(() => (api && realtime && userId ? trackDeliveries(api, realtime, copy, userId) : undefined), [api, realtime, userId, copy]);
 
   // Unsent messages go out again when the app starts, returns to the foreground or reconnects.
   // In the background the live connection closes, so the server sends push notifications instead.
@@ -319,10 +332,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Push: registered after signing in (asking for permission the first time), and again when the token changes.
   useEffect(() => {
-    if (!api || !server || !userId) {
-      setPush(null);
-      return;
-    }
+    if (!api || !server || !userId) return;
     let current = true;
     let known = false;
     const sync = () => {
@@ -330,9 +340,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       syncPush(api, server, userId).then(
         (state) => {
           known = true;
-          if (current) setPush(state);
+          if (current) learn(server, { push: state });
         },
-        () => current && setPush(null), // offline: checked again once connected
+        () => undefined, // offline: checked again once connected
       );
     };
     sync();
@@ -342,88 +352,52 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       current = false;
       offToken();
       offReconnect?.();
+      learn(server, { push: null });
     };
-  }, [api, server, userId, realtime]);
+  }, [api, server, userId, realtime, learn]);
 
-  const chooseServer = useCallback(async (address: string) => {
-    await SecureStore.setItemAsync(serverKey, address);
-    current.current = null;
-    setEnded(null);
-    setConfig(null);
-    setBrowserError(null);
-    setUser(null);
-    setServer(address);
-  }, []);
-
-  const forgetServer = useCallback(async () => {
-    await SecureStore.deleteItemAsync(serverKey);
-    current.current = null;
-    forgetChats();
-    setEnded(null);
-    setConfig(null);
-    setBrowserError(null);
-    setUser(null);
-    setServer(null);
-  }, [forgetChats]);
+  const setPush = useCallback((state: PushState) => learn(server, { push: state }), [server, learn]);
 
   const signIn = useCallback(async (email: string, password: string, code?: string, rememberDevice?: boolean) => {
     if (!api || !server) return;
-    setBrowserError(null);
-    const next = await ruentis.signIn(api, email, password, code, rememberDevice);
-    await SecureStore.deleteItemAsync(signOutKey);
-    confirmed(server, next);
-  }, [api, server, confirmed]);
+    learn(server, { browserError: null });
+    confirmed(server, await ruentis.signIn(api, email, password, code, rememberDevice));
+  }, [api, server, confirmed, learn]);
 
   const signInWithBrowser = useCallback(async (path: string) => {
     if (!api) return;
-    setBrowserError(null);
+    learn(api.baseUrl, { browserError: null });
     const address = await openSignIn(api, path);
     if (address) await finishBrowser(api, address);
-  }, [api, finishBrowser]);
+  }, [api, finishBrowser, learn]);
 
   const deleteAccount = useCallback(async (confirmation: { password?: string; confirmEmail?: string }) => {
-    if (!api) return;
+    if (!api || !server) return;
     await ruentis.deleteAccount(api, confirmation);
     current.current = null;
-    store?.clear();
-    forgetChats();
-    appLock.reset();
-    setUser(null);
-  }, [api, store, forgetChats]);
+    await accountDeleted(server);
+    learn(server, { user: null });
+  }, [api, server, learn]);
 
   const signOut = useCallback(async () => {
+    if (!server) return;
     current.current = null;
-    if (api && server) {
-      // Remembered first: without a connection, or if the app is closed now, the next start tells the server.
-      await SecureStore.setItemAsync(signOutKey, server);
-    }
-    store?.clear();
-    forgetChats();
-    if (api) {
-      await forgetDevice(api);
-      await finishSignOut(api);
-    }
-    appLock.reset();
-    setUser(null);
-  }, [api, server, store, forgetChats]);
+    await signOutOf(server);
+    learn(server, { user: null });
+  }, [server, learn]);
+
+  const signOutEverywhere = useCallback(async () => {
+    const others = servers.current().servers.filter((s) => isSignedIn(s) && s.address !== server);
+    await Promise.all([signOut(), ...others.map((s) => signOutOf(s.address))]);
+  }, [server, signOut]);
 
   const updateUser = useCallback((next: CurrentUserResponse) => server && confirmed(server, next), [server, confirmed]);
 
   const value = useMemo(
-    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, appVersion, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut }),
-    [ready, server, api, realtime, user, store, outbox, copy, ended, push, updateUser, blocked, brandingRemoved, config, versions, reloadConfig, chooseServer, forgetServer, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut],
+    () => ({ ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, setUser: updateUser, blocked, brandingRemoved, config, appVersion, versions, reloadConfig, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut, signOutEverywhere }),
+    [ready, server, api, realtime, user, store, outbox, copy, ended, push, setPush, updateUser, blocked, brandingRemoved, config, versions, reloadConfig, signIn, signInWithBrowser, browserError, checkUser, deleteAccount, signOut, signOutEverywhere],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
-}
-
-/** Ends the session on the server; without an answer it stays noted for the next start. */
-async function finishSignOut(api: ApiClient): Promise<void> {
-  try {
-    await ruentis.signOut(api);
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) return;
-  }
-  await SecureStore.deleteItemAsync(signOutKey);
 }
 
 export function useSession(): Session {

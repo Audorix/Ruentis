@@ -18,8 +18,7 @@ if (Platform.OS === 'android') {
       await answerNotification(data);
       return;
     }
-    const id = noticeId(data.data);
-    if (id) await showNotice(id).catch(() => undefined);
+    if (noticeId(data.data)) await showNotice(data.data).catch(() => undefined);
   });
   Notifications.registerTaskAsync(name).catch(() => undefined);
 }

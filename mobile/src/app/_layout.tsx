@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { IncomingShares } from '@/IncomingShares';
 import { LockGate } from '@/LockGate';
 import { LiveNotifications } from '@/LiveNotifications';
+import { OtherServers } from '@/OtherServers';
 import { setUpNotifications } from '@/push';
 import { SessionProvider, useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
@@ -76,6 +77,7 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="auto" />
         <LiveNotifications />
+        <OtherServers />
         <IncomingShares />
         <LeaveWhenEnded />
         <VersionGate>

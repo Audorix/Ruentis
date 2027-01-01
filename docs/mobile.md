@@ -15,7 +15,7 @@ Nobody needs to be signed in to open it, so you can also send its address to new
 - **On the phone:** choose **Open in the app**.
 
 The app then shows the address and asks **Connect to this server?** It contacts nothing before you agree, because anyone can make such a
-code. If you are signed in on another server, connecting signs you out there and deletes unsent messages; the app says so first.
+code. On your other servers you stay signed in.
 
 Without the app, the code opens `ruentis.app`, which says where to get it. That page shows the address too, with a button that opens the app
 once it is there. The address of your server is not sent to `ruentis.app`: it stands after the `#` in the link, which browsers keep to
@@ -23,6 +23,29 @@ themselves.
 
 The app from the stores connects only to `https://` addresses; on `http://` the page says so. Links open the app directly only when the
 website vouches for it: see [links that open the app](mobile-release.md#links-that-open-the-app). Until then they open `ruentis.app`.
+
+## Several servers
+
+One app can hold up to 10 servers, for example your company's and a customer's (Phase 128). You are signed in on each of them separately.
+
+- **Add one:** **Settings → Servers → Add a server**, or its QR code or link.
+- **Switch:** with more than one server, a bar above the chats shows which one is open and how many messages are unread on the others. Tap it,
+  then the server. Drafts, unsent messages and the chats kept for reading without a connection stay with their server.
+- **Notifications** come from every server you are signed in on and say which one they are from. Tapping one opens that server. What
+  waits to be sent on the others goes out while the app is open. Notifications and quiet hours are set for each server.
+- **Sign out** in the settings leaves the open server only. **Remove** in the list also signs you out there and takes its chats, drafts and unsent
+  messages off the phone. The app says first how many messages were not sent yet.
+- **The app lock and hiding chats in the app switcher** belong to the phone and cover all servers. Signing out on the lock page signs you out
+  everywhere.
+
+Good to know:
+
+- Two addresses with the same host name, such as `chat.example.com` and `chat.example.com:8443`, cannot be in the list together: a phone
+  keeps one sign-in per name.
+- What you share from another app goes to the open server. Switch first if it is meant for another one.
+- While the app is closed, the number on an iPhone's icon is that of the server that sent last. It counts all servers once the app opens.
+- A server that sends with its own credentials and is older than this version does not say that a notification is from it. Tapping
+  such a notification opens the chat on the open server. Update the server to end that.
 
 ## What the app does
 
@@ -98,7 +121,7 @@ Profile and security (Phase 143), in **Settings**:
 
 - **My profile** has your name, Display ID and photo; **Password** changes it; **Where you are signed in** ends other sessions.
 - **Lock the app** asks for fingerprint, face or the phone's PIN when the app starts and after some time away. Messages that
-  arrive meanwhile stay unread. The lock belongs to the phone and goes when you sign out.
+  arrive meanwhile stay unread. The lock belongs to the phone and goes when you are signed out on all servers.
 - **Hide chats in the app switcher** keeps messages out of the list of recent apps.
 
 Temporary private chats (Phase 144):

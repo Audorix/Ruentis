@@ -944,7 +944,7 @@ See the [Phase 88 record](releases/phase-88-ai-providers.md).
 - *Only what was opened* (owner's choice): the chat list, and the newest 50 messages of the 30 chats opened last on that phone. Nothing is downloaded in advance.
 - *An ended session erases the copies, not unsent messages* (owner's choice). Drafts and unsent messages stay in the app's files, not shown, for the same person to sign in again. Signing out erases both.
 - *14 days without the server erase them too,* because an offline phone cannot learn that its session was ended. This is the default lifetime of a session.
-- *One account at a time.* Another person or another server erases the copies first. A chat the person is no longer in is erased with the next list from the server.
+- *One account at a time on each server* (since Phase 128, see [ADR-082](#adr-082-each-server-in-the-app-has-everything-of-its-own)). Another person erases the copies first. A chat the person is no longer in is erased with the next list from the server.
 - *Only a 401 from the session check ends a session.* Other errors, no answer and answers that are not the API's leave the copies alone.
 - *Not encrypted by the app.* The files are in the app's private storage, protected by the phone, and left out of backups.
 
@@ -1472,3 +1472,27 @@ See the [guide](mobile.md#connect-without-typing) and the [Phase 127 record](rel
 **Consequences:** The link opens the app directly only once the website vouches for the published app. Until then, and on phones that ignore
 it, the page on `ruentis.app` is one more tap. After installing the app, people scan the code again or use the button on that page: the stores
 pass nothing on to a new app.
+
+## ADR-082: Each server in the app has everything of its own
+
+**Context:** People who work for several companies need several servers in one app (Phase 128). Until now the app knew one address, and
+changing it signed the person out.
+
+**Decision:**
+
+- *One list, one open server.* Lists of several servers are not mixed: a chat belongs to a company, and nobody should write to the wrong one.
+- *Nothing is shared between servers:* connection, kept chats, drafts, unsent messages, opened files and the secret for notifications are
+  separate. There is one of each per server, whoever uses it: the screens, the background or a notification's button.
+- *The other servers stay connected while the app is open,* so their messages are shown and counted and waiting ones are sent. In the background
+  all connections end and the servers send push notifications, as before.
+- *A notification names its server.* Through the gateway that is the server's number there, which `GET /api/v1/notifications/devices` now tells
+  the app. A server with its own credentials sends the start of the fingerprint of the phone's secret. Neither says anything to Google or Apple
+  that they could read an address from. While the phone does not know a number, it asks each server with the secret for that server.
+- *One sign-in per host name.* The system keeps cookies per name and ignores the port. A second address with the same name is refused instead
+  of letting one sign-in replace the other.
+- *The app lock covers all servers,* also while the open one asks to sign in.
+
+See the [guide](mobile.md#several-servers) and the [Phase 128 record](releases/phase-128-several-servers.md).
+
+**Consequences:** Each server holds a connection of its own while the app is open, so the list ends at 10. The gateway can tell that two
+servers notify the same phone. Notifications of older servers with their own credentials count as the open server's.

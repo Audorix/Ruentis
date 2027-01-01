@@ -12,6 +12,7 @@ import { channelText, contactText, countText, errorText, fill, formatTime, hidde
 import { ConversationFace, useOnline } from '@/Face';
 import { incomingRequests } from '@/people';
 import { invitationsIn } from '@/privateChats';
+import { ServerBar } from '@/ServerLinks';
 import { useSession } from '@/session';
 import { supportOrganizations } from '@/support';
 import { privatePalette, usePalette } from '@/theme';
@@ -185,6 +186,7 @@ export function ConversationList({ archive = false, visits, open = router.push, 
           <LinkButton title={t.settings} onPress={() => open('/settings')} />
         </View>
       )}
+      {!archive && <ServerBar open={open} />}
       {archive && <Text style={{ color: palette.muted, paddingHorizontal: 16, paddingVertical: 10 }}>{t.archiveHint}</Text>}
       {!archive && (
       <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: palette.border }}>

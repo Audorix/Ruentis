@@ -124,6 +124,7 @@ public sealed class PhoneGatewayTests
         status = await StatusAsync(admin, s => s.GetProperty("lastSentAtUtc").ValueKind != JsonValueKind.Null);
         Assert.Equal(JsonValueKind.Null, status.GetProperty("problem").ValueKind);
         var first = status.GetProperty("serverId").GetString()!;
+        Assert.Equal(first, (await JsonAsync(await ben.GetAsync("/api/v1/notifications/devices"))).GetProperty("gatewayServer").GetString());
 
         // The gateway forgot this server (its data was lost): the notification still arrives, under a new number.
         Assert.True(gateway.Store.Remove(Guid.Parse(first)));

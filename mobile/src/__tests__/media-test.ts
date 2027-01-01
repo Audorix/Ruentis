@@ -2,7 +2,7 @@ import type { ApiClient } from '../api/client';
 import { placeOf } from '../banners';
 import { Playback, type NativePlayer, type NativeStatus } from '../chat/playback';
 import { showFile } from '../chat/showFile';
-import { clearPrivateFiles, downloadFile } from '../files';
+import { clearDownloads, clearPrivateFiles, downloadFile } from '../files';
 import { doubleTapped, fitted, formatDuration, nextSpeed, pinched, stampedName, unzoomed, within } from '../mediaRules';
 
 const mockPush = jest.fn();
@@ -170,7 +170,7 @@ describe('playback', () => {
 
 describe('files', () => {
   const file = (id: string, kind: string, contentType: string) => ({ id, kind, contentType, fileName: `${id}.x`, size: 3 });
-  const api = (bytes = jest.fn(async () => new ArrayBuffer(3))) => ({ bytes }) as unknown as ApiClient & { bytes: jest.Mock };
+  const api = (bytes = jest.fn(async () => new ArrayBuffer(3)), baseUrl = 'https://a.example.org') => ({ bytes, baseUrl }) as unknown as ApiClient & { bytes: jest.Mock };
   beforeEach(() => {
     mockDisk.clear();
     mockPush.mockClear();
@@ -187,6 +187,14 @@ describe('files', () => {
     mockDisk.set(first, 1);
     await downloadFile(server, song);
     expect(server.bytes).toHaveBeenCalledTimes(2);
+  });
+
+  it('erases the files of one server only (Phase 128)', async () => {
+    const song = file('s1', 'audio', 'audio/mp4');
+    await downloadFile(api(), song);
+    const other = await downloadFile(api(undefined, 'https://b.example.org'), { ...song, id: 's2' });
+    clearDownloads('https://a.example.org');
+    expect([...mockDisk.keys()]).toEqual([other]);
   });
 
   it('keeps files of a private chat apart, and erases them with it (Phase 144)', async () => {

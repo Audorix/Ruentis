@@ -16,7 +16,7 @@ export function useWide(): boolean {
 }
 
 /** Pages without the chats beside them: before signing in, and pictures. */
-const alone = ['server', 'sign-in', 'media'];
+const alone = ['server', 'servers', 'sign-in', 'media'];
 
 /** Phase 146: whether the chats are beside this page now. */
 export function useChatsBeside(): boolean {

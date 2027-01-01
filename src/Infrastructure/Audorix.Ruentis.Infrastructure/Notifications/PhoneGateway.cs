@@ -136,6 +136,11 @@ internal sealed partial class PhoneGateway(
             phones.Where(p => !p.HasKey).Sum(p => p.Count));
     }
 
+    public async Task<string?> FindServerIdAsync(CancellationToken cancellationToken) =>
+        Settings is { Phones: PhoneDelivery.Gateway, PushEnabled: true }
+        && await db.PushGatewayRegistrations.AsNoTracking().Select(r => r.ServerId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { Length: > 0 } id
+            ? id : null;
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();

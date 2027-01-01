@@ -1,12 +1,13 @@
 import type { ConversationEntryResponse, ConversationSummaryResponse, CurrentUserResponse } from '@contracts';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { shortHash } from './localStore';
 
 /**
  * The last chats, kept on the phone so the app opens without a connection (Phase 133): who is signed
  * in, the chat list, whom they blocked, and the newest messages of the chats they opened here.
  *
- * One account at a time. Signing out, a session that ended and another person or server erase it,
+ * One account per server, each server in a folder of its own (Phase 128). Signing out, a session that ended and another person erase it,
  * and so do {@link keepDays} days without hearing from the server, because a phone that is offline
  * cannot learn that its session was ended. Drafts and unsent messages are kept apart (localStore.ts).
  */
@@ -150,8 +151,10 @@ export class OfflineCopy {
 }
 
 /** On Android the app's own files (never backed up); on iPhones the cache, which iCloud backups leave out. */
-export function deviceFolder(): Folder {
-  const directory = new Directory(Platform.OS === 'ios' ? Paths.cache : Paths.document, 'offline');
+export function deviceFolder(server: string): Folder {
+  const place = Platform.OS === 'ios' ? Paths.cache : Paths.document;
+  const directory = new Directory(place, `offline-${shortHash(server)}`);
+  moveOldCopy(new Directory(place, 'offline'), directory);
   return {
     read: (name) => {
       const file = new File(directory, name);
@@ -171,4 +174,17 @@ export function deviceFolder(): Folder {
       if (directory.exists) directory.delete();
     },
   };
+}
+
+/** Until 1.3 the app knew one server. Its copy moves along; files opened then had no server's folder, and are opened again when needed. */
+function moveOldCopy(old: Directory, next: Directory): void {
+  try {
+    if (!old.exists) return;
+    if (next.exists) old.delete();
+    else old.move(next);
+    const downloads = new Directory(Paths.cache, 'attachments');
+    if (downloads.exists) downloads.delete();
+  } catch {
+    // Without the copy the app asks the server.
+  }
 }

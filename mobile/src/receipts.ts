@@ -1,5 +1,8 @@
 import type { ConversationDetailResponse, ConversationEntryResponse, ConversationParticipantResponse, ConversationSummaryResponse } from '@contracts';
-import type { MessageEvent, ReceiptEvent, ReceiptType } from './realtime/realtime';
+import type { ApiClient } from './api/client';
+import { ruentis } from './api/ruentis';
+import type { OfflineCopy } from './offline';
+import type { MessageEvent, Realtime, ReceiptEvent, ReceiptType } from './realtime/realtime';
 
 /** Phase 140: how far a message of yours got, as on the web. `of` is null in a chat of two. */
 export interface Receipt {
@@ -85,6 +88,16 @@ export class Deliveries {
     }
     this.timer = null;
   }
+}
+
+/** Phase 140: the authors see that their messages reached this phone. */
+export function trackDeliveries(api: ApiClient, realtime: Realtime, copy: OfflineCopy, userId: string): () => void {
+  const deliveries = new Deliveries((id, sequence) => ruentis.markDelivered(api, id, sequence), userId);
+  const offs = [realtime.onMessage((type, event) => type === 'MessageCreated' && deliveries.arrived(event)), copy.onList((list) => deliveries.listed(list))];
+  return () => {
+    offs.forEach((off) => off());
+    deliveries.stop();
+  };
 }
 
 const first = (map: ReadonlyMap<string, number>) => map.entries().next().value;

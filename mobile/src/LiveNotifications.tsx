@@ -1,32 +1,38 @@
-import type { ConversationSummaryResponse } from '@contracts';
 import { unreadTotal } from '@shared/notificationRules';
+import type { ConversationSummaryResponse } from '@contracts';
 import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { ruentis } from './api/ruentis';
-import { isAt, messageBanner, placeOf, privateInviteBanner, privateMessageBanner, reminderBanner, supportBanner, type Banner } from './banners';
-import { answerNotification, channelId, isAction, pushedMessage, type PushedMessage } from './notificationActions';
+import { isAt, placeOf } from './banners';
+import { dismissPrivate, dismissRead, showBanners } from './liveBanners';
+import { answerNotification, isAction, pushedMessage } from './notificationActions';
+import { dismissNotices, noticeServer } from './noticeServer';
 import { clearUnknownNotices } from './phoneNotice';
 import { privateChatAt } from './privateChats';
-import { pushTarget } from './push';
+import { pushTarget, type PushTarget } from './push';
+import { servers } from './servers';
 import { useSession } from './session';
+import { showServer } from './showServer';
+import { unreadCounts } from './unread';
 
 /**
- * Notifications while the app runs (Phases 74 and 138): opens what a tapped one is about, shows
- * messages of other chats, keeps the number on the icon, and takes away those already read.
+ * Notifications while the app runs (Phases 74 and 138): opens what a tapped one is about, on its own server
+ * (Phase 128), shows messages of other chats, keeps the number on the icon, and takes away those already read.
  */
 export function LiveNotifications() {
-  const { ready, api, user, realtime, copy, blocked, push } = useSession();
+  const { ready, server, api, user, realtime, copy, blocked, push } = useSession();
   const pathname = usePathname();
 
   // Tapping opens the conversation, message or thread: also when the tap started the app, once the saved sign-in is restored.
   // The start screen then leads to the chat list, which would take the place of anything opened before it.
   const handled = useRef(new Set<string>());
-  const started = ready && !!user && pathname !== '/';
+  const started = ready && pathname !== '/';
+  /** What was tapped. It waits until its server is open and somebody is signed in there. */
+  const [tapped, setTapped] = useState<{ server: string; target: PushTarget | null; shown?: boolean } | null>(null);
   useEffect(() => {
     if (!started) return;
-    const open = (response: Notifications.NotificationResponse | null) => {
+    const open = async (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const { request, date } = response.notification;
       const key = `${request.identifier}|${date}|${response.actionIdentifier}`;
@@ -37,86 +43,85 @@ export function LiveNotifications() {
         // The answer opened the app (iPhone): to the chat it went to.
         if (Platform.OS === 'android' || response.userText === undefined) return;
       }
-      const target = pushTarget(request.content.data?.url);
-      if (target) router.push(target);
+      const from = await noticeServer(request.content.data);
+      // Its server may have been removed since.
+      if (from && servers.find(from)) setTapped({ server: from, target: pushTarget(request.content.data?.url) });
     };
     void Notifications.getLastNotificationResponseAsync().then(open, () => undefined);
-    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => void open(response));
     return () => subscription.remove();
   }, [started]);
 
-  // "New message" (the server could not be reached): whoever opens the app sees what it was about.
   useEffect(() => {
-    if (!started) return;
+    if (!started || !tapped) return;
+    if (tapped.server !== server) {
+      // Switched away again without signing in there: it is over.
+      if (!tapped.shown && servers.find(tapped.server)) showServer(tapped.server);
+      else setTapped(null);
+    } else if (user) {
+      setTapped(null);
+      if (tapped.target) router.push(tapped.target);
+    } else if (!tapped.shown) {
+      setTapped({ ...tapped, shown: true });
+    }
+  }, [started, tapped, server, user]);
+
+  // "New message" (the server could not be reached): whoever opens the app sees what it was about.
+  const signedIn = started && !!user;
+  useEffect(() => {
+    if (!signedIn) return;
     const clear = () => void clearUnknownNotices().catch(() => undefined);
     clear();
     const subscription = AppState.addEventListener('change', (state) => state === 'active' && clear());
     return () => subscription.remove();
-  }, [started]);
+  }, [signedIn]);
 
   // A picture lies above the chat it is from: messages there still arrive in sight (Phase 139).
   const lastPath = useRef(pathname);
   if (pathname !== '/media') lastPath.current = pathname;
-  const place = placeOf(lastPath.current);
-  const openPrivate = privateChatAt(lastPath.current);
-  const now = useRef({ user, blocked, place, openPrivate, allowed: false, list: [] as readonly ConversationSummaryResponse[] });
-  now.current = { ...now.current, user, blocked, place, openPrivate, allowed: !!push && push !== 'off' };
+  const list = useRef<readonly ConversationSummaryResponse[]>([]);
+  const view = () =>
+    user && push && push !== 'off' ? { user, blocked, list: list.current, place: placeOf(lastPath.current), openPrivate: privateChatAt(lastPath.current) } : null;
+  const now = useRef(view);
+  now.current = view;
 
+  useEffect(() => (server && api && realtime ? showBanners(server, api, realtime, () => now.current()) : undefined), [server, api, realtime]);
+
+  // The number on the icon counts all servers.
   useEffect(() => {
-    if (!realtime) return;
-    const show = (make: (current: typeof now.current & { user: NonNullable<typeof user> }) => Banner | null) => {
-      const { user: me, allowed } = now.current;
-      if (!me || !allowed || AppState.currentState !== 'active') return;
-      const banner = make({ ...now.current, user: me });
-      if (!banner) return;
-      void Notifications.scheduleNotificationAsync({
-        identifier: banner.id,
-        content: { title: banner.title, body: banner.body, data: banner.data, sound: true, ...(banner.category ? { categoryIdentifier: banner.category } : {}) },
-        trigger: Platform.OS === 'android' ? { channelId } : null,
-      }).catch(() => undefined);
-    };
-    const offs = [
-      realtime.onMessage((type, event) => type === 'MessageCreated' && show((c) => messageBanner(event, c.list, c.user, c.blocked, c.place))),
-      realtime.onReminderDue((event) => show((c) => reminderBanner(event, c.user.preferences))),
-      realtime.onPrivateChat((event) => {
-        if (event.status !== 'invited') void dismissPrivate(event.chatId);
-        else if (api) {
-          void ruentis.privateChats(api).then(
-            (chats) => show((c) => privateInviteBanner(chats.find((x) => x.id === event.chatId), c.user.preferences, c.openPrivate)),
-            () => undefined,
-          );
-        }
-      }),
-      realtime.onPrivateMessage((event) => show((c) => privateMessageBanner(event, c.user, c.openPrivate))),
-      realtime.onSupportAssigned((event) => show((c) => supportBanner(event, c.user.preferences, c.place))),
-    ];
-    return () => offs.forEach((off) => off());
-  }, [realtime, api]);
+    if (!ready) return;
+    const show = () => setIconCount(unreadCounts.total());
+    show();
+    return unreadCounts.subscribe(show);
+  }, [ready]);
 
   // The chat list reloads whenever something is read or arrives, here or on another device.
   const userId = user?.id;
   useEffect(() => {
-    if (!userId) {
-      if (ready) setIconCount(0);
-      return;
-    }
-    const update = (list: readonly ConversationSummaryResponse[]) => {
-      now.current.list = list;
-      setIconCount(unreadTotal(list));
-      const read = new Map(list.map((c) => [c.id, c.lastReadSequence]));
-      void dismiss((m) => !m.threadRootId && (read.get(m.conversationId) ?? 0) >= m.sequence);
-    };
-    now.current.list = copy.list() ?? [];
-    return copy.onList(update);
-  }, [ready, userId, copy]);
+    if (!server || !userId) return;
+    list.current = copy.list() ?? [];
+    unreadCounts.set(server, unreadTotal(list.current));
+    return copy.onList((next) => {
+      list.current = next;
+      unreadCounts.set(server, unreadTotal(next));
+      dismissRead(server, next);
+    });
+  }, [server, userId, copy]);
 
   // Opening a chat, a thread or a support case takes away its notifications.
   useEffect(() => {
+    if (!server) return;
     const chat = privateChatAt(pathname);
-    if (chat) void dismissPrivate(chat);
+    if (chat) void dismissPrivate(server, chat);
     const place = placeOf(pathname);
-    if (place) void dismiss((m) => isAt(place, m), pathname.startsWith('/support/') ? place.conversationId : undefined);
-  }, [pathname]);
+    if (!place) return;
+    const openCase = pathname.startsWith('/support/') ? place.conversationId : null;
+    void dismissNotices(server, (data) => {
+      const target = openCase ? pushTarget((data as { url?: unknown } | null)?.url) : null;
+      const message = pushedMessage(data);
+      return (target?.pathname === '/support/[id]' && target.params.id === openCase) || (!!message && isAt(place, message));
+    });
+  }, [server, pathname]);
 
   return null;
 }
@@ -124,29 +129,4 @@ export function LiveNotifications() {
 /** Android counts the notifications itself, and setting 0 there would take all of them away. */
 function setIconCount(count: number): void {
   if (Platform.OS === 'ios') void Notifications.setBadgeCountAsync(count).catch(() => undefined);
-}
-
-async function dismiss(done: (message: PushedMessage) => boolean, openCase?: string): Promise<void> {
-  try {
-    for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
-      const message = pushedMessage(request.content.data);
-      const target = openCase ? pushTarget(request.content.data?.url) : null;
-      const about = target?.pathname === '/support/[id]' && target.params.id === openCase;
-      if (about || (message && done(message))) await Notifications.dismissNotificationAsync(request.identifier);
-    }
-  } catch {
-    // They stay until the person takes them away.
-  }
-}
-
-/** The app's own and the server's notifications about a private chat that was opened, answered or ended. */
-async function dismissPrivate(chatId: string): Promise<void> {
-  try {
-    for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
-      const target = pushTarget(request.content.data?.url);
-      if (target?.pathname === '/private/[id]' && target.params.id === chatId) await Notifications.dismissNotificationAsync(request.identifier);
-    }
-  } catch {
-    // They stay until the person takes them away.
-  }
 }

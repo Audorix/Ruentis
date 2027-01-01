@@ -36,16 +36,16 @@ internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, PhoneGate
         }
 
         return device.Platform == NativePushDevice.Ios
-            ? apns.SendAsync(settings.CurrentValue.Apns, device.Token, ForApple(payload), payload.Tag, payload.Lifetime, cancellationToken)
-            : fcm.SendAsync(settings.CurrentValue.Fcm, device.Token, ForGoogle(payload), payload.Tag, payload.Lifetime, cancellationToken);
+            ? apns.SendAsync(settings.CurrentValue.Apns, device.Token, ForApple(device, payload), payload.Tag, payload.Lifetime, cancellationToken)
+            : fcm.SendAsync(settings.CurrentValue.Fcm, device.Token, ForGoogle(device, payload), payload.Tag, payload.Lifetime, cancellationToken);
     }
 
-    private static Dictionary<string, string> ForGoogle(PushPayload payload)
+    private static Dictionary<string, string> ForGoogle(NativePushDevice device, PushPayload payload)
     {
         // Phase 138: only data, so that the app draws the notification: Android shows no buttons on
         // those that Firebase draws itself. "message" is the text; "badge" counts for this
         // notification, and phones that show a number on the icon add them up.
-        var data = Data(payload).ToDictionary(p => p.Key, p => Convert.ToString(p.Value, CultureInfo.InvariantCulture)!);
+        var data = Data(device, payload).ToDictionary(p => p.Key, p => Convert.ToString(p.Value, CultureInfo.InvariantCulture)!);
         data["title"] = payload.Title;
         data["message"] = payload.Body;
         data["channelId"] = "messages";
@@ -58,7 +58,7 @@ internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, PhoneGate
         return data;
     }
 
-    private static Dictionary<string, object> ForApple(PushPayload payload)
+    private static Dictionary<string, object> ForApple(NativePushDevice device, PushPayload payload)
     {
         var aps = new Dictionary<string, object>
         {
@@ -73,16 +73,25 @@ internal sealed class NativePushSender(FcmClient fcm, ApnsClient apns, PhoneGate
         }
 
         // On iPhones the app's library hands over only what is inside "body".
-        return new Dictionary<string, object> { ["aps"] = aps, ["body"] = Data(payload) };
+        return new Dictionary<string, object> { ["aps"] = aps, ["body"] = Data(device, payload) };
     }
 
     /// <summary>The buttons the app defines for messages (Phase 138): answer, and mark as read.</summary>
     private const string MessageCategory = "message";
 
+    /// <summary>As the app shortens it (src/phoneKey.ts).</summary>
+    private const int SourceLength = 16;
+
     /// <summary>What the app gets with a notification: where it leads and, for a message, which one it is about.</summary>
-    private static Dictionary<string, object> Data(PushPayload payload)
+    private static Dictionary<string, object> Data(NativePushDevice device, PushPayload payload)
     {
         var data = new Dictionary<string, object> { ["url"] = payload.Url, ["tag"] = payload.Tag };
+        if (device.KeyHash is { } hash)
+        {
+            // Phase 128: an app with several servers has another secret for each, so it knows whose notification this is.
+            data["source"] = hash[..SourceLength];
+        }
+
         if (payload.Message is { } message)
         {
             data["conversationId"] = message.ConversationId.ToString();

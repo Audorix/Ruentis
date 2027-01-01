@@ -204,6 +204,7 @@ export default function SettingsScreen() {
       <LinkButton title={profileTexts.title} onPress={() => router.push('/profile')} />
       <LinkButton title={accountTexts.password.title} onPress={() => router.push('/password')} />
       <LinkButton title={accountTexts.sessions.title} onPress={() => router.push('/devices')} />
+      <LinkButton title={t.servers.title} onPress={() => router.push('/servers')} />
       <LinkButton title={t.signOut} onPress={() => void signOut().then(() => router.replace('/sign-in'))} />
       <LinkButton title={deletionText('start')} onPress={() => router.push('/delete-account')} />
       {appVersion && <Text style={help}>{t.appVersion(appVersion)}</Text>}

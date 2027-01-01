@@ -5,7 +5,10 @@ import { AppState, BackHandler, Keyboard, Linking, Platform, ScrollView, Text, V
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CopyrightNotice, LinkButton, OutlineButton, PrimaryButton } from './components';
 import { shortDate, t } from './i18n';
+import { OtherServerLinks } from './ServerLinks';
 import { useSession } from './session';
+import { toStart } from './showServer';
+import { removeServer } from './signingOut';
 import { layout, usePalette } from './theme';
 import { storePage } from './versions';
 
@@ -31,7 +34,7 @@ export function VersionGate({ children }: { children: ReactNode }) {
 }
 
 function Stopped({ app, needs }: { app: boolean; needs: string }) {
-  const { server, user, appVersion, brandingRemoved, reloadConfig, signOut, forgetServer } = useSession();
+  const { server, user, appVersion, brandingRemoved, reloadConfig, signOut, ended } = useSession();
   const palette = usePalette();
   const [busy, setBusy] = useState(false);
 
@@ -66,17 +69,24 @@ function Stopped({ app, needs }: { app: boolean; needs: string }) {
         <Text style={text}>{app ? t.appTooOld(host, needs, appVersion ?? '') : t.serverTooOld(host, needs)}</Text>
         {app && !store && <Text style={text}>{t.updateInStore}</Text>}
         {app && <Text style={{ color: palette.muted }}>{t.updateElsewhere}</Text>}
-        {user && <Text style={{ color: palette.muted }}>{t.unsentKept}</Text>}
+        {(user || ended) && <Text style={{ color: palette.muted }}>{t.unsentKept}</Text>}
         {app && store && <PrimaryButton title={t.updateApp} onPress={() => void Linking.openURL(store).catch(() => undefined)} />}
         {app && store ? (
           <OutlineButton title={t.checkAgain} disabled={busy} onPress={() => void again()} />
         ) : (
           <PrimaryButton title={t.checkAgain} busy={busy} onPress={() => void again()} />
         )}
-        {user ? (
+        <OtherServerLinks />
+        {user || ended ? (
           <LinkButton title={t.signOut} onPress={() => void signOut()} />
         ) : (
-          <LinkButton title={t.changeServer} onPress={() => void forgetServer().then(() => router.replace('/server'))} />
+          <LinkButton
+            title={t.changeServer}
+            onPress={() => {
+              if (server) removeServer(server);
+              toStart();
+            }}
+          />
         )}
       </ScrollView>
       <CopyrightNotice hidden={brandingRemoved} />

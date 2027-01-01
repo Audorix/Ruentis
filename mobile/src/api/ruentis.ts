@@ -361,7 +361,8 @@ export const ruentis = {
   needsReply: async (api: ApiClient) => (await api.get<AwaitingReplyItemResponse[]>('/api/v1/activity/needs-reply')) ?? [],
 
   // Push to this phone (Phase 74).
-  pushPlatforms: async (api: ApiClient) => (await api.get<NativePushConfigurationResponse>('/api/v1/notifications/devices'))?.platforms ?? [],
+  pushConfiguration: async (api: ApiClient): Promise<NativePushConfigurationResponse> =>
+    (await api.get<NativePushConfigurationResponse>('/api/v1/notifications/devices')) ?? { platforms: [], gatewayServer: null },
 
   registerDevice: (api: ApiClient, platform: 'android' | 'ios', token: string, key?: string) =>
     api.send('POST', '/api/v1/notifications/devices', { platform, token, ...(key ? { key } : {}) }),

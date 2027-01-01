@@ -23339,7 +23339,8 @@
       },
       "NativePushConfigurationResponse": {
         "required": [
-          "platforms"
+          "platforms",
+          "gatewayServer"
         ],
         "type": "object",
         "properties": {
@@ -23348,6 +23349,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "gatewayServer": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -1,4 +1,4 @@
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,14 +7,20 @@ import { normalizeServerAddress } from '@/api/serverAddress';
 import { CopyrightNotice, ErrorText, Field, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
 import { Logo } from '@/Logo';
+import { cannotAdd } from '@/serverRules';
+import { servers, useServers } from '@/servers';
 import { useSession } from '@/session';
+import { showServer } from '@/showServer';
 import { layout, usePalette } from '@/theme';
 
-/** First start: which Ruentis server to use (self-hosted, so there is no default). */
+/** Which Ruentis server to use (self-hosted, so there is no default): at the first start, or one more (Phase 128). */
 export default function ServerScreen() {
-  const { server, chooseServer } = useSession();
+  const { server, brandingRemoved } = useSession();
   const palette = usePalette();
-  const [address, setAddress] = useState(server ?? '');
+  const { servers: saved } = useServers();
+  const adding = saved.some((s) => s.used);
+  // An address nobody signed in on yet may only need a correction.
+  const [address, setAddress] = useState(() => (server && !servers.find(server)?.used ? server : ''));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -24,12 +30,16 @@ export default function ServerScreen() {
       setError(t.serverInvalid);
       return;
     }
+    const problem = cannotAdd(normalized);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await checkServer(normalized);
-      await chooseServer(normalized);
-      router.replace('/sign-in');
+      if (!servers.find(normalized)) await checkServer(normalized);
+      showServer(normalized);
     } catch {
       setError(t.serverNotFound);
     } finally {
@@ -39,11 +49,11 @@ export default function ServerScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={layout.screen}>
-      <Stack.Screen options={{ title: t.appName }} />
+      <Stack.Screen options={{ title: adding ? t.servers.add : t.appName }} />
       <View style={layout.form}>
-        <Logo />
+        {!adding && <Logo />}
         <Text accessibilityRole="header" style={[layout.title, { color: palette.text }]}>
-          {t.serverTitle}
+          {adding ? t.servers.addTitle : t.serverTitle}
         </Text>
         <Text style={{ color: palette.muted }}>{t.serverHelp}</Text>
         <Field
@@ -63,7 +73,7 @@ export default function ServerScreen() {
       </View>
       <View style={{ flex: 1 }} />
       <SafeAreaView edges={['bottom']}>
-        <CopyrightNotice />
+        <CopyrightNotice hidden={brandingRemoved} />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );

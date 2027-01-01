@@ -50,7 +50,8 @@ internal static class NotificationSetup
 
         // Phase 74: phones running the Ruentis app.
         var devices = v1.MapGroup("/notifications/devices").RequireAuthorization().WithTags("Notifications");
-        devices.MapGet(string.Empty, (NotificationService notifications) => TypedResults.Ok(new NativePushConfigurationResponse(notifications.NativePlatforms())))
+        devices.MapGet(string.Empty, async (NotificationService notifications, IPhoneGateway gateway, CancellationToken ct) =>
+                TypedResults.Ok(new NativePushConfigurationResponse(notifications.NativePlatforms(), await gateway.FindServerIdAsync(ct))))
             .WithSummary("The phone platforms this server can push to (android, ios).");
         devices.MapPost(string.Empty, async (NativePushDeviceRequest request, HttpContext http, NotificationService notifications, CancellationToken ct) =>
         {

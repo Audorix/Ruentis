@@ -290,6 +290,9 @@ public interface IPhoneGateway
     Task<PhoneNotice?> ReadAsync(string? id, string? key, CancellationToken cancellationToken);
 
     Task<PhoneGatewayStatus> GetStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>This server's number at the gateway, which stands in its notifications; null when it does not use the gateway or is not registered yet.</summary>
+    Task<string?> FindServerIdAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>What a phone shows for a notification from the gateway.</summary>

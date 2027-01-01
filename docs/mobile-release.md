@@ -207,6 +207,8 @@ Testing tracks can start without these. The public stores cannot:
 
 - [ ] Fresh install: enter the server address, sign in, sign out, sign in again.
 - [ ] Scan the QR code on a server's `/get-app` page with the phone's camera: with the app, without it, and while signed in on another server.
+- [ ] Use two servers with different host names: switch, write drafts on both, get notifications from both with the app open and closed, tap
+      the one from the server that is not open, and remove one. On an iPhone, try it with the push gateway as well.
 - [ ] Sign in with each provider the server offers, and with an organization; cancel once; reset a password; create an
       account and delete it in the app.
 - [ ] Against the oldest server the app still works with: sign in, write, open every screen. An older one shows the page about

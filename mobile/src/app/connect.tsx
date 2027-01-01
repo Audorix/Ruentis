@@ -6,7 +6,10 @@ import { checkServer } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
 import { shownServer, usableServer } from '@/serverLink';
+import { cannotAdd } from '@/serverRules';
+import { isSignedIn, useServers } from '@/servers';
 import { useSession } from '@/session';
+import { showServer } from '@/showServer';
 import { layout, usePalette } from '@/theme';
 
 /** Back to where the person was, or to the app's first screen when the link started the app. */
@@ -27,15 +30,19 @@ export default function ConnectScreen() {
 }
 
 function Offer({ offered }: { offered: string | null }) {
-  const { ready, server, user, signOut, chooseServer, brandingRemoved } = useSession();
+  const { ready, server, brandingRemoved } = useSession();
+  const { servers: saved } = useServers();
   const palette = usePalette();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // The app uses this server already: nothing to ask.
-  const known = ready && !busy && !!offered && offered === server;
+  const known = ready && !busy && !!offered && saved.some((s) => s.address === offered);
   useEffect(() => {
-    if (known) leave();
+    if (!known || !offered) return;
+    if (offered === server) leave();
+    else showServer(offered);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [known]);
   const shown = useRef(true);
   useEffect(() => {
@@ -47,10 +54,14 @@ function Offer({ offered }: { offered: string | null }) {
 
   const connect = async () => {
     if (!offered) return;
+    const problem = cannotAdd(offered);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      // Before signing out: a wrong address must not cost the session.
       await checkServer(offered);
       // Left meanwhile, or another link came: that answer no longer counts.
       if (!shown.current) return;
@@ -59,10 +70,7 @@ function Offer({ offered }: { offered: string | null }) {
       setBusy(false);
       return;
     }
-    if (user) await signOut();
-    await chooseServer(offered);
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/sign-in');
+    showServer(offered);
   };
 
   const text = { color: palette.text, fontSize: 16, lineHeight: 23 };
@@ -81,9 +89,9 @@ function Offer({ offered }: { offered: string | null }) {
               </Text>
               <Text style={text}>{t.connect.text}</Text>
               {offered.startsWith('http://') && <Text style={text}>{t.connect.unprotected}</Text>}
-              {user && server && <Text style={text}>{t.connect.signedIn(shownServer(server))}</Text>}
+              {server && saved.some(isSignedIn) && <Text style={text}>{t.connect.others}</Text>}
               {error && <ErrorText>{error}</ErrorText>}
-              <PrimaryButton title={user ? t.connect.switch : t.connect.connect} busy={busy} onPress={() => void connect()} />
+              <PrimaryButton title={t.connect.connect} busy={busy} onPress={() => void connect()} />
             </>
           ) : (
             <Text style={text}>{t.connect.invalid}</Text>

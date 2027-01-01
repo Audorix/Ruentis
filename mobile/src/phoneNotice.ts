@@ -3,7 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { userAgent } from './api/client';
 import { t } from './i18n';
 import { channelId, messageCategory } from './notificationActions';
-import { readPhoneKey } from './phoneKey';
+import { gatewayNumber, serverLine } from './noticeServer';
+import { readPhoneKeys, type PhoneKey } from './phoneKey';
 
 /** A notification from the push gateway: only the number of the server there, and its own. */
 export function noticeId(data: unknown): string | null {
@@ -14,11 +15,31 @@ export function noticeId(data: unknown): string | null {
 
 const unknownNotice = 'ruentis-new';
 
-type Fetched = PhoneNotificationResponse | 'nothing' | 'unreachable';
+type Fetched = { server: string; notice: PhoneNotificationResponse } | 'nothing' | 'unreachable';
 
-async function fetchNotice(id: string, attempts: number, pauseMs: number): Promise<Fetched> {
-  const saved = await readPhoneKey();
-  if (!saved) return 'nothing'; // signed out, or switched off on this phone
+/**
+ * Asks the server the notification names. While the phone does not know that number, it asks each of its servers with
+ * the secret it has for that one (Phase 128): only the right one has an answer.
+ */
+async function fetchNotice(id: string, number: string | null, attempts: number, pauseMs: number): Promise<Fetched> {
+  const keys = await readPhoneKeys();
+  const named = keys.filter((k) => number && k.gateway === number);
+  const asked = named.length > 0 ? named : keys;
+  return new Promise((resolve) => {
+    let left = asked.length;
+    let none: Fetched = 'nothing';
+    if (left === 0) resolve(none); // signed out, or switched off on this phone
+    for (const key of asked) {
+      void fetchFrom(key, id, attempts, pauseMs).then((answer) => {
+        if (typeof answer === 'object') resolve(answer);
+        if (answer === 'unreachable') none = answer;
+        if (--left === 0) resolve(none);
+      });
+    }
+  });
+}
+
+async function fetchFrom(saved: PhoneKey, id: string, attempts: number, pauseMs: number): Promise<Fetched> {
   for (let attempt = 1; ; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -32,7 +53,7 @@ async function fetchNotice(id: string, attempts: number, pauseMs: number): Promi
       if (response.status === 404) return 'nothing';
       if (response.ok) {
         const notice = (await response.json()) as Partial<PhoneNotificationResponse>;
-        if (typeof notice.title === 'string' && typeof notice.body === 'string' && typeof notice.tag === 'string') return notice as PhoneNotificationResponse;
+        if (typeof notice.title === 'string' && typeof notice.body === 'string' && typeof notice.tag === 'string') return { server: saved.server, notice: notice as PhoneNotificationResponse };
       }
     } catch {
       // No connection, or the answer of something else, such as a Wi-Fi sign-in page.
@@ -48,24 +69,32 @@ async function fetchNotice(id: string, attempts: number, pauseMs: number): Promi
 const newest = new Map<string, number>();
 
 /** Android: completes a notification from the gateway and shows it. "New message" when the server cannot be reached. */
-export async function showNotice(id: string, attempts = 2, pauseMs = 2000): Promise<void> {
-  const notice = await fetchNotice(id, attempts, pauseMs);
-  if (notice === 'nothing') return;
-  if (notice === 'unreachable') {
-    await Notifications.scheduleNotificationAsync({ identifier: unknownNotice, content: { title: 'Ruentis', body: t.newMessage }, trigger: { channelId } });
+export async function showNotice(data: unknown, attempts = 2, pauseMs = 2000): Promise<void> {
+  const id = noticeId(data);
+  if (!id) return;
+  const number = gatewayNumber(data);
+  const fetched = await fetchNotice(id, number, attempts, pauseMs);
+  if (fetched === 'nothing') return;
+  if (fetched === 'unreachable') {
+    const server = (await readPhoneKeys()).find((k) => number && k.gateway === number)?.server;
+    const content = { title: 'Ruentis', body: t.newMessage, ...(server ? { ...serverLine(server), data: { address: server } } : {}) };
+    await Notifications.scheduleNotificationAsync({ identifier: unknownNotice, content, trigger: { channelId } });
     return;
   }
+  const { server, notice } = fetched;
   const { title, body, url, tag, conversationId, sequence, threadRootId, unread } = notice;
   if (sequence) {
-    if ((newest.get(tag) ?? 0) > sequence) return;
-    newest.set(tag, sequence);
+    const key = `${server}|${tag}`;
+    if ((newest.get(key) ?? 0) > sequence) return;
+    newest.set(key, sequence);
   }
   await Notifications.scheduleNotificationAsync({
     identifier: tag,
     content: {
       title,
+      ...serverLine(server),
       body,
-      data: { url, tag, ...(conversationId && sequence ? { conversationId, sequence, ...(threadRootId ? { threadRootId } : {}) } : {}) },
+      data: { address: server, url, tag, ...(conversationId && sequence ? { conversationId, sequence, ...(threadRootId ? { threadRootId } : {}) } : {}) },
       ...(conversationId ? { categoryIdentifier: messageCategory, badge: Math.max(1, unread ?? 1) } : {}),
     },
     trigger: { channelId },

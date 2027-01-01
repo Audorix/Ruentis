@@ -7,12 +7,20 @@ import { browserProviders, emailDomain, offersPasskeys, openServerPage, passkeyP
 import { CopyrightNotice, ErrorText, Field, LinkButton, OutlineButton, PrimaryButton, SwitchRow } from '@/components';
 import { errorText, passkeySignInText, providerText, rememberDeviceText, signInText, t, twoStepTexts } from '@/i18n';
 import { Logo } from '@/Logo';
+import { useServers } from '@/servers';
 import { useSession } from '@/session';
 import { layout, usePalette } from '@/theme';
 import { afterFailure } from '@/twoStep';
 
+/** Each server has a form of its own: nothing typed for one may go to another. */
 export default function SignInScreen() {
-  const { api, server, user, config, signIn, signInWithBrowser, browserError, forgetServer, ended, brandingRemoved } = useSession();
+  const { server } = useSession();
+  return <SignInForm key={server} />;
+}
+
+function SignInForm() {
+  const { servers: saved } = useServers();
+  const { api, server, user, config, signIn, signInWithBrowser, browserError, ended, brandingRemoved } = useSession();
   const palette = usePalette();
   const [email, setEmail] = useState(ended?.email ?? '');
   const [password, setPassword] = useState('');
@@ -180,12 +188,12 @@ export default function SignInScreen() {
         {api && config?.registrationEnabled && (
           <LinkButton title={signInText('createAccount')} onPress={() => void run('browser', () => openServerPage(api, '/register'))} />
         )}
-        <LinkButton
-          title={t.changeServer}
-          onPress={() => {
-            void forgetServer().then(() => router.replace('/server'));
-          }}
-        />
+        {/* An address nobody signed in on yet can be corrected; the others are in the list. */}
+        {saved.length > 1 || saved[0]?.used ? (
+          <LinkButton title={t.servers.title} onPress={() => router.push('/servers')} />
+        ) : (
+          <LinkButton title={t.changeServer} onPress={() => router.replace('/server')} />
+        )}
       </ScrollView>
       <SafeAreaView edges={['bottom']}>
         <CopyrightNotice hidden={brandingRemoved} />

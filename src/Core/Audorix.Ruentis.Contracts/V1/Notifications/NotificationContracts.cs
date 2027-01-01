@@ -13,7 +13,8 @@ public sealed record PushUnsubscribeRequest(string? Endpoint);
 
 /// <summary>Phase 74: what the server can push to phones.</summary>
 /// <param name="Platforms"><c>android</c> and/or <c>ios</c>: the platforms this server has push credentials for (empty when push is off).</param>
-public sealed record NativePushConfigurationResponse(IReadOnlyList<string> Platforms);
+/// <param name="GatewayServer">Phase 128: this server's number at the push gateway, which stands in its notifications. An app with several servers knows by it which one to ask.</param>
+public sealed record NativePushConfigurationResponse(IReadOnlyList<string> Platforms, string? GatewayServer);
 
 /// <summary>Phase 74: a phone running the Ruentis app.</summary>
 /// <param name="Platform"><c>android</c> (Firebase Cloud Messaging) or <c>ios</c> (Apple Push Notification service).</param>

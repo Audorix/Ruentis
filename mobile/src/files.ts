@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import type { ApiClient } from '@/api/client';
 import { ruentis, type LocalFile } from '@/api/ruentis';
+import { shortHash } from '@/localStore';
 import { stampedName } from '@/mediaRules';
 
 /** "2.4 MB" style sizes, in the device language's number format. */
@@ -91,10 +92,14 @@ export async function pickDocuments(): Promise<LocalFile[]> {
   }));
 }
 
-/** Erases every file opened, taken or recorded on this phone (after signing out, or when the session ended). */
-export function clearDownloads(): void {
-  // The last two are where the camera, the photo picker and the recorder keep their files.
-  for (const name of ['attachments', 'ImagePicker', 'Audio']) eraseFolder(name);
+/** Erases every file opened from this server (after signing out, or when the session ended). */
+export function clearDownloads(server: string): void {
+  eraseFolder('attachments', shortHash(server));
+}
+
+/** Erases what was taken, picked or recorded for a message: where the camera, the photo picker and the recorder keep their files. */
+export function clearTaken(): void {
+  for (const name of ['ImagePicker', 'Audio']) eraseFolder(name);
 }
 
 /** Phase 144: the files opened from one private chat, or from all of them. */
@@ -136,7 +141,7 @@ export function downloadFile(api: ApiClient, file: OpenableFile): Promise<string
 }
 
 async function fetchFile(api: ApiClient, file: OpenableFile): Promise<string> {
-  const folder = new Directory(Paths.cache, ...(file.privateChat ? [...privateFolder, file.privateChat] : ['attachments']), file.id);
+  const folder = new Directory(Paths.cache, ...(file.privateChat ? [...privateFolder, file.privateChat] : ['attachments', shortHash(api.baseUrl)]), file.id);
   if (!folder.exists) folder.create({ intermediates: true });
   const local = new File(folder, safeFileName(file.fileName));
   if (local.exists) {

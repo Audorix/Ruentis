@@ -91,6 +91,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Connect the app without typing (Phase 127).** The sign-in page and **My profile** lead to a page with a QR code and an **Open in the app**
   button that give the mobile app this server's address. The app asks before it connects. The mobile app needs a new build, and the link opens
   it directly once `ruentis.app` is set up for the published app. See [the guide](docs/mobile.md#connect-without-typing).
+- **Several servers in the mobile app (Phase 128).** Add, switch and remove servers, up to 10. Each keeps its own sign-in, drafts and unsent
+  messages, and notifications arrive from all of them. The mobile app needs a new build; update the servers too, so that their notifications
+  say where they are from. See [the guide](docs/mobile.md#several-servers) and [Phase 128](docs/releases/phase-128-several-servers.md).
 
 ### Security
 

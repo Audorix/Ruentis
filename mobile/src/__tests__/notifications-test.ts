@@ -8,7 +8,7 @@ import { answerNotification, pushedMessage } from '../notificationActions';
 import { Outbox } from '../outbox';
 
 jest.mock('expo-file-system', () => ({}));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined, getItemAsync: async () => null }));
 jest.mock('expo-notifications', () => ({
   dismissNotificationAsync: jest.fn(() => Promise.resolve()),
   scheduleNotificationAsync: jest.fn(() => Promise.resolve('')),
@@ -133,7 +133,10 @@ describe('notification buttons (Phase 138)', () => {
     await answerNotification(press('read', data), s.who);
     await answerNotification(press('expo.modules.notifications.actions.DEFAULT', data), s.who);
     expect(s.calls.map((c) => c.path)).toEqual(['c1/read']);
-    await answerNotification(press('reply', data, 'Hi'), () => Promise.resolve(null));
+    // For the person on its own server (Phase 128).
+    const who = jest.fn(() => Promise.resolve(null));
+    await answerNotification(press('reply', { ...data, address: 'https://b' }, 'Hi'), who);
+    expect(who).toHaveBeenCalledWith('https://b');
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({ content: expect.objectContaining({ body: expect.stringContaining('signed out') }) }));
   });
 });

@@ -4,6 +4,7 @@ import { AppState, BackHandler, Keyboard, Linking, ScrollView, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CopyrightNotice, LinkButton, OutlineButton, PrimaryButton } from './components';
 import { t } from './i18n';
+import { OtherServerLinks } from './ServerLinks';
 import { useSession } from './session';
 import { layout, usePalette } from './theme';
 import { heldBackText, noticeText } from './twoStep';
@@ -74,6 +75,7 @@ function Held() {
             <LinkButton title={t.signOut} onPress={() => void signOut()} />
           </>
         )}
+        <OtherServerLinks />
         <Text style={{ color: palette.muted }}>{t.unsentKept}</Text>
       </ScrollView>
       <CopyrightNotice hidden={brandingRemoved} />
