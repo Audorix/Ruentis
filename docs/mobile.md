@@ -47,6 +47,24 @@ Good to know:
 - A server that sends with its own credentials and is older than this version does not say that a notification is from it. Tapping
   such a notification opens the chat on the open server. Update the server to end that.
 
+## Links to messages and invitations
+
+Links open in the app on whichever server they belong to (Phase 129).
+
+- **On a phone,** open a link to a message, a chat or your invitations in the browser. Above the page, or above the sign-in form, it says
+  **Open in the app**. **Stay in the browser** hides that in this browser from then on. Computers and the installed web app do not show it.
+- **In the app,** the link goes straight to the message, switching servers if needed. If the app does not know the server, it first asks
+  whether to connect, then you sign in, and then the message opens.
+- **In a chat in the app,** tapping a link to one of the servers you are signed in on stays in the app.
+- **Copy a link** to a message from its menu, on the web or in the app.
+- **Invitations:** Ruentis sends no email about them. Choose **Copy invitation link** under the open invitations of an organization or a partner
+  room, and send it to the people you invited. It is the same link for everyone and no secret: each person sees only the invitations for the
+  address they are signed in with.
+
+A link gives nobody access: without it, the app says that you cannot open that conversation. Links to private chats are not offered, because
+opening one is already an answer to its invitation. As with the QR code, `ruentis.app` learns neither the server nor the message. The offer
+needs a server with `https://`.
+
 ## What the app does
 
 What the first version does (Release 3, Phase 63):

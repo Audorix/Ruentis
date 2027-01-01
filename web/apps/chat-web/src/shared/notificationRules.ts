@@ -57,3 +57,12 @@ export function isQuietNow(quiet: QuietHours | undefined, now: Date = new Date()
   if (Number.isNaN(local)) local = now.getHours() * 60 + now.getMinutes();
   return start < end ? local >= start && local < end : local >= start || local < end;
 }
+
+/**
+ * Phase 18: a link that opens the conversation at a message (and, for a reply kept in its thread,
+ * the thread).
+ */
+export function messageHref(conversationId: string, entry: Pick<ConversationEntryResponse, 'id' | 'threadRootId' | 'shownInConversation'>): string {
+  const target = entry.threadRootId && !entry.shownInConversation ? `&thread=${encodeURIComponent(entry.threadRootId)}` : '';
+  return `/conversations?id=${encodeURIComponent(conversationId)}&message=${encodeURIComponent(entry.id)}${target}`;
+}

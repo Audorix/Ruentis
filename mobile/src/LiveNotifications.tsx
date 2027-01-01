@@ -2,15 +2,16 @@ import { unreadTotal } from '@shared/notificationRules';
 import type { ConversationSummaryResponse } from '@contracts';
 import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { isAt, placeOf } from './banners';
+import { setOpening, useOpening } from './linkTarget';
 import { dismissPrivate, dismissRead, showBanners } from './liveBanners';
 import { answerNotification, isAction, pushedMessage } from './notificationActions';
 import { dismissNotices, noticeServer } from './noticeServer';
 import { clearUnknownNotices } from './phoneNotice';
 import { privateChatAt } from './privateChats';
-import { pushTarget, type PushTarget } from './push';
+import { pushTarget } from './push';
 import { servers } from './servers';
 import { useSession } from './session';
 import { showServer } from './showServer';
@@ -18,7 +19,7 @@ import { unreadCounts } from './unread';
 
 /**
  * Notifications while the app runs (Phases 74 and 138): opens what a tapped one is about, on its own server
- * (Phase 128), shows messages of other chats, keeps the number on the icon, and takes away those already read.
+ * (Phase 128), or a link (Phase 129), shows messages of other chats, keeps the number on the icon, and takes away those already read.
  */
 export function LiveNotifications() {
   const { ready, server, api, user, realtime, copy, blocked, push } = useSession();
@@ -28,8 +29,9 @@ export function LiveNotifications() {
   // The start screen then leads to the chat list, which would take the place of anything opened before it.
   const handled = useRef(new Set<string>());
   const started = ready && pathname !== '/';
-  /** What was tapped. It waits until its server is open and somebody is signed in there. */
-  const [tapped, setTapped] = useState<{ server: string; target: PushTarget | null; shown?: boolean } | null>(null);
+  const tapped = useOpening();
+  // These pages are about to lead to the chat list, which would take the place of what opens before.
+  const settled = started && pathname !== '/sign-in' && pathname !== '/connect';
   useEffect(() => {
     if (!started) return;
     const open = async (response: Notifications.NotificationResponse | null) => {
@@ -45,7 +47,7 @@ export function LiveNotifications() {
       }
       const from = await noticeServer(request.content.data);
       // Its server may have been removed since.
-      if (from && servers.find(from)) setTapped({ server: from, target: pushTarget(request.content.data?.url) });
+      if (from && servers.find(from)) setOpening({ server: from, target: pushTarget(request.content.data?.url) });
     };
     void Notifications.getLastNotificationResponseAsync().then(open, () => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => void open(response));
@@ -57,14 +59,15 @@ export function LiveNotifications() {
     if (tapped.server !== server) {
       // Switched away again without signing in there: it is over.
       if (!tapped.shown && servers.find(tapped.server)) showServer(tapped.server);
-      else setTapped(null);
+      else setOpening(null);
     } else if (user) {
-      setTapped(null);
+      if (!settled) return;
+      setOpening(null);
       if (tapped.target) router.push(tapped.target);
     } else if (!tapped.shown) {
-      setTapped({ ...tapped, shown: true });
+      setOpening({ ...tapped, shown: true });
     }
-  }, [started, tapped, server, user]);
+  }, [started, settled, tapped, server, user]);
 
   // "New message" (the server could not be reached): whoever opens the app sees what it was about.
   const signedIn = started && !!user;

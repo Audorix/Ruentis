@@ -469,6 +469,8 @@
     "role": "Rol",
     "sendInvite": "Enviar invitación",
     "invited": "Invitación creada.",
+    "invitationLinkHint": "No se envía ningún correo. Envíe este enlace a las personas que ha invitado: les muestra su invitación, en el navegador o en la aplicación.",
+    "copyInvitationLink": "Copiar enlace de invitación",
     "pendingInvitations": "Invitaciones pendientes",
     "revoke": "Revocar",
     "workspaces": "Espacios de trabajo",
@@ -2433,6 +2435,8 @@
     "openTitle": "¿Ya está en el teléfono?",
     "openText": "Abra la aplicación con este botón.",
     "open": "Abrir en la aplicación",
+    "offer": "Esto también se abre en la aplicación Ruentis.",
+    "stay": "Seguir en el navegador",
     "confirm": "Antes de iniciar sesión, la aplicación pregunta si este es el servidor correcto. Compruebe que muestre",
     "without": "Si no tiene la aplicación, el código y el botón llevan a ruentis.app, que indica dónde obtenerla.",
     "needsHttps": "La aplicación de las tiendas solo se conecta a direcciones que empiezan por https://. Consulte a quien administra este servidor."

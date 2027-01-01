@@ -469,6 +469,8 @@
     "role": "Role",
     "sendInvite": "Send invitation",
     "invited": "Invitation created.",
+    "invitationLinkHint": "No email is sent. Send this link to the people you invited: it shows them their invitation, in the browser or in the app.",
+    "copyInvitationLink": "Copy invitation link",
     "pendingInvitations": "Pending invitations",
     "revoke": "Revoke",
     "workspaces": "Workspaces",
@@ -2433,6 +2435,8 @@
     "openTitle": "Already on your phone?",
     "openText": "Open the app with this button.",
     "open": "Open in the app",
+    "offer": "This also opens in the Ruentis app.",
+    "stay": "Stay in the browser",
     "confirm": "Before you sign in, the app asks whether this is the right server. Check that it shows",
     "without": "Without the app, the code and the button lead to ruentis.app, which says where to get it.",
     "needsHttps": "The app from the app stores connects only to addresses that start with https://. Ask the person who runs this server."

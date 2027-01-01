@@ -94,6 +94,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Several servers in the mobile app (Phase 128).** Add, switch and remove servers, up to 10. Each keeps its own sign-in, drafts and unsent
   messages, and notifications arrive from all of them. The mobile app needs a new build; update the servers too, so that their notifications
   say where they are from. See [the guide](docs/mobile.md#several-servers) and [Phase 128](docs/releases/phase-128-several-servers.md).
+- **Links open in the mobile app (Phase 129).** Opened on a phone, a link to a message or an invitation offers **Open in the app**, which goes
+  straight to it on the right server. **Copy invitation link** gives you something to send to the people you invite. The app copies links to
+  messages too, and opens those to your servers itself. The mobile app needs a new build.
+  See [the guide](docs/mobile.md#links-to-messages-and-invitations) and [Phase 129](docs/releases/phase-129-links-into-the-app.md).
 
 ### Security
 

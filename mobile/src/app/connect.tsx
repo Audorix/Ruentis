@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { checkServer } from '@/api/ruentis';
 import { CopyrightNotice, ErrorText, LinkButton, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
+import { linkTarget, setOpening } from '@/linkTarget';
 import { shownServer, usableServer } from '@/serverLink';
 import { cannotAdd } from '@/serverRules';
 import { isSignedIn, useServers } from '@/servers';
@@ -23,13 +24,15 @@ function leave() {
  * in full and nothing is sent to it before the person agrees.
  */
 export default function ConnectScreen() {
-  const params = useLocalSearchParams<{ server?: string }>();
+  const params = useLocalSearchParams<{ server?: string; to?: string }>();
   const offered = usableServer(typeof params.server === 'string' ? params.server : '');
+  const to = typeof params.to === 'string' ? params.to : '';
   // Another link while this page is open starts it anew.
-  return <Offer key={offered} offered={offered} />;
+  return <Offer key={`${offered} ${to}`} offered={offered} to={to} />;
 }
 
-function Offer({ offered }: { offered: string | null }) {
+function Offer({ offered, to }: { offered: string | null; to: string }) {
+  const target = linkTarget(to);
   const { ready, server, brandingRemoved } = useSession();
   const { servers: saved } = useServers();
   const palette = usePalette();
@@ -42,6 +45,7 @@ function Offer({ offered }: { offered: string | null }) {
     if (!known || !offered) return;
     if (offered === server) leave();
     else showServer(offered);
+    if (target) setOpening({ server: offered, target });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [known]);
   const shown = useRef(true);
@@ -71,6 +75,7 @@ function Offer({ offered }: { offered: string | null }) {
       return;
     }
     showServer(offered);
+    if (target) setOpening({ server: offered, target });
   };
 
   const text = { color: palette.text, fontSize: 16, lineHeight: 23 };
@@ -90,6 +95,7 @@ function Offer({ offered }: { offered: string | null }) {
               <Text style={text}>{t.connect.text}</Text>
               {offered.startsWith('http://') && <Text style={text}>{t.connect.unprotected}</Text>}
               {server && saved.some(isSignedIn) && <Text style={text}>{t.connect.others}</Text>}
+              {target && <Text style={text}>{target.pathname === '/invitations' ? t.connect.thenInvitations : t.connect.thenChat}</Text>}
               {error && <ErrorText>{error}</ErrorText>}
               <PrimaryButton title={t.connect.connect} busy={busy} onPress={() => void connect()} />
             </>

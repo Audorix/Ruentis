@@ -33,10 +33,13 @@ export function listenForInstallPrompt(): void {
 
 export type InstallState = 'installed' | 'available' | 'ios' | 'unavailable';
 
+/** Whether this is the installed web app, not a browser tab. */
+export const isStandalone = (): boolean =>
+  window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
 function currentState(): InstallState {
   if (typeof window === 'undefined') return 'unavailable';
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (standalone) return 'installed';
+  if (isStandalone()) return 'installed';
   if (deferred) return 'available';
   // iPhone and iPad have no install prompt: the person uses Share > Add to Home Screen.
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return 'ios';

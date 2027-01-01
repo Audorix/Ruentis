@@ -209,14 +209,8 @@ export function GroupDetails({
   );
 }
 
-/**
- * Phase 18: a link that opens the conversation at a message (and, for a reply kept in its thread,
- * the thread).
- */
-export function messageHref(conversationId: string, entry: Pick<ConversationEntryResponse, 'id' | 'threadRootId' | 'shownInConversation'>): string {
-  const target = entry.threadRootId && !entry.shownInConversation ? `&thread=${encodeURIComponent(entry.threadRootId)}` : '';
-  return `/conversations?id=${encodeURIComponent(conversationId)}&message=${encodeURIComponent(entry.id)}${target}`;
-}
+export { messageHref } from '../../shared/notificationRules';
+
 
 /** One readable line per history entry. Names come from the API; missing accounts show as "someone". */
 /** The product something was imported from (Phases 80 and 168). */

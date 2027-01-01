@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { navigate, useLocation } from '../../app/router';
@@ -9,6 +9,7 @@ import { Avatar } from '../../shared/components/Avatar';
 import { Field, FormAlert } from '../../shared/components/Field';
 import { errorMessage, fieldErrors } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
+import { loadTextSections } from '../../i18n/i18n';
 import { listOrganizations } from '../organizations/organizationsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 import * as api from './conversationsApi';
@@ -20,6 +21,9 @@ import { ConversationView } from './ConversationView';
 
 export { describeEntry } from './conversationParts';
 
+/** For phones only: neither it nor its texts are in the up-front download. */
+const OpenInApp = lazy(async () => ({ default: (await Promise.all([import('../getapp/OpenInApp'), loadTextSections('pages')]))[0].OpenInApp }));
+
 const pageSize = 50;
 const maxPageSize = 200; // the server's largest page
 
@@ -27,6 +31,7 @@ const maxPageSize = 200; // the server's largest page
 export function ConversationsPage() {
   return (
     <RequireUser>
+      {navigator.maxTouchPoints > 0 && <Suspense fallback={null}><OpenInApp /></Suspense>}
       <div className="cx-conversations-host">
         <Conversations />
       </div>

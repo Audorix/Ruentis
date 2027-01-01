@@ -17,6 +17,7 @@ import { errorMessage, fieldErrors } from '../auth/errors';
 import { RequireUser, useAction } from '../auth/RequireUser';
 import { PeopleList } from '../contacts/ContactsPage';
 import { ImageCropDialog, type ImageCropOptions } from '../media/ImageCropDialog';
+import { CopyInvitationLink } from './CopyInvitationLink';
 import * as api from './organizationsApi';
 import { OrganizationMark, organizationInitials } from './OrganizationMark';
 import { OrganizationDomainsSection } from './OrganizationDomainsSection';
@@ -663,6 +664,7 @@ function InvitationsSection({ organizationId, invitations, act }: { organization
               </li>
             ))}
           </ul>
+          <CopyInvitationLink page="organizations" />
         </>
       )}
     </section>

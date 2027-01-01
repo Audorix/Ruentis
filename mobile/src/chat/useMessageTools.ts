@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Alert } from 'react-native';
 import type { ConversationDetailResponse, ConversationEntryResponse, ConversationSummaryResponse, MessageAttachmentResponse } from '@contracts';
+import { messageHref } from '@shared/notificationRules';
 import { mentionCandidates, mentionsOf } from '@shared/mentionRules';
 import { ruentis } from '@/api/ruentis';
 import { canReport, isHidden } from '@/blocking';
@@ -33,7 +34,7 @@ export function useMessageTools(
   setError: (message: string | null) => void,
   options: { inThread?: boolean; alwaysVisible?: string; openQuoted?: (messageId: string) => void } = {},
 ) {
-  const { api, realtime, user, copy: offline, blocked } = useSession();
+  const { api, server, realtime, user, copy: offline, blocked } = useSession();
   const [conversation, setConversation] = useState<ConversationSummaryResponse | null>(() => offline.list()?.find((c) => c.id === conversationId) ?? null);
   const [detail, setDetail] = useState<ConversationDetailResponse | null>(null);
   const [pinnedFileIds, setPinnedFileIds] = useState<ReadonlySet<string>>(new Set());
@@ -227,6 +228,12 @@ export function useMessageTools(
   // Phase 132: the text as it is shown, so the translation when there is one.
   const copy = (entry: ConversationEntryResponse) =>
     void Clipboard.setStringAsync(translator.find(entry)?.text ?? entry.body ?? '').then((copied) => setNotice(copied ? t.copied : null), fail);
+  // Phase 129: the web app's address, which also works for people without the app.
+  const copyLink = (entry: ConversationEntryResponse) =>
+    void Clipboard.setStringAsync(`${server}${messageHref(conversationId, entry)}`).then(
+      (copied) => setNotice(toolText(copied ? 'linkCopied' : 'linkNotCopied')),
+      () => setNotice(toolText('linkNotCopied')),
+    );
   const remove = (entry: ConversationEntryResponse) => {
     const { title, text, action } = deleteText(deletedByMe.windowDays);
     const confirmed = () => {
@@ -252,7 +259,7 @@ export function useMessageTools(
     toggleSaved,
     remind: setReminding,
     ...(open && !options.inThread ? { reply: (entry) => setComposing({ kind: 'reply', entry }) } : {}),
-    ...(conversation && conversation.type !== 'website' ? { forward: setForwarding } : {}),
+    ...(conversation && conversation.type !== 'website' ? { forward: setForwarding, copyLink } : {}),
     ...(selected?.body ? { copy } : {}),
     ...(open && selected && canEdit(selected, user?.id, Date.now()) ? { edit: (entry) => setComposing({ kind: 'edit', entry }) } : {}),
     ...(selected && canDelete(selected, user?.id, conversation) ? { remove } : {}),

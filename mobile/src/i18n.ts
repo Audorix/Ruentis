@@ -38,6 +38,8 @@ const texts = {
       text: 'A link or QR code opened the app with this address. Connect only if it is the address of your organization: you will enter your password there.',
       unprotected: 'The connection to this address is not encrypted.',
       others: 'You stay signed in on your other servers.',
+      thenChat: 'After you sign in, the chat from the link opens.',
+      thenInvitations: 'After you sign in, your invitations open.',
       connect: 'Connect',
       notNow: 'Not now',
       invalid: 'This link has no server address the app can use. Scan the code again, or enter the address yourself.',
@@ -343,6 +345,8 @@ const texts = {
       text: 'Un enlace o un código QR abrió la aplicación con esta dirección. Conéctese solo si es la dirección de su organización: allí escribirá su contraseña.',
       unprotected: 'La conexión con esta dirección no está cifrada.',
       others: 'Seguirá con la sesión iniciada en sus otros servidores.',
+      thenChat: 'Después de iniciar sesión, se abre el chat del enlace.',
+      thenInvitations: 'Después de iniciar sesión, se abren sus invitaciones.',
       connect: 'Conectar',
       notNow: 'Ahora no',
       invalid: 'Este enlace no tiene ninguna dirección de servidor que la aplicación pueda usar. Escanee el código de nuevo o escriba la dirección.',
@@ -869,7 +873,7 @@ type MessageText = 'reply' | 'replyingTo' | 'edit' | 'editing' | 'delete' | 'sav
 export function messageText(key: MessageText, values: Record<string, string> = {}, lang: Language = language): string {
   return fillIn((lang === 'es' ? webEs : webEn).messages[key], values);
 }
-type ToolText = 'forward' | 'forwardTitle' | 'forwardTo' | 'forwardFilter' | 'forwardComment' | 'forwarded' | 'forwardedFrom';
+type ToolText = 'forward' | 'forwardTitle' | 'forwardTo' | 'forwardFilter' | 'forwardComment' | 'forwarded' | 'forwardedFrom' | 'copyLink' | 'linkCopied' | 'linkNotCopied';
 export function toolText(key: ToolText, values: Record<string, string> = {}, lang: Language = language): string {
   return fillIn((lang === 'es' ? webEs : webEn).tools[key], values);
 }

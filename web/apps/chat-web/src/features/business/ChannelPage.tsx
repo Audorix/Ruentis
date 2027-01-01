@@ -11,6 +11,7 @@ import { BotTag } from '../../shared/components/BotTag';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
+import { CopyInvitationLink } from '../organizations/CopyInvitationLink';
 import { AddBot } from '../bots/AddBot';
 import { getOrganization, listWorkspaceMembers } from '../organizations/organizationsApi';
 import * as api from './businessApi';
@@ -391,6 +392,7 @@ function RoomGuests({ detail, canInvite, onRemove, onChange }: {
               </li>
             ))}
           </ul>
+          <CopyInvitationLink page="channels" />
         </>
       )}
       {canInvite && (

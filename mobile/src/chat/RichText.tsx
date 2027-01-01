@@ -3,11 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { parseBlocks, parseInline, type Inline, type RichTextMentions } from '@shared/messageFormat';
 import { formatText } from '@/i18n';
+import { openInside } from '@/linkTarget';
 import { usePalette, type Palette } from '@/theme';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-export const openLink = (href: string) => void Linking.openURL(href).catch(() => undefined);
+/** In the app when it leads to one of the phone's servers (Phase 129), otherwise in the browser. */
+export function openLink(href: string): void {
+  if (!openInside(href)) void Linking.openURL(href).catch(() => undefined);
+}
 
 /** A message's text with its formatting, links and mentions, as the web app shows it (Phase 137). */
 export function RichText({ text, mentions, onLongPress }: {

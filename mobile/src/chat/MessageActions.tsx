@@ -15,6 +15,8 @@ export interface MessageActionHandlers {
   forward?: (entry: ConversationEntryResponse) => void;
   /** Absent for a message without text. */
   copy?: (entry: ConversationEntryResponse) => void;
+  /** Phase 129: absent in website chats. */
+  copyLink?: (entry: ConversationEntryResponse) => void;
   edit?: (entry: ConversationEntryResponse) => void;
   remove?: (entry: ConversationEntryResponse) => void;
   /** Absent inside a thread or on a thread reply. */
@@ -81,6 +83,7 @@ export function MessageActions({
             {handlers.forward && <Row label={toolText('forward')} onPress={() => run(() => handlers.forward!(entry))} />}
             {!entry.deletedAtUtc && linksIn(entry.body ?? '').slice(0, 3).map((href) => <Row key={href} label={t.openLink(href)} onPress={() => run(() => openLink(href))} />)}
             {handlers.copy && <Row label={t.copyText} onPress={() => run(() => handlers.copy!(entry))} />}
+            {handlers.copyLink && !entry.deletedAtUtc && <Row label={toolText('copyLink')} onPress={() => run(() => handlers.copyLink!(entry))} />}
             {handlers.edit && <Row label={messageText('edit')} onPress={() => run(() => handlers.edit!(entry))} />}
             {handlers.translate && (
               <Row label={webText('action', { language: languageName(handlers.translate.language) })} onPress={() => run(() => handlers.translate!.run(entry))} />

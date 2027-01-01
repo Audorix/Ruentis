@@ -9,6 +9,7 @@ import { RowMenu, type RowMenuItem } from '../../shared/components/RowMenu';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { errorMessage } from '../auth/errors';
 import { RequireUser } from '../auth/RequireUser';
+import { OpenInApp } from '../getapp/OpenInApp';
 import { listConversations } from '../conversations/conversationsApi';
 import { useRealtime } from '../realtime/RealtimeContext';
 import { acceptGuestInvitation, declineGuestInvitation, listMyGuestInvitations } from '../organizations/invitationsApi';
@@ -24,6 +25,7 @@ import * as api from './businessApi';
 export function ChannelsPage() {
   return (
     <RequireUser>
+      <OpenInApp />
       <Channels />
     </RequireUser>
   );

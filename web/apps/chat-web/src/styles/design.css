@@ -5648,6 +5648,23 @@ button.cx-person:hover .cx-person-name {
   flex: 1 1 14rem;
 }
 
+/* Phase 129: inside the sign-in form and above other pages, not beside them. */
+.cx-auth-form > .cx-open-in-app,
+.cx-app-main:not(.is-chat) > .cx-open-in-app {
+  margin-bottom: 1rem;
+}
+
+/* On a phone the chat is shorter by its height, so the message box stays in sight. */
+@media (max-width: 767.98px) {
+  .is-chat > .cx-open-in-app ~ * {
+    --cx-page-h: calc(100dvh - 6.25rem);
+  }
+
+  .cx-app:has(> .cx-app-copyright) .is-chat > .cx-open-in-app ~ * {
+    --cx-page-h: calc(100dvh - var(--cx-copyright-h) - 6.25rem);
+  }
+}
+
 /* Pages that fill the window have no margin around it, and are shorter by its height. */
 :is(.is-chat, .is-support, .is-admin) > .cx-two-step-notice {
   border-width: 0 0 1px;

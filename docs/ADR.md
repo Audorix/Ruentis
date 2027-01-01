@@ -1496,3 +1496,22 @@ See the [guide](mobile.md#several-servers) and the [Phase 128 record](releases/p
 
 **Consequences:** Each server holds a connection of its own while the app is open, so the list ends at 10. The gateway can tell that two
 servers notify the same phone. Notifications of older servers with their own credentials count as the open server's.
+
+## ADR-083: Links stay web addresses, and the page offers the app
+
+**Context:** A link to a message or an invitation should open in the app on any company's server (Phase 129). Phones open a domain's links in an
+app only when the app names that domain when it is built, and one app for all servers cannot name its customers' domains.
+
+**Decision:**
+- *Links stay the web app's addresses.* They work for everybody, with or without the app, and older links gain the same.
+- *The page offers the app* on a phone, through the same `ruentis.app` link as the QR code ([ADR-081](#adr-081-a-link-offers-a-server-and-the-person-accepts-it)),
+  which now also names the page after the `#`. Only the page a link led to offers it, and one "no" is remembered in that browser.
+- *The app opens only what it knows:* chats, messages, threads, support cases, contact requests and invitations, with well-formed identifiers.
+  Private chats are left out, because opening one accepts it. An unknown server is asked about first, as before.
+- *The app recognizes its own servers' links in chats* and opens them without the browser.
+- *An invitation link names no invitation.* It opens the invitations of whoever is signed in, so passing it on reveals nothing.
+
+See the [guide](mobile.md#links-to-messages-and-invitations) and the [Phase 129 record](releases/phase-129-links-into-the-app.md).
+
+**Consequences:** From the browser it takes one more tap than a link of the app's own domain. Until `ruentis.app` vouches for the app, its page
+comes in between, with one more button.

@@ -11,6 +11,7 @@ import * as api from './authApi';
 import { errorMessage, fieldErrors } from './errors';
 import { passkeyMessage, passkeysWork, signInForApp, signInWithPasskey } from './passkeys';
 import { RequireUser } from './RequireUser';
+import { OpenInApp } from '../getapp/OpenInApp';
 
 /** Sign-in, registration, recovery and verification screens. */
 
@@ -209,6 +210,7 @@ export function SignInPage() {
         )
       }
     >
+      <OpenInApp />
       {query.get('accountDeleted') === '1' && !error && <FormAlert tone="success">{t('account.deletion.done')}</FormAlert>}
       {externalError && !error && <FormAlert tone="danger">{t(`errors.${externalError}`, { defaultValue: t('errors.unexpected') })}</FormAlert>}
       {error !== null && <FormAlert tone="danger">{passkeyMessage(error, t)}</FormAlert>}

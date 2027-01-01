@@ -9,6 +9,7 @@ import { errorMessage, fieldErrors } from '../auth/errors';
 import { useNotifications } from '../notifications/NotificationsContext';
 import { RequireUser, useAction } from '../auth/RequireUser';
 import { useRealtime } from '../realtime/RealtimeContext';
+import { OpenInApp } from '../getapp/OpenInApp';
 import { acceptInvitation, declineInvitation, listMyInvitations } from './invitationsApi';
 import * as api from './organizationsApi';
 import { OrganizationMark } from './OrganizationMark';
@@ -21,6 +22,7 @@ import { OrganizationMark } from './OrganizationMark';
 export function OrganizationsPage() {
   return (
     <RequireUser>
+      <OpenInApp />
       <Organizations />
     </RequireUser>
   );
