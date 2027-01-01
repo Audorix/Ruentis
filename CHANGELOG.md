@@ -98,6 +98,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   straight to it on the right server. **Copy invitation link** gives you something to send to the people you invite. The app copies links to
   messages too, and opens those to your servers itself. The mobile app needs a new build.
   See [the guide](docs/mobile.md#links-to-messages-and-invitations) and [Phase 129](docs/releases/phase-129-links-into-the-app.md).
+- **Long recordings and videos as text (Phase 93).** Audio files and the sound of videos, up to four hours, become text with times, and with
+  speakers where the provider tells them apart. Choosing a line plays the recording from there. Off until an owner allows it, separately from
+  voice notes. The mobile app needs a new build. See [Phase 93](docs/releases/phase-93-recording-transcripts.md).
 
 ### Security
 

@@ -832,6 +832,8 @@ export interface MessageAttachmentResponse {
   size: number;
   /** Phase 92: what is said in a voice note, once somebody has asked for it. */
   transcript?: string | null;
+  /** Phase 93: there is a text of a long recording or video, which is fetched on its own. */
+  hasTranscript?: boolean;
 }
 
 export type AttachmentStatus = 'pending_upload' | 'quarantined' | 'ready' | 'rejected' | 'deleted';
@@ -1493,6 +1495,8 @@ export interface AiCapabilityResponse {
   supportCases?: boolean;
   /** Phase 92, for speech: members may have voice notes turned into text. */
   voiceNotes?: boolean;
+  /** Phase 93, for speech: also long recordings and videos. */
+  recordings?: boolean;
   /** Phase 91: speech is limited in minutes of audio. */
   monthlyMinuteLimit?: number | null;
   /** Phase 175, for assistants and embeddings: the optional modules that use it. */
@@ -1521,7 +1525,10 @@ export interface SpeechTrial {
 
 /** Phase 92: whether this person can have voice notes of a conversation turned into text. */
 export interface TranscriptionAvailability {
+  /** Audio of up to five minutes. */
   available: boolean;
+  /** Phase 93: longer audio, and videos. */
+  recordings?: boolean;
   reason: string | null;
   receiver: AiReceiver | null;
 }
@@ -1533,6 +1540,21 @@ export interface VoiceTranscript {
   nextAttemptAt: string | null;
   /** Only whoever asked can. */
   canCancel: boolean;
+  /** Phase 93, for a long recording that is not done: percent. */
+  progress?: number | null;
+  /** Phase 93, for a long recording. */
+  lines?: TranscriptLine[] | null;
+}
+
+/** Phase 93: what was said at one place of a long recording. Times are seconds from its beginning. */
+export interface TranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+  /** A letter or the like, not a name; null when the provider does not tell people apart. */
+  speaker?: string | null;
+  /** Speakers are told apart within a section only. */
+  section?: number | null;
 }
 
 export interface TranslationAvailability {

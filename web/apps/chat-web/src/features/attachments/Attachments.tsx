@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AttachmentKind } from '../../shared/api/contracts';
 import { errorMessage } from '../auth/errors';
 import { revealDuration } from './mediaDuration';
-import { VoiceText, type Transcription } from './transcripts';
+import { loadTextSections } from '../../i18n/i18n';
+import type { Transcription } from './transcripts';
+
+/** Only chats with recordings need it. */
+const VoiceText = lazy(async () => ({ default: (await Promise.all([import('./VoiceText'), loadTextSections('pages')]))[0].VoiceText }));
 
 /** Binary units, one decimal: 1.5 KB, 25 MB. */
 export function formatBytes(bytes: number, language: string): string {
@@ -24,6 +28,7 @@ export interface ShownAttachment {
   kind: AttachmentKind;
   size: number;
   transcript?: string | null;
+  hasTranscript?: boolean;
 }
 
 /**
@@ -34,7 +39,7 @@ export interface ShownAttachment {
 export function AttachmentList({ items, urlFor, transcription }: {
   items: readonly ShownAttachment[];
   urlFor: (item: ShownAttachment, download: boolean) => string;
-  /** Phase 92: where voice notes can be turned into text. */
+  /** Phase 92: where recordings can be turned into text. */
   transcription?: Transcription | undefined;
 }) {
   const { t, i18n } = useTranslation();
@@ -84,15 +89,16 @@ function MediaAttachment({ item, urlFor, transcription }: {
 }) {
   const { t, i18n } = useTranslation();
   const [unplayable, setUnplayable] = useState(false);
+  const [media, setMedia] = useState<HTMLMediaElement | null>(null);
   const src = urlFor(item, false);
   const video = item.kind === 'video';
   return (
     <li className={`cx-attachment is-media is-${item.kind}`}>
       {!unplayable &&
         (video ? (
-          <video className="cx-media" src={src} controls preload="metadata" playsInline aria-label={item.fileName} onError={() => setUnplayable(true)} />
+          <video ref={setMedia} className="cx-media" src={src} controls preload="metadata" playsInline aria-label={item.fileName} onError={() => setUnplayable(true)} />
         ) : (
-          <audio className="cx-media" src={src} controls preload="metadata" aria-label={item.fileName} onLoadedMetadata={revealDuration} onError={() => setUnplayable(true)} />
+          <audio ref={setMedia} className="cx-media" src={src} controls preload="metadata" aria-label={item.fileName} onLoadedMetadata={revealDuration} onError={() => setUnplayable(true)} />
         ))}
       <span className="cx-media-row">
         <span className="cx-attachment-text">
@@ -108,7 +114,11 @@ function MediaAttachment({ item, urlFor, transcription }: {
           {t('attachments.download')}
         </a>
       </span>
-      {item.kind === 'audio' && <VoiceText id={item.id} text={item.transcript ?? null} transcription={transcription} />}
+      {(transcription || item.transcript != null || item.hasTranscript) && (
+        <Suspense fallback={null}>
+          <VoiceText id={item.id} text={item.transcript ?? null} video={video} hasTranscript={item.hasTranscript ?? false} media={media} transcription={transcription} />
+        </Suspense>
+      )}
     </li>
   );
 }

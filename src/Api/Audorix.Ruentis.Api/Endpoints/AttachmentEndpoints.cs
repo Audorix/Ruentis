@@ -70,7 +70,7 @@ internal static class AttachmentEndpoints
     }
 
     internal static MessageAttachmentResponse ToMessageAttachment(AttachmentView view) =>
-        new(view.Id, view.FileName, view.ContentType, KindName(view.Kind), view.Size, view.Transcript);
+        new(view.Id, view.FileName, view.ContentType, KindName(view.Kind), view.Size, view.Transcript, view.HasTranscript);
 
     internal static string KindName(FileKind kind) => kind switch
     {

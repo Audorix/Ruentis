@@ -2316,7 +2316,7 @@
     },
     "speech": {
       "title": "Voz a texto",
-      "hint": "El proveedor convierte en texto las grabaciones de esta organización: las pruebas de los propietarios y, si usted lo permite, las notas de voz de los chats. Los chats personales y los chats privados temporales no se envían nunca.",
+      "hint": "El proveedor convierte en texto grabaciones de esta organización: la prueba de un propietario y, si usted lo permite, las notas de voz, las grabaciones largas y los vídeos de los chats. Los chats personales y los chats privados temporales nunca se envían.",
       "isOff": "Desactivado: no se envían grabaciones a ningún proveedor de IA.",
       "isOn": "Activado: las grabaciones se envían a {{receiver}}.",
       "used": "Este mes: {{used}} minutos",
@@ -2358,6 +2358,16 @@
       "off": "Dejar de permitir notas de voz",
       "confirmTitle": "¿Permitir las notas de voz?",
       "confirmText": "Cuando alguien lo pide, la nota de voz se envía al proveedor, también si la grabó otra persona. Informe antes a su equipo."
+    },
+    "recordings": {
+      "title": "Grabaciones largas y vídeos",
+      "hint": "Cualquier miembro o invitado puede convertir en texto archivos de audio más largos y el sonido de los vídeos, de hasta cuatro horas. El texto incluye tiempos que llevan a ese punto de la grabación. Lo pueden leer todas las personas que pueden leer el mensaje. No se envía nada hasta que alguien lo pide.",
+      "isOn": "Activado: se pueden convertir grabaciones largas en texto.",
+      "isOff": "Desactivado: las grabaciones largas y los vídeos no se envían.",
+      "on": "Permitir grabaciones largas",
+      "off": "Dejar de permitir grabaciones largas",
+      "confirmTitle": "¿Permitir las grabaciones largas?",
+      "confirmText": "Cuando alguien lo pide, la grabación completa, por ejemplo de una reunión, se envía al proveedor. En muchos países deben aceptarlo antes todas las personas que se oyen. Informe a su equipo. Las grabaciones largas también consumen muchos minutos de su límite."
     },
     "usedBy": "Lo usan los módulos opcionales de esta instalación:",
     "usedByNone": "Ya no lo usa ningún módulo instalado. Puede desactivarlo.",
@@ -2596,7 +2606,11 @@
     "bot_not_found": "Este bot ya no está disponible.",
     "bot_description_too_long": "Use 300 caracteres como máximo.",
     "bot_role_fixed": "Un bot no puede administrar una conversación.",
-    "bots_need_organization": "Los bots solo pueden unirse a grupos y canales de una organización."
+    "bots_need_organization": "Los bots solo pueden unirse a grupos y canales de una organización.",
+    "ai_voice_notes_off": "Aquí solo se pueden convertir en texto grabaciones de más de cinco minutos.",
+    "ai_recording_over_limit": "Esta grabación dura más que los minutos que quedan este mes. Un propietario puede aumentar el límite.",
+    "ai_recording_too_long": "Esta grabación es demasiado larga. El máximo son cuatro horas.",
+    "ai_recording_no_sound": "Este vídeo no tiene sonido."
   },
   "bots": {
     "title": "Bots",
@@ -2638,5 +2652,22 @@
     "chooseOne": "Elija un bot",
     "add": "Añadir bot",
     "addHint": "Leerá los mensajes nuevos de aquí y podrá responder. No ve los anteriores."
+  },
+  "transcript": {
+    "label": "Texto de la grabación, escrito por IA",
+    "nothing": "No se reconoció ninguna palabra.",
+    "waiting": "Esperando su turno…",
+    "running": "Convirtiendo en texto…",
+    "again": "Se intentará de nuevo a las {{time}}",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "failed": "Sin texto.",
+    "progress": "{{percent}} % listo",
+    "show": "Mostrar transcripción",
+    "hide": "Ocultar transcripción",
+    "playFrom": "Reproducir desde {{time}}",
+    "speaker": "Hablante {{name}}",
+    "speakerInPart": "Hablante {{name}}, parte {{part}}",
+    "partsHint": "Los hablantes solo se distinguen dentro de cada parte."
   }
 }

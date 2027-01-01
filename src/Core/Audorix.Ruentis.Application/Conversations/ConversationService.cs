@@ -806,11 +806,15 @@ public sealed partial class ConversationService(
         var ready = messageIds.Count == 0 || (fresh.IsNew && !fresh.HasFiles)
             ? []
             : await attachments.ListReadyForMessagesAsync(messageIds, cancellationToken).ConfigureAwait(false);
-        var spoken = fresh.IsNew ? [] : ready.Where(a => Attachments.FileTypes.KindOf(a.ContentType) == Attachments.FileKind.Audio).Select(a => a.Id).ToList();
+        var spoken = fresh.IsNew ? [] : ready.Where(a => Attachments.FileTypes.KindOf(a.ContentType) is Attachments.FileKind.Audio or Attachments.FileKind.Video).Select(a => a.Id).ToList();
         var transcripts = spoken.Count == 0 ? null : await attachments.ListTranscriptsAsync(spoken, cancellationToken).ConfigureAwait(false);
         var files = ready.GroupBy(a => a.MessageEntryId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.CreatedAtUtc).ThenBy(a => a.Id)
-                .Select(a => Attachments.AttachmentService.ToView(a) with { Transcript = transcripts?.GetValueOrDefault(a.Id) }).ToList());
+                .Select(a => Attachments.AttachmentService.ToView(a) with
+                {
+                    Transcript = transcripts?.GetValueOrDefault(a.Id),
+                    HasTranscript = transcripts?.TryGetValue(a.Id, out var text) == true && text is null,
+                }).ToList());
         var reactions = messageIds.Count == 0 || fresh.IsNew
             ? []
             : (await store.ListReactionsAsync(messageIds, cancellationToken).ConfigureAwait(false))

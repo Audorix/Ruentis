@@ -15,8 +15,8 @@ see the setting but cannot change it. The change is written to the audit log.
 ## Using it
 
 - Under a voice note there is **Turn into text**. It is there in chats, threads and, for agents, support cases.
-- It works for voice notes and other audio files: WebM, Ogg, MP4/M4A, MP3 and WAV, up to five minutes and 25 MB. Longer
-  recordings and videos follow in Phase 93.
+- It works for voice notes and other audio files: WebM, Ogg, MP4/M4A, MP3 and WAV, up to five minutes and 25 MB. For longer
+  recordings and videos see [Phase 93](phase-93-recording-transcripts.md).
 - The first time, the app says who receives the recording and asks. It asks again when the receiver changes, and once
   per browser or phone.
 - While it is being worked on, whoever asked can cancel. If it fails, the reason is shown and anybody can try again.

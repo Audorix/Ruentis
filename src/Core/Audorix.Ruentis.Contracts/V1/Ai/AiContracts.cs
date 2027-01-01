@@ -14,6 +14,7 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="MonthlyMinuteLimit">For <c>speech</c>, instead of the limit in tokens.</param>
 /// <param name="VoiceNotes">For <c>speech</c>: members may have voice notes turned into text (Phase 92).</param>
 /// <param name="UsedBy">For <c>assistants</c> and <c>embeddings</c>: the optional modules that use it, and what for (Phase 175). Without one it has no effect.</param>
+/// <param name="Recordings">For <c>speech</c>: members may have long recordings and videos turned into text (Phase 93).</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -30,7 +31,8 @@ public sealed record AiCapabilityResponse(
     bool SupportCases = false,
     long? MonthlyMinuteLimit = null,
     bool VoiceNotes = false,
-    IReadOnlyList<AiUseResponse>? UsedBy = null);
+    IReadOnlyList<AiUseResponse>? UsedBy = null,
+    bool Recordings = false);
 
 /// <param name="Name">Of the module.</param>
 /// <param name="Purpose">What it uses AI for, in the language of the request.</param>
@@ -63,17 +65,29 @@ public sealed record AiJobResponse(
 
 public sealed record SetVoiceNotesRequest(bool Allowed);
 
+public sealed record SetRecordingsRequest(bool Allowed);
+
 /// <summary>Whether the caller can have voice notes of a conversation turned into text (Phase 92).</summary>
+/// <param name="Available">Audio of up to five minutes.</param>
 /// <param name="Reason">When not: an error code such as <c>ai_off</c> or <c>ai_limit_reached</c>, or <c>ai_not_allowed</c>.</param>
 /// <param name="Receiver">Who receives the recordings.</param>
-public sealed record TranscriptionAvailabilityResponse(bool Available, string? Reason, AiReceiverResponse? Receiver);
+/// <param name="Recordings">Longer audio, and videos (Phase 93). A decision of its own.</param>
+public sealed record TranscriptionAvailabilityResponse(bool Available, string? Reason, AiReceiverResponse? Receiver, bool Recordings = false);
 
-/// <summary>A voice note as text (Phase 92).</summary>
+/// <summary>A voice note (Phase 92) or a long recording (Phase 93) as text.</summary>
 /// <param name="State"><c>none</c>, <c>waiting</c>, <c>running</c>, <c>done</c>, <c>failed</c> or <c>cancelled</c>.</param>
 /// <param name="Text">When it is done; empty when nobody speaks.</param>
 /// <param name="NextAttemptAt">While it waits after a failed attempt.</param>
 /// <param name="CanCancel">Only whoever asked can.</param>
-public sealed record TranscriptResponse(string State, string? Text, string? Error, DateTimeOffset? NextAttemptAt, bool CanCancel);
+/// <param name="Progress">For a long recording, while it is not done: percent.</param>
+/// <param name="Lines">For a long recording, when it is done.</param>
+public sealed record TranscriptResponse(
+    string State, string? Text, string? Error, DateTimeOffset? NextAttemptAt, bool CanCancel, int? Progress = null, IReadOnlyList<TranscriptLineResponse>? Lines = null);
+
+/// <param name="Start">In seconds from the beginning of the recording.</param>
+/// <param name="Speaker">Who speaks, as far as the provider tells people apart: for example <c>A</c>. Not a name.</param>
+/// <param name="Section">With speakers: they are told apart within a section. The same letter in another one may be somebody else.</param>
+public sealed record TranscriptLineResponse(double Start, double End, string Text, string? Speaker, int? Section);
 
 /// <summary>Whether messages of a conversation can be translated.</summary>
 /// <param name="Reason">When not: an error code such as <c>ai_off</c> or <c>ai_limit_reached</c>, or <c>ai_not_allowed</c>.</param>

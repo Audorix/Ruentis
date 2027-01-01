@@ -1515,3 +1515,25 @@ See the [guide](mobile.md#links-to-messages-and-invitations) and the [Phase 129 
 
 **Consequences:** From the browser it takes one more tap than a link of the app's own domain. Until `ruentis.app` vouches for the app, its page
 comes in between, with one more button.
+
+## ADR-084: Long recordings are cut on the server and sent in parts
+
+**Context:** Recordings of meetings and videos should become text with times and speakers (Phase 93). Providers accept files of limited size
+(OpenAI 25 MB), and only some models tell when or by whom something was said. Work of an hour can be interrupted.
+
+**Decision:**
+- *The server cuts the sound itself,* without decoding it and without ffmpeg. It reads WAV, MP3, Ogg, WebM and MP4/MOV, takes only the sound of
+  a video, and prefers to cut in pauses. Installations need no further program, and no such program reads files from strangers.
+- *The first part is short and shows what the provider can do.* With times, parts of ten minutes follow; without, parts of 30 seconds, whose
+  beginning is the time of their text. Nobody has to know or set what a model can do. Only models that tell speakers apart are recognized by
+  their name, because they need to be asked in another way.
+- *Speakers belong to a part.* Providers begin with A in each one, and guessing who is who across parts would put words in people's mouths.
+- *What is done is kept with the job* after every part, so that nothing is paid for twice, and stays a day after a failure.
+- *Short jobs go first.* A long recording stands back between two parts while voice notes wait.
+- *A switch of its own.* Somebody who allows voice notes has not thereby allowed whole meetings to be sent.
+- *Messages only say that there is a text.* Its lines are fetched when somebody opens it.
+
+See the [Phase 93 record](releases/phase-93-recording-transcripts.md).
+
+**Consequences:** New formats have to be added by hand, and videos with uncompressed sound cannot be read. The reader of damaged files must never
+fail in another way or work without end, which a test tries with more than a thousand damaged files.

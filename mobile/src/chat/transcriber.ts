@@ -32,7 +32,12 @@ export class Transcriber {
   ) {}
 
   get available() {
-    return this.state?.available === true;
+    return this.state?.available === true || this.recordings;
+  }
+
+  /** Phase 93: also videos and long recordings. */
+  get recordings() {
+    return this.state?.recordings === true;
   }
 
   find(attachmentId: string) {

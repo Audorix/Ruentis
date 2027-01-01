@@ -19,8 +19,9 @@ internal sealed class EfAttachmentStore(RuentisDbContext db) : IAttachmentStore
             .Where(a => a.MessageEntryId != null && messageEntryIds.Contains(a.MessageEntryId.Value) && a.Status == AttachmentStatus.Ready)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<IReadOnlyDictionary<Guid, string>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyDictionary<Guid, string?>> ListTranscriptsAsync(IReadOnlyCollection<Guid> attachmentIds, CancellationToken cancellationToken) =>
         await db.AttachmentTranscripts.AsNoTracking().Where(t => attachmentIds.Contains(t.AttachmentId))
+            .Select(t => new { t.AttachmentId, Text = t.Lines == null ? t.Text : null })
             .ToDictionaryAsync(t => t.AttachmentId, t => t.Text, cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Attachment>> ListForMessageAsync(Guid messageEntryId, CancellationToken cancellationToken) =>

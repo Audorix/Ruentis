@@ -27,9 +27,9 @@ export const switchOffAi = (organizationId: string, capability: AiCapability) =>
 export const setSupportCases = async (organizationId: string, enabled: boolean) =>
   (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'translation')}/support`, { enabled }))!;
 
-/** Phase 92: members may have voice notes turned into text, or not. */
-export const setVoiceNotes = async (organizationId: string, allowed: boolean) =>
-  (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'speech')}/voice-notes`, { allowed }))!;
+/** Phases 92 and 93: members may have voice notes, or long recordings and videos, turned into text, or not. */
+export const allowSpeech = async (organizationId: string, what: 'voiceNotes' | 'recordings', allowed: boolean) =>
+  (await sendJson<AiCapabilityResponse>('PUT', `${url(organizationId, 'speech')}/${what === 'voiceNotes' ? 'voice-notes' : what}`, { allowed }))!;
 
 /** Phase 91: an owner's own try-out of speech-to-text. */
 const trialUrl = (organizationId: string) => `${url(organizationId, 'speech')}/trial`;

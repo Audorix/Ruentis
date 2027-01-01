@@ -2316,7 +2316,7 @@
     },
     "speech": {
       "title": "Speech to text",
-      "hint": "The provider turns recordings of this organization into text: an owner’s try-out and, once you allow it, voice notes in chats. Personal chats and temporary private chats are never sent.",
+      "hint": "The provider turns recordings of this organization into text: an owner’s try-out and, once you allow it, voice notes, long recordings and videos in chats. Personal chats and temporary private chats are never sent.",
       "isOff": "Off: no recordings are sent to an AI provider.",
       "isOn": "On: recordings are sent to {{receiver}}.",
       "used": "This month: {{used}} minutes",
@@ -2358,6 +2358,16 @@
       "off": "Stop allowing voice notes",
       "confirmTitle": "Allow voice notes?",
       "confirmText": "When somebody asks, the voice note is sent to the provider, also when another person recorded it. Tell your people about it first."
+    },
+    "recordings": {
+      "title": "Long recordings and videos",
+      "hint": "Every member and guest can have longer audio files and the sound of videos turned into text, up to four hours each. The text has times that lead to the place in the recording. Everybody who can read the message can read it. Nothing is sent until somebody asks.",
+      "isOn": "On: people can have long recordings turned into text.",
+      "isOff": "Off: long recordings and videos are not sent.",
+      "on": "Allow long recordings",
+      "off": "Stop allowing long recordings",
+      "confirmTitle": "Allow long recordings?",
+      "confirmText": "When somebody asks, the whole recording, for example of a meeting, is sent to the provider. In many countries everybody who can be heard must agree first. Tell your people about it. Long recordings also use many minutes of your limit."
     },
     "usedBy": "Used by optional modules of this installation:",
     "usedByNone": "No installed module uses it any more. You can switch it off.",
@@ -2596,7 +2606,11 @@
     "bot_not_found": "This bot is not available any more.",
     "bot_description_too_long": "Use at most 300 characters.",
     "bot_role_fixed": "A bot cannot manage a conversation.",
-    "bots_need_organization": "Bots can only join groups and channels of an organization."
+    "bots_need_organization": "Bots can only join groups and channels of an organization.",
+    "ai_voice_notes_off": "Here, only recordings longer than five minutes can be turned into text.",
+    "ai_recording_over_limit": "This recording is longer than the minutes left this month. An owner can raise the limit.",
+    "ai_recording_too_long": "This recording is too long. Four hours is the most.",
+    "ai_recording_no_sound": "This video has no sound."
   },
   "bots": {
     "title": "Bots",
@@ -2638,5 +2652,22 @@
     "chooseOne": "Choose a bot",
     "add": "Add bot",
     "addHint": "It will read new messages here and can answer. It does not see earlier ones."
+  },
+  "transcript": {
+    "label": "Text of the recording, written by AI",
+    "nothing": "No words were recognized.",
+    "waiting": "Waiting for its turn…",
+    "running": "Turning into text…",
+    "again": "Trying again at {{time}}",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "failed": "No text.",
+    "progress": "{{percent}}% done",
+    "show": "Show transcript",
+    "hide": "Hide transcript",
+    "playFrom": "Play from {{time}}",
+    "speaker": "Speaker {{name}}",
+    "speakerInPart": "Speaker {{name}}, part {{part}}",
+    "partsHint": "Speakers are told apart within each part only."
   }
 }

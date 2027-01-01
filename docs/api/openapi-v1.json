@@ -460,7 +460,7 @@
         "tags": [
           "Attachments"
         ],
-        "summary": "Whether the caller can have voice notes of the conversation turned into text, and who would receive them.",
+        "summary": "Whether the caller can have voice notes, and long recordings, of the conversation turned into text, and who would receive them.",
         "parameters": [
           {
             "name": "conversationId",
@@ -9037,6 +9037,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/ai/speech/recordings": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Lets members have audio of more than five minutes and videos turned into text, or not (owners). Off at first.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRecordingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ai/assistants": {
       "get": {
         "tags": [
@@ -9226,7 +9267,7 @@
         "tags": [
           "Attachments"
         ],
-        "summary": "The text of a voice note, or how far it is. Messages contain the text as well.",
+        "summary": "The text of a recording, or how far it is. Messages contain the text of voice notes as well; for long recordings they say that there is one.",
         "parameters": [
           {
             "name": "attachmentId",
@@ -9255,7 +9296,7 @@
         "tags": [
           "Attachments"
         ],
-        "summary": "Has audio of up to five minutes turned into text in the background, once for everybody who can read the message. Also tries again after a failure.",
+        "summary": "Has audio or the sound of a video turned into text in the background, once for everybody who can read the message. Also tries again after a failure; a long recording goes on where it stopped.",
         "parameters": [
           {
             "name": "attachmentId",
@@ -17671,6 +17712,10 @@
             "items": {
               "$ref": "#/components/schemas/AiUseResponse"
             }
+          },
+          "recordings": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -23150,6 +23195,10 @@
               "null",
               "string"
             ]
+          },
+          "hasTranscript": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -26622,6 +26671,17 @@
           }
         }
       },
+      "SetRecordingsRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetReminderRequest": {
         "required": [
           "remindAtUtc"
@@ -28090,6 +28150,56 @@
                 "$ref": "#/components/schemas/AiReceiverResponse"
               }
             ]
+          },
+          "recordings": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "TranscriptLineResponse": {
+        "required": [
+          "start",
+          "end",
+          "text",
+          "speaker",
+          "section"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "end": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "text": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "section": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -28127,6 +28237,24 @@
           },
           "canCancel": {
             "type": "boolean"
+          },
+          "progress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TranscriptLineResponse"
+            }
           }
         }
       },

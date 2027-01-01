@@ -58,4 +58,13 @@ describe('Transcriber', () => {
     expect(transcriptText('action', {}, 'es')).toBe('Convertir en texto');
     expect(transcriptText('again', { time: '10:15' }, 'en')).toBe('Trying again at 10:15');
   });
+
+  it('offers videos only where long recordings are allowed', async () => {
+    const { transcriber } = start([], () => ({ ...on, available: false, recordings: true }));
+    await transcriber.check();
+    expect([transcriber.available, transcriber.recordings]).toEqual([true, true]);
+    const other = start([]).transcriber;
+    await other.check();
+    expect([other.available, other.recordings]).toEqual([true, false]);
+  });
 });

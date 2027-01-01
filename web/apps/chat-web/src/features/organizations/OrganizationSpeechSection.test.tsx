@@ -121,6 +121,23 @@ describe('Speech to text of an organization (Phase 91)', () => {
     expect(sent).toEqual([true, false]);
   });
 
+  it('allows long recordings separately (Phase 93)', async () => {
+    mockFetch({
+      ...csrf,
+      [`GET ${url}`]: () => json(200, { ...own, voiceNotes: true, recordings: false }),
+      [`GET ${url}/trial`]: () => json(200, { trial: null }),
+      [`PUT ${url}/recordings`]: () => json(200, { ...own, voiceNotes: true, recordings: true }),
+    });
+    const user = userEvent.setup();
+    render(<OrganizationSpeechSection organizationId="o1" />);
+    await user.click(await screen.findByRole('button', { name: 'Allow long recordings' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('must agree first');
+    await user.click(within(dialog).getByRole('button', { name: 'Allow long recordings' }));
+    expect(await screen.findByText('On: people can have long recordings turned into text.')).toBeInTheDocument();
+    expect(screen.getByText('On: people can have voice notes turned into text.')).toBeInTheDocument();
+  });
+
   it('records, waits, tries again and shows the text', async () => {
     let trial: typeof job | null = null;
     const calls: string[] = [];

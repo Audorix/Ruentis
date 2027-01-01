@@ -150,7 +150,7 @@ export function MessageBubble({
             ) : (
               <FileItem file={file} url={actions.contentUrl(file.id)} onOpen={() => actions.openFile(file, files)} onLongPress={() => actions.showActions(entry)} />
             )}
-            {file.kind === 'audio' && <VoiceText file={file} transcription={actions.transcription} />}
+            {(file.kind === 'audio' || file.kind === 'video') && <VoiceText file={file} transcription={actions.transcription} />}
           </Fragment>
         ))}
         {documents.map((document) => (

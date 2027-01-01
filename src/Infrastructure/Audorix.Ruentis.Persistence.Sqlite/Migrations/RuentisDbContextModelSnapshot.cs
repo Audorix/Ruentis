@@ -207,6 +207,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("organization_id");
 
+                    b.Property<int>("Progress")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("progress");
+
                     b.Property<long>("RequestedTicks")
                         .HasColumnType("INTEGER")
                         .HasColumnName("requested_ticks");
@@ -302,6 +306,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT")
                         .HasColumnName("provider");
+
+                    b.Property<bool>("Recordings")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("recordings");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -483,6 +491,10 @@ namespace Audorix.Ruentis.Persistence.Sqlite.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("TEXT")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Lines")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("lines");
 
                     b.Property<Guid>("MessageId")
                         .HasColumnType("TEXT")

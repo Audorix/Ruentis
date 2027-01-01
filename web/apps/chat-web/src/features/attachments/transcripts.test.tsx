@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import i18n, { initI18n } from '../../i18n/i18n';
+import i18n, { initI18n, loadTextSections } from '../../i18n/i18n';
 import { resetCsrfToken } from '../../shared/api/httpClient';
 import { json, mockFetch } from '../../test/fetchRoutes';
-import { useTranscription, VoiceText } from './transcripts';
+import { useTranscription } from './transcripts';
+import { clock, VoiceText } from './VoiceText';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 'ben' } }) }));
 
@@ -39,6 +40,7 @@ function serve(routes: Parameters<typeof mockFetch>[0], availability: () => unkn
 describe('Voice notes as text (Phase 92)', () => {
   beforeAll(async () => {
     await initI18n();
+    await loadTextSections('pages');
   });
   beforeEach(async () => {
     resetCsrfToken();
@@ -129,5 +131,52 @@ describe('Voice notes as text (Phase 92)', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument());
     expect(screen.getByRole('alert')).toHaveTextContent('switched off');
+  });
+
+  it('reads a long recording with its times and goes to what was said', async () => {
+    const lines = [
+      { start: 0, end: 12, text: 'Good morning', speaker: 'A', section: 1 },
+      { start: 3725, end: 3730, text: 'Thank you', speaker: 'A', section: 2 },
+    ];
+    let state: object = { ...job, state: 'running', progress: 40 };
+    serve({ [`POST ${url}`]: () => json(202, state), [`GET ${url}`]: () => json(200, state) }, () => ({ ...on, available: false, reason: 'ai_off', recordings: true }));
+    localStorage.setItem('chatx.transcription.receiver.ben', 'speech.example.org');
+    const media = document.createElement('video');
+    const play = vi.spyOn(media, 'play').mockResolvedValue();
+    function Video({ ready = false }) {
+      return <VoiceText id="v1" video text={null} hasTranscript={ready} media={media} transcription={useTranscription('c1')} pollMs={10} />;
+    }
+    const user = userEvent.setup();
+    const { unmount } = render(<Video />);
+    await user.click(await screen.findByRole('button', { name: 'Turn into text' }));
+    expect(await screen.findByText('Turning into text… 40% done')).toBeInTheDocument();
+    state = { ...job, state: 'done', text: 'Good morning\nThank you', canCancel: false, lines };
+    await user.click(await screen.findByRole('button', { name: 'Play from 1:02:05' }));
+    expect(media.currentTime).toBe(3725);
+    expect(play).toHaveBeenCalledOnce();
+    expect(screen.getByText('Speaker A, part 2:')).toBeInTheDocument();
+    media.dispatchEvent(new Event('timeupdate'));
+    await waitFor(() => expect(screen.getByText('Thank you').closest('li')).toHaveAttribute('aria-current', 'true'));
+    unmount();
+
+    // For everybody else it is fetched when they want to read it.
+    render(<Video ready />);
+    expect(screen.queryByText('Good morning')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show transcript' }));
+    expect(await screen.findByText('Good morning')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hide transcript' }));
+    expect(screen.queryByText('Good morning')).not.toBeInTheDocument();
+    expect([0, 65.9, 3600].map(clock)).toEqual(['0:00', '1:05', '1:00:00']);
+  });
+
+  it('offers nothing for a video where only voice notes are allowed', async () => {
+    const checks = serve({});
+    function Video() {
+      return <VoiceText id="v1" video text={null} transcription={useTranscription('c1')} />;
+    }
+    render(<Video />);
+    await waitFor(() => expect(checks()).toBe(1));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

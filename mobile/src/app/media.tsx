@@ -14,7 +14,7 @@ import { useSession } from '@/session';
 
 /** Phase 139: the pictures of a message, or a video, on the whole screen. */
 export default function MediaScreen() {
-  const params = useLocalSearchParams<{ files: string; index?: string }>();
+  const params = useLocalSearchParams<{ files: string; index?: string; at?: string }>();
   const files = useMemo(() => JSON.parse(params.files) as OpenableFile[], [params.files]);
   const { api, realtime } = useSession();
   const insets = useSafeAreaInsets();
@@ -53,7 +53,7 @@ export default function MediaScreen() {
       <Stack.Screen options={{ headerShown: false, presentation: 'fullScreenModal', contentStyle: { backgroundColor: '#000000' } }} />
       <StatusBar style="light" />
       {!api ? null : video ? (
-        <Video api={api} file={file} top={insets.top + 48} bottom={insets.bottom + 16} onError={setError} />
+        <Video api={api} file={file} at={Number(params.at) || 0} top={insets.top + 48} bottom={insets.bottom + 16} onError={setError} />
       ) : (
         <FlatList
           // Starts again in another size, so that the picture stays in its place.
@@ -135,7 +135,7 @@ function Picture({ api, file, ...shown }: { api: ApiClient; file: OpenableFile }
 }
 
 /** Brings the video to the phone, then plays it: the phone's player cannot use the app's sign-in. */
-function Video({ api, file, top, bottom, onError }: { api: ApiClient; file: OpenableFile; top: number; bottom: number; onError: (message: string) => void }) {
+function Video({ api, file, at, top, bottom, onError }: { api: ApiClient; file: OpenableFile; at: number; top: number; bottom: number; onError: (message: string) => void }) {
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -154,7 +154,7 @@ function Video({ api, file, top, bottom, onError }: { api: ApiClient; file: Open
   }, [api, file, onError]);
 
   if (failed) return null;
-  if (uri) return <VideoFile uri={uri} name={file.fileName} top={top} bottom={bottom} onUnplayable={() => onError(t.cannotPlayVideo)} />;
+  if (uri) return <VideoFile uri={uri} at={at} name={file.fileName} top={top} bottom={bottom} onUnplayable={() => onError(t.cannotPlayVideo)} />;
   return (
     <View accessible accessibilityLabel={t.loading} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
       <ActivityIndicator color="#ffffff" size="large" />
@@ -165,8 +165,11 @@ function Video({ api, file, top, bottom, onError }: { api: ApiClient; file: Open
   );
 }
 
-function VideoFile({ uri, name, top, bottom, onUnplayable }: { uri: string; name: string; top: number; bottom: number; onUnplayable: () => void }) {
-  const player = useVideoPlayer({ uri }, (p) => p.play());
+function VideoFile({ uri, at, name, top, bottom, onUnplayable }: { uri: string; at: number; name: string; top: number; bottom: number; onUnplayable: () => void }) {
+  const player = useVideoPlayer({ uri }, (p) => {
+    if (at > 0) p.currentTime = at;
+    p.play();
+  });
   const [unplayable, setUnplayable] = useState(false);
   useEffect(() => {
     const failed = () => {

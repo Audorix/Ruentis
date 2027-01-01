@@ -77,6 +77,11 @@ public sealed class AiSetting
 
     public void AllowVoiceNotes(bool allowed) => VoiceNotes = allowed;
 
+    /// <summary>For speech: also long recordings and videos (Phase 93). They cost far more, and meetings say more than a voice note.</summary>
+    public bool Recordings { get; private set; }
+
+    public void AllowRecordings(bool allowed) => Recordings = allowed;
+
     /// <summary>Why the last request failed. Changed only in the database.</summary>
     public string? ErrorCode { get; private set; }
 

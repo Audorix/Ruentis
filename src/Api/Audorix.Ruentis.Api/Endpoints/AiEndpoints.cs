@@ -57,6 +57,14 @@ internal static class AiEndpoints
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Speech, ct)));
         }).WithSummary("Lets members have voice notes turned into text, or not (owners). Off at first, also when speech-to-text is on.");
 
+        // Phase 93: long recordings and videos.
+        speech.MapPut("/recordings", async (Guid organizationId, SetRecordingsRequest request, HttpContext http, AiService service, CancellationToken ct) =>
+        {
+            var userId = http.User.RequireUserId();
+            await service.SetRecordingsAsync(userId, organizationId, request.Allowed, ct);
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Speech, ct)));
+        }).WithSummary("Lets members have audio of more than five minutes and videos turned into text, or not (owners). Off at first.");
+
         // Phase 175: used by optional modules.
         MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/assistants").RequireAuthorization().WithTags("AI"),
             AiCapability.Assistants, "assistants", "a short answer of a fixed form");
@@ -66,15 +74,15 @@ internal static class AiEndpoints
         v1.MapGet("/conversations/{conversationId:guid}/transcription", async (Guid conversationId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
         {
             var found = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
-            return TypedResults.Ok(new TranscriptionAvailabilityResponse(found.Reason is null, found.Reason, ToReceiver(found.Provider)));
-        }).RequireAuthorization().WithTags("Attachments").WithSummary("Whether the caller can have voice notes of the conversation turned into text, and who would receive them.");
+            return TypedResults.Ok(new TranscriptionAvailabilityResponse(found.VoiceNotes is null, found.VoiceNotes, ToReceiver(found.Provider), found.Recordings is null));
+        }).RequireAuthorization().WithTags("Attachments").WithSummary("Whether the caller can have voice notes, and long recordings, of the conversation turned into text, and who would receive them.");
         var transcript = v1.MapGroup("/attachments/{attachmentId:guid}/transcript").RequireAuthorization().WithTags("Attachments");
         transcript.MapGet("", async (Guid attachmentId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Ok(ToTranscript(await service.GetAsync(http.User.RequireUserId(), attachmentId, ct))))
-            .WithSummary("The text of a voice note, or how far it is. Messages contain the text as well.");
+            .WithSummary("The text of a recording, or how far it is. Messages contain the text of voice notes as well; for long recordings they say that there is one.");
         transcript.MapPost("", async (Guid attachmentId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Accepted((string?)null, ToTranscript(await service.StartAsync(http.User.RequireUserId(), attachmentId, ct))))
-            .WithSummary("Has audio of up to five minutes turned into text in the background, once for everybody who can read the message. Also tries again after a failure.");
+            .WithSummary("Has audio or the sound of a video turned into text in the background, once for everybody who can read the message. Also tries again after a failure; a long recording goes on where it stopped.");
         transcript.MapPost("/cancel", async (Guid attachmentId, HttpContext http, VoiceNoteService service, CancellationToken ct) =>
             TypedResults.Ok(ToTranscript(await service.CancelAsync(http.User.RequireUserId(), attachmentId, ct))))
             .WithSummary("Stops it, for whoever asked.");
@@ -143,8 +151,9 @@ internal static class AiEndpoints
 
     private static TranscriptResponse ToTranscript(TranscriptView view) => view switch
     {
-        { Text: { } text } => new("done", text, null, null, false),
-        { Job: { } job } => new(job.State.ToString().ToLowerInvariant(), null, job.ErrorCode, job is { State: AiJobState.Waiting, Attempts: > 0 } ? At(job.AvailableTicks) : null, view.CanCancel),
+        { Text: { } text } => new("done", text, null, null, false, null, view.Lines?.Select(l => new TranscriptLineResponse(l.Start, l.End, l.Text, l.Speaker, l.Section)).ToList()),
+        { Job: { } job } => new(job.State.ToString().ToLowerInvariant(), null, job.ErrorCode, job is { State: AiJobState.Waiting, Attempts: > 0 } ? At(job.AvailableTicks) : null, view.CanCancel,
+            job is { Kind: AiJobKind.Recording } ? job.Progress : null),
         _ => new("none", null, null, null, false),
     };
 
@@ -180,7 +189,7 @@ internal static class AiEndpoints
         return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true);
     }
 
     private static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

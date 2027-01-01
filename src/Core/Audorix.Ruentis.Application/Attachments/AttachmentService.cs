@@ -10,7 +10,8 @@ namespace Audorix.Ruentis.Application.Attachments;
 
 /// <summary>An attachment as shown with its message.</summary>
 /// <param name="Transcript">Phase 92: what is said in a voice note, once somebody has asked for it.</param>
-public sealed record AttachmentView(Guid Id, string FileName, string ContentType, FileKind Kind, long Size, string? Transcript = null);
+/// <param name="HasTranscript">Phase 93: there is a text of a long recording. It is fetched on its own.</param>
+public sealed record AttachmentView(Guid Id, string FileName, string ContentType, FileKind Kind, long Size, string? Transcript = null, bool HasTranscript = false);
 
 /// <summary>An attachment with its stored content, for download.</summary>
 public sealed record AttachmentContent(Attachment Attachment, Stream Content);
@@ -194,6 +195,24 @@ public sealed class AttachmentService(
             using var content = new MemoryStream();
             await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
             return content.ToArray();
+        }
+    }
+
+    /// <summary>
+    /// Phase 93: as <see cref="ReadSentAsync"/>, but in a temporary file that is gone once it is closed:
+    /// a video can be larger than the memory.
+    /// </summary>
+    internal async Task<Stream?> CopySentAsync(Guid attachmentId, CancellationToken cancellationToken)
+    {
+        if (await attachments.FindCurrentAsync(attachmentId, cancellationToken).ConfigureAwait(false) is not { IsReady: true, IsLinked: true } attachment
+            || await OpenContentAsync(attachment, null, cancellationToken).ConfigureAwait(false) is not { } stream)
+        {
+            return null;
+        }
+
+        await using (stream.ConfigureAwait(false))
+        {
+            return (await BufferAsync(stream, attachment.Size, cancellationToken).ConfigureAwait(false)).Stream;
         }
     }
 

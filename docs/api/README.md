@@ -201,6 +201,10 @@ says whether the caller can ask. `POST /api/v1/attachments/{id}/transcript` asks
 and `POST …/transcript/cancel` cancels. The finished text is the `transcript` of the attachment in its message, for every
 reader. See the [Phase 92 record](../releases/phase-92-voice-note-transcripts.md).
 
+Long recordings and videos work the same way where an owner allows them (`recordings`, Phase 93). `GET` also returns `progress` and, when
+done, `lines` with times in seconds and, from some providers, speakers. The message only says `hasTranscript`. See the
+[Phase 93 record](../releases/phase-93-recording-transcripts.md).
+
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as
 an upload. `documents[].copied` is then `true`.

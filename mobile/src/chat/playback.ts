@@ -45,6 +45,8 @@ export class Playback {
   private readonly listeners = new Set<() => void>();
   /** Counts the starts: an earlier one that finishes loading late plays nothing. */
   private run = 0;
+  /** Where to begin once the phone has read the file. */
+  private startAt: number | null = null;
 
   constructor(private readonly open: (uri: string) => Promise<NativePlayer>) {}
 
@@ -87,6 +89,23 @@ export class Playback {
     }
   }
 
+  /** Phase 93: plays from a place in the recording, also when it was not open yet. */
+  async playFrom(id: string, seconds: number, load: () => Promise<string>): Promise<void> {
+    const playing = this.find(id);
+    if (playing?.state === 'unplayable') return;
+    if (playing && this.player && playing.duration > 0) {
+      this.seek(id, seconds);
+      if (playing.state !== 'playing') this.player.play();
+      return;
+    }
+    if (!playing) {
+      const started = this.toggle(id, load);
+      this.startAt = seconds;
+      return started;
+    }
+    this.startAt = seconds;
+  }
+
   pause(): void {
     this.player?.pause();
   }
@@ -109,6 +128,7 @@ export class Playback {
   stop(id?: string): void {
     if (id !== undefined && this.current?.id !== id) return;
     this.run++;
+    this.startAt = null;
     if (this.player) close(this.player);
     this.player = null;
     if (this.current) this.set(null);
@@ -133,6 +153,11 @@ export class Playback {
     // Before it has started, it is still loading.
     const state = status.playing ? 'playing' : this.current?.state === 'loading' ? 'loading' : 'paused';
     this.set({ id, state, position: Math.max(0, status.currentTime), duration });
+    if (this.startAt !== null && duration > 0) {
+      const at = this.startAt;
+      this.startAt = null;
+      this.seek(id, at);
+    }
   }
 
   private set(playing: Playing | null): void {

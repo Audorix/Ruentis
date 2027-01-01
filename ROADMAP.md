@@ -4,7 +4,7 @@ Ruentis by Audorix is a self-hosted messaging platform for team conversations, c
 
 ## Next: the mobile app in the stores
 
-This comes before the rest of Release 5 (from Phase 93) and before peer-to-peer. The phases keep their
+This comes before the rest of Release 5 (from Phase 94) and before peer-to-peer. The phases keep their
 numbers and are described in the linked sections.
 
 | Step | What | Phases |
@@ -376,7 +376,7 @@ before Phase 93.
 | 90 | Multilingual support cases: agents read a case in their own language and check a translated reply before sending it; both texts are kept; switched on per organization after a quality check with pilot users | **Built, off everywhere**: owners switch it on; the quality check with pilot users and a real provider is open ([record](docs/releases/phase-90-multilingual-support-cases.md)) |
 | 91 | Speech-to-text and background AI jobs: a provider and model for speech, including self-hosted; a queue with progress, retry and cancel; switching a capability off stops waiting jobs | **Done**: owners connect a provider and try it with a short recording; limits in minutes; not yet tried with a real provider ([record](docs/releases/phase-91-speech-to-text-and-ai-jobs.md)) |
 | 92 | Voice note transcripts: on request, under the voice note, on the web and in the native app; same access as the message, and removed with it | **Done**: any audio up to five minutes, once an owner allows it; one text for everybody in the chat; not yet tried with a real provider ([record](docs/releases/phase-92-voice-note-transcripts.md)) |
-| 93 | Recording transcripts: long audio and video files already shared in a conversation, once the organization allows it; timestamps, speaker labels where the provider supports them, and a jump from a line to playback | Planned |
+| 93 | Recording transcripts: long audio and video files already shared in a conversation, once the organization allows it; timestamps, speaker labels where the provider supports them, and a jump from a line to playback | **Done**: audio and videos up to four hours, once an owner allows it with a switch of its own; speakers hold within ten minutes; not yet tried with a real provider ([record](docs/releases/phase-93-recording-transcripts.md)) |
 | 94 | Transcript correction and search: authorized people correct and approve a transcript; approved ones are found by search within the conversation's access | Planned |
 | 95 | Meeting notes: a draft summary, decisions and action items with links to the moments they come from; a person corrects the draft before sharing it | Planned |
 | 96 | AI participants: assistants clearly labelled as AI, created by administrators and limited to chosen workspaces, channels or support; an audit entry for every change | Planned |

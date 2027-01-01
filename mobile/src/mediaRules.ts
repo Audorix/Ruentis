@@ -1,7 +1,11 @@
 /** Phase 139: the rules of the picture viewer, the player and the recorder, apart from any screen. */
 
-/** 0:07, 4:59, 61:05. */
-export const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+/** 0:07, 4:59, 1:01:05. */
+export function formatDuration(seconds: number): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const [hours, minutes, rest] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, two(Math.floor(seconds % 60))];
+  return hours ? `${hours}:${two(minutes)}:${rest}` : `${minutes}:${rest}`;
+}
 
 /** "voice-note-20261209-103012.m4a" in local time, as the web app names them. */
 export function stampedName(prefix: string, extension: string, at = new Date()): string {

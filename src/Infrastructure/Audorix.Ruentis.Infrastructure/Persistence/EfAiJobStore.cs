@@ -101,16 +101,17 @@ internal sealed class EfAiJobStore(RuentisDbContext db) : IAiJobStore
     public Task<AiJob?> FindForAttachmentAsync(Guid attachmentId, CancellationToken cancellationToken) =>
         db.AiJobs.AsNoTracking().FirstOrDefaultAsync(j => j.AttachmentId == attachmentId, cancellationToken);
 
-    public Task<string?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken) =>
-        db.AttachmentTranscripts.AsNoTracking().Where(t => t.AttachmentId == attachmentId).Select(t => t.Text).FirstOrDefaultAsync(cancellationToken);
+    public Task<StoredTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken) =>
+        db.AttachmentTranscripts.AsNoTracking().Where(t => t.AttachmentId == attachmentId).Select(t => new StoredTranscript(t.Text, t.Lines)).FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, string text, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken)
+    public async Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, StoredTranscript transcript, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         if (await Held(job.Id, leaseToken).ExecuteUpdateAsync(s => s
                 .SetProperty(j => j.State, AiJobState.Done)
                 .SetProperty(j => j.LeaseToken, (Guid?)null)
                 .SetProperty(j => j.ErrorCode, (string?)null)
+                .SetProperty(j => j.Result, (string?)null)
                 .SetProperty(j => j.FinishedTicks, nowUtc.UtcTicks), cancellationToken).ConfigureAwait(false) == 0)
         {
             return null;
@@ -122,10 +123,10 @@ internal sealed class EfAiJobStore(RuentisDbContext db) : IAiJobStore
             return null; // The deletion removes the job as well.
         }
 
-        var transcript = AttachmentTranscript.Of(job.AttachmentId!.Value, message.ConversationId, message.Id, text, nowUtc);
+        var saved = AttachmentTranscript.Of(job.AttachmentId!.Value, message.ConversationId, message.Id, transcript.Text, transcript.Lines, nowUtc);
         var update = OutboxMessage.Create(Guid.CreateVersion7(nowUtc), message, OutboxMessage.MessageUpdated, nowUtc, publishRetry);
         await db.AttachmentTranscripts.Where(t => t.AttachmentId == job.AttachmentId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        db.AttachmentTranscripts.Add(transcript);
+        db.AttachmentTranscripts.Add(saved);
         db.OutboxMessages.Add(update);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -139,6 +140,24 @@ internal sealed class EfAiJobStore(RuentisDbContext db) : IAiJobStore
 
         return update.Id;
     }
+
+    public async Task<bool> SaveProgressAsync(Guid jobId, Guid leaseToken, string result, int percent, int audioSeconds, CancellationToken cancellationToken) =>
+        await Held(jobId, leaseToken).ExecuteUpdateAsync(s => s
+            .SetProperty(j => j.Result, result)
+            .SetProperty(j => j.Progress, percent)
+            .SetProperty(j => j.AudioSeconds, audioSeconds)
+            .SetProperty(j => j.ErrorCode, (string?)null)
+            .SetProperty(j => j.Attempts, 1), cancellationToken).ConfigureAwait(false) == 1;
+
+    public Task<bool> HasOthersWaitingAsync(Guid jobId, bool shortOnly, long nowTicks, CancellationToken cancellationToken) =>
+        db.AiJobs.AnyAsync(j => j.Id != jobId && j.State == AiJobState.Waiting && j.AvailableTicks <= nowTicks && (!shortOnly || j.Kind != AiJobKind.Recording), cancellationToken);
+
+    public async Task<bool> StandBackAsync(Guid jobId, Guid leaseToken, long nowTicks, CancellationToken cancellationToken) =>
+        await Held(jobId, leaseToken).ExecuteUpdateAsync(s => s
+            .SetProperty(j => j.State, AiJobState.Waiting)
+            .SetProperty(j => j.LeaseToken, (Guid?)null)
+            .SetProperty(j => j.Attempts, 0)
+            .SetProperty(j => j.AvailableTicks, nowTicks), cancellationToken).ConfigureAwait(false) == 1;
 
     /// <summary>Without its lease a running job is given up by its worker within seconds, and what still arrives is not saved.</summary>
     private async Task<int> StopAsync(IQueryable<AiJob> jobs, string? errorCode, long nowTicks, CancellationToken cancellationToken)

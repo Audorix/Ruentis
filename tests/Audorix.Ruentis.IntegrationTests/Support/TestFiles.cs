@@ -18,6 +18,9 @@ internal static class TestFiles
         return bytes;
     }
 
+    /// <summary>Phase 93: a real one, from tests/Recordings.</summary>
+    public static byte[] Video(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recordings", name));
+
     /// <summary>Phase 67: an MP4 whose bytes after the ftyp box count up, so any range can be checked.</summary>
     public static byte[] Mp4(int size = 5000)
     {

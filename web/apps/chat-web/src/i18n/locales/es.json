@@ -909,16 +909,8 @@
   },
   "transcript": {
     "action": "Convertir en texto",
-    "label": "Texto de la grabación, escrito por IA",
-    "nothing": "No se reconoció ninguna palabra.",
-    "waiting": "Esperando su turno…",
-    "running": "Convirtiendo en texto…",
-    "again": "Se intentará de nuevo a las {{time}}",
-    "cancel": "Cancelar",
-    "retry": "Reintentar",
-    "failed": "Sin texto.",
-    "consentTitle": "¿Enviar notas de voz para convertirlas en texto?",
-    "consentText": "La nota de voz se envía a {{receiver}}. Después, el texto aparece debajo para todas las personas de este chat. No se le volverá a preguntar para este destinatario."
+    "consentTitle": "¿Enviar grabaciones para convertirlas en texto?",
+    "consentText": "La grabación se envía a {{receiver}}; de un vídeo, solo el sonido. Después, el texto aparece debajo para todas las personas de este chat. No se le volverá a preguntar para este destinatario."
   },
   "reporting": {
     "report": "Denunciar",

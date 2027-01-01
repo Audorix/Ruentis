@@ -212,6 +212,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<int>("Progress")
+                        .HasColumnType("integer")
+                        .HasColumnName("progress");
+
                     b.Property<long>("RequestedTicks")
                         .HasColumnType("bigint")
                         .HasColumnName("requested_ticks");
@@ -307,6 +311,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("provider");
+
+                    b.Property<bool>("Recordings")
+                        .HasColumnType("boolean")
+                        .HasColumnName("recordings");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -488,6 +496,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Lines")
+                        .HasColumnType("text")
+                        .HasColumnName("lines");
 
                     b.Property<Guid>("MessageId")
                         .HasColumnType("uuid")

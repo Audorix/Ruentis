@@ -9391,6 +9391,35 @@ button.cx-person:hover .cx-person-name {
   overflow-wrap: anywhere;
 }
 
+/* Phase 93: the text of a long recording, with times. */
+.cx-transcript {
+  flex-basis: 100%;
+  margin: 0;
+}
+.cx-transcript ol {
+  max-height: 18rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border-left: 3px solid var(--bs-primary);
+  list-style: none;
+}
+.cx-transcript li {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.125rem 0.5rem 0.125rem 0.625rem;
+  overflow-wrap: anywhere;
+}
+.cx-transcript li[aria-current] {
+  background: var(--bs-primary-bg-subtle);
+}
+.cx-transcript li .btn {
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Phase 91: what a provider understood. */
 .cx-speech-text {
   margin: 0 0 0.75rem;

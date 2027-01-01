@@ -52,7 +52,7 @@ const screen = { width: 400, height: 800 };
 
 describe('media rules', () => {
   it('writes lengths and names', () => {
-    expect([0, 7.9, 299, 3665].map(formatDuration)).toEqual(['0:00', '0:07', '4:59', '61:05']);
+    expect([0, 7.9, 299, 3665].map(formatDuration)).toEqual(['0:00', '0:07', '4:59', '1:01:05']);
     expect(stampedName('voice-note', 'm4a', new Date(2028, 0, 5, 9, 3, 7))).toBe('voice-note-20280105-090307.m4a');
     expect([1, 1.5, 2].map(nextSpeed)).toEqual([1.5, 2, 1]);
   });
@@ -130,6 +130,27 @@ describe('playback', () => {
     await playback.toggle('a', load);
     expect(load).toHaveBeenCalledTimes(1);
     expect(player!.calls).toEqual(['rate 1', 'play', 'pause', 'seek 10', 'pause', 'seek 0', 'play']);
+  });
+
+  it('plays from a line of the transcript, also before it is open (Phase 93)', async () => {
+    const { playback, players } = phone();
+    const load = jest.fn(async () => 'file:a');
+    await playback.playFrom('a', 7, load);
+    const [player] = players;
+    player!.tell({ duration: 0 });
+    player!.tell({ duration: 10 });
+    player!.tell({ currentTime: 7, duration: 10, playing: true });
+    expect(player!.calls).toEqual(['rate 1', 'play', 'seek 7']);
+    await playback.playFrom('a', 3, load);
+    playback.pause();
+    player!.tell({ currentTime: 3, duration: 10 });
+    await playback.playFrom('a', 5, load);
+    expect(player!.calls.slice(3)).toEqual(['seek 3', 'pause', 'seek 5', 'play']);
+    expect(load).toHaveBeenCalledTimes(1);
+    // What is opened next begins at its own beginning.
+    await playback.toggle('b', async () => 'file:b');
+    players[1]!.tell({ currentTime: 0, duration: 10, playing: true });
+    expect(players[1]!.calls).toEqual(['rate 1', 'play']);
   });
 
   it('plays one at a time and ignores what the one before still says', async () => {

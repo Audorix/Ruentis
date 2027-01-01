@@ -316,9 +316,12 @@ public sealed partial class AiTests
         /// <summary>Requests that were ended before the answer.</summary>
         public int GivenUp => _givenUp;
 
+        /// <summary>Phase 93: another answer, from the form asked for and the length of the audio in seconds. Null: refused.</summary>
+        public Func<string, double, object?>? Listen { get; set; }
+
         private async Task<HttpResponseMessage> ListenAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var (model, format, file) = ("", "", "");
+            var (model, format, file, seconds) = ("", "", "", 0d);
             foreach (var part in Assert.IsType<MultipartFormDataContent>(request.Content))
             {
                 switch (part.Headers.ContentDisposition!.Name!.Trim('"'))
@@ -330,6 +333,7 @@ public sealed partial class AiTests
                         format = await part.ReadAsStringAsync(cancellationToken);
                         break;
                     case "file":
+                        seconds = (part.Headers.ContentLength!.Value - 44) / 8000d; // As Wave below makes them.
                         file = $"{part.Headers.ContentDisposition.FileName!.Trim('"')} {part.Headers.ContentType}";
                         break;
                 }
@@ -344,6 +348,13 @@ public sealed partial class AiTests
             {
                 Interlocked.Increment(ref _givenUp);
                 throw;
+            }
+
+            if (Failure is null && Listen is not null)
+            {
+                return Listen(format, seconds) is { } answer
+                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(answer), Encoding.UTF8, "application/json") }
+                    : new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
             }
 
             return Failure is { } failure

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -28,7 +29,7 @@ export function useTranscriber(conversationId: string, entries: readonly Convers
     [api, conversationId],
   );
   useEffect(() => () => transcriber.stop(), [transcriber]);
-  const wanted = entries.some((e) => !e.deletedAtUtc && e.attachments?.some((a) => a.kind === 'audio' && a.transcript == null));
+  const wanted = entries.some((e) => !e.deletedAtUtc && e.attachments?.some((a) => (a.kind === 'audio' || a.kind === 'video') && a.transcript == null && !a.hasTranscript));
   useEffect(() => {
     if (wanted) void transcriber.check();
   }, [transcriber, wanted]);
@@ -58,11 +59,21 @@ export function useTranscriber(conversationId: string, entries: readonly Convers
 
 export type Transcription = ReturnType<typeof useTranscriber>;
 
-/** Under a voice note: its text, or the way to it. */
+/** Under a voice note, a long recording or a video: its text, or the way to it. */
 export function VoiceText({ file, transcription }: { file: MessageAttachmentResponse; transcription: Transcription | undefined }) {
   const palette = usePalette();
   const small = { color: palette.muted, fontSize: 12 };
   const { job = null, error } = transcription?.transcriber.find(file.id) ?? {};
+  const link = (title: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress}>
+      <Text style={{ color: palette.primary, fontSize: 13, fontWeight: '600' }}>{title}</Text>
+    </Pressable>
+  );
+  // Phase 93: a text with times has a screen of its own.
+  if (file.hasTranscript || job?.lines) {
+    const { id, fileName, contentType, kind, size } = file;
+    return link(transcriptText('show'), () => router.push({ pathname: '/transcript', params: { file: JSON.stringify({ id, fileName, contentType, kind, size }) } }));
+  }
   const text = file.transcript ?? (job?.state === 'done' ? job.text : null);
   if (text != null) {
     return text ? (
@@ -78,16 +89,12 @@ export function VoiceText({ file, transcription }: { file: MessageAttachmentResp
   }
   if (!transcription) return null;
   const { transcriber, ask } = transcription;
-  const link = (title: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress}>
-      <Text style={{ color: palette.primary, fontSize: 13, fontWeight: '600' }}>{title}</Text>
-    </Pressable>
-  );
   if (job?.state === 'waiting' || job?.state === 'running') {
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
         <Text style={small}>
           {job.state === 'running' ? transcriptText('running') : job.nextAttemptAt ? transcriptText('again', { time: formatTime(job.nextAttemptAt) }) : transcriptText('waiting')}
+          {job.progress ? ` ${transcriptText('progress', { percent: String(job.progress) })}` : ''}
         </Text>
         {job.canCancel && link(transcriptText('cancel'), () => void transcriber.cancel(file.id))}
       </View>
@@ -101,7 +108,7 @@ export function VoiceText({ file, transcription }: { file: MessageAttachmentResp
           {transcriptText('failed')} {problem}
         </Text>
       )}
-      {transcriber.available && link(transcriptText(job?.state === 'failed' ? 'retry' : 'action'), () => ask(file.id))}
+      {(file.kind === 'video' ? transcriber.recordings : transcriber.available) && link(transcriptText(job?.state === 'failed' ? 'retry' : 'action'), () => ask(file.id))}
     </>
   );
 }

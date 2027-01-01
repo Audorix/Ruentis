@@ -18,4 +18,8 @@
     <None Include="Upgrade\Installations\*.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\Recordings\*.*" Exclude="..\Recordings\README.md" LinkBase="Recordings" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

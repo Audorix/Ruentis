@@ -48,17 +48,31 @@ public interface IAiJobStore
 
     Task<AiJob?> FindForAttachmentAsync(Guid attachmentId, CancellationToken cancellationToken);
 
-    Task<string?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken);
+    Task<StoredTranscript?> FindTranscriptAsync(Guid attachmentId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finishes the job, saves the text and records that the message changed, all at once. The outbox
     /// row to publish, or null when the job was given up or the message is gone.
     /// </summary>
-    Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, string text, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken);
+    Task<Guid?> FinishTranscriptAsync(AiJob job, Guid leaseToken, StoredTranscript transcript, DateTimeOffset nowUtc, TimeSpan publishRetry, CancellationToken cancellationToken);
+
+    // Phase 93: long recordings, part by part.
+
+    /// <summary>Keeps what is done. The next part has all its attempts again. False when the job is no longer this worker's.</summary>
+    Task<bool> SaveProgressAsync(Guid jobId, Guid leaseToken, string result, int percent, int audioSeconds, CancellationToken cancellationToken);
+
+    /// <summary>Another job is due, one that is not a long recording if <paramref name="shortOnly"/>.</summary>
+    Task<bool> HasOthersWaitingAsync(Guid jobId, bool shortOnly, long nowTicks, CancellationToken cancellationToken);
+
+    /// <summary>Lets the others go first. The job goes on behind them.</summary>
+    Task<bool> StandBackAsync(Guid jobId, Guid leaseToken, long nowTicks, CancellationToken cancellationToken);
 }
 
+/// <param name="Lines">For a long recording: the text with its times, as JSON.</param>
+public sealed record StoredTranscript(string Text, string? Lines);
+
 /// <summary>Speech-to-text jobs: an owner's try-out in the settings, and running what waits (Phase 91, ADR-055).</summary>
-public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, OrganizationService organizations, TimeProvider time)
+public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, OrganizationService organizations, TimeProvider time)
 {
     public const long MaxTrialBytes = 5 * 1024 * 1024;
     public const int MaxTrialSeconds = 60;
@@ -161,6 +175,11 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
     public async Task<AiJobState?> RunAsync(AiJob job, Guid leaseToken, CancellationToken cancellationToken, CancellationToken stopping)
     {
         ArgumentNullException.ThrowIfNull(job);
+        if (job.Kind == AiJobKind.Recording)
+        {
+            return await recordings.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
+        }
+
         string? text = null, error = null;
         if (job.Attempts > MaxAttempts)
         {
@@ -183,9 +202,8 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
             catch (ApplicationRuleException ex)
             {
                 error = ex.Code;
-                if (error is "ai_provider_unavailable" or "ai_rate_limited" or VoiceNoteService.StorageUnavailable && job.Attempts < MaxAttempts)
+                if (WaitAfter(error, job.Attempts) is { } wait)
                 {
-                    var wait = TimeSpan.FromSeconds(job.Attempts == 1 ? 15 : 60);
                     await store.RetryLaterAsync(job.Id, leaseToken, error, (time.GetUtcNow() + wait).UtcTicks, stopping).ConfigureAwait(false);
                     return AiJobState.Waiting;
                 }
@@ -201,6 +219,10 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
         var state = text is not null ? AiJobState.Done : error == "ai_off" ? AiJobState.Cancelled : AiJobState.Failed;
         return await store.FinishAsync(job.Id, leaseToken, state, text, error, time.GetUtcNow().UtcTicks, stopping).ConfigureAwait(false) ? state : null;
     }
+
+    /// <summary>How long until the next attempt; null when waiting does not help, or it was tried often enough.</summary>
+    internal static TimeSpan? WaitAfter(string error, int attempts) =>
+        error is "ai_provider_unavailable" or "ai_rate_limited" or VoiceNoteService.StorageUnavailable && attempts < MaxAttempts ? TimeSpan.FromSeconds(attempts == 1 ? 15 : 60) : null;
 
     public Task<int> PurgeAsync(CancellationToken cancellationToken) => store.PurgeAsync((time.GetUtcNow() - KeptFor).UtcTicks, cancellationToken);
 

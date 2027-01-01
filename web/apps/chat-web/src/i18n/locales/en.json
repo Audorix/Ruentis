@@ -909,16 +909,8 @@
   },
   "transcript": {
     "action": "Turn into text",
-    "label": "Text of the recording, written by AI",
-    "nothing": "No words were recognized.",
-    "waiting": "Waiting for its turn…",
-    "running": "Turning into text…",
-    "again": "Trying again at {{time}}",
-    "cancel": "Cancel",
-    "retry": "Try again",
-    "failed": "No text.",
-    "consentTitle": "Send voice notes to be turned into text?",
-    "consentText": "The voice note is sent to {{receiver}}. The text then appears under it for everybody in this chat. You are not asked again for this receiver."
+    "consentTitle": "Send recordings to be turned into text?",
+    "consentText": "The recording is sent to {{receiver}}; of a video, only the sound. The text then appears under it for everybody in this chat. You are not asked again for this receiver."
   },
   "reporting": {
     "report": "Report",

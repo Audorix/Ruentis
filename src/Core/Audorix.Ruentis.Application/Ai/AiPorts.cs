@@ -52,12 +52,23 @@ public interface IAiTextClient
 /// <param name="Seconds">Counted towards the limit.</param>
 public sealed record AiAudio(byte[] Content, string ContentType, int Seconds);
 
+/// <param name="Start">In seconds from the beginning.</param>
+/// <param name="Speaker">Who speaks, as far as the provider tells people apart: for example A.</param>
+public sealed record SpokenLine(double Start, double End, string Text, string? Speaker);
+
+/// <param name="Lines">Null when the provider does not say when something was said.</param>
+public sealed record SpokenText(string Text, IReadOnlyList<SpokenLine>? Lines);
+
 /// <summary>One recording, one text (Phase 91).</summary>
 public interface IAiSpeechClient
 {
     /// <returns>Empty when nobody speaks.</returns>
     /// <exception cref="AiException">The provider could not be used, or its answer cannot.</exception>
     Task<string> TranscribeAsync(AiTextProvider provider, AiAudio audio, CancellationToken cancellationToken);
+
+    /// <summary>Phase 93: also asks for times and speakers. Providers that cannot tell them give only the text.</summary>
+    /// <exception cref="AiException">The provider could not be used, or its answer cannot.</exception>
+    Task<SpokenText> TranscribeWithTimesAsync(AiTextProvider provider, AiAudio audio, CancellationToken cancellationToken);
 }
 
 /// <summary>The provider set by the installation's administrators.</summary>

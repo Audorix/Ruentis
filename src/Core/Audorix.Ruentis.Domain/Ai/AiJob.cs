@@ -16,6 +16,9 @@ public enum AiJobKind
 
     /// <summary>A voice note of a conversation, for everybody who can read the message (Phase 92).</summary>
     VoiceNote = 2,
+
+    /// <summary>A long recording or a video, sent in parts (Phase 93). <see cref="AiJob.Result"/> has what is done so far.</summary>
+    Recording = 3,
 }
 
 /// <summary>
@@ -73,6 +76,9 @@ public sealed class AiJob
 
     public string? Result { get; private set; }
 
+    /// <summary>For a recording: how much of it is done, in percent.</summary>
+    public int Progress { get; private set; }
+
     public bool IsUnfinished => State is AiJobState.Waiting or AiJobState.Running;
 
     public static AiJob SpeechTrial(Guid id, Guid organizationId, Guid userId, string contentType, int audioSeconds, DateTimeOffset nowUtc) =>
@@ -90,6 +96,20 @@ public sealed class AiJob
             AttachmentId = attachmentId,
             ContentType = contentType,
             AudioSeconds = audioSeconds,
+            AvailableTicks = nowUtc.UtcTicks,
+            RequestedTicks = nowUtc.UtcTicks,
+        };
+
+    /// <param name="audioSeconds">0 when only the worker finds out.</param>
+    /// <param name="earlier">A job for the same file that failed or was cancelled: what it has done is not paid for again.</param>
+    public static AiJob Recording(Guid id, Guid organizationId, Guid userId, Guid attachmentId, string contentType, int audioSeconds, AiJob? earlier, DateTimeOffset nowUtc) =>
+        new(id, organizationId, userId, AiCapability.Speech, AiJobKind.Recording)
+        {
+            AttachmentId = attachmentId,
+            ContentType = contentType,
+            AudioSeconds = audioSeconds,
+            Result = earlier?.Kind == AiJobKind.Recording ? earlier.Result : null,
+            Progress = earlier?.Kind == AiJobKind.Recording ? earlier.Progress : 0,
             AvailableTicks = nowUtc.UtcTicks,
             RequestedTicks = nowUtc.UtcTicks,
         };

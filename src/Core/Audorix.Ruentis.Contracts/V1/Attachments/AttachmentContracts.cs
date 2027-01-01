@@ -5,7 +5,8 @@ namespace Audorix.Ruentis.Contracts.V1.Attachments;
 /// <param name="Kind"><c>image</c> (may be shown inline) or <c>file</c>.</param>
 /// <param name="Size">Bytes.</param>
 /// <param name="Transcript">What is said in a voice note, once somebody has asked for it (Phase 92); empty when nobody speaks.</param>
-public sealed record MessageAttachmentResponse(Guid Id, string FileName, string ContentType, string Kind, long Size, string? Transcript = null);
+/// <param name="HasTranscript">There is a text of a long recording or video (Phase 93): <c>GET /api/v1/attachments/{id}/transcript</c>.</param>
+public sealed record MessageAttachmentResponse(Guid Id, string FileName, string ContentType, string Kind, long Size, string? Transcript = null, bool HasTranscript = false);
 
 /// <summary>An uploaded attachment.</summary>
 /// <param name="Status"><c>pending_upload</c>, <c>quarantined</c> (waiting for a malware scan), <c>ready</c>, <c>rejected</c> or <c>deleted</c>. Only ready attachments can be sent.</param>

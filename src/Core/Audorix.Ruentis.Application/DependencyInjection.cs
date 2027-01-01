@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<Ai.AiService>();
         services.AddScoped<Ai.AiJobService>();
         services.AddScoped<Ai.VoiceNoteService>();
+        services.AddScoped<Ai.RecordingService>();
         services.AddScoped<Translation.MessageTranslationService>();
         services.AddScoped<Translation.SupportTranslationService>();
         services.AddSingleton<PrivateChats.PrivateChatRegistry>();

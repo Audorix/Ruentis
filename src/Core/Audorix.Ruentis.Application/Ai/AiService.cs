@@ -204,15 +204,45 @@ public sealed class AiService(
             new Dictionary<string, object?> { ["capability"] = AiCapability.Speech.ToString(), ["voiceNotes"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Phase 93: members may have long recordings and videos turned into text. Like voice notes, a decision of its own.</summary>
+    public async Task SetRecordingsAsync(Guid userId, Guid organizationId, bool allowed, CancellationToken cancellationToken)
+    {
+        await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        var setting = await store.FindSettingAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("ai_off");
+        if (setting.Recordings == allowed)
+        {
+            return;
+        }
+
+        setting.AllowRecordings(allowed);
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var stopped = allowed ? 0
+            : await jobs.CancelAllAsync(organizationId, AiCapability.Speech, AiJobKind.Recording, "ai_off", time.GetUtcNow().UtcTicks, CancellationToken.None).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.AiSet, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["capability"] = AiCapability.Speech.ToString(), ["recordings"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- Use ---
 
-    public async Task<bool> AllowsVoiceNotesAsync(Guid organizationId, CancellationToken cancellationToken) =>
-        await store.FindSettingAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false) is { VoiceNotes: true };
+    public async Task<(bool VoiceNotes, bool Recordings)> FindAllowedSpeechAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await store.FindSettingAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false) is { } setting ? (setting.VoiceNotes, setting.Recordings) : default;
 
-    public async Task<AiAvailability> FindVoiceNotesAsync(Guid organizationId, CancellationToken cancellationToken) =>
-        await AllowsVoiceNotesAsync(organizationId, cancellationToken).ConfigureAwait(false)
-            ? await FindAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false)
-            : new AiAvailability("ai_off", null);
+    /// <summary>A long recording is not begun when the month has too few minutes left: half a text helps nobody.</summary>
+    /// <exception cref="ConflictException"><c>ai_recording_over_limit</c></exception>
+    public async Task RequireMinutesAsync(Guid organizationId, double seconds, CancellationToken cancellationToken)
+    {
+        if (await store.FindSettingAsync(organizationId, AiCapability.Speech, cancellationToken).ConfigureAwait(false) is not { } setting)
+        {
+            return; // Sending says so.
+        }
+
+        var usage = await store.ListUsageAsync(organizationId, AiCapability.Speech, 1, cancellationToken).ConfigureAwait(false);
+        var used = usage is [var last] && last.Month == AiUsage.MonthOf(time.GetUtcNow()) ? last.InputTokens + last.OutputTokens : 0;
+        if (used + seconds > setting.MonthlyTokenLimit)
+        {
+            throw new ConflictException(used >= setting.MonthlyTokenLimit ? "ai_limit_reached" : "ai_recording_over_limit");
+        }
+    }
 
     public async Task<bool> TranslatesSupportCasesAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await store.FindSettingAsync(organizationId, AiCapability.Translation, cancellationToken).ConfigureAwait(false) is { SupportCases: true };
@@ -269,6 +299,14 @@ public sealed class AiService(
         ArgumentNullException.ThrowIfNull(audio);
         return SpendAsync(organizationId, AiCapability.Speech, audio.Seconds, async provider =>
             (await speech.TranscribeAsync(provider, audio, cancellationToken).ConfigureAwait(false), audio.Seconds, 0), cancellationToken);
+    }
+
+    /// <summary>As <see cref="TranscribeAsync"/>, with times and speakers where the provider knows them (Phase 93).</summary>
+    public Task<SpokenText> TranscribeWithTimesAsync(Guid organizationId, AiAudio audio, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(audio);
+        return SpendAsync(organizationId, AiCapability.Speech, audio.Seconds, async provider =>
+            (await speech.TranscribeWithTimesAsync(provider, audio, cancellationToken).ConfigureAwait(false), audio.Seconds, 0), cancellationToken);
     }
 
     /// <summary>The next answer of a conversation, within the limit (Phase 175). Tools are asked for, never used here.</summary>

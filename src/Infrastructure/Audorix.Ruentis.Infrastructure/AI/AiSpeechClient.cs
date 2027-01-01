@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Audorix.Ruentis.Application.Ai;
@@ -14,7 +15,19 @@ namespace Audorix.Ruentis.Infrastructure.AI;
 /// </summary>
 internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClient
 {
-    public async Task<string> TranscribeAsync(AiTextProvider provider, AiAudio audio, CancellationToken cancellationToken)
+    public async Task<string> TranscribeAsync(AiTextProvider provider, AiAudio audio, CancellationToken cancellationToken) =>
+        (await SendAsync(provider, audio, null, cancellationToken).ConfigureAwait(false))!.Text;
+
+    public async Task<SpokenText> TranscribeWithTimesAsync(AiTextProvider provider, AiAudio audio, CancellationToken cancellationToken) =>
+        await SendAsync(provider, audio, TellsSpeakers(provider) ? "diarized_json" : "verbose_json", cancellationToken).ConfigureAwait(false)
+        ?? (await SendAsync(provider, audio, null, cancellationToken).ConfigureAwait(false))!; // A model without times refuses the question, and charges nothing for it.
+
+    /// <summary>Models that tell people apart have an answer of their own for it. Their name says so, nothing else does.</summary>
+    private static bool TellsSpeakers(AiTextProvider provider) => provider.Model.Contains("diari", StringComparison.OrdinalIgnoreCase);
+
+    /// <param name="withTimes">The form of an answer with times; null for the one that every model knows.</param>
+    /// <returns>Null when the provider refuses that form.</returns>
+    private async Task<SpokenText?> SendAsync(AiTextProvider provider, AiAudio audio, string? withTimes, CancellationToken cancellationToken)
     {
         using var http = clients.CreateClient(provider.ChosenByOrganization ? AiTextClient.OrganizationClientName : AiTextClient.InstallationClientName);
         http.Timeout = Timeout.InfiniteTimeSpan; // Longer than for texts, see below.
@@ -28,8 +41,13 @@ internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClie
         {
             { file, "file", "audio." + audio.ContentType switch { "audio/webm" => "webm", "audio/ogg" => "ogg", "audio/mp4" => "m4a", "audio/mpeg" => "mp3", _ => "wav" } },
             { new StringContent(provider.Model), "model" },
-            { new StringContent("json"), "response_format" }, // The only one that every model knows.
+            { new StringContent(withTimes ?? "json"), "response_format" },
         };
+        if (withTimes is not null && TellsSpeakers(provider))
+        {
+            form.Add(new StringContent("auto"), "chunking_strategy"); // Required for more than 30 seconds.
+        }
+
         using var request = new HttpRequestMessage(HttpMethod.Post, provider.Endpoint.AbsoluteUri.TrimEnd('/') + "/audio/transcriptions") { Content = form };
         if (!string.IsNullOrEmpty(provider.Key))
         {
@@ -39,6 +57,11 @@ internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClie
         try
         {
             using var response = await http.SendAsync(request, timeout.Token).ConfigureAwait(false);
+            if (withTimes is not null && response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity)
+            {
+                return null;
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 throw AiRequests.Refused(response.StatusCode);
@@ -47,9 +70,10 @@ internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClie
             using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false), cancellationToken: timeout.Token).ConfigureAwait(false);
 
             // An empty text is an answer too: nobody spoke.
-            return body.RootElement.GetProperty("text").GetString()?.Trim() ?? throw new AiException("ai_response_invalid");
+            var text = body.RootElement.GetProperty("text").GetString()?.Trim() ?? throw new AiException("ai_response_invalid");
+            return new SpokenText(text, withTimes is null ? null : ReadLines(body.RootElement, text));
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
             throw new AiException("ai_response_invalid");
         }
@@ -58,6 +82,27 @@ internal sealed class AiSpeechClient(IHttpClientFactory clients) : IAiSpeechClie
             cancellationToken.ThrowIfCancellationRequested();
             throw new AiException("ai_provider_unavailable");
         }
+    }
+
+    private static List<SpokenLine>? ReadLines(JsonElement answer, string text)
+    {
+        if (!answer.TryGetProperty("segments", out var segments) || segments.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var lines = new List<SpokenLine>();
+        foreach (var segment in segments.EnumerateArray())
+        {
+            var said = segment.GetProperty("text").GetString()?.Trim();
+            if (!string.IsNullOrEmpty(said))
+            {
+                var speaker = segment.TryGetProperty("speaker", out var who) && who.ValueKind == JsonValueKind.String ? who.GetString()!.Trim() : "";
+                lines.Add(new SpokenLine(segment.GetProperty("start").GetDouble(), segment.GetProperty("end").GetDouble(), said, speaker.Length is 0 or > 100 ? null : speaker));
+            }
+        }
+
+        return lines.Count > 0 || text.Length == 0 ? lines : null;
     }
 }
 
