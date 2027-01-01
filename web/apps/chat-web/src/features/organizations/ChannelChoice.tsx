@@ -6,6 +6,8 @@ import { Field } from '../../shared/components/Field';
 const filterFrom = 9;
 
 interface Props {
+  legend?: string;
+  hint?: string;
   /** null while they load. */
   choosable: ChoosableChannelResponse[] | null;
   /** Chosen before, perhaps by someone else: can be kept or taken away. */
@@ -14,8 +16,8 @@ interface Props {
   onChange: (channelIds: string[]) => void;
 }
 
-/** Phase 177: the channels where a service account may post. */
-export function ChannelChoice({ choosable, current = [], chosen, onChange }: Props) {
+/** The channels where a service account may post (Phase 177) or an AI assistant may be added (Phase 96). */
+export function ChannelChoice({ legend, hint, choosable, current = [], chosen, onChange }: Props) {
   const { t } = useTranslation();
   const id = useId();
   const [filter, setFilter] = useState('');
@@ -29,8 +31,8 @@ export function ChannelChoice({ choosable, current = [], chosen, onChange }: Pro
 
   return (
     <fieldset className="mb-3">
-      <legend className="form-label fs-6">{t('integrations.accounts.postIn')}</legend>
-      <p className="cx-muted small">{t('integrations.accounts.postHint')}</p>
+      <legend className="form-label fs-6">{legend ?? t('integrations.accounts.postIn')}</legend>
+      <p className="cx-muted small">{hint ?? t('integrations.accounts.postHint')}</p>
       {all.length >= filterFrom && <Field label={t('integrations.accounts.findChannel')} value={filter} onChange={(e) => setFilter(e.target.value)} />}
       {choosable !== null && all.length === 0 && <p>{t('integrations.accounts.noChannels')}</p>}
       <div className="overflow-auto" style={{ maxHeight: '14rem' }}>

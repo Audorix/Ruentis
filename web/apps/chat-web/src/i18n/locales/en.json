@@ -534,7 +534,8 @@
     },
     "pin": "Pin conversation",
     "unpin": "Unpin conversation",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ai": "AI"
   },
   "exports": {
     "menu": "Export"

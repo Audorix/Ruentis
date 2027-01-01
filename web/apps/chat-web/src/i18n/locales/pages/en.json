@@ -2633,11 +2633,15 @@
     "notes_item_too_long": "One of the texts is too long.",
     "notes_no_transcript": "This recording has no transcript with times.",
     "notes_nothing_said": "Nobody speaks in this recording.",
-    "notes_too_long": "This recording is too long for meeting notes."
+    "notes_too_long": "This recording is too long for meeting notes.",
+    "bot_not_allowed_here": "An administrator has not chosen this place for this AI assistant.",
+    "bot_stays_ai": "An AI assistant cannot become an ordinary bot, because its messages stay.",
+    "bot_without_support": "Support was not chosen for this AI assistant.",
+    "bot_places_limit": "Choose at most 50 places."
   },
   "bots": {
-    "title": "Bots",
-    "hint": "A bot is an account for a program. It reads and writes only in the conversations it was added to, from that moment on, and always carries a “Bot” label.",
+    "title": "Bots and AI assistants",
+    "hint": "A bot is an account for a program. It reads and writes only in the conversations it was added to, from that moment on. It always carries the label “Bot”, or “AI” when an AI writes its messages.",
     "none": "No bots yet.",
     "name": "Name",
     "namePlaceholder": "For example: Helpdesk",
@@ -2674,7 +2678,23 @@
     "choose": "Add a bot",
     "chooseOne": "Choose a bot",
     "add": "Add bot",
-    "addHint": "It will read new messages here and can answer. It does not see earlier ones."
+    "addHint": "It will read new messages here and can answer. It does not see earlier ones.",
+    "ai": "An AI writes its messages",
+    "aiHint": "It gets the label “AI” and works only in the places you choose.",
+    "aiHintExisting": "It gets the label “AI” for good, also on earlier messages, and leaves every place you do not choose here.",
+    "places": "Where it may work",
+    "placesHint": "Choosing a place does not add it yet. Whoever may add it does that in each group or channel.",
+    "workspace": "All channels of {{name}}",
+    "channels": "Single channels",
+    "channelsHint": "You can choose the channels you manage.",
+    "groups": "groups",
+    "groupsLong": "Groups of the organization",
+    "support": "support",
+    "supportLong": "Support",
+    "supportHint": "It reads support cases and writes internal notes for your team. It cannot write to customers.",
+    "worksIn": "May work in: {{places}}",
+    "worksNowhere": "No place was chosen yet.",
+    "hiddenWorkspace": "a workspace you cannot see"
   },
   "transcript": {
     "label": "Text of the recording, written by AI",

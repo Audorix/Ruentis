@@ -58,6 +58,22 @@ public interface IBotStore
     /// </summary>
     Task<IReadOnlyList<BotMessage>> ListMessagesAsync(Guid botUserId, int take, CancellationToken cancellationToken);
 
+    /// <summary>Phase 96: where the organization's AI assistants may work (tracked).</summary>
+    Task<IReadOnlyList<BotPlace>> ListPlacesAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>Whether a bot may be added there, as far as its places go. Always true for a bot that is no AI.</summary>
+    Task<bool> MayWorkInAsync(Guid botId, Guid conversationId, CancellationToken cancellationToken);
+
+    /// <summary>Groups and channels it is in although its places do not allow them (any more).</summary>
+    Task<IReadOnlyList<Guid>> ListRoomsOutsideAsync(Guid botId, CancellationToken cancellationToken);
+
+    /// <summary>Whether it is an active AI assistant with support cases at this moment.</summary>
+    Task<bool> MayHelpSupportAsync(Guid botId, CancellationToken cancellationToken);
+
+    void Add(BotPlace place);
+
+    void Remove(BotPlace place);
+
     /// <summary>Notes the use, at most once a minute.</summary>
     Task TouchAsync(Guid botId, long nowTicks, long ifBeforeTicks, CancellationToken cancellationToken);
 
@@ -67,14 +83,14 @@ public interface IBotStore
 }
 
 /// <param name="Rooms">Groups and channels it is in.</param>
-public sealed record BotView(Bot Bot, int Rooms);
+public sealed record BotView(Bot Bot, int Rooms, BotPlaces? Places = null);
 
 /// <summary>
 /// Bots of an organization (Phase 170, ADR-073). Its owners and administrators make, pause and
 /// withdraw them; managers add them to groups and channels; the bot itself connects with its key.
 /// </summary>
-public sealed class BotService(
-    IBotStore store, OrganizationService organizations, ConversationService conversations, MessagingService messaging, IVisitorAccounts accounts,
+public sealed partial class BotService(
+    IBotStore store, IIntegrationStore cases, OrganizationService organizations, IOrganizationStore organizationStore, ConversationService conversations, MessagingService messaging, IVisitorAccounts accounts,
     AuditService audit, IRateCounter limiter, IOptions<IntegrationSettings> settings, TimeProvider time)
 {
     public const string KeyPrefix = "rtbot_";
@@ -90,12 +106,11 @@ public sealed class BotService(
     {
         await RequireAdministratorAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         var bots = await store.ListAsync(organizationId, cancellationToken).ConfigureAwait(false);
-        var rooms = await store.CountRoomsAsync(bots.Select(b => b.UserId).ToList(), cancellationToken).ConfigureAwait(false);
-        return bots.Select(b => new BotView(b, rooms.GetValueOrDefault(b.UserId))).ToList();
+        return await ViewAsync(userId, organizationId, bots, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<(Bot Bot, string Key)> CreateAsync(
-        Guid userId, Guid organizationId, string? name, string? description, bool managersMayAdd, bool directChats, CancellationToken cancellationToken)
+        Guid userId, Guid organizationId, string? name, string? description, bool managersMayAdd, bool directChats, AiLimits? ai, CancellationToken cancellationToken)
     {
         await RequireAdministratorAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         var existing = await store.ListAsync(organizationId, cancellationToken).ConfigureAwait(false);
@@ -115,22 +130,31 @@ public sealed class BotService(
         var key = NewKey(bot);
         // Creating the account saves the bot with it, so neither is left without the other.
         store.Add(bot);
+        await LimitAsync(userId, bot, ai, cancellationToken).ConfigureAwait(false);
         await accounts.CreateAsync(bot.UserId, bot.Name, "en", cancellationToken).ConfigureAwait(false);
         await RecordAsync(AuditActions.BotCreated, userId, bot, cancellationToken).ConfigureAwait(false);
         return (bot, key);
     }
 
     public async Task<BotView> ChangeAsync(
-        Guid userId, Guid organizationId, Guid botId, string? description, bool managersMayAdd, bool directChats, bool paused, CancellationToken cancellationToken)
+        Guid userId, Guid organizationId, Guid botId, string? description, bool managersMayAdd, bool directChats, bool paused, AiLimits? ai, CancellationToken cancellationToken)
     {
         var bot = await RequireAsync(userId, organizationId, botId, cancellationToken).ConfigureAwait(false);
         var wasPaused = bot.State == BotState.Paused;
         bot.Change(description, managersMayAdd, directChats);
         bot.SetPaused(paused);
+        await LimitAsync(userId, bot, ai, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         await RecordAsync(paused == wasPaused ? AuditActions.BotChanged : paused ? AuditActions.BotPaused : AuditActions.BotResumed, userId, bot, cancellationToken)
             .ConfigureAwait(false);
-        return new BotView(bot, (await store.CountRoomsAsync([bot.UserId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(bot.UserId));
+        if (bot.IsAi)
+        {
+            // It can neither read nor write there since the save. Now it also leaves, so that nobody counts on it.
+            await conversations.RemoveBotAsync(userId, await store.ListRoomsOutsideAsync(bot.Id, cancellationToken).ConfigureAwait(false), bot.UserId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return (await ViewAsync(userId, organizationId, [bot], cancellationToken).ConfigureAwait(false))[0];
     }
 
     public async Task<(Bot Bot, string Key)> ReplaceKeyAsync(Guid userId, Guid organizationId, Guid botId, CancellationToken cancellationToken)
@@ -159,6 +183,22 @@ public sealed class BotService(
 
     // ---- Members ---
 
+    /// <summary>The bots that can be added to a group or channel the person manages.</summary>
+    public async Task<IReadOnlyList<Bot>> ListForConversationAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
+    {
+        var organizationId = await conversations.RequireBotRoomAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
+        var found = new List<Bot>();
+        foreach (var (bot, mayAdd) in await ListForMembersAsync(userId, organizationId, cancellationToken).ConfigureAwait(false))
+        {
+            if (mayAdd && await store.MayWorkInAsync(bot.Id, conversationId, cancellationToken).ConfigureAwait(false))
+            {
+                found.Add(bot);
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>The bots a member can meet: those for direct chats, and those they may add where they manage.</summary>
     public async Task<IReadOnlyList<(Bot Bot, bool MayAdd)>> ListForMembersAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
@@ -178,7 +218,14 @@ public sealed class BotService(
             throw new ResourceNotFoundException("bot_not_found");
         }
 
+        if (!await store.MayWorkInAsync(bot.Id, conversationId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ConflictException("bot_not_allowed_here");
+        }
+
         await conversations.AddBotAsync(userId, conversationId, bot.UserId, cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.BotAdded, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["name"] = bot.Name, ["ai"] = bot.IsAi, ["conversationId"] = conversationId }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     // ---- The bot itself ---
@@ -313,11 +360,24 @@ public sealed class BotService(
         }
     }
 
-    private Task RecordAsync(string action, Guid userId, Bot bot, CancellationToken cancellationToken) =>
-        audit.RecordAsync(action, userId, "organization", bot.OrganizationId.ToString(), new Dictionary<string, object?>
+    private async Task RecordAsync(string action, Guid userId, Bot bot, CancellationToken cancellationToken)
+    {
+        var details = new Dictionary<string, object?>
         {
             ["name"] = bot.Name,
             ["managersMayAdd"] = bot.ManagersMayAdd,
             ["directChats"] = bot.DirectChats,
-        }, cancellationToken: cancellationToken);
+        };
+        if (bot.IsAi)
+        {
+            var places = (await store.ListPlacesAsync(bot.OrganizationId, cancellationToken).ConfigureAwait(false)).Where(p => p.BotId == bot.Id).ToList();
+            details["ai"] = true;
+            details["groups"] = bot.Groups;
+            details["support"] = bot.Support;
+            details["workspaceIds"] = places.Select(p => p.WorkspaceId).OfType<Guid>().ToList();
+            details["channelIds"] = places.Select(p => p.ChannelId).OfType<Guid>().ToList(); // Without names: a private channel may be among them.
+        }
+
+        await audit.RecordAsync(action, userId, "organization", bot.OrganizationId.ToString(), details, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 }

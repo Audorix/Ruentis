@@ -99,6 +99,29 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
 
     public void Add(Bot bot) => db.Bots.Add(bot);
 
+    public async Task<IReadOnlyList<BotPlace>> ListPlacesAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await (from p in db.BotPlaces
+               join b in db.Bots on p.BotId equals b.Id
+               where b.OrganizationId == organizationId
+               orderby p.AddedAtTicks, p.Id
+               select p).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> MayWorkInAsync(Guid botId, Guid conversationId, CancellationToken cancellationToken) =>
+        Allowed().AnyAsync(a => a.BotId == botId && a.ConversationId == conversationId, cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListRoomsOutsideAsync(Guid botId, CancellationToken cancellationToken) =>
+        await (from r in Rooms()
+               join b in db.Bots on r.UserId equals b.UserId
+               where b.Id == botId && !Allowed().Any(a => a.BotId == b.Id && a.ConversationId == r.ConversationId)
+               select r.ConversationId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> MayHelpSupportAsync(Guid botId, CancellationToken cancellationToken) =>
+        db.Bots.AnyAsync(b => b.Id == botId && b.IsAi && b.Support && b.State == BotState.Active, cancellationToken);
+
+    public void Add(BotPlace place) => db.BotPlaces.Add(place);
+
+    public void Remove(BotPlace place) => db.BotPlaces.Remove(place);
+
     public async Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken)
     {
         try
@@ -117,6 +140,7 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
     /// The one rule for what a bot may read and write: it is active, takes part, and the conversation
     /// is a group, a channel or an allowed direct chat of its own organization. An assistant (Phase 176)
     /// has only the website conversations it answers now, so it stops the moment a person takes over.
+    /// An AI assistant (Phase 96) has only the places chosen for it, so taking one away works at once.
     /// </summary>
     private IQueryable<UsableConversation> Usable(Guid botUserId) =>
         from b in db.Bots.AsNoTracking()
@@ -125,9 +149,17 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
         where p.IsBot && p.Status == ParticipantStatus.Active
         join c in db.Conversations.AsNoTracking() on p.ConversationId equals c.Id
         where c.OrganizationId == b.OrganizationId
-            && (c.Type == ConversationType.Group || c.Type == ConversationType.Channel || (c.Type == ConversationType.Direct && b.DirectChats)
+            && (((c.Type == ConversationType.Group || c.Type == ConversationType.Channel) && Allowed().Any(a => a.BotId == b.Id && a.ConversationId == c.Id)) || (c.Type == ConversationType.Direct && b.DirectChats)
                 || (c.Type == ConversationType.Website && c.AssistantUserId == b.UserId))
         select new UsableConversation { Participant = p, Conversation = c };
+
+    /// <summary>Groups and channels where a bot may be: an AI assistant only where administrators chose, others everywhere in their organization.</summary>
+    private IQueryable<AllowedRoom> Allowed() =>
+        from b in db.Bots.AsNoTracking()
+        join c in db.Conversations.AsNoTracking() on b.OrganizationId equals c.OrganizationId
+        where (c.Type == ConversationType.Group && (!b.IsAi || b.Groups))
+            || (c.Type == ConversationType.Channel && (!b.IsAi || db.BotPlaces.Any(p => p.BotId == b.Id && (p.ChannelId == c.Id || p.WorkspaceId == c.WorkspaceId))))
+        select new AllowedRoom { BotId = b.Id, ConversationId = c.Id };
 
     private IQueryable<ConversationParticipant> Rooms() =>
         from p in db.ConversationParticipants.AsNoTracking()
@@ -135,6 +167,13 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
         join c in db.Conversations.AsNoTracking() on p.ConversationId equals c.Id
         where c.Type != ConversationType.Direct
         select p;
+
+    private sealed class AllowedRoom
+    {
+        public required Guid BotId { get; init; }
+
+        public required Guid ConversationId { get; init; }
+    }
 
     private sealed class UsableConversation
     {
@@ -159,5 +198,19 @@ internal sealed class BotConfiguration : IEntityTypeConfiguration<Bot>
         builder.HasIndex(b => new { b.WidgetId, b.Name }).IsUnique();
         builder.HasIndex(b => b.OrganizationId);
         builder.HasOne<Organization>().WithMany().HasForeignKey(b => b.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class BotPlaceConfiguration : IEntityTypeConfiguration<BotPlace>
+{
+    public void Configure(EntityTypeBuilder<BotPlace> builder)
+    {
+        builder.ToTable("bot_places");
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.HasIndex(p => new { p.BotId, p.WorkspaceId }).IsUnique();
+        builder.HasIndex(p => new { p.BotId, p.ChannelId }).IsUnique();
+        builder.HasOne<Bot>().WithMany().HasForeignKey(p => p.BotId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Workspace>().WithMany().HasForeignKey(p => p.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Conversation>().WithMany().HasForeignKey(p => p.ChannelId).OnDelete(DeleteBehavior.Cascade);
     }
 }

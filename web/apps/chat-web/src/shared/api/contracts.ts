@@ -212,6 +212,8 @@ export interface UserSummary {
   deleted?: boolean;
   /** Phase 170: a program, not a person. Always shown with a label. */
   bot?: boolean;
+  /** Phase 96: an AI answers; labelled "AI" instead. */
+  ai?: boolean;
 }
 
 /** A message found by search (Phase 14), with its conversation. */
@@ -503,6 +505,27 @@ export interface BotResponse {
   rooms: number;
   createdAtUtc: string;
   lastUsedAtUtc: string | null;
+  /** Phase 96: where an AI assistant may work; null for any other bot. */
+  ai?: BotAi | null;
+}
+
+export interface BotPlace {
+  id: string;
+  /** null when you may not see it. */
+  name: string | null;
+}
+
+export interface BotAi {
+  groups: boolean;
+  /** Reads support cases and writes internal notes, never to the customer. */
+  support: boolean;
+  workspaces: BotPlace[];
+  channels: BotPlace[];
+}
+
+export interface ChoosableBotPlaces {
+  workspaces: { id: string; name: string }[];
+  channels: ChoosableChannelResponse[];
 }
 
 /** A bot a member can chat with or add to a conversation they manage. */
@@ -513,6 +536,7 @@ export interface AvailableBotResponse {
   description: string | null;
   directChats: boolean;
   mayAdd: boolean;
+  ai?: boolean;
 }
 
 export interface IncomingAddressResponse {

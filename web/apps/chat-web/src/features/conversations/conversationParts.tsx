@@ -18,7 +18,7 @@ const AddBot = lazy(async () => ({ default: (await Promise.all([import('../bots/
 /** Bots of the organization that take part in direct chats (Phase 170). */
 const chattingBots = (organizationId: string): Promise<UserSummary[]> =>
   import('../bots/botsApi').then((bots) => bots.listAvailableBots(organizationId)).then(
-    (list) => list.filter((b) => b.directChats).map((b) => ({ id: b.userId, displayName: b.name, avatar: { initials: b.name.slice(0, 1).toUpperCase() }, bot: true })),
+    (list) => list.filter((b) => b.directChats).map((b) => ({ id: b.userId, displayName: b.name, avatar: { initials: b.name.slice(0, 1).toUpperCase() }, bot: true, ai: b.ai === true })),
     () => [],
   );
 
@@ -190,7 +190,7 @@ export function GroupDetails({
       )}
       {canManage && c.organizationId && (
         <Suspense fallback={null}>
-          <AddBot organizationId={c.organizationId} conversationId={c.id} members={detail.participants.map((p) => p.user)} onAdded={() => void act(() => Promise.resolve())} />
+          <AddBot conversationId={c.id} members={detail.participants.map((p) => p.user)} onAdded={() => void act(() => Promise.resolve())} />
         </Suspense>
       )}
 

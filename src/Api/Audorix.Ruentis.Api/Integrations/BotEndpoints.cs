@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using Audorix.Ruentis.Api.Endpoints;
 using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Application.Integrations;
+using Audorix.Ruentis.Application.Users;
 using Audorix.Ruentis.Contracts.V1.Integrations;
 using Audorix.Ruentis.Domain.Integrations;
 using Microsoft.AspNetCore.Authentication;
@@ -30,7 +32,11 @@ internal static class BotEndpoints
             await service.AddToConversationAsync(http.User.RequireUserId(), conversationId, request.BotId, ct);
             return TypedResults.NoContent();
         }).RequireAuthorization().WithTags("Bots")
-            .WithSummary("Adds a bot to a group or channel the caller manages. It reads from then on. It is removed like any other member.");
+            .WithSummary("Adds a bot to a group or channel the caller manages. It reads from then on. It is removed like any other member. 409 bot_not_allowed_here: an AI assistant, and the place was not chosen for it.");
+        v1.MapGet("/conversations/{conversationId:guid}/bots/available", async (Guid conversationId, HttpContext http, BotService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListForConversationAsync(http.User.RequireUserId(), conversationId, ct)).Select(b => ToAvailable(b, true)).ToList()))
+            .RequireAuthorization().WithTags("Bots")
+            .WithSummary("The bots that can be added to a group or channel the caller manages.");
     }
 
     /// <summary>Outside the group with antiforgery tokens: only the key in the header allows a request, never a cookie.</summary>
@@ -44,16 +50,23 @@ internal static class BotEndpoints
             .WithSummary("The organization's bots, without their keys (owners and administrators).");
         bots.MapGet("/available", async (Guid organizationId, HttpContext http, BotService service, CancellationToken ct) =>
             TypedResults.Ok((await service.ListForMembersAsync(http.User.RequireUserId(), organizationId, ct))
-                .Select(b => new AvailableBotResponse(b.Bot.Id, b.Bot.UserId, b.Bot.Name, b.Bot.Description, b.Bot.DirectChats, b.MayAdd)).ToList()))
+                .Select(b => ToAvailable(b.Bot, b.MayAdd)).ToList()))
             .WithSummary("The bots a member can chat with or add to groups and channels they manage.");
+        bots.MapGet("/places", async (Guid organizationId, HttpContext http, BotService service, CancellationToken ct) =>
+        {
+            var (workspaces, channels) = await service.ListChoosablePlacesAsync(http.User.RequireUserId(), organizationId, ct);
+            return TypedResults.Ok(new ChoosableBotPlacesResponse(
+                workspaces.Select(w => new BotPlaceResponse(w.Id, w.Name)).ToList(),
+                channels.Select(c => new ChoosableChannelResponse(c.Channel.Id, c.Channel.Title!, c.WorkspaceName)).ToList()));
+        }).WithSummary("The workspaces, and the channels you manage, that you can choose for an AI assistant (owners and administrators).");
         bots.MapPost("", async (Guid organizationId, CreateBotRequest request, HttpContext http, BotService service, CancellationToken ct) =>
         {
-            var (bot, key) = await service.CreateAsync(http.User.RequireUserId(), organizationId, request.Name, request.Description, request.ManagersMayAdd, request.DirectChats, ct);
+            var (bot, key) = await service.CreateAsync(http.User.RequireUserId(), organizationId, request.Name, request.Description, request.ManagersMayAdd, request.DirectChats, ToLimits(request.Ai), ct);
             return TypedResults.Ok(new BotKeyResponse(bot.Id, bot.Name, key));
         }).WithSummary("Makes a bot (owners and administrators). Its key is in this answer only.");
         bots.MapPut("/{botId:guid}", async (Guid organizationId, Guid botId, ChangeBotRequest request, HttpContext http, BotService service, CancellationToken ct) =>
             TypedResults.Ok(ToResponse(await service.ChangeAsync(
-                http.User.RequireUserId(), organizationId, botId, request.Description, request.ManagersMayAdd, request.DirectChats, request.Paused, ct))))
+                http.User.RequireUserId(), organizationId, botId, request.Description, request.ManagersMayAdd, request.DirectChats, request.Paused, ToLimits(request.Ai), ct))))
             .WithSummary("Changes what a bot is allowed, or pauses or resumes it. This takes effect at once.");
         bots.MapPost("/{botId:guid}/key", async (Guid organizationId, Guid botId, HttpContext http, BotService service, CancellationToken ct) =>
         {
@@ -72,7 +85,7 @@ internal static class BotEndpoints
         api.MapGet("", (HttpContext http) =>
         {
             var bot = BotAuthenticationHandler.Require(http);
-            return TypedResults.Ok(new BotSelfResponse(bot.Id, bot.UserId, bot.Name, bot.OrganizationId, bot.State == BotState.Paused));
+            return TypedResults.Ok(new BotSelfResponse(bot.Id, bot.UserId, bot.Name, bot.OrganizationId, bot.State == BotState.Paused, bot.IsAi, bot is { IsAi: true, Support: true }));
         }).WithSummary("The bot the key belongs to, also while it is paused.");
         api.MapGet("/conversations", async (HttpContext http, BotService service, CancellationToken ct) =>
             TypedResults.Ok((await service.ListConversationsAsync(BotAuthenticationHandler.Require(http), ct))
@@ -107,6 +120,27 @@ internal static class BotEndpoints
                 request.ThreadId, request.MentionUserIds, ct);
             return TypedResults.Ok(new SentBotMessageResponse(message.Entry.Id, message.Entry.ConversationId, message.Entry.Sequence, message.Entry.CreatedAtUtc));
         }).WithSummary("Sends a message as the bot, optionally as a reply or in a thread. @everyone notifies nobody extra.");
+        MapSupport(api.MapGroup("/cases"));
+    }
+
+    /// <summary>Phase 96. There is no way here to write to the customer.</summary>
+    private static void MapSupport(RouteGroupBuilder api)
+    {
+        api.MapGet("", async (string? status, long? before, int? limit, HttpContext http, BotService service, IUserDirectory directory, CancellationToken ct) =>
+        {
+            var (cases, next) = await service.ListCasesAsync(BotAuthenticationHandler.Require(http), IntegrationEndpoints.ParseStatus(status), before, limit ?? 50, ct);
+            return TypedResults.Ok(new IntegrationCasesResponse(await IntegrationEndpoints.ToCasesAsync(cases, directory, ct), next));
+        }).WithSummary("For an AI assistant with support: cases, highest number first: status (open/pending/closed/all), limit (1-100), before (nextBefore of the previous page).");
+        api.MapGet("/{caseId:guid}/messages", async (Guid caseId, long? before, int? limit, HttpContext http, BotService service, CancellationToken ct) =>
+        {
+            var (found, page) = await service.ListCaseMessagesAsync(BotAuthenticationHandler.Require(http), caseId, before, limit, ct);
+            return TypedResults.Ok(IntegrationEndpoints.ToMessages(found, page));
+        }).WithSummary("A case's messages, oldest first within the page; start with the newest page and go back with before. Internal notes are never included.");
+        api.MapPost("/{caseId:guid}/notes", async (Guid caseId, AddCaseNoteRequest request, HttpContext http, BotService service, CancellationToken ct) =>
+        {
+            var note = await service.AddCaseNoteAsync(BotAuthenticationHandler.Require(http), caseId, request.Text, request.ClientNoteId, ct);
+            return TypedResults.Ok(new AddedCaseNoteResponse(note.Id, note.ConversationId, note.CreatedAtUtc));
+        }).WithSummary("Adds an internal note for the team, up to 4,000 characters. The customer never sees it.");
     }
 
     private static BotMessageResponse ToMessage(BotMessage m) => new(
@@ -117,7 +151,13 @@ internal static class BotEndpoints
     private static BotResponse ToResponse(BotView view) => new(
         view.Bot.Id, view.Bot.UserId, view.Bot.Name, view.Bot.Description, view.Bot.ManagersMayAdd, view.Bot.DirectChats, view.Bot.State == BotState.Paused,
         view.Bot.KeyEnding, view.Rooms, new DateTimeOffset(view.Bot.CreatedAtTicks, TimeSpan.Zero),
-        view.Bot.LastUsedAtTicks is { } used ? new DateTimeOffset(used, TimeSpan.Zero) : null);
+        view.Bot.LastUsedAtTicks is { } used ? new DateTimeOffset(used, TimeSpan.Zero) : null,
+        view.Places is not { } places ? null : new BotAiResponse(view.Bot.Groups, view.Bot.Support,
+            places.Workspaces.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList(), places.Channels.Select(p => new BotPlaceResponse(p.Id, p.Name)).ToList()));
+
+    private static AvailableBotResponse ToAvailable(Bot bot, bool mayAdd) => new(bot.Id, bot.UserId, bot.Name, bot.Description, bot.DirectChats, mayAdd, bot.IsAi);
+
+    private static AiLimits? ToLimits(AiLimitsContract? ai) => ai is null ? null : new AiLimits(ai.Groups, ai.Support, ai.WorkspaceIds ?? [], ai.ChannelIds ?? []);
 
     private static string Name(Domain.Conversations.ConversationType type) => type.ToString().ToLowerInvariant();
 }

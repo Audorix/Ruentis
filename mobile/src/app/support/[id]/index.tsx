@@ -18,7 +18,7 @@ import { useMessageTools } from '@/chat/useMessageTools';
 import { TranslateButton, TranslationNote } from '@/chat/useTranslator';
 import { useTyping } from '@/chat/useTyping';
 import { Choices, CopyrightNotice, ErrorText, LinkButton, NoticeText, SmallButton } from '@/components';
-import { errorText, fill, formatTime, planningTexts, support, t } from '@/i18n';
+import { errorText, fill, formatTime, namedWithBot, planningTexts, support, t } from '@/i18n';
 import { ConnectionBanner } from '@/realtime/ConnectionBanner';
 import { useSession } from '@/session';
 import { caseLines, fillSavedReply, type CaseLine } from '@/support';
@@ -311,7 +311,7 @@ function Note({ note }: { note: SupportNoteResponse }) {
   const palette = usePalette();
   return (
     <View style={{ gap: 4, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: palette.noteBorder, backgroundColor: palette.note }}>
-      <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>{`🔒 ${support.note} · ${note.author?.displayName ?? t.someone}`}</Text>
+      <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>{`🔒 ${support.note} · ${namedWithBot(note.author?.displayName ?? t.someone, note.author)}`}</Text>
       <RichText text={note.body} />
       <Text style={{ color: palette.muted, fontSize: 11, alignSelf: 'flex-end' }}>{formatTime(note.createdAtUtc)}</Text>
     </View>

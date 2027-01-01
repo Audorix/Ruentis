@@ -940,8 +940,8 @@ const webEntries: Record<Language, Record<string, string>> = { en: webEn.convers
 const webRoles: Record<Language, Record<string, string>> = { en: webEn.conversations.roles, es: webEs.conversations.roles };
 
 /** Phase 170: a name, with a label when it belongs to a program and not to a person. */
-export function namedWithBot(name: string, user: Pick<UserSummary, 'bot'> | null | undefined, lang: Language = language): string {
-  return user?.bot ? `${name} · ${(lang === 'es' ? webEs : webEn).conversations.bot}` : name;
+export function namedWithBot(name: string, user: Pick<UserSummary, 'bot' | 'ai'> | null | undefined, lang: Language = language): string {
+  return user?.bot ? `${name} · ${(lang === 'es' ? webEs : webEn).conversations[user.ai ? 'ai' : 'bot']}` : name;
 }
 
 /** One readable line for a timeline event, with the web app's texts ("Ana pinned a message: …"). */

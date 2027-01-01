@@ -149,14 +149,7 @@ internal static class IntegrationEndpoints
     {
         api.MapGet("/cases", async (string? status, long? before, int? limit, HttpContext http, IIntegrationStore store, IUserDirectory directory, CancellationToken ct) =>
         {
-            SupportStatus? only = status?.Trim().ToLowerInvariant() switch
-            {
-                null or "" or "all" => null,
-                "open" => SupportStatus.Open,
-                "pending" => SupportStatus.Pending,
-                "closed" => SupportStatus.Closed,
-                _ => throw new RequestValidationException("status", "value_invalid"),
-            };
+            var only = ParseStatus(status);
             var size = limit ?? 50;
             if (size is < 1 or > MaxCases)
             {
@@ -175,10 +168,7 @@ internal static class IntegrationEndpoints
         {
             var found = await RequireCaseAsync(store, http, caseId, ct);
             var page = await conversations.ListCaseMessagesAsync(found, before, limit, ct);
-            return TypedResults.Ok(new IntegrationMessagesResponse(page.Items.Select(m => new IntegrationMessageResponse(
-                m.Entry.Id, m.Entry.Sequence, m.Entry.ActorUserId == found.CreatedByUserId ? "customer" : "team", m.Actor?.DisplayName,
-                m.Entry.IsDeleted ? null : m.Entry.Body, m.Entry.IsDeleted, m.Entry.CreatedAtUtc, m.Entry.EditedAtUtc,
-                m.Entry.IsDeleted ? [] : (m.Attachments ?? []).Select(a => new IntegrationFileResponse(a.FileName, a.ContentType, a.Size)).ToList())).ToList(), page.NextBeforeSequence));
+            return TypedResults.Ok(ToMessages(found, page));
         }).RequireAuthorization(ServiceAccountAuthenticationHandler.MessagesPolicy)
             .WithSummary("A case's messages, oldest first within the page; start with the newest page and go back with before. Needs the right to read messages. Private notes are never included.");
     }
@@ -186,7 +176,21 @@ internal static class IntegrationEndpoints
     private static async Task<Conversation> RequireCaseAsync(IIntegrationStore store, HttpContext http, Guid caseId, CancellationToken ct) =>
         await store.FindCaseAsync(ServiceAccountAuthenticationHandler.Require(http).OrganizationId, caseId, ct) ?? throw new ResourceNotFoundException("conversation_not_found");
 
-    private static async Task<IReadOnlyList<IntegrationCaseResponse>> ToCasesAsync(IReadOnlyList<Conversation> cases, IUserDirectory directory, CancellationToken ct)
+    internal static SupportStatus? ParseStatus(string? status) => status?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "all" => null,
+        "open" => SupportStatus.Open,
+        "pending" => SupportStatus.Pending,
+        "closed" => SupportStatus.Closed,
+        _ => throw new RequestValidationException("status", "value_invalid"),
+    };
+
+    internal static IntegrationMessagesResponse ToMessages(Conversation found, HistoryPage page) => new(page.Items.Select(m => new IntegrationMessageResponse(
+        m.Entry.Id, m.Entry.Sequence, m.Entry.ActorUserId == found.CreatedByUserId ? "customer" : "team", m.Actor?.DisplayName,
+        m.Entry.IsDeleted ? null : m.Entry.Body, m.Entry.IsDeleted, m.Entry.CreatedAtUtc, m.Entry.EditedAtUtc,
+        m.Entry.IsDeleted ? [] : (m.Attachments ?? []).Select(a => new IntegrationFileResponse(a.FileName, a.ContentType, a.Size)).ToList())).ToList(), page.NextBeforeSequence);
+
+    internal static async Task<IReadOnlyList<IntegrationCaseResponse>> ToCasesAsync(IReadOnlyList<Conversation> cases, IUserDirectory directory, CancellationToken ct)
     {
         var people = await directory.GetSummariesAsync(cases.Select(c => c.AssignedToUserId).OfType<Guid>().Distinct().ToList(), ct);
         return cases.Select(c => new IntegrationCaseResponse(c.Id, c.CaseNumber!.Value, Name(c.SupportStatus ?? SupportStatus.Open), Name(c.SupportPriority), c.Tags, c.Subject,

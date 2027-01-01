@@ -164,7 +164,7 @@ function Channel() {
           ))}
         </ul>
         {c.canManage && <AddMembers detail={detail} onAdded={setDetail} />}
-        {c.canManage && !c.archivedAtUtc && <AddBot organizationId={c.organizationId} conversationId={c.id} members={detail.members.map((m) => m.user)} onAdded={reload} />}
+        {c.canManage && !c.archivedAtUtc && <AddBot conversationId={c.id} members={detail.members.map((m) => m.user)} onAdded={reload} />}
       </section>
 
       {c.partnerRoom && <RoomGuests detail={detail} canInvite={c.canManage && guestsAllowed && !c.archivedAtUtc} onRemove={removeGuest} onChange={setDetail} />}

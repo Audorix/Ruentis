@@ -984,6 +984,7 @@
         "auth_passkey_removed": "Llave de acceso quitada",
         "auth_organization_sso_connected": "Inicio de sesión de la organización conectado",
         "organization_bot_created": "Bot creado",
+        "organization_bot_added": "Bot añadido a una conversación",
         "organization_bot_changed": "Bot cambiado",
         "organization_bot_paused": "Bot en pausa",
         "organization_bot_resumed": "Bot reanudado",

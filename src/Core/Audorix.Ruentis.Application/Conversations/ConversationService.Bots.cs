@@ -62,6 +62,23 @@ public sealed partial class ConversationService
     internal Task RemoveBotAsync(Guid actorUserId, IReadOnlyList<Guid> conversationIds, Guid botUserId, CancellationToken cancellationToken) =>
         RemoveFromConversationsAsync(actorUserId, conversationIds, botUserId, cancellationToken);
 
+    /// <summary>A note an AI assistant leaves for the team (Phase 96). The caller checked that it may. The same id again returns the first one.</summary>
+    internal async Task<SupportNote> AddAssistantNoteAsync(Guid botUserId, Guid conversationId, Guid noteId, string? body, CancellationToken cancellationToken)
+    {
+        var known = (await store.ListSupportNotesAsync(conversationId, cancellationToken).ConfigureAwait(false)).FirstOrDefault(n => n.Id == noteId);
+        if (known is not null)
+        {
+            return known;
+        }
+
+        var conversation = await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) ?? throw new ResourceNotFoundException(NotFound);
+        var note = SupportNote.Create(noteId, conversation, botUserId, body, time.GetUtcNow());
+        store.Add(note);
+        await SaveOrConflictAsync(cancellationToken).ConfigureAwait(false);
+        await NotifyStaffAsync(conversation, cancellationToken).ConfigureAwait(false);
+        return note;
+    }
+
     /// <summary>
     /// While a message is being saved: a bot that was removed or paused since the request began does
     /// not get it through any more.

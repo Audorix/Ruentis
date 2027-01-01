@@ -1582,3 +1582,26 @@ weighs more than one in a transcript.
 **Consequences:** Notes cannot be found by search and nobody is notified about them. Meetings of support cases need another way.
 
 See the [Phase 95 record](releases/phase-95-meeting-notes.md).
+
+## ADR-087: An AI assistant is a bot with a label and chosen places
+
+**Context:** AI assistants should take part in conversations, clearly labelled, created by administrators and limited to chosen workspaces,
+channels or support, with an audit entry for every change (Phase 96).
+
+**Decision:**
+
+- *A bot, not a third kind of account.* Bots (ADR-073) already have a key, no sign-in, a label, and read only where they were added.
+  An AI assistant is a bot marked as AI. Ruentis cannot detect this; whoever creates the bot says so.
+- *The mark stays.* The label comes from the account, so taking it away would also take it from messages an AI wrote.
+- *Places are a limit, not a membership.* Administrators choose workspaces, channels, groups and support; nothing is chosen at first.
+  Whoever manages a conversation still has to add it, so an administrator does not put an assistant into channels they do not manage.
+  For the same reason they can only choose single channels they manage, and do not learn the names of others.
+- *One rule in the database query* that every read and write of a bot goes through. Taking a place away therefore works at once; that the
+  assistant then also leaves the conversation is for the people in it.
+- *In support it writes internal notes only.* There is no request for a message to the customer. A person reads the note and answers.
+- *Ordinary bots stay as they were*, so an upgrade changes nothing.
+
+**Consequences:** With a whole workspace chosen, a manager of a private channel can add the assistant there. Support is one switch for all
+cases of the organization. Ruentis brings no assistant that answers by itself; a program does, with its own AI.
+
+See the [Phase 96 record](releases/phase-96-ai-participants.md).

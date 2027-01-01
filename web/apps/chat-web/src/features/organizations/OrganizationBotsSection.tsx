@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BotResponse } from '../../shared/api/contracts';
+import type { BotResponse, ChoosableBotPlaces } from '../../shared/api/contracts';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { Field, FormAlert } from '../../shared/components/Field';
 import { ShownOnce } from '../../shared/components/ShownOnce';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
 import * as api from '../bots/botsApi';
+import { BotPlaces } from './BotPlaces';
 
-const blank: api.BotSettings = { description: '', managersMayAdd: false, directChats: false };
+const blank: api.BotSettings = { description: '', managersMayAdd: false, directChats: false, ai: null };
+const settingsOf = (bot: BotResponse): api.BotSettings => ({
+  description: bot.description ?? '', managersMayAdd: bot.managersMayAdd, directChats: bot.directChats,
+  ai: bot.ai ? { groups: bot.ai.groups, support: bot.ai.support, workspaceIds: bot.ai.workspaces.map((p) => p.id), channelIds: bot.ai.channels.map((p) => p.id) } : null,
+});
 
 /** Phase 170: accounts for programs. Creating one here is the administrator's approval. */
 export function OrganizationBotsSection({ organizationId }: { organizationId: string }) {
@@ -22,10 +27,13 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  const [places, setPlaces] = useState<ChoosableBotPlaces | null>(null);
+
   const load = useCallback(() => api.listBots(organizationId).then(setBots), [organizationId]);
   useEffect(() => {
     load().catch(setError);
-  }, [load]);
+    api.listBotPlaces(organizationId).then(setPlaces).catch(setError);
+  }, [load, organizationId]);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -58,7 +66,7 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
     });
   };
   const setPaused = (bot: BotResponse) =>
-    void run(() => api.changeBot(organizationId, bot.id, { description: bot.description ?? '', managersMayAdd: bot.managersMayAdd, directChats: bot.directChats, paused: !bot.paused }));
+    void run(() => api.changeBot(organizationId, bot.id, { ...settingsOf(bot), paused: !bot.paused }));
   const renew = async (bot: BotResponse) => {
     if (!(await confirm({ title: t('bots.newKeyTitle', { name: bot.name }), text: t('bots.newKeyText'), confirmLabel: t('bots.newKey') }))) return;
     await run(async () => setShown({ name: bot.name, key: await api.replaceBotKey(organizationId, bot.id) }));
@@ -70,6 +78,16 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
       setShown(null);
       setEditing(null);
     });
+  };
+
+  const whereText = ({ ai }: BotResponse) => {
+    const where = [
+      ...ai!.workspaces.map((p) => p.name ?? t('bots.hiddenWorkspace')),
+      ...ai!.channels.map((p) => (p.name ? `#${p.name}` : t('integrations.accounts.hiddenChannel'))),
+      ...(ai!.groups ? [t('bots.groups')] : []),
+      ...(ai!.support ? [t('bots.support')] : []),
+    ];
+    return where.length > 0 ? t('bots.worksIn', { places: where.join(', ') }) : t('bots.worksNowhere');
   };
 
   return (
@@ -86,14 +104,15 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
             <li key={bot.id} className="cx-deleted-item">
               <div className="d-flex flex-wrap align-items-center gap-2">
                 <div className="flex-grow-1 text-break">
-                  <strong>{bot.name}</strong> {bot.paused && <span className="cx-tag">{t('bots.paused')}</span>}
+                  <strong>{bot.name}</strong> {bot.ai && <span className="cx-tag cx-bot-tag">{t('conversations.ai')}</span>} {bot.paused && <span className="cx-tag">{t('bots.paused')}</span>}
                   {bot.description && <div>{bot.description}</div>}
+                  {bot.ai && <div>{whereText(bot)}</div>}
                   <div className="cx-muted small">
                     {t('bots.keyEnding', { ending: bot.keyEnding })} · {t('bots.rooms', { count: bot.rooms })} · {bot.lastUsedAtUtc ? t('bots.lastUsed', { date: formatDateTime(bot.lastUsedAtUtc, i18n.language) }) : t('bots.neverUsed')}
                   </div>
                 </div>
                 <button type="button" className="btn btn-sm btn-outline-primary" disabled={busy} aria-expanded={editing?.id === bot.id} aria-label={t('bots.changeNamed', { name: bot.name })}
-                  onClick={() => setEditing(editing?.id === bot.id ? null : { id: bot.id, settings: { description: bot.description ?? '', managersMayAdd: bot.managersMayAdd, directChats: bot.directChats } })}>
+                  onClick={() => setEditing(editing?.id === bot.id ? null : { id: bot.id, settings: settingsOf(bot) })}>
                   {t('bots.change')}
                 </button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} aria-label={t(bot.paused ? 'bots.resumeNamed' : 'bots.pauseNamed', { name: bot.name })} onClick={() => setPaused(bot)}>
@@ -104,7 +123,7 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
               </div>
               {editing?.id === bot.id && (
                 <form className="cx-subpanel mt-2" aria-label={t('bots.changeNamed', { name: bot.name })} onSubmit={(event) => save(event, bot)}>
-                  <Settings value={editing.settings} onChange={(value) => setEditing({ id: bot.id, settings: value })} />
+                  <Settings value={editing.settings} places={places} bot={bot} onChange={(value) => setEditing({ id: bot.id, settings: value })} />
                   <div className="d-flex gap-2">
                     <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>{t('bots.save')}</button>
                     <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(null)}>{t('bots.cancel')}</button>
@@ -118,14 +137,14 @@ export function OrganizationBotsSection({ organizationId }: { organizationId: st
       <h3 id="org-bots-new" className="h6 mt-3">{t('bots.new')}</h3>
       <form onSubmit={create} aria-labelledby="org-bots-new">
         <Field label={t('bots.name')} hint={t('bots.nameHint')} placeholder={t('bots.namePlaceholder')} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        <Settings value={settings} onChange={setSettings} />
+        <Settings value={settings} places={places} onChange={setSettings} />
         <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>{t('bots.create')}</button>
       </form>
     </section>
   );
 }
 
-function Settings({ value, onChange }: { value: api.BotSettings; onChange: (value: api.BotSettings) => void }) {
+function Settings({ value, places, bot, onChange }: { value: api.BotSettings; places: ChoosableBotPlaces | null; bot?: BotResponse; onChange: (value: api.BotSettings) => void }) {
   const { t } = useTranslation();
   const id = useId();
   return (
@@ -140,6 +159,15 @@ function Settings({ value, onChange }: { value: api.BotSettings; onChange: (valu
         <input id={`${id}-direct`} type="checkbox" className="form-check-input" checked={value.directChats} onChange={(e) => onChange({ ...value, directChats: e.target.checked })} />
         <label htmlFor={`${id}-direct`} className="form-check-label">{t('bots.directChats')}</label>
       </div>
+      {!bot?.ai && (
+        <div className="form-check mb-3">
+          <input id={`${id}-ai`} type="checkbox" className="form-check-input" aria-describedby={`${id}-ai-hint`} checked={value.ai !== null}
+            onChange={(e) => onChange({ ...value, ai: e.target.checked ? { groups: false, support: false, workspaceIds: [], channelIds: [] } : null })} />
+          <label htmlFor={`${id}-ai`} className="form-check-label">{t('bots.ai')}</label>
+          <div id={`${id}-ai-hint`} className="form-text mt-0">{t(bot ? 'bots.aiHintExisting' : 'bots.aiHint')}</div>
+        </div>
+      )}
+      {value.ai && <BotPlaces value={value.ai} choosable={places} current={bot?.ai ?? null} onChange={(ai) => onChange({ ...value, ai })} />}
     </>
   );
 }

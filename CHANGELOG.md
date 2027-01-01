@@ -111,6 +111,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   everybody who can read the message. Off until an owner allows it, with the provider for AI assistants. The mobile app needs a new
   build.
   See [Phase 95](docs/releases/phase-95-meeting-notes.md).
+- **AI assistants in conversations (Phase 96).** A bot whose messages an AI writes can be marked as an AI assistant. It is labelled "AI"
+  everywhere and works only in the workspaces, channels and groups administrators chose. In support it writes internal notes for the team,
+  never to customers. Changes are in the audit log. The label in the mobile app needs a new build.
+  See [Phase 96](docs/releases/phase-96-ai-participants.md).
 
 ### Security
 

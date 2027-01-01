@@ -984,6 +984,7 @@
         "auth_passkey_removed": "Passkey removed",
         "auth_organization_sso_connected": "Organization sign-in connected",
         "organization_bot_created": "Bot created",
+        "organization_bot_added": "Bot added to a conversation",
         "organization_bot_changed": "Bot changed",
         "organization_bot_paused": "Bot paused",
         "organization_bot_resumed": "Bot resumed",

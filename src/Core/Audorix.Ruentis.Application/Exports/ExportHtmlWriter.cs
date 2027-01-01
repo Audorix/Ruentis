@@ -85,7 +85,7 @@ internal sealed class ExportHtmlWriter(Stream target, ConversationExport export,
         await _out.WriteLineAsync(e.IsThreadReply ? "<article class=\"reply\">" : "<article>").ConfigureAwait(false);
         var marks = (e.IsThreadReply ? " · " + T("reply in a thread", "respuesta en un hilo") : string.Empty)
             + (e.ImportedFrom is not null ? " · " + T("imported", "importado") : string.Empty)
-            + (view.Actor?.Bot == true ? " · bot" : string.Empty)
+            + (view.Actor is { Bot: true } bot ? bot.Ai ? " · AI" : " · bot" : string.Empty)
             + (e.Automated ? " · " + T("automatic", "automático") : string.Empty)
             + (e.EditedAtUtc is not null && !e.IsDeleted ? " · " + T("edited", "editado") : string.Empty);
         await _out.WriteLineAsync($"<div class=\"meta\"><strong>{E(Name(view.Actor?.DisplayName))}</strong> · {clock}{E(marks)}</div>").ConfigureAwait(false);

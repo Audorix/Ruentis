@@ -325,9 +325,9 @@ internal sealed class EfUserDirectory(RuentisDbContext db, IOptions<AccountSetti
 
         var ids = userIds.Distinct().ToList();
         var profiles = await db.UserProfiles.AsNoTracking().Where(p => ids.Contains(p.UserId)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var bots = await db.Bots.AsNoTracking().Where(b => ids.Contains(b.UserId)).Select(b => b.UserId).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+        var bots = await db.Bots.AsNoTracking().Where(b => ids.Contains(b.UserId)).Select(b => new { b.UserId, b.IsAi }).ToDictionaryAsync(b => b.UserId, b => b.IsAi, cancellationToken).ConfigureAwait(false);
         return profiles.ToDictionary(p => p.UserId, p => new UserSummary(p.UserId, p.DisplayName, p.Initials, p.IsDeleted, p.HasPhoto && !p.IsDeleted ? p.PhotoVersion : 0,
-            p.IsDeleted ? null : p.GeneratedAvatarStyle, p.IsDeleted ? null : p.GeneratedAvatarSeed, bots.Contains(p.UserId)));
+            p.IsDeleted ? null : p.GeneratedAvatarStyle, p.IsDeleted ? null : p.GeneratedAvatarSeed, bots.ContainsKey(p.UserId), bots.GetValueOrDefault(p.UserId)));
     }
 
     public async Task<Guid?> FindConfirmedUserIdByEmailAsync(string email, CancellationToken cancellationToken)

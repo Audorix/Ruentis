@@ -554,7 +554,7 @@
         "tags": [
           "Bots"
         ],
-        "summary": "Adds a bot to a group or channel the caller manages. It reads from then on. It is removed like any other member.",
+        "summary": "Adds a bot to a group or channel the caller manages. It reads from then on. It is removed like any other member. 409 bot_not_allowed_here: an AI assistant, and the place was not chosen for it.",
         "parameters": [
           {
             "name": "conversationId",
@@ -579,6 +579,40 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/bots/available": {
+      "get": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "The bots that can be added to a group or channel the caller manages.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvailableBotResponse"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -15088,6 +15122,37 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/bots/places": {
+      "get": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "The workspaces, and the channels you manage, that you can choose for an AI assistant (owners and administrators).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChoosableBotPlacesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/bots/{botId}": {
       "put": {
         "tags": [
@@ -16436,6 +16501,155 @@
         }
       }
     },
+    "/api/v1/bot/cases": {
+      "get": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "For an AI assistant with support: cases, highest number first: status (open/pending/closed/all), limit (1-100), before (nextBefore of the previous page).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationCasesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bot/cases/{caseId}/messages": {
+      "get": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "A case's messages, oldest first within the page; start with the newest page and go back with before. Internal notes are never included.",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationMessagesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bot/cases/{caseId}/notes": {
+      "post": {
+        "tags": [
+          "Bot API"
+        ],
+        "summary": "Adds an internal note for the team, up to 4,000 characters. The customer never sees it.",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCaseNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedCaseNoteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/integration/channels": {
       "get": {
         "tags": [
@@ -17192,6 +17406,26 @@
           }
         }
       },
+      "AddCaseNoteRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientNoteId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AddChannelMembersRequest": {
         "required": [
           "userIds",
@@ -17218,6 +17452,28 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "AddedCaseNoteResponse": {
+        "required": [
+          "id",
+          "caseId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -18087,6 +18343,39 @@
           }
         }
       },
+      "AiLimitsContract": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "boolean",
+            "default": false
+          },
+          "support": {
+            "type": "boolean",
+            "default": false
+          },
+          "workspaceIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "channelIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "AiReceiverResponse": {
         "required": [
           "provider",
@@ -18948,6 +19237,10 @@
           },
           "mayAdd": {
             "type": "boolean"
+          },
+          "ai": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -19065,6 +19358,35 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "BotAiResponse": {
+        "required": [
+          "groups",
+          "support",
+          "workspaces",
+          "channels"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "boolean"
+          },
+          "support": {
+            "type": "boolean"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotPlaceResponse"
+            }
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotPlaceResponse"
+            }
           }
         }
       },
@@ -19241,6 +19563,25 @@
           }
         }
       },
+      "BotPlaceResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BotResponse": {
         "required": [
           "id",
@@ -19304,6 +19645,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "ai": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BotAiResponse"
+              }
+            ]
           }
         }
       },
@@ -19334,6 +19685,14 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "ai": {
+            "type": "boolean",
+            "default": false
+          },
+          "support": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -19411,6 +19770,16 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "ai": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiLimitsContract"
+              }
+            ]
           }
         }
       },
@@ -19714,6 +20083,27 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "ChoosableBotPlacesResponse": {
+        "required": [
+          "workspaces",
+          "channels"
+        ],
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotPlaceResponse"
+            }
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoosableChannelResponse"
+            }
           }
         }
       },
@@ -20764,6 +21154,16 @@
           "directChats": {
             "type": "boolean",
             "default": false
+          },
+          "ai": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiLimitsContract"
+              }
+            ]
           }
         }
       },
@@ -29660,6 +30060,10 @@
             "default": false
           },
           "bot": {
+            "type": "boolean",
+            "default": false
+          },
+          "ai": {
             "type": "boolean",
             "default": false
           }

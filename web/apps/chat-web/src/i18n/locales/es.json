@@ -534,7 +534,8 @@
     },
     "pin": "Fijar conversación",
     "unpin": "Dejar de fijar",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ai": "IA"
   },
   "exports": {
     "menu": "Exportar"

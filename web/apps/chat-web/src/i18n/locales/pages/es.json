@@ -2633,11 +2633,15 @@
     "notes_item_too_long": "Uno de los textos es demasiado largo.",
     "notes_no_transcript": "Esta grabación no tiene una transcripción con tiempos.",
     "notes_nothing_said": "Nadie habla en esta grabación.",
-    "notes_too_long": "Esta grabación es demasiado larga para las notas."
+    "notes_too_long": "Esta grabación es demasiado larga para las notas.",
+    "bot_not_allowed_here": "Un administrador no ha elegido este lugar para este asistente de IA.",
+    "bot_stays_ai": "Un asistente de IA no puede volver a ser un bot normal, porque sus mensajes se conservan.",
+    "bot_without_support": "No se eligió soporte para este asistente de IA.",
+    "bot_places_limit": "Elija como máximo 50 lugares."
   },
   "bots": {
-    "title": "Bots",
-    "hint": "Un bot es una cuenta para un programa. Solo lee y escribe en las conversaciones a las que se añadió, desde ese momento, y siempre lleva la etiqueta «Bot».",
+    "title": "Bots y asistentes de IA",
+    "hint": "Un bot es una cuenta para un programa. Solo lee y escribe en las conversaciones a las que se añadió, desde ese momento. Siempre lleva la etiqueta «Bot», o «IA» si sus mensajes los escribe una IA.",
     "none": "Todavía no hay bots.",
     "name": "Nombre",
     "namePlaceholder": "Por ejemplo: Soporte interno",
@@ -2674,7 +2678,23 @@
     "choose": "Añadir un bot",
     "chooseOne": "Elija un bot",
     "add": "Añadir bot",
-    "addHint": "Leerá los mensajes nuevos de aquí y podrá responder. No ve los anteriores."
+    "addHint": "Leerá los mensajes nuevos de aquí y podrá responder. No ve los anteriores.",
+    "ai": "Una IA escribe sus mensajes",
+    "aiHint": "Lleva la etiqueta «IA» y solo trabaja en los lugares que usted elija.",
+    "aiHintExisting": "Lleva la etiqueta «IA» para siempre, también en los mensajes anteriores, y sale de todos los lugares que no elija aquí.",
+    "places": "Dónde puede trabajar",
+    "placesHint": "Elegir un lugar todavía no lo añade. Lo hace, en cada grupo o canal, quien pueda añadirlo.",
+    "workspace": "Todos los canales de {{name}}",
+    "channels": "Canales concretos",
+    "channelsHint": "Puede elegir los canales que administra.",
+    "groups": "grupos",
+    "groupsLong": "Grupos de la organización",
+    "support": "soporte",
+    "supportLong": "Soporte",
+    "supportHint": "Lee los casos de soporte y escribe notas internas para su equipo. No puede escribir a los clientes.",
+    "worksIn": "Puede trabajar en: {{places}}",
+    "worksNowhere": "Todavía no se ha elegido ningún lugar.",
+    "hiddenWorkspace": "un espacio de trabajo que no puede ver"
   },
   "transcript": {
     "label": "Texto de la grabación, escrito por IA",

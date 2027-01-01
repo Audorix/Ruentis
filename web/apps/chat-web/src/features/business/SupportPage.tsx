@@ -1163,7 +1163,7 @@ function NoteCard({ note }: { note: SupportNoteResponse }) {
         <NavIcon name="lock" size={15} />
         <strong>{t('support.note')}</strong>
         <span aria-hidden="true">·</span>
-        <strong>{note.author?.displayName ?? t('conversations.someone')}</strong>
+        <strong>{note.author?.displayName ?? t('conversations.someone')}</strong> <BotTag user={note.author} />
         <span aria-hidden="true">·</span>
         <time dateTime={note.createdAtUtc}>{time}</time>
       </div>

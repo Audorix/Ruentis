@@ -151,6 +151,11 @@ channel. It is removed like any member. The bot itself sends `Authorization: Bea
 `GET /conversations`, `POST /conversations/{id}/messages` and `POST /conversations/{id}/confirm`. People in all answers have `bot: true` when they
 are one.
 
+AI assistants are bots with `ai: { groups, support, workspaceIds, channelIds }` in `POST` and `PUT` (Phase 96). They can be added only there:
+409 `bot_not_allowed_here`. A bot that has `ai` keeps it: 409 `bot_stays_ai`. `GET …/bots/places` lists what an administrator can choose, and
+`GET /api/v1/conversations/{id}/bots/available` the bots for one group or channel. People in answers then have `ai: true` besides `bot: true`.
+With `support`, the assistant uses `GET /api/v1/bot/cases`, `GET …/cases/{id}/messages` and `POST …/cases/{id}/notes` (`text`, `clientNoteId`).
+
 Members can link documents from OneDrive and SharePoint (`microsoft`, Phase 81) and Google Drive (`google`,
 Phase 82) once the organization has set it up. `/api/v1/organizations/{id}/drives` has the status of each
 drive. `/drives/{provider}` below it has `/settings` for owners and administrators, and `/items`, `/sites` (only

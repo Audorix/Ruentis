@@ -13,7 +13,7 @@ using static Audorix.Ruentis.IntegrationTests.Support.TestUsers;
 namespace Audorix.Ruentis.IntegrationTests;
 
 /// <summary>Bots in chosen conversations (Phase 170, ADR-073).</summary>
-public sealed class BotTests
+public sealed partial class BotTests
 {
     public static TheoryData<string> Providers => ["Sqlite", "PostgreSql"];
 
@@ -232,7 +232,7 @@ public sealed class BotTests
         await using var scope = api.Services.CreateAsyncScope();
         var data = scope.ServiceProvider.GetRequiredService<RuentisDbContext>();
         var entries = await data.AuditEntries.AsNoTracking().Where(e => e.Action.StartsWith("organization.bot_")).Select(e => new { e.Action, e.Details }).ToListAsync(Ct);
-        Assert.Equal(["organization.bot_changed", "organization.bot_created", "organization.bot_key_replaced", "organization.bot_paused", "organization.bot_resumed", "organization.bot_withdrawn"],
+        Assert.Equal(["organization.bot_added", "organization.bot_changed", "organization.bot_created", "organization.bot_key_replaced", "organization.bot_paused", "organization.bot_resumed", "organization.bot_withdrawn"],
             entries.Select(e => e.Action).Distinct().Order(StringComparer.Ordinal));
         Assert.All(entries, e => Assert.DoesNotContain("rtbot_", e.Details ?? string.Empty, StringComparison.Ordinal));
     }

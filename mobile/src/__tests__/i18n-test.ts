@@ -17,6 +17,7 @@ describe('i18n', () => {
 
 it('labels a program, and nobody else', () => {
   expect(namedWithBot('Helper', { bot: true }, 'es')).toBe('Helper · Bot');
+  expect(namedWithBot('Ada', { bot: true, ai: true }, 'es')).toBe('Ada · IA');
   expect(namedWithBot('Ana', {}, 'en')).toBe('Ana');
   expect(namedWithBot('general', null, 'en')).toBe('general');
 });

@@ -112,6 +112,7 @@ public static class AuditActions
     public const string IncomingAddressReplaced = "organization.incoming_address_replaced";
     public const string IncomingAddressRemoved = "organization.incoming_address_removed";
     public const string BotCreated = "organization.bot_created";
+    public const string BotAdded = "organization.bot_added";
     public const string BotChanged = "organization.bot_changed";
     public const string BotPaused = "organization.bot_paused";
     public const string BotResumed = "organization.bot_resumed";

@@ -68,6 +68,18 @@ public sealed class Bot
     /// </summary>
     public Guid? WidgetId { get; private set; }
 
+    /// <summary>
+    /// Phase 96: an AI answers behind it. It is labelled "AI" instead of "Bot", and works only in the places
+    /// administrators chose (<see cref="BotPlace"/>). This stays for good, because its messages stay too.
+    /// </summary>
+    public bool IsAi { get; private set; }
+
+    /// <summary>For an AI assistant: it may be added to groups of the organization.</summary>
+    public bool Groups { get; private set; }
+
+    /// <summary>For an AI assistant: it reads support cases and writes internal notes for the team, never to the customer.</summary>
+    public bool Support { get; private set; }
+
     public long? LastUsedAtTicks { get; private set; }
 
     public static Bot Create(Guid id, Guid organizationId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc) =>
@@ -91,6 +103,9 @@ public sealed class Bot
         (Description, ManagersMayAdd, DirectChats) = (string.IsNullOrEmpty(text) ? null : text, managersMayAdd, directChats);
     }
 
+    /// <summary>Labels it as AI, if it is not yet, and sets where it may work besides its workspaces and channels.</summary>
+    public void UseAi(bool groups, bool support) => (IsAi, Groups, Support) = (true, groups, support);
+
     /// <summary>The previous key stops working at once.</summary>
     public void UseKey(string hash, string ending) => (KeyHash, KeyEnding) = (hash, ending);
 
@@ -103,4 +118,27 @@ public sealed class Bot
     }
 
     public void Withdraw() => (State, KeyHash) = (BotState.Withdrawn, null);
+}
+
+/// <summary>A workspace with all its channels, or one channel, where an AI assistant may be added (Phase 96, ADR-087).</summary>
+public sealed class BotPlace
+{
+    private BotPlace(Guid id, Guid botId, Guid? workspaceId, Guid? channelId, Guid addedByUserId, long addedAtTicks) =>
+        (Id, BotId, WorkspaceId, ChannelId, AddedByUserId, AddedAtTicks) = (id, botId, workspaceId, channelId, addedByUserId, addedAtTicks);
+
+    public Guid Id { get; private set; }
+
+    public Guid BotId { get; private set; }
+
+    public Guid? WorkspaceId { get; private set; }
+
+    public Guid? ChannelId { get; private set; }
+
+    public Guid AddedByUserId { get; private set; }
+
+    public long AddedAtTicks { get; private set; }
+
+    public static BotPlace Workspace(Guid botId, Guid workspaceId, Guid userId, DateTimeOffset now) => new(Guid.CreateVersion7(now), botId, workspaceId, null, userId, now.UtcTicks);
+
+    public static BotPlace Channel(Guid botId, Guid channelId, Guid userId, DateTimeOffset now) => new(Guid.CreateVersion7(now), botId, null, channelId, userId, now.UtcTicks);
 }
