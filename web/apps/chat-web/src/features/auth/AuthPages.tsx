@@ -235,6 +235,9 @@ export function SignInPage() {
         <p className="text-center mt-3 mb-0">
           <Link to="/forgot-password">{t('auth.signIn.forgot')}</Link>
         </p>
+        <p className="text-center mt-2 mb-0">
+          <Link to="/get-app">{t('getApp.link')}</Link>
+        </p>
       </form>
       {config && (passkeysWork(config) || config.externalProviders.length > 0) && (
         <div className="cx-external">

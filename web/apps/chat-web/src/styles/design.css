@@ -5676,7 +5676,34 @@ button.cx-person:hover .cx-person-name {
   }
 }
 
-.cx-two-step-qr {
+.cx-get-app {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.cx-get-app-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2rem;
+  margin: 1.5rem 0;
+}
+
+.cx-get-app-scan .cx-qr {
+  margin-bottom: 1rem;
+}
+
+.cx-get-app-address {
+  overflow-wrap: anywhere;
+}
+
+/* On a phone the button comes first: nobody scans the screen they hold. */
+@media (pointer: coarse) {
+  .cx-get-app-open {
+    order: -1;
+  }
+}
+
+.cx-qr {
   display: block;
   padding: .25rem;
   border-radius: .5rem;

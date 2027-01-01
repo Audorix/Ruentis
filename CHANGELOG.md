@@ -88,6 +88,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   server's own credentials, or not at all; the page says what each choice sends where. With the gateway, Google, Apple and Audorix never see
   a text or a name: the phone gets the text from your server, and shows "New message" when it cannot. Nothing changes until you choose the
   gateway, which is not running yet. The mobile app needs a new build. See [Phase 126](docs/releases/phase-126-servers-use-the-gateway.md).
+- **Connect the app without typing (Phase 127).** The sign-in page and **My profile** lead to a page with a QR code and an **Open in the app**
+  button that give the mobile app this server's address. The app asks before it connects. The mobile app needs a new build, and the link opens
+  it directly once `ruentis.app` is set up for the published app. See [the guide](docs/mobile.md#connect-without-typing).
 
 ### Security
 

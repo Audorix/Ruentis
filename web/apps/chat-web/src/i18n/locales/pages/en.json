@@ -2423,6 +2423,20 @@
       "saved": "Saved."
     }
   },
+  "getApp": {
+    "link": "Get the app for your phone",
+    "title": "Ruentis on your phone",
+    "text": "The app fills in the address of this server, so you don't have to type it.",
+    "scanTitle": "Scan the code",
+    "scan": "Open your phone's camera and point it at the code.",
+    "codeLabel": "QR code that opens the app with the address {{server}}",
+    "openTitle": "Already on your phone?",
+    "openText": "Open the app with this button.",
+    "open": "Open in the app",
+    "confirm": "Before you sign in, the app asks whether this is the right server. Check that it shows",
+    "without": "Without the app, the code and the button lead to ruentis.app, which says where to get it.",
+    "needsHttps": "The app from the app stores connects only to addresses that start with https://. Ask the person who runs this server."
+  },
   "passkeys": {
     "title": "Passkeys",
     "summary": "Sign in with your fingerprint, face, PIN or a security key instead of your password and a code.",

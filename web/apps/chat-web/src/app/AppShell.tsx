@@ -9,7 +9,6 @@ import { NotFoundPage } from '../features/foundation/NotFoundPage';
 import { Avatar } from '../shared/components/Avatar';
 import { RealtimeIndicator } from '../features/realtime/RealtimeIndicator';
 import { ConversationsPage } from '../features/conversations/ConversationsPage';
-import { PrivateChatInvites } from '../features/private/PrivateChatInvites';
 import { NotificationToasts, useNotifications } from '../features/notifications/NotificationsContext';
 import { NavIcon, type NavIconName } from '../shared/components/NavIcon';
 import { listOrganizations } from '../features/organizations/organizationsApi';
@@ -46,6 +45,9 @@ const ChannelPage = page(() => import('../features/business/ChannelPage'), 'Chan
 const SupportPage = page(() => import('../features/business/SupportPage'), 'SupportPage');
 const SearchPage = page(() => import('../features/search/SearchPage'), 'SearchPage');
 const DriveConnectedPage = page(() => import('../features/drives/DriveConnectedPage'), 'DriveConnectedPage');
+const GetAppPage = page(() => import('../features/getapp/GetAppPage'), 'GetAppPage');
+// Asks the server for invitations when it appears, so nothing is missed by loading it after the page.
+const PrivateChatInvites = lazy(() => import('../features/private/PrivateChatInvites').then((m) => ({ default: m.PrivateChatInvites })));
 const twoStepRule = () => import('../features/account/TwoStepRule');
 const TwoStepRuleGate = lazy(async () => ({ default: (await Promise.all([twoStepRule(), loadTextSections('pages')]))[0].TwoStepRuleGate }));
 const TwoStepRuleNotice = lazy(async () => ({ default: (await Promise.all([twoStepRule(), loadTextSections('pages')]))[0].TwoStepRuleNotice }));
@@ -75,6 +77,7 @@ const routes: Record<string, ComponentType> = {
   '/search': SearchPage,
   '/mentions': MentionsPage,
   '/drive-connected': DriveConnectedPage,
+  '/get-app': GetAppPage,
 };
 
 /**
@@ -144,7 +147,7 @@ export function AppShell() {
         {/* Required by the license unless a branding removal key covers this installation (Administration, Branding). */}
         {!config?.brandingRemoved && <CopyrightNotice className="cx-copyright cx-app-copyright" />}
         <NotificationToasts />
-        <PrivateChatInvites />
+        <Suspense fallback={null}><PrivateChatInvites /></Suspense>
       </div>
     );
   }

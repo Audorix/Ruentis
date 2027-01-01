@@ -469,7 +469,7 @@ peer-to-peer phases.
 - **Before the public store release:** Phases 125-126 and 130-135, 147, 148 and 151 of the
   [new name](#renaming-to-ruentis), and 159 and 163 of the
   [security work](#encryption-and-security-review)
-- **After that:** Phases 127-129 and 136-146
+- **After that:** Phases 128, 129 and 136-146
 
 ### One mobile app for every server
 
@@ -477,15 +477,15 @@ Ruentis is published in the stores once. Each person connects the app to their o
 server, so no domain is built in. Already available: the app asks for the server address on first
 start, checks it, remembers it, and can change it (Phase 63).
 
-Push notifications do not work that way yet. Google and Apple accept them only with the credentials
-of whoever published the app, so today only servers that hold those credentials can notify phones
-(Phase 74), and they are secrets that cannot be handed to every customer.
+Push notifications need a detour for that. Google and Apple accept them only with the credentials
+of whoever published the app, so only servers that hold those credentials could notify phones
+(Phase 74), and they are secrets that cannot be handed to every customer. Phases 125 and 126 built a gateway for everyone else.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 125 | Push gateway: a small service run by Audorix that passes notifications from customers' servers to Google and Apple; it gets a device token and a message ID, never message text or names; each server has its own key and limits, and tokens that no longer work are reported back ([guide](docs/push-gateway.md), [record](docs/releases/phase-125-push-gateway.md)) | **Built, not running yet**. Open for the owner: the limit for free use, Google and Apple credentials, and a server for `push.ruentis.app` |
 | 126 | Servers use the gateway: administrators choose the gateway, their own credentials (for their own build of the app) or no push, and see what each choice sends where; the phone gets the text from its own server, and shows "New message" when it cannot ([guide](docs/mobile.md#set-up-push-notifications), [record](docs/releases/phase-126-servers-use-the-gateway.md)) | **Built, not used yet**. Open: the gateway has to run (Phase 125), and the app needs a new build with a third Apple identifier, tried on real phones |
-| 127 | Setup without typing: the web app shows a QR code and an "Open in the app" link that fill in the server address, or lead to the store when the app is not installed; the person confirms the server before signing in | Planned |
+| 127 | Setup without typing: the web app shows a QR code and an "Open in the app" link that fill in the server address, or lead to the store when the app is not installed; the person confirms the server before signing in ([guide](docs/mobile.md#connect-without-typing), [record](docs/releases/phase-127-setup-without-typing.md)) | **Built, not published yet**. Open: a new build of the app, the website with its app link settings, and a try on real phones |
 | 128 | Several servers in one app: add, switch and remove servers, with separate sign-ins, drafts and unsent messages, and notifications from all of them | Planned |
 | 129 | Links into the app: "Open in the app" for messages and invitations on any server | Planned |
 
@@ -544,7 +544,7 @@ Knock Twice becomes **Ruentis**, with the domains `ruentis.com` and `ruentis.app
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 147 | Name and domains secured: trademark and app store name search, both domains registered and renewed by the company, account names on GitHub, Docker Hub, npm and the stores, one agreed spelling, and a new logo and icon | **Partly done**: first name search, spelling, logo and icons. Open for the owner: legal search, accounts and store names ([release note](docs/releases/phase-147-ruentis-name-and-brand.md)) |
-| 148 | Websites and addresses: `ruentis.com` for the website, documentation, support and privacy policy; `ruentis.app` for app links and the push gateway (Phases 125 and 127). `.app` works only over HTTPS | **Partly done**: the website is built, with the new design and the pages the app stores ask for. Open for the owner: hosting, DNS, mailbox and approval of the privacy texts ([release note](docs/releases/phase-148-ruentis-website.md)) |
+| 148 | Websites and addresses: `ruentis.com` for the website, documentation, support and privacy policy; `ruentis.app` for app links and the push gateway (Phases 125 and 127). `.app` works only over HTTPS | **Partly done**: the website is online at both domains, with the new design and the pages the app stores ask for. Open for the owner: approval of the privacy texts, which are still marked as drafts, a mailbox, the two `www.` names, and sending visitors from HTTP to HTTPS ([release note](docs/releases/phase-148-ruentis-website.md)) |
 | 149 | The new name people see: web app, website chat, emails, notifications, setup wizard, API reference and documentation, in English and Spanish, with the new logo, colours and fonts from [brand/](brand/README.md); the sender name changes only where it was never customized | **Done** ([release note](docs/releases/phase-149-new-name-and-look.md)) |
 | 150 | License notice and branding keys: new wording for the copyright notice and its link after a legal review, and branding removal keys already issued keep working | **Built, legal review open** ([release note](docs/releases/phase-150-notice-and-branding-keys.md)). The owner released 2.0 before the review; a change of the wording comes in a later 2.x version |
 | 151 | Mobile app: new name, icon, link scheme and store identifiers, with new Firebase, Apple and signing setup. The identifier is `com.ruentis.app`, permanent after the first public release; test installations are installed again | **Done** in the code ([release note](docs/releases/phase-151-mobile-app-identity.md)). Open for the owner: Apple, Google and Firebase |

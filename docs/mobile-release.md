@@ -56,7 +56,7 @@ Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) me
 
 1. Under **Certificates, Identifiers & Profiles**, register the app group `group.com.ruentis.app` and three identifiers,
    all with **App Groups** turned on and set to that group:
-   - `com.ruentis.app`, the app, also with **Push Notifications**.
+   - `com.ruentis.app`, the app, also with **Push Notifications** and, since Phase 127, **Associated Domains**.
    - `com.ruentis.app.share`, the extension that receives what other apps share (Phase 142).
    - `com.ruentis.app.notice`, the extension that completes notifications from the push gateway (Phase 126).
 2. Create an **Apple Distribution** certificate and export it with its private key as a `.p12` file
@@ -75,10 +75,26 @@ Needs a paid [Apple Developer Program](https://developer.apple.com/programs/) me
 | `APP_STORE_CONNECT_KEY` | The text of the `.p8` API key (only for uploads) |
 | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | Shown next to the key |
 
+A profile made before **Associated Domains** was turned on no longer fits: create it again and replace `IOS_PROFILE_BASE64`.
+
 Also add the repository **variable** `APPLE_APP_ID`: the number under **App Information → Apple ID** in App Store
 Connect. An app that is too old for a server then opens its store page.
 
 The certificate and the profiles expire after a year. Renew them all and replace the secrets.
+
+## Links that open the app
+
+Links to `https://ruentis.app/open` open the app (Phase 127) once the website vouches for it. Until then they open the website, which
+offers a button for the app. Fill in these settings of the website:
+
+| Setting | Value |
+| --- | --- |
+| `AppLinks:AndroidPackage` | `com.ruentis.app` |
+| `AppLinks:AndroidCertificateFingerprints:0` | The SHA-256 fingerprint under **Play Console → App signing → App signing key certificate** |
+| `AppLinks:AppleAppIds:0` | The Apple team ID, a dot, and `com.ruentis.app` |
+
+Then `https://ruentis.app/.well-known/assetlinks.json` and `https://ruentis.app/.well-known/apple-app-site-association` answer. Phones ask for them
+when they install or update the app, so install it again to test.
 
 ## Make a build
 
@@ -190,6 +206,7 @@ Testing tracks can start without these. The public stores cannot:
 **On the test build, on a real Android phone and a real iPhone**
 
 - [ ] Fresh install: enter the server address, sign in, sign out, sign in again.
+- [ ] Scan the QR code on a server's `/get-app` page with the phone's camera: with the app, without it, and while signed in on another server.
 - [ ] Sign in with each provider the server offers, and with an organization; cancel once; reset a password; create an
       account and delete it in the app.
 - [ ] Against the oldest server the app still works with: sign in, write, open every screen. An older one shows the page about

@@ -2,8 +2,7 @@ import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiClient } from '@/api/client';
-import { isConfiguration, ruentis } from '@/api/ruentis';
+import { checkServer } from '@/api/ruentis';
 import { normalizeServerAddress } from '@/api/serverAddress';
 import { CopyrightNotice, ErrorText, Field, PrimaryButton } from '@/components';
 import { t } from '@/i18n';
@@ -28,8 +27,7 @@ export default function ServerScreen() {
     setBusy(true);
     setError(null);
     try {
-      const config = await ruentis.config(new ApiClient(normalized));
-      if (!isConfiguration(config)) throw new Error('not Ruentis');
+      await checkServer(normalized);
       await chooseServer(normalized);
       router.replace('/sign-in');
     } catch {
@@ -61,6 +59,7 @@ export default function ServerScreen() {
         />
         {error && <ErrorText>{error}</ErrorText>}
         <PrimaryButton title={t.continue} busy={busy} onPress={() => void submit()} />
+        <Text style={{ color: palette.muted }}>{t.serverScan}</Text>
       </View>
       <View style={{ flex: 1 }} />
       <SafeAreaView edges={['bottom']}>

@@ -2423,6 +2423,20 @@
       "saved": "Guardado."
     }
   },
+  "getApp": {
+    "link": "Obtener la aplicación para su teléfono",
+    "title": "Ruentis en su teléfono",
+    "text": "La aplicación rellena la dirección de este servidor, así que no tiene que escribirla.",
+    "scanTitle": "Escanee el código",
+    "scan": "Abra la cámara del teléfono y apunte al código.",
+    "codeLabel": "Código QR que abre la aplicación con la dirección {{server}}",
+    "openTitle": "¿Ya está en el teléfono?",
+    "openText": "Abra la aplicación con este botón.",
+    "open": "Abrir en la aplicación",
+    "confirm": "Antes de iniciar sesión, la aplicación pregunta si este es el servidor correcto. Compruebe que muestre",
+    "without": "Si no tiene la aplicación, el código y el botón llevan a ruentis.app, que indica dónde obtenerla.",
+    "needsHttps": "La aplicación de las tiendas solo se conecta a direcciones que empiezan por https://. Consulte a quien administra este servidor."
+  },
   "passkeys": {
     "title": "Llaves de acceso",
     "summary": "Inicie sesión con su huella, su cara, un PIN o una llave de seguridad en lugar de su contraseña y un código.",

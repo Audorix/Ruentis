@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { renderSVG } from 'uqr';
 import type { RememberedDeviceResponse, TwoStepSetupResponse, TwoStepStateResponse } from '../../shared/api/contracts';
 import { ApiError } from '../../shared/api/httpClient';
 import { Field, FormAlert } from '../../shared/components/Field';
 import { NavIcon } from '../../shared/components/NavIcon';
+import { QrCode } from '../../shared/components/QrCode';
 import * as api from '../auth/authApi';
 import { fieldErrors } from '../auth/errors';
 import { passkeyMessage } from '../auth/passkeys';
@@ -217,12 +217,6 @@ function CodeField({ label, hint, value, onChange, errors }: { label: string; hi
     <Field label={label} hint={hint} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={20} value={value}
       onChange={(e) => onChange(e.target.value)} errors={errors} />
   );
-}
-
-/** Drawn here in the browser: the key goes to no other service. Always dark on white, so every camera reads it. */
-function QrCode({ text, label }: { text: string; label: string }) {
-  const source = useMemo(() => `data:image/svg+xml,${encodeURIComponent(renderSVG(text, { border: 3 }))}`, [text]);
-  return <img className="cx-two-step-qr" src={source} alt={label} width={200} height={200} />;
 }
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {

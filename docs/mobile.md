@@ -4,7 +4,27 @@ The Android and iOS app lives in [`mobile/`](../mobile). It is a React Native ap
 [Expo](https://docs.expo.dev/) (SDK 58), separate from the web app, and talks to the same API.
 Ruentis is self-hosted, so the app asks for the server address on first start
 (`chat.example.com` becomes `https://chat.example.com`) and checks that a Ruentis server
-answers there before showing sign-in.
+answers there before showing sign-in. A QR code fills the address in: see [connect without typing](#connect-without-typing).
+
+## Connect without typing
+
+Every server has a page **Get the app for your phone** at `https://your-address/get-app`, linked from the sign-in page and from **My profile**.
+Nobody needs to be signed in to open it, so you can also send its address to new colleagues (Phase 127).
+
+- **On a computer:** point the phone's camera at the QR code.
+- **On the phone:** choose **Open in the app**.
+
+The app then shows the address and asks **Connect to this server?** It contacts nothing before you agree, because anyone can make such a
+code. If you are signed in on another server, connecting signs you out there and deletes unsent messages; the app says so first.
+
+Without the app, the code opens `ruentis.app`, which says where to get it. That page shows the address too, with a button that opens the app
+once it is there. The address of your server is not sent to `ruentis.app`: it stands after the `#` in the link, which browsers keep to
+themselves.
+
+The app from the stores connects only to `https://` addresses; on `http://` the page says so. Links open the app directly only when the
+website vouches for it: see [links that open the app](mobile-release.md#links-that-open-the-app). Until then they open `ruentis.app`.
+
+## What the app does
 
 What the first version does (Release 3, Phase 63):
 

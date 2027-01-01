@@ -320,6 +320,11 @@ function ProfileTab({ sessions, onChangePhoto, onSessions }: { sessions: Session
             </button>
           )}
         </section>
+        <section className="cx-card" aria-labelledby="profile-app-title">
+          <h2 id="profile-app-title" className="cx-card-title">{t('getApp.title')}</h2>
+          <p className="cx-muted mb-2">{t('getApp.text')}</p>
+          <Link to="/get-app" className="cx-profile-link-button">{t('getApp.link')} <NavIcon name="arrow-right" size={16} /></Link>
+        </section>
       </div>
     </div>
   );

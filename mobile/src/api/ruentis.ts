@@ -51,7 +51,7 @@ import type {
   WorkspaceMemberResponse,
   WorkspaceResponse,
 } from '@contracts';
-import { ApiError, type ApiClient } from './client';
+import { ApiClient, ApiError } from './client';
 import { assignment, inboxQuery, type InboxFilter } from '../support';
 import { FileUpload } from './fileUpload';
 
@@ -60,6 +60,11 @@ const transcriptOf = (attachmentId: string) => `/api/v1/attachments/${encodeURIC
 /** Whether the answer is a Ruentis server's configuration, of any version. */
 export const isConfiguration = (config: AuthConfigurationResponse | undefined): config is AuthConfigurationResponse =>
   typeof config?.passwordMinimumLength === 'number';
+
+/** Throws unless a Ruentis server answers at this address. */
+export async function checkServer(address: string): Promise<void> {
+  if (!isConfiguration(await ruentis.config(new ApiClient(address)))) throw new Error('not Ruentis');
+}
 
 /** The calls the app makes, typed with the web app's contracts. */
 export const ruentis = {

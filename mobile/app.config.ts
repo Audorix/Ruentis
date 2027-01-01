@@ -51,6 +51,8 @@ const config: ExpoConfig = {
     icon: './assets/icon-ios.png',
     // Only HTTPS and the system's own encryption, which are exempt from export paperwork.
     config: { usesNonExemptEncryption: false },
+    // Phase 127: links to https://ruentis.app/open open the app. The website vouches for it (apple-app-site-association).
+    associatedDomains: ['applinks:ruentis.app'],
   },
   android: {
     package: 'com.ruentis.app',
@@ -61,6 +63,18 @@ const config: ExpoConfig = {
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/monochrome-icon.png', backgroundColor: '#ffffff' },
     predictiveBackGestureEnabled: false,
+    // The same for Android, which asks the website's assetlinks.json. Until it vouches, the link opens the website.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [
+          { scheme: 'https', host: 'ruentis.app', path: '/open' },
+          { scheme: 'https', host: 'ruentis.app', pathPrefix: '/open/' },
+        ],
+      },
+    ],
     ...(googleServicesFile ? { googleServicesFile } : {}),
   },
   plugins: [

@@ -1450,3 +1450,25 @@ See the [guide](push-gateway.md) and the [Phase 126 record](releases/phase-126-s
 **Consequences:** Phones need to reach the server for the text, which servers inside an office network do not offer everywhere. An iPhone must
 show something for every notification, so a message deleted meanwhile still says "New message" there. Apps from before this phase get nothing
 through the gateway.
+
+## ADR-081: A link offers a server, and the person accepts it
+
+**Context:** The app works with any server, so somebody has to give it the address. Typing it is the first thing a new person gets wrong
+(Phase 127). A QR code can carry it, but anyone can print one that leads to a server of their own and collect passwords there.
+
+**Decision:**
+
+- *One link for everything:* `https://ruentis.app/open/en#server=…`, as a QR code and as a button. With the app it opens the app, without it
+  a page that says where to get it. Links to each server's own domain are not possible: an app names the domains it opens when it is built.
+- *The address stands after the `#`.* Browsers do not send that part, so Audorix does not learn which servers exist.
+- *The link only offers.* The app shows the address in full and contacts nothing before the person agrees. Addresses with letters from other
+  alphabets are refused, because they can look like a known one; real ones arrive in the form `xn--…`.
+- *Somebody signed in elsewhere is told what connecting costs,* and is signed out only after the new server has answered.
+- *The page is open to everyone.* It says nothing that its own address does not say.
+- *No scanner in the app.* The phone's camera reads the code, and the app needs no further permission.
+
+See the [guide](mobile.md#connect-without-typing) and the [Phase 127 record](releases/phase-127-setup-without-typing.md).
+
+**Consequences:** The link opens the app directly only once the website vouches for the published app. Until then, and on phones that ignore
+it, the page on `ruentis.app` is one more tap. After installing the app, people scan the code again or use the button on that page: the stores
+pass nothing on to a new app.
