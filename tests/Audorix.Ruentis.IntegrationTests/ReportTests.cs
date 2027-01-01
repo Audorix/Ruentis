@@ -105,6 +105,9 @@ public sealed class ReportTests
         // Erased 90 days after closing.
         Assert.Equal(0, await RetentionAsync(api, TimeSpan.FromDays(89)));
         Assert.Equal(1, await RetentionAsync(api, TimeSpan.FromDays(91)));
+
+        // So late, the sign-in has been erased too.
+        AssertStatus(HttpStatusCode.OK, await ana.LoginAsync("ana@example.org", Password));
         Assert.Equal(0, (await JsonAsync(await ana.GetAsync($"/api/v1/organizations/{org}/reports?state=closed"))).GetProperty("total").GetInt32());
     }
 
