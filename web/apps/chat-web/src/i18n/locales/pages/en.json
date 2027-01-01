@@ -1401,8 +1401,14 @@
       "putNote": "Put in an internal note",
       "close": "Close",
       "consentTitle": "Let AI help with this case?",
-      "consentText": "The messages of the case are sent to {{receiver}}, and for a summary or a handoff note the internal notes as well. You get a draft. The customer gets nothing until you send it yourself.",
-      "consent": "Continue"
+      "consentText": "The messages of the case are sent to {{receiver}}, for a summary or a handoff note the internal notes as well, and for an answer the approved knowledge. You get a draft. The customer gets nothing until you send it yourself.",
+      "consent": "Continue",
+      "answer": "Answer from approved knowledge",
+      "answerDone": "Answer from the approved knowledge, written by AI.",
+      "answerNone": "No answer found in the approved knowledge.",
+      "missing": "Not in the approved knowledge: {{text}}",
+      "sources_one": "{{count}} source",
+      "sources_other": "{{count}} sources"
     }
   },
   "business": {
@@ -2427,7 +2433,7 @@
     },
     "supportHelp": {
       "title": "Help in support cases",
-      "hint": "People who answer support cases can have a summary, a reply or a handoff note drafted. They read and change the text, and only they send it. Nothing is sent to the provider until somebody asks.",
+      "hint": "People who answer support cases can have a summary, a reply, an answer from the approved knowledge or a handoff note drafted. They read and change the text, and only they send it. Nothing is sent to the provider until somebody asks.",
       "isOn": "On: drafts can be written in support cases.",
       "isOff": "Off: no support cases are sent for drafts.",
       "on": "Allow help in support cases",
@@ -2686,7 +2692,14 @@
     "knowledge_file_unreadable": "This file cannot be read. Save it again as Word (.docx) or as text in UTF-8.",
     "knowledge_file_too_large": "This file is larger than 5 MB.",
     "knowledge_not_a_document": "Only a document has a file.",
-    "bot_without_knowledge": "Approved knowledge was not chosen for this AI assistant."
+    "bot_without_knowledge": "Approved knowledge was not chosen for this AI assistant.",
+    "knowledge_none": "There is no approved knowledge in use yet.",
+    "knowledge_changed": "The approved knowledge was changed in this moment. Try again.",
+    "knowledge_question_required": "Enter a question.",
+    "knowledge_question_too_long": "This is too long: a question can have 1,000 characters, the expected answer 2,000.",
+    "knowledge_test_limit": "An organization can have at most 50 test questions.",
+    "knowledge_test_empty": "Add a test question first.",
+    "knowledge_test_running": "The questions are already being asked."
   },
   "bots": {
     "title": "Bots and AI assistants",
@@ -2855,6 +2868,43 @@
     "withdraw": "Withdraw",
     "withdrawNamed": "Withdraw {{title}}",
     "withdrawTitle": "Withdraw “{{title}}”?",
-    "withdrawText": "It is deleted with its text, and AI assistants no longer get it. Answers already given stay."
+    "withdrawText": "It is deleted with its text, and AI assistants no longer get it. Answers already given stay.",
+    "tests": {
+      "title": "Test the answers",
+      "hint": "Add questions that customers ask. AI answers them from the approved knowledge and compares each answer with what you expect. Run them before and after a change to see what it did.",
+      "question": "Test question",
+      "expected": "What the answer has to say",
+      "expectedHint": "Leave it empty when there should be no answer.",
+      "add": "Add test question",
+      "change": "Change",
+      "changeNamed": "Change “{{question}}”",
+      "remove": "Delete",
+      "removeNamed": "Delete “{{question}}”",
+      "save": "Save",
+      "cancel": "Cancel",
+      "none": "Expected: no answer",
+      "expects": "Expected: {{text}}",
+      "run": "Ask all questions",
+      "stop": "Stop",
+      "receiver": "The questions and the approved knowledge are sent to {{receiver}}. Each run counts toward the monthly limit.",
+      "running": "{{asked}} of {{total}} questions asked…",
+      "runs": "Runs",
+      "summary": "{{right}} of {{total}} right",
+      "stopped": "stopped after {{asked}} of {{total}}",
+      "sources_one": "{{count}} source",
+      "sources_other": "{{count}} sources",
+      "showNamed": "Results of {{date}}",
+      "before": "before: {{verdict}}",
+      "answer": "Answer: {{text}}",
+      "erased": "The answer was deleted because one of its sources was withdrawn.",
+      "verdicts": {
+        "waiting": "Not asked",
+        "right": "Right",
+        "wrong": "Wrong",
+        "notFound": "No answer found",
+        "unexpected": "Answer although none was expected",
+        "failed": "Failed"
+      }
+    }
   }
 }

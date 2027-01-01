@@ -9583,7 +9583,7 @@
         "tags": [
           "Support"
         ],
-        "summary": "Drafts a summary, a reply or a handoff note from the case. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply.",
+        "summary": "Drafts a summary, a reply, a handoff note or an answer from the approved knowledge. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply or an answer.",
         "parameters": [
           {
             "name": "conversationId",
@@ -10390,6 +10390,281 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/KnowledgeSourceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/knowledge/tests": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "The test questions for answers from approved knowledge, and how the last runs went (owners and administrators).",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeTestsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Adds a question with what the answer has to say. An organization has at most 50.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveKnowledgeTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeTestsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/knowledge/tests/{questionId}": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Changes a question. Earlier runs stay as they were.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveKnowledgeTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeTestsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Deletes a question. Earlier runs keep it.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/knowledge/tests/runs": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Asks all questions in the background, one after the other, and compares the answers with what was expected. Counts toward the monthly limit.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartKnowledgeTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeTestsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/knowledge/tests/runs/{runId}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "The answers of one run, each compared with the run before.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeTestResultResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/knowledge/tests/runs/{runId}/cancel": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Stops a run. What was asked already stays.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeTestsResponse"
                 }
               }
             }
@@ -19260,6 +19535,32 @@
           }
         }
       },
+      "AnswerSourceResponse": {
+        "required": [
+          "kind",
+          "title",
+          "link",
+          "quote"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      },
       "ApiMetadataResponse": {
         "required": [
           "product",
@@ -24429,6 +24730,199 @@
           }
         }
       },
+      "KnowledgeTestQuestionResponse": {
+        "required": [
+          "id",
+          "question",
+          "expected"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question": {
+            "type": "string"
+          },
+          "expected": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "KnowledgeTestResultResponse": {
+        "required": [
+          "question",
+          "expected",
+          "verdict",
+          "before",
+          "answer",
+          "reason",
+          "error",
+          "erased"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "expected": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "erased": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KnowledgeTestRunResponse": {
+        "required": [
+          "id",
+          "state",
+          "startedAtUtc",
+          "model",
+          "sources",
+          "total",
+          "asked",
+          "right",
+          "failed",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "startedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string"
+          },
+          "sources": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "asked": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "right": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "KnowledgeTestsResponse": {
+        "required": [
+          "questions",
+          "runs",
+          "reason",
+          "receiver"
+        ],
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeTestQuestionResponse"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeTestRunResponse"
+            }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receiver": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiReceiverResponse"
+              }
+            ]
+          }
+        }
+      },
       "KnowledgeTextResponse": {
         "required": [
           "id",
@@ -27505,6 +27999,26 @@
           }
         }
       },
+      "SaveKnowledgeTestRequest": {
+        "required": [
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expected": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SaveMeetingNotesRequest": {
         "required": [
           "revision",
@@ -28875,6 +29389,17 @@
           }
         }
       },
+      "StartKnowledgeTestRequest": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StartPrivateChatRequest": {
         "required": [
           "userId"
@@ -29291,6 +29816,10 @@
                 "$ref": "#/components/schemas/AiReceiverResponse"
               }
             ]
+          },
+          "answers": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -29306,6 +29835,21 @@
           },
           "partial": {
             "type": "boolean"
+          },
+          "sources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AnswerSourceResponse"
+            }
+          },
+          "missing": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

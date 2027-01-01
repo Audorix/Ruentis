@@ -124,7 +124,8 @@ Support desk (Phase 141), for support agents, owners and administrators:
 - **Support inbox**, above the chats, has your status (available, away or offline) and the cases: yours, waiting, pending and
   resolved. **Take** makes a waiting case yours.
 - In a case, **Reply** and **Internal note** are two fields with their own drafts. Your first reply takes part in the case.
-- **Help from AI** drafts a summary, a reply or a handoff note, if an owner allowed it (Phase 97). The draft goes into your field; you send it.
+- **Help from AI** drafts a summary, a reply or a handoff note, if an owner allowed it (Phase 97), or an answer from the approved
+  knowledge with its sources (Phase 99). The draft goes into your field; you send it.
 - **Manage** has the status, who handles it (with a note for a handoff), priority, subject and tags.
 - Available agents who are not connected get a notification when a customer waits and nobody was assigned.
 

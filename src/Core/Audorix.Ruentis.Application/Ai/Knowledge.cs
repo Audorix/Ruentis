@@ -40,6 +40,15 @@ public interface IKnowledgeStore
     /// <summary>By title, without the texts.</summary>
     Task<IReadOnlyList<KnowledgeItem>> ListAsync(Guid organizationId, CancellationToken cancellationToken);
 
+    /// <summary>What answers may use now, with the texts, one after the other. Not tracked.</summary>
+    IAsyncEnumerable<KnowledgeSource> ReadApprovedAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The characters of all texts that answers may use now.</summary>
+    Task<long> MeasureApprovedAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>Answers of earlier test runs that name this source (Phase 99).</summary>
+    Task EraseTestAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken);
+
     Task<int> CountAsync(Guid organizationId, CancellationToken cancellationToken);
 
     Task<bool> HasAddressAsync(Guid organizationId, string address, CancellationToken cancellationToken);
@@ -91,6 +100,11 @@ public sealed class KnowledgeService(
     /// <summary>Null when it may not be used, or not any more.</summary>
     public async Task<KnowledgeSource?> FindApprovedAsync(Guid organizationId, Guid id, CancellationToken cancellationToken) =>
         await store.FindAsync(organizationId, id, cancellationToken).ConfigureAwait(false) is { Text.Length: > 0 } source ? source : null;
+
+    /// <summary>With the texts, for an answer that is made now. Keep none of them.</summary>
+    public IAsyncEnumerable<KnowledgeSource> ReadApprovedAsync(Guid organizationId, CancellationToken cancellationToken) => store.ReadApprovedAsync(organizationId, cancellationToken);
+
+    public Task<long> MeasureApprovedAsync(Guid organizationId, CancellationToken cancellationToken) => store.MeasureApprovedAsync(organizationId, cancellationToken);
 
     // ---- Owners and administrators ---
 
@@ -177,6 +191,7 @@ public sealed class KnowledgeService(
         store.Remove(source);
         if (await store.TrySaveChangesAsync(cancellationToken).ConfigureAwait(false)) // Otherwise somebody else just did it.
         {
+            await store.EraseTestAnswersAsync(organizationId, id, cancellationToken).ConfigureAwait(false);
             await RecordAsync(AuditActions.KnowledgeWithdrawn, userId, source, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -288,7 +303,7 @@ public sealed class KnowledgeService(
         }
     }
 
-    private async Task RequireAdministratorAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
+    internal async Task RequireAdministratorAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
         var (_, membership) = await organizations.RequireMembershipAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
         await organizations.RequirePermissionAsync(userId, organizationId, membership, "organization.manage", OrganizationPermission.Manage, cancellationToken).ConfigureAwait(false);

@@ -39,3 +39,38 @@ public sealed record BotKnowledgeResponse(IReadOnlyList<BotKnowledgeItemResponse
 public sealed record BotKnowledgeItemResponse(Guid Id, string Kind, string Title, string? Link, DateTimeOffset ChangedAtUtc);
 
 public sealed record BotKnowledgeTextResponse(Guid Id, string Kind, string Title, string? Link, DateTimeOffset ChangedAtUtc, string Text);
+
+// ---- Test questions (Phase 99) ---
+
+/// <param name="Reason">Why the questions cannot be asked now, as an error code; null when they can.</param>
+/// <param name="Receiver">Who would receive the questions and the approved knowledge.</param>
+/// <param name="Runs">The last 10, newest first.</param>
+public sealed record KnowledgeTestsResponse(
+    IReadOnlyList<KnowledgeTestQuestionResponse> Questions, IReadOnlyList<KnowledgeTestRunResponse> Runs, string? Reason, AiReceiverResponse? Receiver);
+
+/// <param name="Expected">What the answer has to say. Null: the knowledge has no answer, and saying so is right.</param>
+public sealed record KnowledgeTestQuestionResponse(Guid Id, string Question, string? Expected);
+
+/// <param name="State"><c>running</c>, <c>done</c> or <c>stopped</c>: cancelled or given up before every question was asked.</param>
+/// <param name="Model">Of the provider at that time.</param>
+/// <param name="Sources">How many sources were in use when it started.</param>
+/// <param name="Asked">How many of the questions have a result.</param>
+/// <param name="Failed">Questions without a usable answer from the provider.</param>
+/// <param name="Error">Why it was given up.</param>
+public sealed record KnowledgeTestRunResponse(
+    Guid Id, string State, DateTimeOffset StartedAtUtc, string Model, int Sources, int Total, int Asked, int Right, int Failed, string? Error);
+
+/// <param name="Verdict"><c>waiting</c>, <c>right</c>, <c>wrong</c>, <c>notFound</c> (an answer was expected), <c>unexpected</c> (there should be none) or <c>failed</c>.</param>
+/// <param name="Before">The verdict for the same question in the run before.</param>
+/// <param name="Answer">Null when none was found, or when it was erased.</param>
+/// <param name="Reason">Why, in words.</param>
+/// <param name="Error">Why it failed, as an error code.</param>
+/// <param name="Erased">A source of the answer was withdrawn, so the answer was deleted.</param>
+public sealed record KnowledgeTestResultResponse(string Question, string? Expected, string Verdict, string? Before, string? Answer, string? Reason, string? Error, bool Erased);
+
+/// <param name="Question">At most 1,000 characters.</param>
+/// <param name="Expected">At most 2,000 characters. Empty: there should be no answer.</param>
+public sealed record SaveKnowledgeTestRequest(string? Question, string? Expected = null);
+
+/// <param name="Language">For the reasons, for example <c>es</c>.</param>
+public sealed record StartKnowledgeTestRequest(string? Language = null);

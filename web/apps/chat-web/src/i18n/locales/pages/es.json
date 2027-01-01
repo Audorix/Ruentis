@@ -1401,8 +1401,14 @@
       "putNote": "Poner en una nota interna",
       "close": "Cerrar",
       "consentTitle": "¿Quieres que la IA ayude con este caso?",
-      "consentText": "Los mensajes del caso se envían a {{receiver}}, y para un resumen o una nota de traspaso también las notas internas. Recibes un borrador. El cliente no recibe nada hasta que tú lo envíes.",
-      "consent": "Continuar"
+      "consentText": "Los mensajes del caso se envían a {{receiver}}, para un resumen o una nota de traspaso también las notas internas, y para una respuesta el conocimiento aprobado. Recibes un borrador. El cliente no recibe nada hasta que tú lo envíes.",
+      "consent": "Continuar",
+      "answer": "Responder con el conocimiento aprobado",
+      "answerDone": "Respuesta con el conocimiento aprobado, escrita por IA.",
+      "answerNone": "No se encontró ninguna respuesta en el conocimiento aprobado.",
+      "missing": "No está en el conocimiento aprobado: {{text}}",
+      "sources_one": "{{count}} fuente",
+      "sources_other": "{{count}} fuentes"
     }
   },
   "business": {
@@ -2427,7 +2433,7 @@
     },
     "supportHelp": {
       "title": "Ayuda en los casos de soporte",
-      "hint": "Quienes responden casos de soporte pueden encargar el borrador de un resumen, de una respuesta o de una nota de traspaso. Leen y cambian el texto, y solo esas personas lo envían. No se envía nada al proveedor hasta que alguien lo pide.",
+      "hint": "Quienes responden casos de soporte pueden encargar el borrador de un resumen, de una respuesta, de una respuesta con el conocimiento aprobado o de una nota de traspaso. Leen y cambian el texto, y solo esas personas lo envían. No se envía nada al proveedor hasta que alguien lo pide.",
       "isOn": "Activado: se pueden encargar borradores en los casos de soporte.",
       "isOff": "Desactivado: no se envían casos de soporte para borradores.",
       "on": "Permitir ayuda en los casos de soporte",
@@ -2686,7 +2692,14 @@
     "knowledge_file_unreadable": "No se puede leer este archivo. Guárdelo de nuevo como Word (.docx) o como texto en UTF-8.",
     "knowledge_file_too_large": "Este archivo ocupa más de 5 MB.",
     "knowledge_not_a_document": "Solo un documento tiene un archivo.",
-    "bot_without_knowledge": "No se eligió el conocimiento aprobado para este asistente de IA."
+    "bot_without_knowledge": "No se eligió el conocimiento aprobado para este asistente de IA.",
+    "knowledge_none": "Todavía no hay conocimiento aprobado en uso.",
+    "knowledge_changed": "El conocimiento aprobado cambió en este momento. Inténtelo de nuevo.",
+    "knowledge_question_required": "Escriba una pregunta.",
+    "knowledge_question_too_long": "Es demasiado largo: una pregunta puede tener 1000 caracteres y la respuesta esperada, 2000.",
+    "knowledge_test_limit": "Una organización puede tener como máximo 50 preguntas de prueba.",
+    "knowledge_test_empty": "Añada primero una pregunta de prueba.",
+    "knowledge_test_running": "Las preguntas ya se están haciendo."
   },
   "bots": {
     "title": "Bots y asistentes de IA",
@@ -2855,6 +2868,43 @@
     "withdraw": "Retirar",
     "withdrawNamed": "Retirar {{title}}",
     "withdrawTitle": "¿Retirar «{{title}}»?",
-    "withdrawText": "Se elimina junto con su texto, y los asistentes de IA ya no lo reciben. Las respuestas ya dadas se conservan."
+    "withdrawText": "Se elimina junto con su texto, y los asistentes de IA ya no lo reciben. Las respuestas ya dadas se conservan.",
+    "tests": {
+      "title": "Probar las respuestas",
+      "hint": "Añada preguntas que hacen los clientes. La IA las responde con el conocimiento aprobado y compara cada respuesta con lo que usted espera. Hágalas antes y después de un cambio para ver qué efecto tuvo.",
+      "question": "Pregunta de prueba",
+      "expected": "Lo que tiene que decir la respuesta",
+      "expectedHint": "Déjelo vacío cuando no deba haber respuesta.",
+      "add": "Añadir pregunta de prueba",
+      "change": "Cambiar",
+      "changeNamed": "Cambiar «{{question}}»",
+      "remove": "Eliminar",
+      "removeNamed": "Eliminar «{{question}}»",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "none": "Se espera: ninguna respuesta",
+      "expects": "Se espera: {{text}}",
+      "run": "Hacer todas las preguntas",
+      "stop": "Detener",
+      "receiver": "Las preguntas y el conocimiento aprobado se envían a {{receiver}}. Cada prueba cuenta para el límite mensual.",
+      "running": "{{asked}} de {{total}} preguntas hechas…",
+      "runs": "Pruebas",
+      "summary": "{{right}} de {{total}} correctas",
+      "stopped": "detenida tras {{asked}} de {{total}}",
+      "sources_one": "{{count}} fuente",
+      "sources_other": "{{count}} fuentes",
+      "showNamed": "Resultados del {{date}}",
+      "before": "antes: {{verdict}}",
+      "answer": "Respuesta: {{text}}",
+      "erased": "La respuesta se eliminó porque se retiró una de sus fuentes.",
+      "verdicts": {
+        "waiting": "Sin hacer",
+        "right": "Correcta",
+        "wrong": "Incorrecta",
+        "notFound": "No se encontró respuesta",
+        "unexpected": "Hay respuesta, aunque no se esperaba ninguna",
+        "failed": "Fallida"
+      }
+    }
   }
 }

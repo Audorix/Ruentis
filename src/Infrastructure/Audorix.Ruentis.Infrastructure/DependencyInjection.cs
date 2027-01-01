@@ -172,6 +172,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Ai.IAiEmbeddingClient, AiEmbeddingClient>();
         services.AddScoped<Application.Ai.IAiJobStore, EfAiJobStore>();
         services.AddScoped<Application.Ai.IKnowledgeStore, EfKnowledgeStore>();
+        services.AddScoped<Application.Ai.IKnowledgeTestStore, EfKnowledgeTestStore>();
         services.AddSingleton<Application.Ai.IKnowledgePageReader, Ai.KnowledgePageReader>();
         services.AddHttpClient(Ai.KnowledgePageReader.HttpClientName)
             .RemoveAllLoggers()

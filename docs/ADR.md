@@ -1650,3 +1650,28 @@ withdrawn source is in no later answer (Phase 98).
 read; its documentation says not to.
 
 See the [Phase 98 record](releases/phase-98-approved-knowledge.md).
+
+## ADR-090: An answer needs a quote that the server finds
+
+**Context:** Drafts should be based only on approved knowledge, name their sources and say clearly when there is no answer. Administrators want to know
+whether a change made answers better (Phase 99).
+
+**Decision:**
+
+- *The server checks, not only the instructions.* The AI returns quotes with its answer. Ruentis looks for them in the text that was sent, ignoring only
+  spaces, punctuation, accents and capitals. Without one that is there, or with a link that nobody approved, there is no answer.
+- *No answer is a result*, not an error, with what is missing, so that administrators learn which knowledge to add.
+- *No index.* Small knowledge is sent as a whole. Of more, the AI gets the titles and names words to look for, in the languages of the titles; the best
+  parts are then found in memory (BM25). This finds texts in other languages without a second provider for embeddings, and leaves no copy that
+  could still contain what was withdrawn (ADR-089).
+- *Checked again at the end.* When a source that was sent is gone by then, the answer is thrown away, even if it does not name that source.
+- *Tests take the same way as customers' questions*, so they measure what customers would get. They run as one job in the existing queue and let
+  other jobs go first after every question.
+- *The AI compares with the expected answer.* Comparing words would fail every good answer in other words. Whether there is an answer at all is
+  decided without AI.
+- *Old test answers go with their source.* They may repeat what was withdrawn.
+
+**Consequences:** A right answer with an inexact quote is lost; that is better than a wrong one. Every large search costs two requests, and every test
+question up to three. Searching reads all sources of the organization each time, which is fine for the 200 that are possible.
+
+See the [Phase 99 record](releases/phase-99-answers-with-sources.md).

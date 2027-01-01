@@ -22,6 +22,9 @@ public enum AiJobKind
 
     /// <summary>A draft of meeting notes from the transcript of a recording (Phase 95).</summary>
     MeetingNotes = 4,
+
+    /// <summary>Test questions for approved knowledge, one after the other (Phase 99). The run has the id of the job.</summary>
+    KnowledgeTest = 5,
 }
 
 /// <summary>
@@ -110,6 +113,9 @@ public sealed class AiJob
             AvailableTicks = nowUtc.UtcTicks,
             RequestedTicks = nowUtc.UtcTicks,
         };
+
+    public static AiJob KnowledgeTest(Guid id, Guid organizationId, Guid userId, DateTimeOffset nowUtc) =>
+        new(id, organizationId, userId, AiCapability.Assistants, AiJobKind.KnowledgeTest) { AvailableTicks = nowUtc.UtcTicks, RequestedTicks = nowUtc.UtcTicks };
 
     /// <param name="audioSeconds">0 when only the worker finds out.</param>
     /// <param name="earlier">A job for the same file that failed or was cancelled: what it has done is not paid for again.</param>

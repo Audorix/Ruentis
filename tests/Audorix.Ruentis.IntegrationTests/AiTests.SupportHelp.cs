@@ -66,7 +66,8 @@ public sealed partial class AiTests
         Assert.DoesNotContain("Difficult", text, StringComparison.Ordinal);
         AssertStatus(HttpStatusCode.OK, await ana.PostAsync(help, new { kind = "handoff" }));
         Assert.Contains("colleague", LastAsked(ai).Instructions, StringComparison.Ordinal);
-        Assert.Equal("validation_failed", await ErrorCodeAsync(await ana.PostAsync(help, new { kind = "answer" })));
+        Assert.Equal("validation_failed", await ErrorCodeAsync(await ana.PostAsync(help, new { kind = "poem" })));
+        Assert.Equal("knowledge_none", await ErrorCodeAsync(await ana.PostAsync(help, new { kind = "answer" }))); // Phase 99: nothing is approved.
 
         // Nothing was sent or saved.
         Assert.Single((await JsonAsync(await visitor.GetAsync("/api/v1/widget/visitor/conversation", Ct))).GetProperty("items").EnumerateArray(), m => m.GetProperty("kind").GetString() == "message");

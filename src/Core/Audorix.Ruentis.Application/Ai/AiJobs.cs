@@ -94,7 +94,7 @@ public interface IAiJobStore
 public sealed record StoredTranscript(string Text, string? Lines);
 
 /// <summary>Speech-to-text jobs: an owner's try-out in the settings, and running what waits (Phase 91, ADR-055).</summary>
-public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, MeetingNotesService notes, OrganizationService organizations, TimeProvider time)
+public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteService voiceNotes, RecordingService recordings, MeetingNotesService notes, KnowledgeTestService tests, OrganizationService organizations, TimeProvider time)
 {
     public const long MaxTrialBytes = 5 * 1024 * 1024;
     public const int MaxTrialSeconds = 60;
@@ -205,6 +205,11 @@ public sealed class AiJobService(IAiJobStore store, AiService ai, VoiceNoteServi
         if (job.Kind == AiJobKind.MeetingNotes)
         {
             return await notes.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
+        }
+
+        if (job.Kind == AiJobKind.KnowledgeTest)
+        {
+            return await tests.RunAsync(job, leaseToken, cancellationToken, stopping).ConfigureAwait(false);
         }
 
         string? text = null, error = null;

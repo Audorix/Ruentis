@@ -43,6 +43,7 @@ describe('help from AI in a support case (Phase 97)', () => {
     const person = userEvent.setup();
     render(<Case onUse={onUse} />);
     await person.click(await screen.findByRole('button', { name: 'Draft a reply' }));
+    expect(screen.queryByRole('button', { name: 'Answer from approved knowledge' })).not.toBeInTheDocument(); // Nothing is approved.
     await person.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
     expect(sent).toEqual([]);
 
@@ -66,6 +67,36 @@ describe('help from AI in a support case (Phase 97)', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(onUse).toHaveBeenCalledTimes(2);
     expect(sent).toEqual(['reply', 'summary', 'handoff'].map((kind) => ({ kind, language: 'en' })));
+  });
+
+  it('shows what an answer is based on, or that there is none (Phase 99)', async () => {
+    let found = true;
+    mockFetch({
+      ...csrf,
+      [`GET ${path}`]: () => json(200, { ...offered, answers: true }),
+      [`POST ${path}`]: () =>
+        json(200, found
+          ? { text: 'You have 30 days.\n\nhttps://help.example.org/returns', partial: false, missing: 'Whether it was used.', sources: [{ kind: 'page', title: 'Returns', link: 'https://help.example.org/returns', quote: 'within 30 days' }] }
+          : { text: '', partial: false, missing: 'Lamps.', sources: [] }),
+    });
+    localStorage.setItem('ruentis.supportHelp.receiver.u-1', 'ai.example.org');
+    const onUse = vi.fn();
+    const person = userEvent.setup();
+    render(<Case onUse={onUse} />);
+    await person.click(await screen.findByRole('button', { name: 'Answer from approved knowledge' }));
+    expect(await screen.findByText(/You have 30 days/)).toBeInTheDocument();
+    expect(screen.getByText('Not in the approved knowledge: Whether it was used.')).toBeInTheDocument();
+    await person.click(screen.getByText('1 source'));
+    expect(screen.getByRole('link', { name: 'Returns' })).toHaveAttribute('href', 'https://help.example.org/returns');
+    expect(screen.getByText('within 30 days')).toBeInTheDocument();
+    await person.click(screen.getByRole('button', { name: 'Put in the reply' }));
+    expect(onUse).toHaveBeenLastCalledWith('reply', 'You have 30 days.\n\nhttps://help.example.org/returns');
+
+    found = false;
+    await person.click(screen.getByRole('button', { name: 'Answer from approved knowledge' }));
+    expect(await screen.findByText('No answer found in the approved knowledge.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Put in/ })).not.toBeInTheDocument();
+    expect(onUse).toHaveBeenCalledTimes(1);
   });
 
   it('shows nothing where it is not allowed', async () => {

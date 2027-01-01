@@ -9,9 +9,10 @@ import { errorText, fill, language, receiverText, support, t } from '@/i18n';
 import { useSession } from '@/session';
 import { usePalette } from '@/theme';
 
-const kinds: SupportHelpKind[] = ['summary', 'reply', 'handoff'];
+const kinds: SupportHelpKind[] = ['summary', 'reply', 'answer', 'handoff'];
+const forCustomer = (kind: SupportHelpKind) => kind === 'reply' || kind === 'answer';
 
-/** Phase 97: AI drafts a summary, a reply or a handoff note when an agent asks. The text goes into a field here, and a person sends it. */
+/** Phase 97: AI drafts a summary, a reply, a handoff note or (Phase 99) an answer from the approved knowledge when an agent asks. The text goes into a field here, and a person sends it. */
 export function CaseHelp({ caseId, onUse }: { caseId: string; onUse: (target: 'reply' | 'note', text: string) => void }) {
   const { api, user } = useSession();
   const palette = usePalette();
@@ -100,21 +101,34 @@ export function CaseHelp({ caseId, onUse }: { caseId: string; onUse: (target: 'r
                 {draft && (
                   <>
                     <Text style={muted}>
-                      <Text style={{ fontWeight: '700', color: palette.text }}>{support.help[`${draft.kind}Done`]}</Text>{' '}
-                      {draft.kind === 'reply' ? support.help.checkReply : support.help.check}
+                      <Text style={{ fontWeight: '700', color: palette.text }}>{draft.text ? support.help[`${draft.kind}Done`] : support.help.answerNone}</Text>
+                      {draft.text ? ` ${forCustomer(draft.kind) ? support.help.checkReply : support.help.check}` : ''}
                       {draft.partial ? ` ${support.help.partial}` : ''}
                     </Text>
-                    <Text selectable style={plain}>{draft.text}</Text>
-                    <PrimaryButton
-                      title={draft.kind === 'reply' ? support.help.putReply : support.help.putNote}
-                      onPress={() => {
-                        onUse(draft.kind === 'reply' ? 'reply' : 'note', draft.text);
-                        close();
-                      }}
-                    />
+                    {!!draft.text && <Text selectable style={plain}>{draft.text}</Text>}
+                    {!!draft.missing && <Text style={muted}>{fill(support.help.missing, { text: draft.missing })}</Text>}
+                    {!!draft.sources?.length && (
+                      <View style={{ gap: 8 }}>
+                        <Text style={muted}>{fill(draft.sources.length === 1 ? support.help.sources_one : support.help.sources_other, { count: String(draft.sources.length) })}</Text>
+                        {draft.sources.map((source, index) => (
+                          <Text key={index} style={muted}>
+                            <Text style={{ fontWeight: '700', color: palette.text }}>{source.title}</Text>{`\n“${source.quote}”`}
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+                    {!!draft.text && (
+                      <PrimaryButton
+                        title={forCustomer(draft.kind) ? support.help.putReply : support.help.putNote}
+                        onPress={() => {
+                          onUse(forCustomer(draft.kind) ? 'reply' : 'note', draft.text);
+                          close();
+                        }}
+                      />
+                    )}
                   </>
                 )}
-                {kinds.map((kind) => <LinkButton key={kind} title={support.help[kind]} onPress={() => void ask(kind)} />)}
+                {kinds.filter((kind) => kind !== 'answer' || found.answers).map((kind) => <LinkButton key={kind} title={support.help[kind]} onPress={() => void ask(kind)} />)}
               </>
             )}
           </ScrollView>

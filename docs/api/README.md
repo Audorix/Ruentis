@@ -223,7 +223,9 @@ up to a minute; the text is only returned, not sent or saved. `GET` says whether
 with `PUT /api/v1/organizations/{id}/ai/assistants/support-help`.
 
 `/api/v1/organizations/{id}/knowledge` has the questions, web pages and documents AI answers may be based on (Phase 98, owners and administrators).
-See the [Phase 98 record](../releases/phase-98-approved-knowledge.md).
+See the [Phase 98 record](../releases/phase-98-approved-knowledge.md). With the `kind` `answer`, the help for a support case answers from it and names
+its `sources`; `text` is empty when there is no answer. `…/knowledge/tests` has questions to measure the answers with (Phase 99). See the
+[Phase 99 record](../releases/phase-99-answers-with-sources.md).
 
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as

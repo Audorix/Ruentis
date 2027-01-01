@@ -8,6 +8,7 @@ import { OrganizationKnowledgeSection } from './OrganizationKnowledgeSection';
 
 const base = '/api/v1/organizations/o1/knowledge';
 const csrf = { 'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }) };
+const tests = { [`GET ${base}/tests`]: () => json(200, { questions: [], runs: [], reason: null, receiver: null }) };
 const question = {
   id: 'k1', kind: 'question', title: 'When are you open?', address: null, fileName: null, inUse: true, approvedBy: 'Ana',
   approvedAtUtc: '2027-01-01T10:00:00Z', changedAtUtc: '2027-01-01T10:00:00Z', checkedAtUtc: null, problem: null,
@@ -26,6 +27,7 @@ describe('Approved knowledge (Phase 98)', () => {
     const sent: unknown[] = [];
     mockFetch({
       ...csrf,
+      ...tests,
       [`GET ${base}`]: () => json(200, all),
       [`GET ${base}/k1`]: () => json(200, { id: 'k1', title: question.title, text: 'From 9 to 5.' }),
       [`POST ${base}/questions`]: (init) => {
@@ -70,6 +72,7 @@ describe('Approved knowledge (Phase 98)', () => {
     let gone = false;
     mockFetch({
       ...csrf,
+      ...tests,
       [`GET ${base}`]: () => json(200, [gone ? { ...page, inUse: false, problem: 'knowledge_page_gone' } : { ...page, problem: 'knowledge_page_unreachable' }]),
       [`GET ${base}/k2`]: () => json(200, { id: 'k2', title: 'Returns', text: 'Within 30 days.' }),
       [`POST ${base}/k2/check`]: () => {
@@ -102,6 +105,7 @@ describe('Approved knowledge (Phase 98)', () => {
     };
     mockFetch({
       ...csrf,
+      ...tests,
       [`GET ${base}`]: () => json(200, [{ ...question, id: 'k3', kind: 'document', title: 'Warranty', fileName: 'Warranty.docx' }]),
       [`GET ${base}/k3`]: () => json(200, { id: 'k3', title: 'Warranty', text: 'Two years.' }),
       [`POST ${base}/documents`]: take,

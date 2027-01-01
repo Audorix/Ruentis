@@ -460,6 +460,143 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.ToTable("knowledge_sources", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AddedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("added_at_ticks");
+
+                    b.Property<string>("Expected")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("expected");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("question");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_test_questions");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_knowledge_test_questions_organization_id");
+
+                    b.ToTable("knowledge_test_questions", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestResult", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<bool>("Erased")
+                        .HasColumnType("boolean")
+                        .HasColumnName("erased");
+
+                    b.Property<string>("Expected")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("expected");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("question");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("SourceIds")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source_ids");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("verdict");
+
+                    b.HasKey("RunId", "Position")
+                        .HasName("pk_knowledge_test_results");
+
+                    b.ToTable("knowledge_test_results", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("error_code");
+
+                    b.Property<long>("FinishedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("finished_at_ticks");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<int>("Sources")
+                        .HasColumnType("integer")
+                        .HasColumnName("sources");
+
+                    b.Property<long>("StartedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("started_at_ticks");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_test_runs");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_knowledge_test_runs_organization_id");
+
+                    b.ToTable("knowledge_test_runs", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6309,6 +6446,36 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_knowledge_sources_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestQuestion", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_test_questions_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestResult", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Ai.KnowledgeTestRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_test_results_knowledge_test_runs_run_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.KnowledgeTestRun", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_test_runs_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>

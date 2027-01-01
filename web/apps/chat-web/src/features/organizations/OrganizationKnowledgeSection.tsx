@@ -6,6 +6,7 @@ import { Field, FormAlert } from '../../shared/components/Field';
 import { formatDateTime } from '../../shared/format';
 import { errorMessage } from '../auth/errors';
 import * as api from './knowledgeApi';
+import { KnowledgeTestsPanel } from './KnowledgeTestsPanel';
 
 type Kind = KnowledgeSource['kind'];
 const kinds: Kind[] = ['question', 'page', 'document'];
@@ -179,6 +180,7 @@ export function OrganizationKnowledgeSection({ organizationId }: { organizationI
           </button>
         )}
       </form>
+      <KnowledgeTestsPanel organizationId={organizationId} hasSources={!!sources?.some((source) => source.inUse)} />
     </section>
   );
 }

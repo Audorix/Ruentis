@@ -124,6 +124,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
   assistants may base answers on, under **Organization → Settings → Approved knowledge**. Web pages are read again every day. What you withdraw
   is deleted and no longer given out. Each assistant needs its own permission, which none has at first.
   See [Phase 98](docs/releases/phase-98-approved-knowledge.md).
+- **Answers with sources (Phase 99).** In a support case, AI drafts an answer from the approved knowledge only, and shows the sources with the words
+  it relies on, or says that no answer was found. The agent reads and sends it. Administrators add test questions and ask them before and after a
+  change to see what it did to the answers. The mobile app needs a new build.
+  See [Phase 99](docs/releases/phase-99-answers-with-sources.md).
 
 ### Security
 

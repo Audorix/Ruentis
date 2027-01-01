@@ -79,15 +79,23 @@ public sealed record SetSupportHelpRequest(bool Allowed);
 
 /// <param name="Reason">Why texts cannot be drafted now, as an error code; null when they can.</param>
 /// <param name="Receiver">Who would receive the case.</param>
-public sealed record SupportHelpAvailabilityResponse(string? Reason, AiReceiverResponse? Receiver);
+/// <param name="Answers">There is approved knowledge, so <c>answer</c> is possible (Phase 99).</param>
+public sealed record SupportHelpAvailabilityResponse(string? Reason, AiReceiverResponse? Receiver, bool Answers = false);
 
-/// <param name="Kind"><c>summary</c>, <c>reply</c> or <c>handoff</c>.</param>
-/// <param name="Language">For a summary or handoff note, for example <c>es</c>. A reply is in the customer's language.</param>
+/// <param name="Kind"><c>summary</c>, <c>reply</c>, <c>handoff</c> or <c>answer</c>: a reply that uses only the approved knowledge.</param>
+/// <param name="Language">For texts to the team, for example <c>es</c>. A reply is in the customer's language.</param>
 public sealed record DraftSupportHelpRequest(string? Kind, string? Language = null);
 
-/// <param name="Text">A draft. It is not saved and was not sent to anybody.</param>
+/// <param name="Text">A draft. It is not saved and was not sent to anybody. Empty when the approved knowledge has no answer.</param>
 /// <param name="Partial">Only the newest part of a long case was used.</param>
-public sealed record SupportHelpResponse(string Text, bool Partial);
+/// <param name="Sources">For <c>answer</c>: what it is based on. The links are in the text already.</param>
+/// <param name="Missing">For <c>answer</c>: what the customer asked that the approved knowledge does not say.</param>
+public sealed record SupportHelpResponse(string Text, bool Partial, IReadOnlyList<AnswerSourceResponse>? Sources = null, string? Missing = null);
+
+/// <param name="Kind"><c>question</c>, <c>page</c> or <c>document</c>.</param>
+/// <param name="Link">Of a web page.</param>
+/// <param name="Quote">Words of the source that support the answer. They were found in it.</param>
+public sealed record AnswerSourceResponse(string Kind, string Title, string? Link, string Quote);
 
 /// <summary>Notes of a recorded meeting (Phase 95).</summary>
 /// <param name="State"><c>none</c>, <c>waiting</c>, <c>running</c>, <c>done</c>, <c>failed</c> or <c>cancelled</c>. Drafts are <c>none</c> for everybody who cannot edit them.</param>

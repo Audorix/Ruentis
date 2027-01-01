@@ -4915,6 +4915,8 @@ button.cx-person:hover .cx-person-name {
 }
 
 .cx-support-help-draft {
+  max-height: min(17rem, 30vh);
+  overflow-y: auto;
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--cx-border);
   border-radius: var(--cx-radius-sm);
@@ -4926,6 +4928,24 @@ button.cx-person:hover .cx-person-name {
   overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.cx-support-help-sources {
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.cx-support-help-sources ul {
+  max-height: 9rem;
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.cx-support-help-sources q {
+  display: block;
+  color: var(--cx-text-muted);
 }
 
 .cx-support-composer-hint {

@@ -1568,18 +1568,72 @@ export interface AiCapabilityResponse {
   supportHelp?: boolean;
 }
 
-export type SupportHelpKind = 'summary' | 'reply' | 'handoff';
+/** `answer` (Phase 99) is a reply that uses only the approved knowledge. */
+export type SupportHelpKind = 'summary' | 'reply' | 'handoff' | 'answer';
 
 /** Phase 97: whether texts can be drafted in a support case, and who would receive it. */
 export interface SupportHelpAvailabilityResponse {
   reason: string | null;
   receiver: AiReceiver | null;
+  /** There is approved knowledge to answer from. */
+  answers?: boolean;
 }
 
 export interface SupportHelpResponse {
+  /** Empty when the approved knowledge has no answer. */
   text: string;
   /** Only the newest part of a long case was used. */
   partial: boolean;
+  /** For an answer: what it is based on. The links are in the text already. */
+  sources?: AnswerSource[] | null;
+  /** For an answer: what the customer asked that the approved knowledge does not say. */
+  missing?: string | null;
+}
+
+export interface AnswerSource {
+  kind: KnowledgeSource['kind'];
+  title: string;
+  link: string | null;
+  /** Words of the source, found there by the server. */
+  quote: string;
+}
+
+/** Phase 99: questions to measure answers from approved knowledge with. */
+export interface KnowledgeTests {
+  questions: { id: string; question: string; expected: string | null }[];
+  /** Newest first. */
+  runs: KnowledgeTestRun[];
+  /** Error code: why the questions cannot be asked now. */
+  reason: string | null;
+  receiver: AiReceiver | null;
+}
+
+export interface KnowledgeTestRun {
+  id: string;
+  state: 'running' | 'done' | 'stopped';
+  startedAtUtc: string;
+  model: string;
+  sources: number;
+  total: number;
+  asked: number;
+  right: number;
+  failed: number;
+  error: string | null;
+}
+
+export type KnowledgeVerdict = 'waiting' | 'right' | 'wrong' | 'notFound' | 'unexpected' | 'failed';
+
+export interface KnowledgeTestResult {
+  question: string;
+  expected: string | null;
+  verdict: KnowledgeVerdict;
+  /** The same question in the run before. */
+  before: KnowledgeVerdict | null;
+  answer: string | null;
+  reason: string | null;
+  error: string | null;
+  /** A source of the answer was withdrawn. */
+  erased: boolean;
 }
 
 /** Phase 91: work that waits for an AI provider. */

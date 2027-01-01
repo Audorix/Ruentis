@@ -14,6 +14,22 @@ internal sealed class EfKnowledgeStore(RuentisDbContext db) : IKnowledgeStore
             .Select(s => new KnowledgeItem(s.Id, s.Kind, s.Title, s.Address, s.FileName, s.Text != string.Empty, s.ApprovedByUserId, s.ApprovedAtTicks, s.ChangedAtTicks, s.CheckedAtTicks, s.ErrorCode))
             .ToListAsync(cancellationToken).ConfigureAwait(false)).OrderBy(s => s.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(s => s.Id).ToList();
 
+    public IAsyncEnumerable<KnowledgeSource> ReadApprovedAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        db.KnowledgeSources.AsNoTracking().Where(s => s.OrganizationId == organizationId && s.Text != string.Empty).OrderBy(s => s.Id).AsAsyncEnumerable();
+
+    public async Task<long> MeasureApprovedAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await db.KnowledgeSources.Where(s => s.OrganizationId == organizationId).SumAsync(s => (long)s.Text.Length, cancellationToken).ConfigureAwait(false);
+
+    public Task EraseTestAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken)
+    {
+        var id = sourceId.ToString();
+        return db.KnowledgeTestResults.Where(r => r.SourceIds.Contains(id) && db.KnowledgeTestRuns.Any(run => run.Id == r.RunId && run.OrganizationId == organizationId))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Answer, (string?)null)
+                .SetProperty(r => r.Reason, (string?)null)
+                .SetProperty(r => r.Erased, true), cancellationToken);
+    }
+
     public Task<int> CountAsync(Guid organizationId, CancellationToken cancellationToken) =>
         db.KnowledgeSources.CountAsync(s => s.OrganizationId == organizationId, cancellationToken);
 

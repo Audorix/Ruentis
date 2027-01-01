@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../auth/errors';
 import { receiverName } from '../organizations/aiApi';
 
-const kinds: SupportHelpKind[] = ['summary', 'reply', 'handoff'];
+const kinds: SupportHelpKind[] = ['summary', 'reply', 'answer', 'handoff'];
 const url = (conversationId: string) => `/api/v1/support/conversations/${encodeURIComponent(conversationId)}/help`;
 /** The server gives up after 55 seconds. */
 const timeoutMs = 75_000;
@@ -15,6 +15,8 @@ const timeoutMs = 75_000;
 export interface CaseHelp {
   /** An owner allowed it, and this person may answer the case. */
   offered: boolean;
+  /** There is approved knowledge to answer from (Phase 99). */
+  answers: boolean;
   busy: SupportHelpKind | null;
   error: unknown;
   /** Null when the person said no, or when it failed (then `error` says why). */
@@ -22,7 +24,7 @@ export interface CaseHelp {
   dialog: ReactNode;
 }
 
-/** Phase 97: AI drafts a summary, a reply or a handoff note of a case when an agent asks. What becomes of the text is up to the agent. */
+/** Phase 97: AI drafts a summary, a reply or a handoff note of a case when an agent asks, or (Phase 99) an answer from the approved knowledge. What becomes of the text is up to the agent. */
 export function useCaseHelp(conversationId: string): CaseHelp {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -63,8 +65,10 @@ export function useCaseHelp(conversationId: string): CaseHelp {
     }
   };
 
-  return { offered: !!found?.receiver, busy, error, draft, dialog };
+  return { offered: !!found?.receiver, answers: !!found?.answers, busy, error, draft, dialog };
 }
+
+const target = (kind: SupportHelpKind) => (kind === 'reply' || kind === 'answer' ? 'reply' : 'note');
 
 /** Above the field for replies and notes: what can be written, and the draft until it is used or closed. */
 export function CaseHelpBar({ help, onUse }: { help: CaseHelp; onUse: (target: 'reply' | 'note', text: string) => void }) {
@@ -81,7 +85,7 @@ export function CaseHelpBar({ help, onUse }: { help: CaseHelp; onUse: (target: '
     <section className="cx-support-help" aria-label={t('support.help.title')}>
       <div className="cx-support-help-choices">
         <span className="cx-tag cx-bot-tag">{t('conversations.ai')}</span>
-        {kinds.map((kind) => (
+        {kinds.filter((kind) => kind !== 'answer' || help.answers).map((kind) => (
           <button key={kind} type="button" className="btn btn-sm btn-link p-0" disabled={help.busy !== null} onClick={() => void ask(kind)}>{t(`support.help.${kind}`)}</button>
         ))}
         {help.busy && <span className="cx-meta" role="status">{t('support.help.writing')}</span>}
@@ -90,15 +94,32 @@ export function CaseHelpBar({ help, onUse }: { help: CaseHelp; onUse: (target: '
       {draft && (
         <div className="cx-support-help-draft">
           <p className="cx-meta mb-1">
-            <strong>{t(`support.help.${draft.kind}Done`)}</strong> {t(draft.kind === 'reply' ? 'support.help.checkReply' : 'support.help.check')}
+            <strong>{t(draft.text ? `support.help.${draft.kind}Done` : 'support.help.answerNone')}</strong>
+            {draft.text && ` ${t(draft.kind === 'reply' || draft.kind === 'answer' ? 'support.help.checkReply' : 'support.help.check')}`}
             {draft.partial && ` ${t('support.help.partial')}`}
           </p>
-          <div className="cx-support-help-text" tabIndex={0}>{draft.text}</div>
+          {draft.text && <div className="cx-support-help-text" tabIndex={0}>{draft.text}</div>}
+          {draft.missing && <p className="cx-meta mb-1">{t('support.help.missing', { text: draft.missing })}</p>}
+          {!!draft.sources?.length && (
+            <details className="cx-support-help-sources">
+              <summary>{t('support.help.sources', { count: draft.sources.length })}</summary>
+              <ul>
+                {draft.sources.map((source, index) => (
+                  <li key={index}>
+                    {source.link ? <a href={source.link} target="_blank" rel="noopener noreferrer">{source.title}</a> : <strong>{source.title}</strong>}
+                    <q>{source.quote}</q>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <div className="cx-support-help-choices">
-            <button ref={use} type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { onUse(draft.kind === 'reply' ? 'reply' : 'note', draft.text); setDraft(null); }}>
-              {t(draft.kind === 'reply' ? 'support.help.putReply' : 'support.help.putNote')}
-            </button>
-            <button type="button" className="btn btn-sm btn-link" onClick={() => setDraft(null)}>{t('support.help.close')}</button>
+            {draft.text && (
+              <button ref={use} type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { onUse(target(draft.kind), draft.text); setDraft(null); }}>
+                {t(target(draft.kind) === 'reply' ? 'support.help.putReply' : 'support.help.putNote')}
+              </button>
+            )}
+            <button ref={draft.text ? undefined : use} type="button" className="btn btn-sm btn-link" onClick={() => setDraft(null)}>{t('support.help.close')}</button>
           </div>
         </div>
       )}

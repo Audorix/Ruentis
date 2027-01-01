@@ -15,16 +15,20 @@ public enum SupportHelpKind
     Summary,
     Reply,
     Handoff,
+
+    /// <summary>A reply that uses only the approved knowledge (Phase 99).</summary>
+    Answer,
 }
 
 /// <param name="Partial">The case is so long that only its newest part was sent.</param>
-public sealed record SupportHelpText(string Text, bool Partial);
+/// <param name="Answer">For an answer from the approved knowledge: its sources, and what is missing. Without an answer, the text is empty.</param>
+public sealed record SupportHelpText(string Text, bool Partial, KnowledgeAnswer? Answer = null);
 
 /// <summary>
 /// Drafts for people who answer support cases (Phase 97, ADR-088): a summary, a reply or a handoff note, when they ask. The text
 /// goes to whoever asked and nowhere else. It is not saved, and there is nothing here that could send it.
 /// </summary>
-public sealed class SupportHelpService(AiService ai, ConversationService conversations)
+public sealed class SupportHelpService(AiService ai, ConversationService conversations, KnowledgeAnswerService answers)
 {
     private const int PageSize = 100;
     private const int MaxMessages = 500;
@@ -74,13 +78,14 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
     private static readonly JsonElement Form = JsonElement.Parse("""{"type":"object","additionalProperties":false,"required":["text"],"properties":{"text":{"type":"string"}}}""");
 
     /// <summary>Whether the caller can have texts drafted in this case, and who would receive it.</summary>
-    public async Task<AiAvailability> FindAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
+    /// <returns>Also whether there is approved knowledge to answer from.</returns>
+    public async Task<(AiAvailability Help, bool Answers)> FindAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
     {
         var supportCase = await conversations.RequireManagedCaseAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
         var organizationId = supportCase.OrganizationId!.Value;
         return await ai.AllowsSupportHelpAsync(organizationId, cancellationToken).ConfigureAwait(false)
-            ? await ai.FindAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false)
-            : new AiAvailability("ai_off", null);
+            ? (await ai.FindAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false), await answers.HasKnowledgeAsync(organizationId, cancellationToken).ConfigureAwait(false))
+            : (new AiAvailability("ai_off", null), false);
     }
 
     /// <param name="language">Of whoever asks, for texts to the team. A reply is in the customer's language.</param>
@@ -97,6 +102,12 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
         if (messages.Count == 0)
         {
             throw new ConflictException("support_help_nothing");
+        }
+
+        if (kind == SupportHelpKind.Answer)
+        {
+            var found = await answers.AnswerAsync(organizationId, messages, language, Patience, cancellationToken).ConfigureAwait(false);
+            return new SupportHelpText(found.Text ?? string.Empty, partial, found);
         }
 
         // A reply goes to the customer. What the team wrote only for itself must not find its way into it.

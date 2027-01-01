@@ -52,5 +52,5 @@ people add. As for webhooks, these must be public and use HTTPS, unless `Integra
 - Pages that need signing in, or that show their text only with scripts, cannot be read.
 - When a website leads a removed page to another page, that page's text is used instead. Look at **Show text** after moving help articles.
 - An assistant is a program outside Ruentis. It gets nothing more of a withdrawn source, but Ruentis cannot make it forget what it already read.
-- The help for support agents (Phase 97) does not use the knowledge yet. Drafts with sources follow in Phase 99.
+- The help for support agents uses the knowledge since [Phase 99](phase-99-answers-with-sources.md).
 - There are no settings for this in the mobile app.

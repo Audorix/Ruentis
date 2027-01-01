@@ -2467,3 +2467,17 @@ body {
   font-weight: 600;
   color: var(--cx-text-muted);
 }
+
+.cx-knowledge-results {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 2rem;
+}
+
+.cx-knowledge-answer {
+  white-space: pre-wrap;
+}
+
+.cx-knowledge-right {
+  color: var(--cx-ok);
+}

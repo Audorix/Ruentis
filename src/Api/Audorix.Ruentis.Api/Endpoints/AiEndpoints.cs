@@ -1,4 +1,5 @@
 using System.Globalization;
+using Audorix.Ruentis.Api.Ai;
 using Audorix.Ruentis.Api.Identity;
 using Audorix.Ruentis.Api.Modules;
 using Audorix.Ruentis.Application.Ai;
@@ -111,8 +112,8 @@ internal static class AiEndpoints
         var help = v1.MapGroup("/support/conversations/{conversationId:guid}/help").RequireAuthorization().WithTags("Support");
         help.MapGet("", async (Guid conversationId, HttpContext http, SupportHelpService service, CancellationToken ct) =>
         {
-            var found = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
-            return TypedResults.Ok(new SupportHelpAvailabilityResponse(found.Reason, ToReceiver(found.Provider)));
+            var (found, answers) = await service.FindAsync(http.User.RequireUserId(), conversationId, ct);
+            return TypedResults.Ok(new SupportHelpAvailabilityResponse(found.Reason, ToReceiver(found.Provider), answers));
         }).WithSummary("Whether the caller can have texts drafted by AI in this case, and who would receive it.");
         help.MapPost("", async (Guid conversationId, DraftSupportHelpRequest request, HttpContext http, SupportHelpService service, CancellationToken ct) =>
         {
@@ -121,11 +122,13 @@ internal static class AiEndpoints
                 "summary" => SupportHelpKind.Summary,
                 "reply" => SupportHelpKind.Reply,
                 "handoff" => SupportHelpKind.Handoff,
+                "answer" => SupportHelpKind.Answer,
                 _ => throw new RequestValidationException("kind", "value_invalid"),
             };
             var draft = await service.DraftAsync(http.User.RequireUserId(), conversationId, kind, request.Language, ct);
-            return TypedResults.Ok(new SupportHelpResponse(draft.Text, draft.Partial));
-        }).WithSummary("Drafts a summary, a reply or a handoff note from the case. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply.");
+            return TypedResults.Ok(new SupportHelpResponse(draft.Text, draft.Partial,
+                draft.Answer?.Sources.Select(s => new AnswerSourceResponse(KnowledgeSetup.Name(s.Kind), s.Title, s.Link, s.Quote)).ToList(), draft.Answer?.Missing));
+        }).WithSummary("Drafts a summary, a reply, a handoff note or an answer from the approved knowledge. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply or an answer.");
 
         // Phase 95: notes of a recorded meeting.
         var notes = v1.MapGroup("/attachments/{attachmentId:guid}/notes").RequireAuthorization().WithTags("Attachments");
@@ -267,7 +270,7 @@ internal static class AiEndpoints
             speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true);
     }
 
-    private static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>
+    internal static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>
         provider is null ? null : ToReceiver(provider.Provider, provider.Endpoint, !provider.ChosenByOrganization);
 
     private static AiReceiverResponse ToReceiver(string provider, Uri endpoint, bool shared)
