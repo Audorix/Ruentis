@@ -134,6 +134,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **AI assistant in website chats, checked by your team (Phase 101).** It asks visitors the questions you wrote, hands the case to your team
   with a summary, and proposes answers from your approved knowledge. A visitor gets an answer only when somebody of your team releases it, and can
   always ask for a person. Off until an owner allows it. See [Phase 101](docs/releases/phase-101-website-agent.md).
+- **Ticket drafts by AI, and updates to Zendesk tickets (Phase 103).** AI can draft the ticket of a case, or an update to it. Nothing is sent until an
+  agent approves it. Agents can also write updates by hand. While Zendesk cannot be reached, approved tickets and updates wait and are sent later;
+  the support desk lists them. See [Phase 103](docs/releases/phase-103-ticket-drafts.md).
 
 ### Security
 

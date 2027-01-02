@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navigate } from '../../app/router';
 import type { SupportReport, SupportReports, SupportTopic } from '../../shared/api/contracts';
 import { FormAlert } from '../../shared/components/Field';
 import { formatDateTime } from '../../shared/format';
@@ -11,7 +10,7 @@ import * as api from './businessApi';
 const pollMs = 3000;
 
 /** Phase 100: what the cases this person can see are about, when they ask. Topics become tags only by a click. */
-export function SupportTopics({ organizationId }: { organizationId: string }) {
+export function SupportTopics({ organizationId, onOpen }: { organizationId: string; onOpen: (conversationId: string, caseNumber: number | null) => void }) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [state, setState] = useState<SupportReports | null>(null);
@@ -83,7 +82,7 @@ export function SupportTopics({ organizationId }: { organizationId: string }) {
             )}
             {tagged !== null && <p role="status">{t('support.topics.tagged', { count: tagged })}</p>}
             {report && !running && (
-              <Result report={report} canTag={state.canTag} busy={busy} organizationId={organizationId}
+              <Result report={report} canTag={state.canTag} busy={busy} onOpen={(id, number) => { setOpen(false); onOpen(id, number); }}
                 onTag={(topic) => void run(async () => setTagged(await api.tagSupportTopic(organizationId, topic)))}
                 onDelete={() => void run(() => api.deleteSupportReport(organizationId))} />
             )}
@@ -94,8 +93,8 @@ export function SupportTopics({ organizationId }: { organizationId: string }) {
   );
 }
 
-function Result({ report, canTag, busy, organizationId, onTag, onDelete }: {
-  report: SupportReport; canTag: boolean; busy: boolean; organizationId: string; onTag: (topic: string) => void; onDelete: () => void;
+function Result({ report, canTag, busy, onOpen, onTag, onDelete }: {
+  report: SupportReport; canTag: boolean; busy: boolean; onOpen: (conversationId: string, caseNumber: number | null) => void; onTag: (topic: string) => void; onDelete: () => void;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -106,7 +105,7 @@ function Result({ report, canTag, busy, organizationId, onTag, onDelete }: {
       {report.state === 'stopped' && <FormAlert tone="info">{t('support.topics.stopped') + (report.error ? ` ${t(`errors.${report.error}`, { defaultValue: t('errors.unexpected') })}` : '')}</FormAlert>}
       {report.partial && <p className="small">{t('support.topics.partial')}</p>}
       <ul className="list-unstyled cx-support-topics-list mb-2">
-        {report.topics.map((topic) => <Topic key={topic.topic} topic={topic} canTag={canTag} busy={busy} organizationId={organizationId} onTag={onTag} />)}
+        {report.topics.map((topic) => <Topic key={topic.topic} topic={topic} canTag={canTag} busy={busy} onOpen={onOpen} onTag={onTag} />)}
         {report.other > 0 && <li className="cx-muted">{t('support.topics.other', { count: report.other })}</li>}
       </ul>
       <div className="d-flex flex-wrap align-items-center gap-3">
@@ -117,7 +116,7 @@ function Result({ report, canTag, busy, organizationId, onTag, onDelete }: {
   );
 }
 
-function Topic({ topic, canTag, busy, organizationId, onTag }: { topic: SupportTopic; canTag: boolean; busy: boolean; organizationId: string; onTag: (topic: string) => void }) {
+function Topic({ topic, canTag, busy, onOpen, onTag }: { topic: SupportTopic; canTag: boolean; busy: boolean; onOpen: (conversationId: string, caseNumber: number | null) => void; onTag: (topic: string) => void }) {
   const { t } = useTranslation();
   const change = topic.before === null ? null : topic.cases - topic.before;
   const trend = change === null ? null
@@ -140,7 +139,7 @@ function Topic({ topic, canTag, busy, organizationId, onTag }: { topic: SupportT
             {topic.newest.map((item) => (
               <li key={item.conversationId}>
                 <button type="button" className="btn btn-link btn-sm p-0 text-start"
-                  onClick={() => navigate(`/support?org=${encodeURIComponent(organizationId)}&id=${encodeURIComponent(item.conversationId)}`)}>
+                  onClick={() => onOpen(item.conversationId, item.caseNumber)}>
                   {t('support.topics.case', { number: item.caseNumber ?? '' })}{item.subject ? ` · ${item.subject}` : ''}
                 </button>
               </li>

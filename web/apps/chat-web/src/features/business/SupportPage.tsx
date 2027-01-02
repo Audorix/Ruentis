@@ -42,6 +42,7 @@ import { CaseTags, fillSavedReply, PriorityChip, PrioritySelect, SavedReplies } 
 import { DueChip, SupportOverview } from './SupportOverview';
 import { ProposedAnswerPanel } from './ProposedAnswerPanel';
 import { SupportTopics } from './SupportTopics';
+import { TicketActions } from './TicketActions';
 
 /** Organizations whose support inbox the user works: support agents and owners/administrators. */
 export { supportOrganizations } from '../../app/navigationRules';
@@ -79,6 +80,13 @@ function Support() {
     return () => query.removeEventListener?.('change', change);
   }, []);
   return desktop ? <DesktopSupport /> : <MobileSupport />;
+}
+
+/** A case that is in none of the loaded lists, such as a resolved one. */
+async function findCase(organizationId: string, conversationId: string, caseNumber: number | null): Promise<SupportInboxItemResponse | null> {
+  if (caseNumber === null) return null;
+  const page = await api.getSupportInbox(organizationId, { status: 'all', mine: false, assignment: 'anyone', q: `#${caseNumber}`, sort: 'newest', skip: 0, take: 20 });
+  return page.items.find((item) => item.conversation.conversationId === conversationId) ?? null;
 }
 
 /** Keep the established single-conversation mobile experience and its route behavior. */
@@ -177,6 +185,14 @@ function MobileSupport() {
   );
   const memberIds = useMemo(() => new Set(members.map((m) => m.user.id)), [members]);
   const counts = page?.counts;
+  const openCase = (id: string, caseNumber: number | null) => {
+    const known = items.find((item) => item.conversation.conversationId === id);
+    void Promise.resolve(known ?? findCase(organizationId, id, caseNumber)).then((item) => {
+      if (!item) return;
+      setSelectedItem(item);
+      go({ id });
+    }, setError);
+  };
 
   return (
     <div className={`cx-support${selectedId ? ' has-selection' : ''}`}>
@@ -201,7 +217,8 @@ function MobileSupport() {
         )}
         {organizationId && <SupportOverview organizationId={organizationId} />}
 {organizationId && <SupportAgents organizationId={organizationId} userId={user?.id} />}
-        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} />}
+        {organizationId && <TicketActions key={`tickets-${organizationId}`} organizationId={organizationId} onOpen={openCase} />}
+        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} onOpen={openCase} />}
       </header>
 
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
@@ -573,6 +590,12 @@ function DesktopSupport() {
     requestAnimationFrame(() => document.getElementById(`support-chat-${id}`)?.scrollIntoView?.({ block: 'nearest' }));
   };
 
+  const openCase = (id: string, caseNumber: number | null) => {
+    openConversation(id);
+    if (itemById[id]) return;
+    findCase(organizationId, id, caseNumber).then((item) => item && setItemCache((current) => ({ ...current, [id]: item })), setError);
+  };
+
   const closeConversation = (id: string) => {
     const next = paneIds.filter((conversationId) => conversationId !== id);
     setPaneIds(next);
@@ -637,7 +660,8 @@ function DesktopSupport() {
               <NavIcon name={inboxExpanded ? 'back' : 'list'} size={17} />
           {t(inboxExpanded ? 'support.desktop.collapseInbox' : 'support.desktop.expandInbox')}
         </button>
-        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} />}
+        {organizationId && <TicketActions key={`tickets-${organizationId}`} organizationId={organizationId} onOpen={openCase} />}
+        {organizationId && <SupportTopics key={organizationId} organizationId={organizationId} onOpen={openCase} />}
       </div>
 
       {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}

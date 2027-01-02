@@ -5226,6 +5226,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("ticket_id");
 
+                    b.Property<long?>("UpdateSentAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("update_sent_at_ticks");
+
                     b.HasKey("ConversationId")
                         .HasName("pk_external_tickets");
 
@@ -5284,6 +5288,51 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasName("pk_ticket_connections");
 
                     b.ToTable("ticket_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Tickets.TicketUpdate", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("error_code");
+
+                    b.Property<long>("NextAttemptTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("next_attempt_ticks");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.HasKey("ConversationId")
+                        .HasName("pk_ticket_updates");
+
+                    b.HasIndex("NextAttemptTicks")
+                        .HasDatabaseName("ix_ticket_updates_next_attempt_ticks");
+
+                    b.ToTable("ticket_updates", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Users.ProfileLink", b =>
@@ -7837,6 +7886,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_ticket_connections_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Tickets.TicketUpdate", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Tickets.ExternalTicket", null)
+                        .WithOne()
+                        .HasForeignKey("Audorix.Ruentis.Domain.Tickets.TicketUpdate", "ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_updates_external_tickets_conversation_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Users.ProfileLink", b =>

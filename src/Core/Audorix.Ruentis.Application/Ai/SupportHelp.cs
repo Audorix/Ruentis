@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Audorix.Ruentis.Application.Common;
@@ -23,6 +22,10 @@ public enum SupportHelpKind
 /// <param name="Partial">The case is so long that only its newest part was sent.</param>
 /// <param name="Answer">For an answer from the approved knowledge: its sources, and what is missing. Without an answer, the text is empty.</param>
 public sealed record SupportHelpText(string Text, bool Partial, KnowledgeAnswer? Answer = null);
+
+/// <summary>A draft for a ticket in the organization's ticketing system (Phase 103).</summary>
+/// <param name="Subject">Empty for an update, like the category.</param>
+public sealed record SupportTicketDraft(string Subject, string Category, string Text, bool Partial);
 
 /// <summary>
 /// Drafts for people who answer support cases (Phase 97, ADR-088): a summary, a reply or a handoff note, when they ask. The text
@@ -75,6 +78,25 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
         - Use 3 to 7 short points. Leave out what the case does not say.
         """;
 
+    private const string Ticket = """
+        - The colleagues who get a ticket work in another system and do not see the case. Leave out what they do not need, and always leave out
+          passwords, card and account numbers, and codes.
+        """;
+
+    private const string NewTicket = """
+        - Write a ticket for the case. "subject": what it is about, in at most 12 words. "category": the kind of issue in 1 to 3 words, one of
+          the case's tags when one fits. "text": what the customer wants, the facts needed to work on it, what was tried already, and what
+          is asked of the colleagues, in at most 200 words.
+        """;
+
+    private const string TicketNews = """
+        - The case has a ticket already, which knows everything up to the time in "ticketKnowsUntil". Write in "text" only what is new since then
+          and matters for the ticket, in at most 150 words. Say so when there is nothing new. Leave "subject" and "category" empty.
+        """;
+
+    private static readonly JsonElement TicketForm = JsonElement.Parse(
+        """{"type":"object","additionalProperties":false,"required":["subject","category","text"],"properties":{"subject":{"type":"string"},"category":{"type":"string"},"text":{"type":"string"}}}""");
+
     private static readonly JsonElement Form = JsonElement.Parse("""{"type":"object","additionalProperties":false,"required":["text"],"properties":{"text":{"type":"string"}}}""");
 
     /// <summary>Whether the caller can have texts drafted in this case, and who would receive it.</summary>
@@ -122,21 +144,42 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
         return await WriteAsync(supportCase, SupportHelpKind.Summary, language, messages, partial, [], patience, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>For the ticket of a case (Phase 103). Without the team's notes: a ticket leaves Ruentis.</summary>
+    /// <param name="knownUntil">What the ticket knows already, for an update.</param>
+    internal async Task<SupportTicketDraft> DraftTicketAsync(Conversation supportCase, string? language, DateTimeOffset? knownUntil, CancellationToken cancellationToken)
+    {
+        if (!await ai.AllowsSupportHelpAsync(supportCase.OrganizationId!.Value, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ConflictException("ai_off");
+        }
+
+        var (messages, partial) = await ReadMessagesAsync(supportCase, cancellationToken).ConfigureAwait(false);
+        if (messages.Count == 0)
+        {
+            throw new ConflictException("support_help_nothing");
+        }
+
+        var about = JsonSerializer.Serialize(new
+        {
+            subject = supportCase.Subject,
+            tags = supportCase.Tags.Count == 0 ? null : supportCase.Tags,
+            ticketKnowsUntil = knownUntil is { } until ? Time(until) : null,
+            earlierMessagesLeftOut = partial ? true : (bool?)null,
+        }, Json);
+        var answer = await AskAsync(supportCase, $"{Common}\n{Ticket}\n{(knownUntil is null ? NewTicket : TicketNews)}\n{InLanguage(language)}", [about, .. messages], TicketForm, Patience, cancellationToken)
+            .ConfigureAwait(false);
+        return new SupportTicketDraft(knownUntil is null ? Read(answer, "subject") : string.Empty, knownUntil is null ? Read(answer, "category") : string.Empty, Text(answer), partial);
+    }
+
     private async Task<string> WriteAsync(
         Conversation supportCase, SupportHelpKind kind, string? language, IReadOnlyList<string> messages, bool partial, IReadOnlyList<string> notes, TimeSpan patience, CancellationToken cancellationToken)
     {
-        var text = new StringBuilder();
-        text.Append(JsonSerializer.Serialize(new
+        var about = JsonSerializer.Serialize(new
         {
             subject = kind == SupportHelpKind.Reply ? null : supportCase.Subject, // Internal as well.
             status = supportCase.SupportStatus?.ToString().ToLowerInvariant(),
             earlierMessagesLeftOut = partial ? true : (bool?)null,
-        }, Json)).Append('\n');
-        foreach (var line in messages.Concat(notes))
-        {
-            text.Append(line).Append('\n');
-        }
-
+        }, Json);
         var instructions = Common + "\n" + kind switch
         {
             SupportHelpKind.Reply => Reply,
@@ -145,15 +188,32 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
         };
         if (kind != SupportHelpKind.Reply)
         {
-            instructions += $"\n- Write in this language: {CultureInfo.GetCultureInfo(TranslationLanguages.Find(language) ?? "en").EnglishName}.";
+            instructions += "\n" + InLanguage(language);
         }
 
-        var reply = await ai.AskAsync(supportCase.OrganizationId!.Value, new AiConversation(instructions, [AiMessage.User(text.ToString())], [], Form), patience, cancellationToken).ConfigureAwait(false);
-        var draft = (reply.Answer is { } answer ? answer.GetProperty("text").GetString() : null)?.Replace("\r\n", "\n", StringComparison.Ordinal);
-        draft = new string((draft ?? string.Empty).Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray()).Trim();
-        return draft.Length == 0
+        return Text(await AskAsync(supportCase, instructions, [about, .. messages, .. notes], Form, patience, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<JsonElement?> AskAsync(
+        Conversation supportCase, string instructions, IReadOnlyList<string> lines, JsonElement form, TimeSpan patience, CancellationToken cancellationToken) =>
+        (await ai.AskAsync(supportCase.OrganizationId!.Value, new AiConversation(instructions, [AiMessage.User(string.Join('\n', lines) + "\n")], [], form), patience, cancellationToken)
+            .ConfigureAwait(false)).Answer;
+
+    private static string InLanguage(string? language) =>
+        $"- Write in this language: {CultureInfo.GetCultureInfo(TranslationLanguages.Find(language) ?? "en").EnglishName}.";
+
+    private static string Read(JsonElement? answer, string name)
+    {
+        var text = (answer is { } value ? value.GetProperty(name).GetString() : null)?.Replace("\r\n", "\n", StringComparison.Ordinal);
+        return new string((text ?? string.Empty).Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray()).Trim();
+    }
+
+    private static string Text(JsonElement? answer)
+    {
+        var text = Read(answer, "text");
+        return text.Length == 0
             ? throw new DependencyUnavailableException("ai_response_invalid")
-            : draft.Length > MaxTextLength ? draft[..MaxTextLength].TrimEnd() : draft;
+            : text.Length > MaxTextLength ? text[..MaxTextLength].TrimEnd() : text;
     }
 
     /// <summary>The newest messages that fit, oldest first, each on a line of its own, so that nobody can write one in somebody else's name.</summary>

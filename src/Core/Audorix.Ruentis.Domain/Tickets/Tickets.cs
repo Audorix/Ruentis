@@ -120,6 +120,12 @@ public sealed class ExternalTicket
 
     public long? CheckedAtTicks { get; private set; }
 
+    /// <summary>When an update from here arrived the last time (Phase 103).</summary>
+    public long? UpdateSentAtTicks { get; private set; }
+
+    /// <summary>Not any more once it is closed or gone.</summary>
+    public bool CanBeUpdated => State == ExternalTicketState.Linked && Status is not (Closed or Missing);
+
     public static ExternalTicket Request(
         Guid requestId, Guid conversationId, TicketConnection connection, string payload, Guid userId, DateTimeOffset nowUtc, TimeSpan attempt)
     {
@@ -146,4 +152,42 @@ public sealed class ExternalTicket
             CheckedAtTicks = nowUtc.UtcTicks,
         };
     }
+}
+
+/// <summary>
+/// An update that an agent approved for a case's ticket and that has not been confirmed yet (Phase 103, ADR-093): at most one
+/// per ticket. Saved before it is sent, and gone once the ticket has it. After that it changes only in the database.
+/// </summary>
+public sealed class TicketUpdate
+{
+    private TicketUpdate(Guid conversationId, Guid requestId, string payload, Guid createdByUserId, long createdAtTicks)
+    {
+        ConversationId = conversationId;
+        RequestId = requestId;
+        Payload = payload;
+        CreatedByUserId = createdByUserId;
+        CreatedAtTicks = createdAtTicks;
+    }
+
+    public Guid ConversationId { get; private set; }
+
+    /// <summary>The same for every attempt. The update carries it, so that it can be found in the ticket.</summary>
+    public Guid RequestId { get; private set; }
+
+    public string Payload { get; private set; }
+
+    /// <summary>Who approved it.</summary>
+    public Guid CreatedByUserId { get; private set; }
+
+    public long CreatedAtTicks { get; private set; }
+
+    public int Attempts { get; private set; }
+
+    /// <summary>The next attempt, or the end of a running one.</summary>
+    public long NextAttemptTicks { get; private set; }
+
+    public string? ErrorCode { get; private set; }
+
+    public static TicketUpdate Request(Guid requestId, Guid conversationId, string payload, Guid userId, DateTimeOffset nowUtc, TimeSpan attempt) =>
+        new(conversationId, requestId, payload, userId, nowUtc.UtcTicks) { Attempts = 1, NextAttemptTicks = (nowUtc + attempt).UtcTicks };
 }

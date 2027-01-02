@@ -1832,6 +1832,35 @@ export interface ExternalTicketResponse {
   checkedAtUtc: string | null;
   error: string | null;
   nextAttemptAtUtc: string | null;
+  /** Who created or linked it. */
+  approvedBy: string | null;
+  /** When an update from here arrived the last time (Phase 103). */
+  updateSentAtUtc: string | null;
+}
+
+/** Phase 103: an approved update that the ticket does not have yet. */
+export interface TicketUpdateResponse {
+  approvedBy: string | null;
+  approvedAtUtc: string;
+  /** Null while an attempt is running. */
+  error: string | null;
+  /** Null when there is none. */
+  nextAttemptAtUtc: string | null;
+}
+
+/** Phase 103: a draft by AI. Without subject and category for an update. */
+export interface TicketSuggestionResponse {
+  subject: string | null;
+  category: string | null;
+  summary: string;
+  partial: boolean;
+}
+
+/** Phase 103: something approved that the ticketing system has not confirmed yet. */
+export interface TicketActionResponse extends TicketUpdateResponse {
+  conversationId: string;
+  caseNumber: number | null;
+  kind: 'create' | 'update';
 }
 
 export interface CaseTicketResponse {
@@ -1839,6 +1868,8 @@ export interface CaseTicketResponse {
   canManage: boolean;
   provider: 'zendesk' | null;
   ticket: ExternalTicketResponse | null;
+  canUpdate: boolean;
+  update: TicketUpdateResponse | null;
 }
 
 export interface TicketDraftResponse {

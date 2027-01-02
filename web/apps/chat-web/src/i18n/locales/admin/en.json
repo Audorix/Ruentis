@@ -955,6 +955,8 @@
         "organization_ticket_created": "Ticket created",
         "organization_ticket_linked": "Ticket linked",
         "organization_ticket_unlinked": "Ticket unlinked",
+        "organization_ticket_updated": "Ticket updated",
+        "organization_ticket_update_discarded": "Ticket update discarded",
         "admin_branding_key_added": "Branding key added",
         "admin_branding_key_removed": "Branding key removed",
         "organization_service_account_created": "Service account created",

@@ -1,4 +1,4 @@
-import type { CaseTicketResponse, TicketDraftResponse, TicketField, TicketSystemResponse } from '../../shared/api/contracts';
+import type { CaseTicketResponse, TicketActionResponse, TicketDraftResponse, TicketField, TicketSuggestionResponse, TicketSystemResponse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 
 /** Phase 86: the organization's ticketing system, and the ticket of a support case. */
@@ -19,8 +19,16 @@ export const removeSystem = (organizationId: string) => sendJson('DELETE', syste
 
 export const getTicket = async (conversationId: string) => (await getJson<CaseTicketResponse>(ticket(conversationId))).body!;
 export const getDraft = async (conversationId: string) => (await getJson<TicketDraftResponse>(`${ticket(conversationId)}/draft`)).body!;
-export const createTicket = async (conversationId: string, subject: string, summary: string) =>
-  (await sendJson<CaseTicketResponse>('POST', ticket(conversationId), { subject, summary }))!;
+export const createTicket = async (conversationId: string, subject: string, category: string, summary: string) =>
+  (await sendJson<CaseTicketResponse>('POST', ticket(conversationId), { subject, category, summary }))!;
 export const linkTicket = async (conversationId: string, reference: string) => (await sendJson<CaseTicketResponse>('PUT', ticket(conversationId), { reference }))!;
 export const retryTicket = async (conversationId: string) => (await sendJson<CaseTicketResponse>('POST', `${ticket(conversationId)}/retry`))!;
+/** Phase 103. The server gives up after 55 seconds. */
+export const suggestTicket = async (conversationId: string, language: string) =>
+  (await sendJson<TicketSuggestionResponse>('POST', `${ticket(conversationId)}/suggestion`, { language }, { timeoutMs: 75_000 }))!;
+export const updateTicket = async (conversationId: string, text: string) => (await sendJson<CaseTicketResponse>('POST', `${ticket(conversationId)}/update`, { text }))!;
+export const retryUpdate = async (conversationId: string) => (await sendJson<CaseTicketResponse>('POST', `${ticket(conversationId)}/update/retry`))!;
+export const discardUpdate = (conversationId: string) => sendJson('DELETE', `${ticket(conversationId)}/update`);
+export const listTicketActions = async (organizationId: string) =>
+  (await getJson<TicketActionResponse[]>(`/api/v1/organizations/${encodeURIComponent(organizationId)}/support/ticket-actions`)).body!;
 export const unlinkTicket = (conversationId: string) => sendJson('DELETE', ticket(conversationId));

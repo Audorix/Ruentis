@@ -955,6 +955,8 @@
         "organization_ticket_created": "Ticket creado",
         "organization_ticket_linked": "Ticket vinculado",
         "organization_ticket_unlinked": "Ticket desvinculado",
+        "organization_ticket_updated": "Ticket actualizado",
+        "organization_ticket_update_discarded": "Actualización de ticket descartada",
         "admin_branding_key_added": "Clave de marca añadida",
         "admin_branding_key_removed": "Clave de marca quitada",
         "organization_service_account_created": "Cuenta de servicio creada",

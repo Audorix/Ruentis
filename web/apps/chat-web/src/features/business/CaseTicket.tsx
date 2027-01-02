@@ -6,15 +6,21 @@ import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { FormAlert } from '../../shared/components/Field';
 import { errorMessage } from '../auth/errors';
 import { useRealtime } from '../realtime/RealtimeContext';
+import { useCaseHelp } from './CaseHelp';
 import * as api from './ticketsApi';
 
-/** Phase 86: the case's ticket in the organization's ticketing system: its number and status, or buttons to create or link one. */
+type Mode = 'create' | 'link' | 'update';
+
+/**
+ * Phase 86: the case's ticket in the organization's ticketing system: its number and status, or buttons to create or link one.
+ * Phase 103: an update for it, drafted by AI or by hand, and what has not arrived there yet.
+ */
 export function CaseTicket({ conversationId }: { conversationId: string }) {
   const { t, i18n } = useTranslation();
   const { client } = useRealtime();
   const [confirm, confirmDialog] = useConfirm();
   const [view, setView] = useState<CaseTicketResponse | null>(null);
-  const [open, setOpen] = useState<'create' | 'link' | null>(null);
+  const [open, setOpen] = useState<Mode | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,15 +45,21 @@ export function CaseTicket({ conversationId }: { conversationId: string }) {
   };
 
   const ticket = view?.ticket;
+  const update = view?.update;
   if (!view || (!ticket && !view.available)) return null;
   const unlink = async () => {
     const creating = ticket?.state === 'creating';
     if (await confirm({
       title: t(creating ? 'tickets.discardTitle' : 'tickets.unlinkTitle'),
-      text: t(creating ? 'tickets.discardText' : 'tickets.unlinkText'),
+      text: t(creating ? 'tickets.discardText' : 'tickets.unlinkText') + (update ? ` ${t('tickets.unlinkUpdate')}` : ''),
       confirmLabel: t(creating ? 'tickets.discard' : 'tickets.unlink'),
     })) await run(() => api.unlinkTicket(conversationId));
   };
+  const discardUpdate = async () => {
+    if (await confirm({ title: t('tickets.discardUpdateTitle'), text: t('tickets.discardUpdateText'), confirmLabel: t('tickets.discard') })) await run(() => api.discardUpdate(conversationId));
+  };
+  const when = (at: string) => new Date(at).toLocaleString(i18n.language);
+  const approved = (name: string | null) => name && <span className="cx-meta">{t('tickets.approvedBy', { name })}</span>;
 
   return (
     <div className="cx-case-ticket" role="group" aria-label={t('tickets.label')}>
@@ -61,10 +73,12 @@ export function CaseTicket({ conversationId }: { conversationId: string }) {
       {ticket?.state === 'linked' && (
         <>
           <a href={ticket.url ?? undefined} target="_blank" rel="noopener noreferrer">{t('tickets.number', { number: ticket.number })}</a>
-          <span className={`cx-ticket-status is-${ticket.status}`} title={ticket.checkedAtUtc ? t('tickets.checked', { when: new Date(ticket.checkedAtUtc).toLocaleString(i18n.language) }) : undefined}>
+          <span className={`cx-ticket-status is-${ticket.status}`} title={ticket.checkedAtUtc ? t('tickets.checked', { when: when(ticket.checkedAtUtc) }) : undefined}>
             {t(`tickets.statuses.${ticket.status ?? 'unknown'}`)}
           </span>
           {!ticket.updated && <span className="cx-meta">{t('tickets.notUpdated')}</span>}
+          {ticket.updateSentAtUtc && <span className="cx-meta">{t('tickets.updateSent', { when: when(ticket.updateSentAtUtc) })}</span>}
+          {view.canUpdate && <button type="button" className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => setOpen('update')}>{t('tickets.update')}</button>}
         </>
       )}
       {ticket?.state === 'creating' && (
@@ -72,11 +86,22 @@ export function CaseTicket({ conversationId }: { conversationId: string }) {
           <span role="status">
             {!ticket.error ? t('tickets.creating') : t(ticket.nextAttemptAtUtc ? 'tickets.waiting' : 'tickets.gaveUp', { reason: t(`errors.${ticket.error}`) })}
           </span>
+          {approved(ticket.approvedBy)}
           {ticket.error && view.available && <button type="button" className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => void run(() => api.retryTicket(conversationId))}>{t('tickets.retry')}</button>}
         </>
       )}
       {ticket && view.canManage && (
         <button type="button" className="btn btn-link btn-sm" disabled={busy} onClick={() => void unlink()}>{t(ticket.state === 'creating' ? 'tickets.discard' : 'tickets.unlink')}</button>
+      )}
+      {update && (
+        <div className="cx-ticket-update">
+          <span role="status">
+            {!update.error ? t('tickets.updateSending') : t(update.nextAttemptAtUtc ? 'tickets.updateWaiting' : 'tickets.updateGaveUp', { reason: t(`errors.${update.error}`) })}
+          </span>
+          {approved(update.approvedBy)}
+          {update.error && view.available && <button type="button" className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => void run(() => api.retryUpdate(conversationId))}>{t('tickets.retry')}</button>}
+          {view.canManage && <button type="button" className="btn btn-link btn-sm" disabled={busy} onClick={() => void discardUpdate()}>{t('tickets.discard')}</button>}
+        </div>
       )}
       {error !== null && <span className="text-danger-emphasis" role="alert">{errorMessage(error, t)}</span>}
       {open && createPortal(
@@ -88,16 +113,22 @@ export function CaseTicket({ conversationId }: { conversationId: string }) {
 
 function TicketDialog({ conversationId, mode, onClose, onDone }: {
   conversationId: string;
-  mode: 'create' | 'link';
+  mode: Mode;
   onClose: () => void;
   onDone: (view: CaseTicketResponse) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = useId();
+  const help = useCaseHelp(conversationId);
+  const [confirm, confirmDialog] = useConfirm();
   const [draft, setDraft] = useState<TicketDraftResponse | null>(null);
   const [subject, setSubject] = useState('');
   const [summary, setSummary] = useState('');
+  const [category, setCategory] = useState('');
   const [reference, setReference] = useState('');
+  const [written, setWritten] = useState<{ partial: boolean } | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -115,24 +146,57 @@ function TicketDialog({ conversationId, mode, onClose, onDone }: {
     };
   }, [conversationId, mode]);
 
+  const suggest = async () => {
+    if (edited && !(await confirm({ title: t('tickets.replaceTitle'), text: t('tickets.replaceText'), confirmLabel: t('tickets.replace'), tone: 'primary' }))) return;
+    if (!(await help.allow())) return;
+    setWriting(true);
+    setError(null);
+    try {
+      const made = await api.suggestTicket(conversationId, i18n.language.split('-')[0]!);
+      if (made.subject) setSubject(made.subject);
+      if (made.category) setCategory(made.category);
+      setSummary(made.summary);
+      setWritten(made);
+      setEdited(false);
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setWriting(false);
+    }
+  };
+  const edit = (set: (value: string) => void) => (event: { target: { value: string } }) => {
+    set(event.target.value);
+    setEdited(true);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      onDone(await (mode === 'create' ? api.createTicket(conversationId, subject, summary) : api.linkTicket(conversationId, reference)));
+      onDone(await (mode === 'create' ? api.createTicket(conversationId, subject, category, summary)
+        : mode === 'update' ? api.updateTicket(conversationId, summary) : api.linkTicket(conversationId, reference)));
     } catch (reason) {
       setError(reason); // What was typed stays.
       setBusy(false);
     }
   };
 
-  const ready = mode === 'create' ? draft && subject.trim() && summary.trim() : reference.trim();
+  const ready = mode === 'create' ? draft && subject.trim() && summary.trim() : mode === 'update' ? summary.trim() : reference.trim();
+  const ai = help.offered && (
+    <div className="cx-ticket-ai">
+      <button type="button" className="btn btn-outline-secondary btn-sm" disabled={writing || busy} onClick={() => void suggest()}>{t('tickets.suggest')}</button>
+      <span className="cx-muted small" role="status">
+        {writing ? t('tickets.suggesting') : written ? `${t('tickets.suggested')}${written.partial ? ` ${t('tickets.suggestedPartial')}` : ''}` : ''}
+      </span>
+    </div>
+  );
   return (
+    <>
     <div className="cx-dialog-backdrop">
       <form className="cx-dialog cx-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} onSubmit={(e) => void submit(e)}
         onKeyDown={(e) => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); onClose(); } }}>
-        <h2 id={`${id}-title`} className="cx-confirm-title">{t(mode === 'create' ? 'tickets.createTitle' : 'tickets.linkTitle')}</h2>
+        <h2 id={`${id}-title`} className="cx-confirm-title">{t(`tickets.${mode}Title`)}</h2>
         {error !== null && <FormAlert tone="danger">{errorMessage(error, t)}</FormAlert>}
         {mode === 'link' ? (
           <>
@@ -140,15 +204,25 @@ function TicketDialog({ conversationId, mode, onClose, onDone }: {
             <input id={`${id}-reference`} className="form-control" autoFocus maxLength={300} value={reference} onChange={(e) => setReference(e.target.value)} />
             <p className="form-text">{t('tickets.referenceHint')}</p>
           </>
+        ) : mode === 'update' ? (
+          <>
+            <p className="cx-muted">{t('tickets.updateHint')}</p>
+            {ai}
+            <label className="form-label" htmlFor={`${id}-summary`}>{t('tickets.updateText')}</label>
+            <textarea id={`${id}-summary`} className="form-control mb-3" autoFocus rows={8} maxLength={10000} disabled={writing} value={summary} onChange={edit(setSummary)} />
+          </>
         ) : !draft ? (
           error === null && <p className="cx-muted">{t('auth.working')}</p>
         ) : (
           <>
             <p className="cx-muted">{t('tickets.createHint')}</p>
+            {ai}
             <label className="form-label" htmlFor={`${id}-subject`}>{t('tickets.subject')}</label>
-            <input id={`${id}-subject`} className="form-control mb-3" autoFocus maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <input id={`${id}-subject`} className="form-control mb-3" autoFocus maxLength={150} disabled={writing} value={subject} onChange={edit(setSubject)} />
+            <label className="form-label" htmlFor={`${id}-category`}>{t('tickets.category')}</label>
+            <input id={`${id}-category`} className="form-control mb-3" maxLength={60} disabled={writing} value={category} onChange={edit(setCategory)} />
             <label className="form-label" htmlFor={`${id}-summary`}>{t('tickets.summary')}</label>
-            <textarea id={`${id}-summary`} className="form-control mb-3" rows={6} maxLength={10000} value={summary} onChange={(e) => setSummary(e.target.value)} />
+            <textarea id={`${id}-summary`} className="form-control mb-3" rows={8} maxLength={10000} disabled={writing} value={summary} onChange={edit(setSummary)} />
             <h3 className="cx-ticket-also">{t('tickets.also')}</h3>
             <dl className="cx-ticket-fields">
               {draft.fields.map((field) => (
@@ -163,9 +237,12 @@ function TicketDialog({ conversationId, mode, onClose, onDone }: {
         )}
         <div className="cx-confirm-actions">
           <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={onClose}>{t('confirm.cancel')}</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !ready}>{busy ? t('auth.working') : t(mode === 'create' ? 'tickets.create' : 'tickets.link')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || writing || !ready}>{busy ? t('auth.working') : t(`tickets.${mode}`)}</button>
         </div>
       </form>
     </div>
+    {help.dialog}
+    {confirmDialog}
+    </>
   );
 }

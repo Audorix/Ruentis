@@ -408,7 +408,7 @@ public sealed partial class AiTests
         return (await JsonAsync(response)).GetProperty("translation").GetString();
     }
 
-    private static Task<RuentisApiFactory> StartAiAsync(TestDatabase db, FakeAi? ai, AdjustableTime clock, Dictionary<string, string?>? more = null) =>
+    private static Task<RuentisApiFactory> StartAiAsync(TestDatabase db, FakeAi? ai, AdjustableTime clock, Dictionary<string, string?>? more = null, Action<IServiceCollection>? also = null) =>
         StartAsync(db, new(more ?? [])
         {
             ["Identity:SessionLifetime"] = "90.00:00:00",
@@ -421,6 +421,7 @@ public sealed partial class AiTests
             services.Remove(services.Single(s => s.ImplementationType?.Name == "AiLimitWarningWorker")); // The test decides when.
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(clock);
+            also?.Invoke(services);
             if (ai is not null)
             {
                 foreach (var name in new[] { "ai", "ai-organization" })

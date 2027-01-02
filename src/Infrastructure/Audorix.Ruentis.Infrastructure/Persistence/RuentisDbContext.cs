@@ -131,6 +131,8 @@ public sealed class RuentisDbContext(DbContextOptions<RuentisDbContext> options)
 
     public DbSet<Domain.Tickets.ExternalTicket> ExternalTickets => Set<Domain.Tickets.ExternalTicket>();
 
+    public DbSet<Domain.Tickets.TicketUpdate> TicketUpdates => Set<Domain.Tickets.TicketUpdate>();
+
     // Phases 164 and 165: the organization's directory, its people and its groups.
     public DbSet<Domain.Organizations.OrganizationDirectory> OrganizationDirectories => Set<Domain.Organizations.OrganizationDirectory>();
 

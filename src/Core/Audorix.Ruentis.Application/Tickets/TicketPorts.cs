@@ -63,6 +63,15 @@ public interface ITicketProvider
     Task<IReadOnlyList<TicketState>> ListAsync(TicketAccess access, IReadOnlyCollection<string> ticketIds, CancellationToken cancellationToken);
 
     int MaxListed { get; }
+
+    /// <summary>The content of an update for the people who work on the ticket, not for the customer. It carries the request's id.</summary>
+    string WriteUpdate(Guid requestId, string text);
+
+    /// <summary>Repeated, it is added again: look with <see cref="HasUpdateAsync"/> first. Null when the ticket is gone.</summary>
+    Task<TicketState?> UpdateAsync(TicketAccess access, string ticketId, string payload, CancellationToken cancellationToken);
+
+    /// <summary>Whether an earlier request with this id reached the ticket.</summary>
+    Task<bool> HasUpdateAsync(TicketAccess access, string ticketId, Guid requestId, CancellationToken cancellationToken);
 }
 
 public interface ITicketSecretProtector
@@ -108,4 +117,26 @@ public interface ITicketStore
     Task SetStatusAsync(ExternalTicket ticket, string status, long nowTicks, CancellationToken cancellationToken);
 
     Task SetConnectionErrorAsync(Guid organizationId, string? errorCode, CancellationToken cancellationToken);
+
+    // ---- Updates (Phase 103) ---
+
+    /// <summary>Not tracked.</summary>
+    Task<TicketUpdate?> FindUpdateAsync(Guid conversationId, CancellationToken cancellationToken);
+
+    void Add(TicketUpdate update);
+
+    Task<bool> RemoveUpdateAsync(Guid conversationId, Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>The ticket has it: the update is forgotten here, and the ticket's status is new.</summary>
+    Task ConfirmUpdateAsync(TicketUpdate update, string status, long nowTicks, CancellationToken cancellationToken);
+
+    Task FailUpdateAsync(TicketUpdate update, string errorCode, long nextAttemptTicks, CancellationToken cancellationToken);
+
+    /// <summary>Like <see cref="ClaimAsync"/>.</summary>
+    Task<bool> ClaimUpdateAsync(Guid conversationId, bool byHand, long nowTicks, long untilTicks, CancellationToken cancellationToken);
+
+    Task<Guid?> FindDueUpdateAsync(long nowTicks, CancellationToken cancellationToken);
+
+    /// <summary>What was approved and is not confirmed yet, the oldest first. Not tracked.</summary>
+    Task<(IReadOnlyList<ExternalTicket> Tickets, IReadOnlyList<TicketUpdate> Updates)> ListUnconfirmedAsync(Guid organizationId, CancellationToken cancellationToken);
 }

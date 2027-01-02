@@ -46,7 +46,8 @@ describe('Topics of support cases (Phase 100)', () => {
       },
     });
     const user = userEvent.setup();
-    render(<SupportTopics organizationId="o1" />);
+    const opened: unknown[] = [];
+    render(<SupportTopics organizationId="o1" onOpen={(...found) => opened.push(found)} />);
     await user.click(await screen.findByText('Topics'));
     expect(screen.getByText(/to ai.example.org, without internal notes/)).toBeInTheDocument();
     expect(sent).toEqual([]);
@@ -59,7 +60,8 @@ describe('Topics of support cases (Phase 100)', () => {
     expect(screen.getByText('1 case without a topic')).toBeInTheDocument();
     await user.click(screen.getByText('Newest cases'));
     await user.click(screen.getByRole('button', { name: 'Case #12 · Parcel' }));
-    expect(window.location.pathname + window.location.search).toBe('/support?org=o1&id=c1');
+    expect(opened).toEqual([['c1', 12]]);
+    await user.click(screen.getByText('Topics')); // It closed, so that it does not cover the case.
     await user.click(screen.getByRole('button', { name: 'Add as a tag to 2 cases' }));
     expect(await screen.findByText('Tag added to 2 cases.')).toBeInTheDocument();
     expect(sent).toEqual([{ days: 7, language: 'en' }, { topic: 'late delivery' }]);
@@ -71,12 +73,12 @@ describe('Topics of support cases (Phase 100)', () => {
     let state: object = { report: { ...report, state: 'running', sorted: 5, topics: [] }, reason: null, receiver, canTag: false };
     mockFetch({ [`GET ${base}`]: () => json(200, state) });
     const user = userEvent.setup();
-    const { unmount } = render(<SupportTopics organizationId="o1" />);
+    const { unmount } = render(<SupportTopics organizationId="o1" onOpen={() => undefined} />);
     await user.click(await screen.findByText('Topics'));
     expect(await screen.findByRole('status')).toHaveTextContent('5 of 9 cases sorted');
     unmount();
     state = { report: { ...report, state: 'stopped', error: 'ai_key_rejected', before: null, partial: true }, reason: 'ai_off', receiver: null, canTag: false };
-    render(<SupportTopics organizationId="o1" />);
+    render(<SupportTopics organizationId="o1" onOpen={() => undefined} />);
     await user.click(await screen.findByText('Topics'));
     expect(await screen.findByText(/The report was not finished/)).toBeInTheDocument();
     expect(screen.getByText(/Only the newest 500 cases/)).toBeInTheDocument();
@@ -85,7 +87,7 @@ describe('Topics of support cases (Phase 100)', () => {
 
   it('is not there when the owners have not allowed it', async () => {
     mockFetch({ [`GET ${base}`]: () => json(200, { report: null, reason: 'ai_off', receiver: null, canTag: true }) });
-    const { container } = render(<SupportTopics organizationId="o1" />);
+    const { container } = render(<SupportTopics organizationId="o1" onOpen={() => undefined} />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });

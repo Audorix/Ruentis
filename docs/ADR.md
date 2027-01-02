@@ -1720,3 +1720,27 @@ See the [Phase 100 record](releases/phase-100-support-insights.md).
 decision, and are not possible with these settings.
 
 See the [Phase 101 record](releases/phase-101-website-agent.md).
+
+## ADR-093: An agent approves every change to a ticket
+
+**Status:** Accepted
+
+**Context:** AI shall prepare tickets for the existing Zendesk connection, and tickets shall be updated from the case (Phase 103). Zendesk can be unavailable
+at any time.
+
+**Decision:**
+
+- *A draft is only text in a form.* It is made when an agent asks, is not saved, and there is no way from it to Zendesk except the agent's click.
+- *Tickets leave Ruentis, so drafts are made without internal notes.* This keeps the rule of [ADR-050](#adr-050-ticketing-connector), and nobody has to find a
+  confidential remark in an AI's text.
+- *An update is an internal comment.* It changes no other field. The ticket's status still belongs to the ticketing system.
+- *An update carries its own reference.* Zendesk recognizes repeated requests only when they create a ticket. So before an update is repeated, the
+  ticket's newest comments are searched for the reference.
+- *Any temporary failure is kept and repeated,* also when Zendesk was never reached. What a person has approved is not lost because Zendesk is down.
+- *One unconfirmed update per ticket.* They arrive in the order in which they were approved.
+- *No new permission.* Who may answer a case may approve its ticket, as before. Drafts also need the owner's decision about AI in support cases.
+
+**Consequences:** Each update ends with a reference that people see in Zendesk. Ruentis searches the newest 100 comments; with more than that added in between, an
+update could arrive twice.
+
+See the [Phase 103 record](releases/phase-103-ticket-drafts.md).

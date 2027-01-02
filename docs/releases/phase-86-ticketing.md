@@ -6,6 +6,8 @@ beside the conversation. See [ADR-050](../ADR.md#adr-050-ticketing-connector) fo
 > **Not yet used with a real Zendesk account.** It is tested against a simulation written from Zendesk's
 > documentation. The checks to make with a pilot customer are at the end of this page.
 
+Since [Phase 103](phase-103-ticket-drafts.md), AI can draft tickets, and agents can send updates to them.
+
 ## Connecting Zendesk
 
 Owners and administrators connect the organization once. Agents need no Zendesk account for this.

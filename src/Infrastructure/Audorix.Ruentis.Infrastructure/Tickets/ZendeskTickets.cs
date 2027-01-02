@@ -124,6 +124,26 @@ internal sealed partial class ZendeskTickets(IHttpClientFactory clients, TimePro
         return Many(answer);
     }
 
+    public string WriteUpdate(Guid requestId, string text) =>
+        JsonSerializer.Serialize(new { ticket = new { comment = new { body = $"{text}\n{Reference(requestId)}", @public = false } } }, Json);
+
+    public async Task<TicketState?> UpdateAsync(TicketAccess access, string ticketId, string payload, CancellationToken cancellationToken)
+    {
+        using var answer = await SendAsync(access, HttpMethod.Put, $"tickets/{ticketId}.json", payload, null, cancellationToken).ConfigureAwait(false);
+        return answer is null ? null : One(answer) ?? throw new TicketException(TicketErrors.Unavailable);
+    }
+
+    /// <summary>Zendesk recognizes repeated requests only when they create a ticket. So the update itself says which one it is.</summary>
+    public async Task<bool> HasUpdateAsync(TicketAccess access, string ticketId, Guid requestId, CancellationToken cancellationToken)
+    {
+        using var answer = await SendAsync(access, HttpMethod.Get, $"tickets/{ticketId}/comments.json?sort_order=desc&per_page=100", null, null, cancellationToken).ConfigureAwait(false);
+        return answer?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("comments", out var comments) && comments.ValueKind == JsonValueKind.Array
+            && comments.EnumerateArray().Any(c => c.ValueKind == JsonValueKind.Object && c.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String
+                && body.GetString()!.Contains(Reference(requestId), StringComparison.Ordinal));
+    }
+
+    private static string Reference(Guid requestId) => $"Ref. {requestId:N}";
+
     private static string ExternalId(Guid requestId) => $"knocktwice-{requestId:D}";
 
     /// <summary>Null for 404.</summary>
@@ -136,7 +156,11 @@ internal sealed partial class ZendeskTickets(IHttpClientFactory clients, TimePro
             if (body is not null)
             {
                 request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-                request.Headers.Add("Idempotency-Key", requestId!.Value.ToString("D"));
+            }
+
+            if (requestId is { } id)
+            {
+                request.Headers.Add("Idempotency-Key", id.ToString("D"));
             }
 
             var (status, document) = await ReadAsync(request, cancellationToken).ConfigureAwait(false);
@@ -156,6 +180,8 @@ internal sealed partial class ZendeskTickets(IHttpClientFactory clients, TimePro
             {
                 HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => TicketErrors.SignIn,
                 HttpStatusCode.TooManyRequests => TicketErrors.Busy,
+                // Somebody else changed the ticket at the same moment; nothing was written.
+                HttpStatusCode.Conflict when method == HttpMethod.Put => TicketErrors.Busy,
                 HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity or HttpStatusCode.RequestEntityTooLarge => TicketErrors.Rejected,
                 _ => TicketErrors.Unavailable,
             });

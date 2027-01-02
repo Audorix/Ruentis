@@ -1,4 +1,5 @@
 using Audorix.Ruentis.Application.Administration;
+using Audorix.Ruentis.Application.Ai;
 using Audorix.Ruentis.Application.Common;
 using Audorix.Ruentis.Application.Conversations;
 using Audorix.Ruentis.Application.Identity;
@@ -13,7 +14,10 @@ namespace Audorix.Ruentis.Application.Tickets;
 
 /// <param name="Available">The organization has a ticketing system, and the person may use it.</param>
 /// <param name="Current">False when the ticket belongs to an earlier connection: its status is not read any more.</param>
-public sealed record CaseTicketView(bool Available, bool CanManage, string? Provider, ExternalTicket? Ticket, Uri? Address, bool Current);
+/// <param name="ApprovedBy">Who created or linked the ticket.</param>
+/// <param name="CanUpdate">The person may send an update to the ticket, and none is on its way.</param>
+public sealed record CaseTicketView(
+    bool Available, bool CanManage, string? Provider, ExternalTicket? Ticket, Uri? Address, bool Current, string? ApprovedBy, bool CanUpdate, TicketUpdate? Update, string? UpdateApprovedBy);
 
 /// <param name="Fields">What is sent along, by name, besides subject and summary.</param>
 public sealed record TicketDraft(string Subject, string Summary, IReadOnlyList<KeyValuePair<string, string>> Fields);
@@ -23,13 +27,14 @@ public sealed record TicketDraft(string Subject, string Summary, IReadOnlyList<K
 /// see and edit what is sent; private notes and the conversation are never added. The ticketing
 /// system owns the ticket's status: it is shown and never written, and does not change the case.
 /// </summary>
-public sealed class TicketService(
+public sealed partial class TicketService(
     ITicketStore store,
     IEnumerable<ITicketProvider> providers,
     ITicketSecretProtector secrets,
     ConversationService conversations,
     OrganizationService organizations,
     IUserDirectory directory,
+    SupportHelpService help,
     AuditService audit,
     IOptions<PublicUrlSettings> urls,
     TimeProvider time)
@@ -118,8 +123,14 @@ public sealed class TicketService(
         var (supportCase, canManage) = await conversations.RequireCaseAsync(userId, conversationId, requireManage: false, cancellationToken).ConfigureAwait(false);
         var connection = await store.FindConnectionAsync(supportCase.OrganizationId!.Value, cancellationToken).ConfigureAwait(false);
         var ticket = await store.FindTicketAsync(conversationId, cancellationToken).ConfigureAwait(false);
+        var update = ticket is null ? null : await store.FindUpdateAsync(conversationId, cancellationToken).ConfigureAwait(false);
+        var names = ticket is null ? null : await directory.GetSummariesAsync(
+            update is null ? [ticket.CreatedByUserId] : [ticket.CreatedByUserId, update.CreatedByUserId], cancellationToken).ConfigureAwait(false);
+        var current = ticket is not null && IsFor(connection, ticket);
         return new CaseTicketView(connection is not null && canManage, canManage, ticket?.Provider ?? connection?.Provider, ticket,
-            ticket?.TicketId is { } id ? Provider(ticket.Provider).UrlOf(ticket.Account, id) : null, ticket is not null && IsFor(connection, ticket));
+            ticket?.TicketId is { } id ? Provider(ticket.Provider).UrlOf(ticket.Account, id) : null, current,
+            ticket is null ? null : names!.GetValueOrDefault(ticket.CreatedByUserId)?.DisplayName,
+            canManage && current && ticket!.CanBeUpdated && update is null, update, update is null ? null : names!.GetValueOrDefault(update.CreatedByUserId)?.DisplayName);
     }
 
     /// <summary>What would be sent, for the agent to check and edit.</summary>
@@ -146,22 +157,29 @@ public sealed class TicketService(
     }
 
     /// <summary>
-    /// Creates the case's ticket. A refusal leaves nothing behind. Without an answer the request is kept
-    /// and repeated in the background, and the result says it is still being created.
+    /// Creates the case's ticket. A refusal leaves nothing behind. While the ticketing system cannot be reached the
+    /// request is kept and repeated in the background, and the result says it is still being created.
     /// </summary>
-    public async Task<CaseTicketView> CreateAsync(Guid userId, Guid conversationId, string? subject, string? summary, CancellationToken cancellationToken)
+    /// <param name="category">Written into the ticket's text, when there is one.</param>
+    public async Task<CaseTicketView> CreateAsync(Guid userId, Guid conversationId, string? subject, string? category, string? summary, CancellationToken cancellationToken)
     {
         var (supportCase, connection) = await RequireUsableAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
-        var title = string.Join(' ', (subject ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var title = OneLine(subject);
         if (title.Length is 0 or > ExternalTicket.SubjectMaxLength || title.Any(char.IsControl))
         {
             throw new RequestValidationException("subject", "ticket_subject_invalid");
         }
 
-        var text = (summary ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
-        if (text.Length is 0 or > ExternalTicket.SummaryMaxLength || text.Any(c => char.IsControl(c) && c is not '\n' and not '\t'))
+        var kind = OneLine(category);
+        if (kind.Length > CategoryMaxLength || kind.Any(char.IsControl))
         {
-            throw new RequestValidationException("summary", "ticket_summary_invalid");
+            throw new RequestValidationException("category", "ticket_category_invalid");
+        }
+
+        var text = ReadText(summary, "summary");
+        if (kind.Length > 0)
+        {
+            text += $"\n\nCategory: {kind}";
         }
 
         var access = Access(connection) ?? throw new ConflictException(TicketErrors.SignIn);
@@ -178,7 +196,7 @@ public sealed class TicketService(
             var state = await provider.CreateAsync(access, requestId, payload, CancellationToken.None).ConfigureAwait(false);
             await ConfirmAsync(userId, supportCase.OrganizationId!.Value, conversationId, requestId, state).ConfigureAwait(false);
         }
-        catch (TicketException ex) when (ex.Code != TicketErrors.Unavailable)
+        catch (TicketException ex) when (!ex.IsTemporary)
         {
             await store.RemoveTicketAsync(conversationId, requestId, CancellationToken.None).ConfigureAwait(false);
             throw Refused(ex);
@@ -241,13 +259,20 @@ public sealed class TicketService(
     /// <summary>Repeats one unanswered request. False when none is due.</summary>
     public async Task<bool> RetryDueAsync(CancellationToken cancellationToken)
     {
-        if (await store.FindDueAsync(time.GetUtcNow().UtcTicks, cancellationToken).ConfigureAwait(false) is not { } conversationId)
+        var now = time.GetUtcNow().UtcTicks;
+        if (await store.FindDueAsync(now, cancellationToken).ConfigureAwait(false) is { } conversationId)
         {
-            return false;
+            await AttemptAsync(conversationId, byHand: false).ConfigureAwait(false);
+            return true;
         }
 
-        await AttemptAsync(conversationId, byHand: false).ConfigureAwait(false);
-        return true;
+        if (await store.FindDueUpdateAsync(now, cancellationToken).ConfigureAwait(false) is { } updated)
+        {
+            await AttemptUpdateAsync(updated, byHand: false).ConfigureAwait(false);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Reads the statuses of one organization's tickets. False when none is due.</summary>
@@ -377,6 +402,15 @@ public sealed class TicketService(
 
     private async Task<string> NameAsync(Guid userId, CancellationToken cancellationToken) =>
         (await directory.GetSummariesAsync([userId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(userId)?.DisplayName ?? string.Empty;
+
+    private static string OneLine(string? text) => string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static string ReadText(string? entered, string field)
+    {
+        var text = (entered ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
+        return text.Length is 0 or > ExternalTicket.SummaryMaxLength || text.Any(c => char.IsControl(c) && c is not '\n' and not '\t')
+            ? throw new RequestValidationException(field, "ticket_summary_invalid") : text;
+    }
 
     private static string Cut(string text, int length) => text.Length <= length ? text : text[..(length - 1)].TrimEnd() + "…";
 

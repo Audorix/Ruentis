@@ -187,6 +187,11 @@ returns what would be sent. A ticket with `state: "creating"` got no answer yet 
 administrators connect Zendesk at `/api/v1/organizations/{id}/ticket-system`. See the
 [Phase 86 record](../releases/phase-86-ticketing.md).
 
+Since Phase 103, `POST …/ticket/suggestion` lets AI draft the ticket, or an update when there is one; it saves and sends nothing. `POST …/ticket/update`
+adds `text` to the ticket as an internal comment. While `update` in the answer is not null, the ticket does not have it yet; `POST …/ticket/update/retry` tries
+at once and `DELETE …/ticket/update` discards it. `GET /api/v1/organizations/{id}/support/ticket-actions` lists what was approved and has not arrived yet.
+See the [Phase 103 record](../releases/phase-103-ticket-drafts.md).
+
 `GET /api/v1/admin/recovery` returns the reported backups and the last restore check (Phase 87). Reports are made with
 operator commands only. See the [Phase 87 record](../releases/phase-87-recovery-tools.md).
 

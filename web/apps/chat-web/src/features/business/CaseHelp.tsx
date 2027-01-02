@@ -21,6 +21,8 @@ export interface CaseHelp {
   error: unknown;
   /** Null when the person said no, or when it failed (then `error` says why). */
   draft: (kind: SupportHelpKind) => Promise<SupportHelpResponse | null>;
+  /** Asks once for each receiver whether the case may be sent there. */
+  allow: () => Promise<boolean>;
   dialog: ReactNode;
 }
 
@@ -44,16 +46,21 @@ export function useCaseHelp(conversationId: string): CaseHelp {
     };
   }, [conversationId]);
 
-  const draft = async (kind: SupportHelpKind) => {
-    setError(null);
+  const allow = async () => {
     const receiver = found?.receiver ? receiverName(found.receiver, t) : '';
     const key = `ruentis.supportHelp.receiver.${user?.id ?? ''}`;
     let known = false;
     try { known = localStorage.getItem(key) === receiver; } catch { /* it is asked every time */ }
     if (!known) {
-      if (!(await confirm({ title: t('support.help.consentTitle'), text: t('support.help.consentText', { receiver }), confirmLabel: t('support.help.consent'), tone: 'primary' }))) return null;
+      if (!(await confirm({ title: t('support.help.consentTitle'), text: t('support.help.consentText', { receiver }), confirmLabel: t('support.help.consent'), tone: 'primary' }))) return false;
       try { localStorage.setItem(key, receiver); } catch { /* it is asked again next time */ }
     }
+    return true;
+  };
+
+  const draft = async (kind: SupportHelpKind) => {
+    setError(null);
+    if (!(await allow())) return null;
     setBusy(kind);
     try {
       return (await sendJson<SupportHelpResponse>('POST', url(conversationId), { kind, language: i18n.language.split('-')[0] }, { timeoutMs }))!;
@@ -65,7 +72,7 @@ export function useCaseHelp(conversationId: string): CaseHelp {
     }
   };
 
-  return { offered: !!found?.receiver, answers: !!found?.answers, busy, error, draft, dialog };
+  return { offered: !!found?.receiver, answers: !!found?.answers, busy, error, draft, allow, dialog };
 }
 
 /** What an answer from the approved knowledge is based on. */

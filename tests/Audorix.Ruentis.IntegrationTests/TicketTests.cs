@@ -270,7 +270,110 @@ public sealed class TicketTests
         Assert.Equal(("77", false), (last.GetProperty("number").GetString(), last.GetProperty("updated").GetBoolean()));
     }
 
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task An_approved_update_reaches_the_ticket_once(string provider)
+    {
+        await using var db = await TestDatabase.CreateAsync(provider);
+        using var zendesk = new FakeZendesk();
+        var clock = new AdjustableTime();
+        await using var api = await StartManualAsync(db, zendesk, clock);
+        using var desk = await Desk.OpenAsync(api);
+        await desk.ConnectAsync();
+        var conversation = await desk.AskAsync("My parcel is late.");
+        var update = Ticket(conversation) + "/update";
+        Assert.Equal("ticket_missing", await ErrorCodeAsync(await desk.Ana.PostAsync(update, new { text = "News" })));
+        await AssertFieldAsync("ticket_category_invalid", await desk.Ana.PostAsync(Ticket(conversation), new { subject = "S", category = new string('c', 61), summary = "T" }));
+        var created = await JsonAsync(await desk.Ana.PostAsync(Ticket(conversation), new { subject = "Late", category = " Shipping ", summary = "Please check." }));
+        Assert.True(created.GetProperty("canUpdate").GetBoolean());
+        Assert.Equal("Ana", created.GetProperty("ticket").GetProperty("approvedBy").GetString());
+        Assert.Contains("Please check.\\n\\nCategory: Shipping\\n", zendesk.Bodies.Single(), StringComparison.Ordinal);
+
+        // An internal comment with the agent's name, and nothing of the ticket itself is changed.
+        Assert.Equal(HttpStatusCode.NotFound, (await desk.Ben.PostAsync(update, new { text = "News" })).StatusCode);
+        await AssertFieldAsync("ticket_summary_invalid", await desk.Ana.PostAsync(update, new { text = " " }));
+        zendesk.Tickets[1] = zendesk.Tickets[1] with { Status = "open" };
+        var sent = await JsonAsync(await desk.Ana.PostAsync(update, new { text = "The customer sent a photo." }));
+        Assert.Equal(JsonValueKind.Null, sent.GetProperty("update").ValueKind);
+        Assert.Equal("open", sent.GetProperty("ticket").GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, sent.GetProperty("ticket").GetProperty("updateSentAtUtc").ValueKind);
+        var comment = Assert.Single(zendesk.Comments);
+        Assert.Equal((1, false), (comment.Ticket, comment.Public));
+        Assert.StartsWith("The customer sent a photo.\n\nRuentis #1 · Ana\n", comment.Body, StringComparison.Ordinal);
+        Assert.Empty(await ActionsAsync(desk));
+
+        // Added, but the answer is lost: found again and not added twice.
+        zendesk.LoseAnswers = true;
+        var waiting = await JsonAsync(await desk.Ana.PostAsync(update, new { text = "Second" }));
+        Assert.Equal(("Ana", "ticket_system_unavailable"), (waiting.GetProperty("update").GetProperty("approvedBy").GetString(), waiting.GetProperty("update").GetProperty("error").GetString()));
+        Assert.False(waiting.GetProperty("canUpdate").GetBoolean());
+        Assert.Equal("ticket_update_exists", await ErrorCodeAsync(await desk.Ana.PostAsync(update, new { text = "Third" })));
+        zendesk.LoseAnswers = false;
+        Assert.False(await RetryDueAsync(api)); // Not yet.
+        clock.Offset = TimeSpan.FromMinutes(3);
+        Assert.True(await RetryDueAsync(api));
+        Assert.Equal(2, zendesk.Comments.Count);
+
+        // Zendesk is down: cases go on, and what waits is listed. By hand it goes at once.
+        zendesk.Failure = HttpStatusCode.ServiceUnavailable;
+        AssertStatus(HttpStatusCode.OK, await desk.Ana.PostAsync(update, new { text = "Third" }));
+        var other = await desk.AskAsync("Is anybody there?");
+        AssertStatus(HttpStatusCode.OK, await desk.Ana.PostAsync(Ticket(other), new { subject = "Other", summary = "Other" }));
+        Assert.Equal([("update", "Ana", true), ("create", "Ana", true)], await ActionsAsync(desk));
+        Assert.Equal(HttpStatusCode.NotFound, (await desk.Ben.GetAsync(Ticket(conversation))).StatusCode);
+        var others = await desk.Ben.GetAsync(Actions(desk));
+        Assert.True(others.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound || (await JsonAsync(others)).GetArrayLength() == 0);
+        zendesk.Failure = null;
+        var tries = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => desk.Ana.PostAsync(update + "/retry")));
+        Assert.All(tries, t => AssertStatus(HttpStatusCode.OK, t));
+        Assert.Equal(3, zendesk.Comments.Count);
+
+        // Signing in to Zendesk fails for a moment: kept too. After a day it waits for a person, who can discard it.
+        zendesk.TokenFailure = true;
+        zendesk.ForgetTokens();
+        AssertStatus(HttpStatusCode.OK, await desk.Ana.PostAsync(update, new { text = "Fourth" }));
+        clock.Offset += TimeSpan.FromDays(1.5);
+        while (await RetryDueAsync(api))
+        {
+        }
+
+        Assert.Contains(("update", "Ana", false), await ActionsAsync(desk));
+        AssertStatus(HttpStatusCode.NoContent, await desk.Ana.SendAsync(HttpMethod.Delete, update));
+        AssertStatus(HttpStatusCode.NoContent, await desk.Ana.SendAsync(HttpMethod.Delete, Ticket(other)));
+        Assert.Empty(await ActionsAsync(desk));
+        zendesk.TokenFailure = false;
+
+        // A refusal leaves nothing behind. Unlinking discards what waits. Closed tickets take no more.
+        zendesk.Failure = HttpStatusCode.UnprocessableEntity;
+        Assert.Equal("ticket_rejected", await ErrorCodeAsync(await desk.Ana.PostAsync(update, new { text = "Fifth" })));
+        Assert.Empty(await ActionsAsync(desk));
+        zendesk.Failure = HttpStatusCode.Conflict; // Somebody works on the ticket at the same moment.
+        AssertStatus(HttpStatusCode.OK, await desk.Ana.PostAsync(update, new { text = "Sixth" }));
+        Assert.Single(await ActionsAsync(desk));
+        AssertStatus(HttpStatusCode.NoContent, await desk.Ana.SendAsync(HttpMethod.Delete, Ticket(conversation)));
+        Assert.Empty(await ActionsAsync(desk));
+        zendesk.Failure = null;
+        zendesk.Tickets[1] = zendesk.Tickets[1] with { Status = "closed" };
+        Assert.False((await JsonAsync(await desk.Ana.SendAsync(HttpMethod.Put, Ticket(conversation), new { reference = "1" }))).GetProperty("canUpdate").GetBoolean());
+        Assert.Equal("ticket_closed", await ErrorCodeAsync(await desk.Ana.PostAsync(update, new { text = "Seventh" })));
+        Assert.Equal(3, zendesk.Comments.Count);
+
+        // Who approved what is in the audit log, without the text.
+        await using var scope = api.Services.CreateAsyncScope();
+        var audited = await scope.ServiceProvider.GetRequiredService<RuentisDbContext>().AuditEntries.AsNoTracking().Where(e => e.Action.StartsWith("organization.ticket_update")).ToListAsync(Ct);
+        Assert.Equal(3, audited.Count(e => e.Action == "organization.ticket_updated"));
+        Assert.Single(audited, e => e.Action == "organization.ticket_update_discarded");
+        Assert.DoesNotContain(audited, e => e.Details!.Contains("photo", StringComparison.Ordinal));
+    }
+
     // ---- Helpers ---
+
+    private static string Actions(Desk desk) => $"/api/v1/organizations/{desk.Organization}/support/ticket-actions";
+
+    /// <summary>Kind, who approved it, and whether it is tried again.</summary>
+    private static async Task<List<(string?, string?, bool)>> ActionsAsync(Desk desk) =>
+        (await JsonAsync(await desk.Ana.GetAsync(Actions(desk)))).EnumerateArray()
+            .Select(a => (a.GetProperty("kind").GetString(), a.GetProperty("approvedBy").GetString(), a.GetProperty("nextAttemptAtUtc").ValueKind != JsonValueKind.Null)).ToList();
 
     private static string Ticket(Guid conversation) => $"/api/v1/support/conversations/{conversation}/ticket";
 
@@ -392,6 +495,12 @@ public sealed class TicketTests
         /// <summary>Tickets are created, but nobody hears of it.</summary>
         public bool LoseAnswers { get; set; }
 
+        /// <summary>Nobody can sign in, because the service is down.</summary>
+        public bool TokenFailure { get; set; }
+
+        /// <summary>What updates added (Phase 103), the oldest first.</summary>
+        public List<(long Ticket, string Body, bool Public)> Comments { get; } = [];
+
         public void ForgetTokens() => _tokens.Clear();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -410,6 +519,11 @@ public sealed class TicketTests
             var path = request.RequestUri!.AbsolutePath;
             if (path == "/oauth/tokens")
             {
+                if (TokenFailure)
+                {
+                    return Json(HttpStatusCode.ServiceUnavailable, new { error = "down" });
+                }
+
                 var form = JsonDocument.Parse(body!).RootElement;
                 if (form.GetProperty("grant_type").GetString() != "client_credentials" || form.GetProperty("client_secret").GetString() != Secret)
                 {
@@ -448,7 +562,22 @@ public sealed class TicketTests
                 return LoseAnswers ? throw new HttpRequestException("Connection lost") : One(HttpStatusCode.Created, id);
             }
 
+            if (request.Method == HttpMethod.Put)
+            {
+                var changed = long.Parse(path["/api/v2/tickets/".Length..^".json".Length], System.Globalization.CultureInfo.InvariantCulture);
+                var ticket = JsonDocument.Parse(body!).RootElement.GetProperty("ticket");
+                Assert.Equal(["comment"], ticket.EnumerateObject().Select(p => p.Name));
+                Comments.Add((changed, ticket.GetProperty("comment").GetProperty("body").GetString()!, ticket.GetProperty("comment").GetProperty("public").GetBoolean()));
+                return LoseAnswers ? throw new HttpRequestException("Connection lost") : One(HttpStatusCode.OK, changed);
+            }
+
             Assert.Equal(HttpMethod.Get, request.Method);
+            if (path.EndsWith("/comments.json", StringComparison.Ordinal))
+            {
+                Assert.Contains("sort_order=desc", request.RequestUri.Query, StringComparison.Ordinal);
+                return Json(HttpStatusCode.OK, new { comments = Comments.Where(c => path == $"/api/v2/tickets/{c.Ticket}/comments.json").Reverse().Select(c => new { body = c.Body, @public = c.Public }) });
+            }
+
             var query = Uri.UnescapeDataString(request.RequestUri.Query);
             if (path == "/api/v2/tickets/show_many.json")
             {

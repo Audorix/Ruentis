@@ -38,8 +38,28 @@ internal static class TicketEndpoints
             return TypedResults.Ok(new TicketDraftResponse(draft.Subject, draft.Summary, draft.Fields.Select(f => new TicketFieldResponse(f.Key, f.Value)).ToList()));
         }).WithSummary("What a new ticket would contain, to check and edit. Notes and the conversation are never included.");
         ticket.MapPost("", async (Guid conversationId, CreateTicketRequest request, HttpContext http, TicketService service, CancellationToken ct) =>
-            TypedResults.Ok(ToCase(await service.CreateAsync(http.User.RequireUserId(), conversationId, request.Subject, request.Summary, ct))))
-            .WithSummary("Creates the case's ticket. Without an answer from the ticketing system it stays in the state creating and is tried again. 409 ticket_exists when there is one.");
+            TypedResults.Ok(ToCase(await service.CreateAsync(http.User.RequireUserId(), conversationId, request.Subject, request.Category, request.Summary, ct))))
+            .WithSummary("Creates the case's ticket. While the ticketing system cannot be reached it stays in the state creating and is tried again. 409 ticket_exists when there is one.");
+        ticket.MapPost("/suggestion", async (Guid conversationId, SuggestTicketRequest request, HttpContext http, TicketService service, CancellationToken ct) =>
+        {
+            var draft = await service.SuggestAsync(http.User.RequireUserId(), conversationId, request.Language, ct);
+            return TypedResults.Ok(new TicketSuggestionResponse(draft.Subject.Length > 0 ? draft.Subject : null, draft.Category.Length > 0 ? draft.Category : null, draft.Text, draft.Partial));
+        }).WithSummary("Lets AI draft the case's ticket, or an update when it has one. Nothing is saved, and the ticketing system gets nothing. 409 ai_off when no owner allowed it.");
+        ticket.MapPost("/update", async (Guid conversationId, UpdateTicketRequest request, HttpContext http, TicketService service, CancellationToken ct) =>
+            TypedResults.Ok(ToCase(await service.UpdateAsync(http.User.RequireUserId(), conversationId, request.Text, ct))))
+            .WithSummary("Adds an internal comment to the ticket. While the ticketing system cannot be reached it is kept and tried again. 409 ticket_update_exists when one is on its way.");
+        ticket.MapPost("/update/retry", async (Guid conversationId, HttpContext http, TicketService service, CancellationToken ct) =>
+            TypedResults.Ok(ToCase(await service.RetryUpdateAsync(http.User.RequireUserId(), conversationId, ct))))
+            .WithSummary("Tries at once to send an update that is not confirmed. It is not added twice.");
+        ticket.MapDelete("/update", async (Guid conversationId, HttpContext http, TicketService service, CancellationToken ct) =>
+        {
+            await service.DiscardUpdateAsync(http.User.RequireUserId(), conversationId, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Discards an update that is not confirmed.");
+        v1.MapGet("/organizations/{organizationId:guid}/support/ticket-actions", async (Guid organizationId, HttpContext http, TicketService service, CancellationToken ct) =>
+            TypedResults.Ok((await service.ListActionsAsync(http.User.RequireUserId(), organizationId, ct)).Select(a => new TicketActionResponse(
+                a.ConversationId, a.CaseNumber, a.IsUpdate ? "update" : "create", a.ApprovedBy, Time(a.ApprovedAtTicks)!.Value, a.ErrorCode, Time(a.NextAttemptTicks))).ToList()))
+            .RequireAuthorization().WithTags("Tickets").WithSummary("Tickets and updates that were approved and have not arrived yet, in the cases the caller can read.");
         ticket.MapPut("", async (Guid conversationId, LinkTicketRequest request, HttpContext http, TicketService service, CancellationToken ct) =>
             TypedResults.Ok(ToCase(await service.LinkAsync(http.User.RequireUserId(), conversationId, request.Reference, ct))))
             .WithSummary("Links an existing ticket by its number or address.");
@@ -71,7 +91,9 @@ internal static class TicketEndpoints
 
     private static CaseTicketResponse ToCase(CaseTicketView view) => new(view.Available, view.CanManage, view.Provider, view.Ticket is not { } t ? null
         : new ExternalTicketResponse(t.State == ExternalTicketState.Linked ? "linked" : "creating", t.TicketId, view.Address?.AbsoluteUri, t.Status, view.Current, Time(t.CheckedAtTicks), t.ErrorCode,
-            t.State == ExternalTicketState.Creating && t.NextAttemptTicks < DateTimeOffset.MaxValue.UtcTicks ? Time(t.NextAttemptTicks) : null));
+            t.State == ExternalTicketState.Creating ? Time(t.NextAttemptTicks) : null, view.ApprovedBy, Time(t.UpdateSentAtTicks)),
+        view.CanUpdate, view.Update is not { } u ? null : new TicketUpdateResponse(view.UpdateApprovedBy, Time(u.CreatedAtTicks)!.Value, u.ErrorCode, Time(u.NextAttemptTicks)));
 
-    private static DateTimeOffset? Time(long? ticks) => ticks is { } t ? new DateTimeOffset(t, TimeSpan.Zero) : null;
+    /// <summary>Null also for "never".</summary>
+    private static DateTimeOffset? Time(long? ticks) => ticks is { } t && t <= DateTimeOffset.MaxValue.UtcTicks ? new DateTimeOffset(t, TimeSpan.Zero) : null;
 }

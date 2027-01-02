@@ -509,8 +509,13 @@ describe('business communication', () => {
       'GET /api/v1/organizations/o-1/support/inbox?status=open&skip=0&take=20&assignment=assistant': () =>
         page([{ ...items[0]!, title: 'With the assistant', conversation: { ...items[0]!.conversation, conversationId: 'desk-5', visitorName: 'Fay', assignedTo: null, assistantAnswers: true } } as unknown as (typeof items)[0]]),
       'GET /api/v1/attachments/limits': () => json(200, { maxFileSize: 10485760, maxPerMessage: 10, allowedExtensions: ['pdf', 'png'] }),
+      // Phase 103: a resolved case, which is in none of the lists, has a ticket that did not arrive.
+      'GET /api/v1/organizations/o-1/support/ticket-actions': () => json(200, [{
+        conversationId: 'desk-9', caseNumber: 9, kind: 'create', approvedBy: 'Ana', approvedAtUtc: '2027-01-02T10:00:00Z', error: 'ticket_rejected', nextAttemptAtUtc: null }]),
+      'GET /api/v1/organizations/o-1/support/inbox?status=all&skip=0&take=20&q=%239&sort=newest': () =>
+        page([{ ...items[0]!, conversation: { ...items[0]!.conversation, conversationId: 'desk-9', visitorName: 'Gus', status: 'closed' } }]),
     };
-    for (const id of ids) {
+    for (const id of [...ids, 'desk-9']) {
       routes[`GET /api/v1/support/conversations/${id}/history`] = () => json(200, history);
       routes[`GET /api/v1/support/conversations/${id}/notes`] = () => json(200, []);
     }
@@ -570,6 +575,15 @@ describe('business communication', () => {
       const inbox = screen.getByRole('complementary', { name: 'Conversation inbox' });
       expect(await within(inbox).findByText('With the assistant')).toBeInTheDocument();
       expect(within(inbox).getByText('Assistant')).toBeInTheDocument();
+
+      // One chat fills the desk; the case of the failed ticket takes its place, although no list has it.
+      await user.click(screen.getAllByRole('button', { name: 'Maximize chat' })[0]!);
+      expect(document.querySelectorAll('.cx-support-chat-pane.is-visible')).toHaveLength(1);
+      await user.click(screen.getByText('1 open ticket action'));
+      await user.click(screen.getByRole('button', { name: 'Case #9 · Create ticket' }));
+      const gus = await screen.findByRole('region', { name: /Gus/ });
+      expect(gus).toHaveClass('is-visible');
+      expect(window.location.search).toContain('id=desk-9');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = originalRect;
       Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });

@@ -455,6 +455,40 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/support/ticket-actions": {
+      "get": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Tickets and updates that were approved and have not arrived yet, in the cases the caller can read.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TicketActionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/conversations/{conversationId}/transcription": {
       "get": {
         "tags": [
@@ -8484,7 +8518,7 @@
         "tags": [
           "Tickets"
         ],
-        "summary": "Creates the case's ticket. Without an answer from the ticketing system it stays in the state creating and is tried again. 409 ticket_exists when there is one.",
+        "summary": "Creates the case's ticket. While the ticketing system cannot be reached it stays in the state creating and is tried again. 409 ticket_exists when there is one.",
         "parameters": [
           {
             "name": "conversationId",
@@ -8605,6 +8639,141 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TicketDraftResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/ticket/suggestion": {
+      "post": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Lets AI draft the case's ticket, or an update when it has one. Nothing is saved, and the ticketing system gets nothing. 409 ai_off when no owner allowed it.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketSuggestionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/ticket/update": {
+      "post": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Adds an internal comment to the ticket. While the ticketing system cannot be reached it is kept and tried again. 409 ticket_update_exists when one is on its way.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseTicketResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Discards an update that is not confirmed.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/ticket/update/retry": {
+      "post": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Tries at once to send an update that is not confirmed. It is not added twice.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseTicketResponse"
                 }
               }
             }
@@ -21011,7 +21180,9 @@
           "available",
           "canManage",
           "provider",
-          "ticket"
+          "ticket",
+          "canUpdate",
+          "update"
         ],
         "type": "object",
         "properties": {
@@ -21034,6 +21205,19 @@
               },
               {
                 "$ref": "#/components/schemas/ExternalTicketResponse"
+              }
+            ]
+          },
+          "canUpdate": {
+            "type": "boolean"
+          },
+          "update": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TicketUpdateResponse"
               }
             ]
           }
@@ -22850,6 +23034,12 @@
               "null",
               "string"
             ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -23944,7 +24134,9 @@
           "updated",
           "checkedAtUtc",
           "error",
-          "nextAttemptAtUtc"
+          "nextAttemptAtUtc",
+          "approvedBy",
+          "updateSentAtUtc"
         ],
         "type": "object",
         "properties": {
@@ -23986,6 +24178,19 @@
             ]
           },
           "nextAttemptAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "updateSentAtUtc": {
             "type": [
               "null",
               "string"
@@ -30002,6 +30207,20 @@
           }
         }
       },
+      "SuggestTicketRequest": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SupportAgentResponse": {
         "required": [
           "user",
@@ -31125,6 +31344,59 @@
           }
         }
       },
+      "TicketActionResponse": {
+        "required": [
+          "conversationId",
+          "caseNumber",
+          "kind",
+          "approvedBy",
+          "approvedAtUtc",
+          "error",
+          "nextAttemptAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextAttemptAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "TicketDraftResponse": {
         "required": [
           "subject",
@@ -31159,6 +31431,35 @@
           },
           "value": {
             "type": "string"
+          }
+        }
+      },
+      "TicketSuggestionResponse": {
+        "required": [
+          "subject",
+          "category",
+          "summary",
+          "partial"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
           }
         }
       },
@@ -31198,6 +31499,40 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TicketUpdateResponse": {
+        "required": [
+          "approvedBy",
+          "approvedAtUtc",
+          "error",
+          "nextAttemptAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextAttemptAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -31938,6 +32273,20 @@
             ]
           },
           "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UpdateTicketRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
             "type": [
               "null",
               "string"
@@ -33107,6 +33456,9 @@
       "name": "Drives"
     },
     {
+      "name": "Tickets"
+    },
+    {
       "name": "App"
     },
     {
@@ -33159,9 +33511,6 @@
     },
     {
       "name": "Integration API"
-    },
-    {
-      "name": "Tickets"
     },
     {
       "name": "AI"
