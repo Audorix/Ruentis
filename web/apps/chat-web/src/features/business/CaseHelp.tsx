@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SupportHelpAvailabilityResponse, SupportHelpKind, SupportHelpResponse } from '../../shared/api/contracts';
+import type { AnswerSource, SupportHelpAvailabilityResponse, SupportHelpKind, SupportHelpResponse } from '../../shared/api/contracts';
 import { getJson, sendJson } from '../../shared/api/httpClient';
 import { useConfirm } from '../../shared/components/ConfirmDialog';
 import { useAuth } from '../auth/AuthContext';
@@ -68,6 +68,25 @@ export function useCaseHelp(conversationId: string): CaseHelp {
   return { offered: !!found?.receiver, answers: !!found?.answers, busy, error, draft, dialog };
 }
 
+/** What an answer from the approved knowledge is based on. */
+export function AnswerSources({ sources }: { sources: AnswerSource[] }) {
+  const { t } = useTranslation();
+  if (sources.length === 0) return null;
+  return (
+    <details className="cx-support-help-sources">
+      <summary>{t('support.help.sources', { count: sources.length })}</summary>
+      <ul>
+        {sources.map((source, index) => (
+          <li key={index}>
+            {source.link ? <a href={source.link} target="_blank" rel="noopener noreferrer">{source.title}</a> : <strong>{source.title}</strong>}
+            <q>{source.quote}</q>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 const target = (kind: SupportHelpKind) => (kind === 'reply' || kind === 'answer' ? 'reply' : 'note');
 
 /** Above the field for replies and notes: what can be written, and the draft until it is used or closed. */
@@ -100,19 +119,7 @@ export function CaseHelpBar({ help, onUse }: { help: CaseHelp; onUse: (target: '
           </p>
           {draft.text && <div className="cx-support-help-text" tabIndex={0}>{draft.text}</div>}
           {draft.missing && <p className="cx-meta mb-1">{t('support.help.missing', { text: draft.missing })}</p>}
-          {!!draft.sources?.length && (
-            <details className="cx-support-help-sources">
-              <summary>{t('support.help.sources', { count: draft.sources.length })}</summary>
-              <ul>
-                {draft.sources.map((source, index) => (
-                  <li key={index}>
-                    {source.link ? <a href={source.link} target="_blank" rel="noopener noreferrer">{source.title}</a> : <strong>{source.title}</strong>}
-                    <q>{source.quote}</q>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <AnswerSources sources={draft.sources ?? []} />
           <div className="cx-support-help-choices">
             {draft.text && (
               <button ref={use} type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { onUse(target(draft.kind), draft.text); setDraft(null); }}>

@@ -266,6 +266,8 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
         return new SupportNoteView(note, author);
     }
 
+    internal Task TellStaffAsync(Conversation conversation, CancellationToken cancellationToken) => NotifyStaffAsync(conversation, cancellationToken);
+
     /// <summary>Support staff and the team members taking part reload; the customer is not told.</summary>
     private async Task NotifyStaffAsync(Conversation conversation, CancellationToken cancellationToken)
     {
@@ -358,7 +360,8 @@ public sealed partial class ConversationService : ISupportRoutingNotifier
 
             if (tracked.Assign(assigneeId))
             {
-                if (assigneeId is not null)
+                // One that only proposes answers to the team can stay.
+                if (assigneeId is not null && tracked.AssistantUserId is not null)
                 {
                     await EndAssistantAsync(tracked, now, cancellationToken).ConfigureAwait(false);
                 }

@@ -578,6 +578,14 @@ internal sealed class EfConversationStore(RuentisDbContext db, TimeProvider time
         }
     }
 
+    public async Task RemoveProposedAnswerAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        if (await db.ProposedAnswers.FirstOrDefaultAsync(a => a.ConversationId == conversationId, cancellationToken).ConfigureAwait(false) is { } answer)
+        {
+            db.ProposedAnswers.Remove(answer);
+        }
+    }
+
     public async Task QueueMessageAlertAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken)
     {
         var newest = await db.ConversationEvents.AsNoTracking()

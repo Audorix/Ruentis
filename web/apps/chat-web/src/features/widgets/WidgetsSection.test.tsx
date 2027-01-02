@@ -243,4 +243,28 @@ describe('WidgetsSection', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(saved.map((s) => s.assistant)).toEqual([{ id: 'notes', name: 'Nora' }, { id: '' }]);
   });
+
+  it("lets the organization's AI assistant ask its questions (Phase 101)", async () => {
+    const saved: Record<string, unknown>[] = [];
+    mockFetch({
+      'GET /api/v1/auth/csrf': () => json(200, { token: 't', headerName: 'X-CSRF-TOKEN' }),
+      [`GET /api/v1/organizations/${org}/widgets`]: () => json(200, [widget]),
+      [`GET /api/v1/organizations/${org}/widgets/assistants`]: () => json(200, [{ id: 'ruentis:agent', name: 'Nora', description: '', questions: ['What is your order number?'] }]),
+      [`PUT /api/v1/organizations/${org}/widgets/w-1`]: (init) => {
+        saved.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return json(200, { ...widget, assistant: { id: 'ruentis:agent', name: 'Nora', ready: true } });
+      },
+    });
+    const user = userEvent.setup();
+    render(<WidgetsSection organizationId={org} members={[ana]} />);
+    await user.click(await screen.findByRole('button', { name: 'Configure' }));
+    await user.selectOptions(await screen.findByLabelText('Who answers first'), 'AI assistant, checked by your team');
+    expect(screen.getByLabelText('Name of the assistant for visitors')).toHaveValue('Nora');
+    const questions = screen.getByLabelText('What it asks, one question in each line');
+    expect(questions).toHaveValue('What is your order number?');
+    await user.type(questions, '{Enter}Since when?');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(saved[0]?.assistant).toEqual({ id: 'ruentis:agent', name: 'Nora', questions: ['What is your order number?', 'Since when?'] });
+  });
 });

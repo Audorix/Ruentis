@@ -88,10 +88,11 @@ public sealed class Bot
     public static Bot Create(Guid id, Guid organizationId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc) =>
         new(id, organizationId, userId, IntegrationName.Check(name, NameMaxLength), createdByUserId, nowUtc.UtcTicks);
 
-    public static Bot CreateAssistant(Guid id, Guid organizationId, Guid widgetId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc)
+    public static Bot CreateAssistant(Guid id, Guid organizationId, Guid widgetId, Guid userId, string? name, Guid createdByUserId, DateTimeOffset nowUtc, bool ai = false)
     {
         var bot = Create(id, organizationId, userId, name, createdByUserId, nowUtc);
         bot.WidgetId = widgetId;
+        bot.IsAi = ai;
         return bot;
     }
 

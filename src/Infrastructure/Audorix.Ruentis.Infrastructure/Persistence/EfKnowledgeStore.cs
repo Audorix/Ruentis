@@ -20,14 +20,15 @@ internal sealed class EfKnowledgeStore(RuentisDbContext db) : IKnowledgeStore
     public async Task<long> MeasureApprovedAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await db.KnowledgeSources.Where(s => s.OrganizationId == organizationId).SumAsync(s => (long)s.Text.Length, cancellationToken).ConfigureAwait(false);
 
-    public Task EraseTestAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken)
+    public async Task EraseAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken)
     {
         var id = sourceId.ToString();
-        return db.KnowledgeTestResults.Where(r => r.SourceIds.Contains(id) && db.KnowledgeTestRuns.Any(run => run.Id == r.RunId && run.OrganizationId == organizationId))
+        await db.ProposedAnswers.Where(a => a.SourceIds.Contains(id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await db.KnowledgeTestResults.Where(r => r.SourceIds.Contains(id) && db.KnowledgeTestRuns.Any(run => run.Id == r.RunId && run.OrganizationId == organizationId))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(r => r.Answer, (string?)null)
                 .SetProperty(r => r.Reason, (string?)null)
-                .SetProperty(r => r.Erased, true), cancellationToken);
+                .SetProperty(r => r.Erased, true), cancellationToken).ConfigureAwait(false);
     }
 
     public Task<int> CountAsync(Guid organizationId, CancellationToken cancellationToken) =>

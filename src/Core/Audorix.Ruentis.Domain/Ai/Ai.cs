@@ -95,7 +95,12 @@ public sealed class AiSetting
     /// <summary>For assistants: people in support may have the topics of many cases at once found (Phase 100).</summary>
     public bool SupportReports { get; private set; }
 
+    /// <summary>Phase 101: for <see cref="AiCapability.Assistants"/>: the organization's AI assistant may work in its website chats.</summary>
+    public bool WebsiteAgent { get; private set; }
+
     public void AllowSupportReports(bool allowed) => SupportReports = allowed;
+
+    public void AllowWebsiteAgent(bool allowed) => WebsiteAgent = allowed;
 
     /// <summary>Why the last request failed. Changed only in the database.</summary>
     public string? ErrorCode { get; private set; }

@@ -992,7 +992,8 @@
         "organization_bot_withdrawn": "Bot withdrawn",
         "organization_knowledge_added": "Approved knowledge added",
         "organization_knowledge_changed": "Approved knowledge changed",
-        "organization_knowledge_withdrawn": "Approved knowledge withdrawn"
+        "organization_knowledge_withdrawn": "Approved knowledge withdrawn",
+        "support_answer_approved": "Proposed answer released"
       }
     },
     "searchIndex": {

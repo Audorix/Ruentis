@@ -77,6 +77,13 @@
       "widget_test_ended": "Acest test s-a încheiat. Începeți altul din setările chatului.",
       "widget_portal_identified_only": "Conectați-vă pe site pentru a vedea conversațiile anterioare.",
       "widget_case_not_resumable": "Această conversație a fost rezolvată de prea mult timp pentru a fi continuată. Începeți una nouă."
+    },
+    "agent": {
+      "subtitle": "Asistent AI",
+      "first": "Mai întâi, un asistent AI vă pune câteva întrebări. Echipa noastră îi verifică răspunsurile înainte să le primiți. Puteți cere oricând să vorbiți cu o persoană.",
+      "asks": "Un asistent AI vă pune câteva întrebări pentru echipa noastră.",
+      "proposes": "Echipa noastră a primit mesajul dumneavoastră. Un asistent AI ajută la răspuns; o persoană verifică mai întâi fiecare răspuns.",
+      "author": "{{name}} · asistent AI"
     }
   },
   "format": {

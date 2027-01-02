@@ -4907,6 +4907,14 @@ button.cx-person:hover .cx-person-name {
   padding-top: 0.5rem;
 }
 
+/* Phase 101: an answer that waits, at the end of the conversation it would continue */
+.cx-support-proposal {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed var(--cx-border);
+  border-radius: var(--cx-radius);
+}
+
 .cx-support-help-choices {
   display: flex;
   flex-wrap: wrap;

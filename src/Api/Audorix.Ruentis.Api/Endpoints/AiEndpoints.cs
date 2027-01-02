@@ -87,6 +87,12 @@ internal static class AiEndpoints
             await service.SetSupportReportsAsync(userId, organizationId, request.Allowed, ct);
             return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
         }).WithSummary("Lets people in support have the topics of the cases they see found, or not (owners). Off at first: each report sends the beginning of up to 500 cases.");
+        assistants.MapPut("/website-agent", async (Guid organizationId, SetWebsiteAgentRequest request, HttpContext http, AiService service, ModuleCatalog modules, CancellationToken ct) =>
+        {
+            var userId = http.User.RequireUserId();
+            await service.SetWebsiteAgentAsync(userId, organizationId, request.Allowed, ct);
+            return TypedResults.Ok(ToResponse(await service.GetAsync(userId, organizationId, AiCapability.Assistants, ct), modules));
+        }).WithSummary("Lets the organization's AI assistant work in the website chats it is chosen for, or not (owners). Off at first: what visitors write there goes to the provider.");
         MapCapability(assistants,
             AiCapability.Assistants, "assistants", "a short answer of a fixed form");
         MapCapability(v1.MapGroup("/organizations/{organizationId:guid}/ai/embeddings").RequireAuthorization().WithTags("AI"),
@@ -135,6 +141,25 @@ internal static class AiEndpoints
             return TypedResults.Ok(new SupportHelpResponse(draft.Text, draft.Partial,
                 draft.Answer?.Sources.Select(s => new AnswerSourceResponse(KnowledgeSetup.Name(s.Kind), s.Title, s.Link, s.Quote)).ToList(), draft.Answer?.Missing));
         }).WithSummary("Drafts a summary, a reply, a handoff note or an answer from the approved knowledge. Takes up to a minute. The text is only returned: it is not saved, and the customer gets nothing. Internal notes are not used for a reply or an answer.");
+
+        // Phase 101: what the AI assistant of a website chat proposes. Only these addresses let it say something an AI wrote.
+        var proposal = v1.MapGroup("/support/conversations/{conversationId:guid}/proposal").RequireAuthorization().WithTags("Support");
+        proposal.MapGet("", async (Guid conversationId, HttpContext http, WebsiteAgentService service, CancellationToken ct) =>
+        {
+            var view = await service.GetAsync(http.User.RequireUserId(), conversationId, ct);
+            return TypedResults.Ok(new ProposedAnswersResponse(view.Proposes, view.Answer is not { } a ? null : new ProposedAnswerResponse(a.Id, a.Text, a.Missing,
+                view.Sources.Select(s => new AnswerSourceResponse(KnowledgeSetup.Name(s.Kind), s.Title, s.Link, s.Quote)).ToList(), new DateTimeOffset(a.CreatedAtTicks, TimeSpan.Zero))));
+        }).WithSummary("The answer the AI assistant proposes to the visitor's last message, if there is one. The visitor does not see it.");
+        proposal.MapPost("/{answerId:guid}/approve", async (Guid conversationId, Guid answerId, ApproveAnswerRequest request, HttpContext http, WebsiteAgentService service, CancellationToken ct) =>
+        {
+            await service.ApproveAsync(http.User.RequireUserId(), conversationId, answerId, request.Text, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Releases the answer: the assistant sends it to the visitor, labelled as AI. With text, in the caller's words.");
+        proposal.MapDelete("/{answerId:guid}", async (Guid conversationId, Guid answerId, HttpContext http, WebsiteAgentService service, CancellationToken ct) =>
+        {
+            await service.DismissAsync(http.User.RequireUserId(), conversationId, answerId, ct);
+            return TypedResults.NoContent();
+        }).WithSummary("Throws the proposed answer away. The assistant goes on with the visitor's next message.");
 
         // Phase 95: notes of a recorded meeting.
         var notes = v1.MapGroup("/attachments/{attachmentId:guid}/notes").RequireAuthorization().WithTags("Attachments");
@@ -273,7 +298,7 @@ internal static class AiEndpoints
         return new AiCapabilityResponse(view.Capability.ToString().ToLowerInvariant(), setting is null ? "off" : own ? "own" : "shared", view.CanChange, setting?.Provider, setting?.Endpoint, setting?.Model,
             setting?.ProtectedKey is not null, speech ? null : setting?.MonthlyTokenLimit, receiver, ToReceiver(view.Shared),
             setting?.Source == AiSource.Shared && view.Shared is null ? "ai_not_offered" : setting?.ErrorCode, usage, setting?.SupportCases == true,
-            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true, setting?.SupportReports == true);
+            speech ? setting?.MonthlyTokenLimit / 60 : null, setting?.VoiceNotes == true, usedBy is { Count: > 0 } ? usedBy : null, setting?.Recordings == true, setting?.MeetingNotes == true, setting?.SupportHelp == true, setting?.SupportReports == true, setting?.WebsiteAgent == true);
     }
 
     internal static AiReceiverResponse? ToReceiver(AiTextProvider? provider) =>

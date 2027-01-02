@@ -310,6 +310,15 @@ public sealed class Conversation
     /// <summary>When the assistant handed over to people; from then on the visitor waits for them.</summary>
     public DateTimeOffset? AssistantEndedAtUtc { get; private set; }
 
+    /// <summary>
+    /// Phase 101: the AI assistant that asks or proposes under supervision. After it handed over it still takes part, but only
+    /// says what somebody of the team released.
+    /// </summary>
+    public Guid? SupervisedAssistantId { get; private set; }
+
+    /// <summary>People have the case, and the assistant proposes answers to them.</summary>
+    public bool AssistantProposes => SupervisedAssistantId is not null && AssistantUserId is null;
+
     /// <summary>Since when the team has been expected to answer.</summary>
     public DateTimeOffset TeamExpectedSinceUtc => AssistantEndedAtUtc ?? CreatedAtUtc;
 
@@ -317,21 +326,40 @@ public sealed class Conversation
     public bool WaitsForAgent => SupportStatus == Domain.Conversations.SupportStatus.Open && AssignedToUserId is null && AssistantUserId is null;
 
     /// <summary>A new website conversation begins with the assistant.</summary>
-    public void BeginWithAssistant(Guid assistantUserId)
+    /// <param name="supervised">A person releases what it writes (Phase 101).</param>
+    public void BeginWithAssistant(Guid assistantUserId, bool supervised = false)
     {
         RequireWebsite();
         AssistantUserId = Require.Id(assistantUserId);
+        SupervisedAssistantId = supervised ? assistantUserId : null;
     }
 
-    /// <summary>For good: the assistant does not come back into this conversation. True when there was one.</summary>
-    public bool EndAssistant(DateTimeOffset nowUtc)
+    /// <summary>People have the case from now on; a supervised assistant goes on proposing. False when it does not answer now.</summary>
+    public bool LetAssistantPropose(DateTimeOffset nowUtc)
     {
-        if (AssistantUserId is null)
+        if (AssistantUserId is null || SupervisedAssistantId is null)
         {
             return false;
         }
 
         (AssistantUserId, AssistantEndedAtUtc) = (null, Require.Utc(nowUtc));
+        return true;
+    }
+
+    /// <summary>For good: the assistant does not come back into this conversation. True when there was one.</summary>
+    public bool EndAssistant(DateTimeOffset nowUtc)
+    {
+        if (AssistantUserId is null && SupervisedAssistantId is null)
+        {
+            return false;
+        }
+
+        if (AssistantUserId is not null)
+        {
+            AssistantEndedAtUtc = Require.Utc(nowUtc);
+        }
+
+        (AssistantUserId, SupervisedAssistantId) = (null, null);
         return true;
     }
 

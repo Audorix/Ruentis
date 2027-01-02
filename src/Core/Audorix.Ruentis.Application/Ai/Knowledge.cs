@@ -46,8 +46,8 @@ public interface IKnowledgeStore
     /// <summary>The characters of all texts that answers may use now.</summary>
     Task<long> MeasureApprovedAsync(Guid organizationId, CancellationToken cancellationToken);
 
-    /// <summary>Answers of earlier test runs that name this source (Phase 99).</summary>
-    Task EraseTestAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken);
+    /// <summary>Answers of earlier test runs that name this source (Phase 99), and those that wait for a person in the team (Phase 101).</summary>
+    Task EraseAnswersAsync(Guid organizationId, Guid sourceId, CancellationToken cancellationToken);
 
     Task<int> CountAsync(Guid organizationId, CancellationToken cancellationToken);
 
@@ -191,7 +191,7 @@ public sealed class KnowledgeService(
         store.Remove(source);
         if (await store.TrySaveChangesAsync(cancellationToken).ConfigureAwait(false)) // Otherwise somebody else just did it.
         {
-            await store.EraseTestAnswersAsync(organizationId, id, cancellationToken).ConfigureAwait(false);
+            await store.EraseAnswersAsync(organizationId, id, cancellationToken).ConfigureAwait(false);
             await RecordAsync(AuditActions.KnowledgeWithdrawn, userId, source, cancellationToken).ConfigureAwait(false);
         }
     }

@@ -12,7 +12,7 @@ namespace Audorix.Ruentis.Application.Conversations;
 /// <summary>Phase 60: one of a visitor's cases with its first message (the visitor's question).</summary>
 public sealed record VisitorCaseSummary(Conversation Conversation, string? FirstMessage);
 
-public sealed record VisitorCaseView(long? CaseNumber, SupportStatus Status, UserSummary? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false);
+public sealed record VisitorCaseView(long? CaseNumber, SupportStatus Status, UserSummary? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false, bool AssistantSupervised = false);
 
 public sealed partial class ConversationService
 {
@@ -33,7 +33,7 @@ public sealed partial class ConversationService
             ? (await directory.GetSummariesAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id)
             : null;
         return new VisitorCaseView(conversation.CaseNumber, conversation.SupportStatus ?? SupportStatus.Open, assignee, position, conversation.ReplyEmail,
-            conversation.AssistantUserId is not null);
+            conversation.AssistantUserId is not null, conversation.SupervisedAssistantId is not null);
     }
 
     /// <summary>The visitor leaves (or, with null, removes) an address to be answered at; support staff are told.</summary>

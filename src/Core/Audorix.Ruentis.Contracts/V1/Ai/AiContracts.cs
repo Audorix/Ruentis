@@ -20,6 +20,7 @@ namespace Audorix.Ruentis.Contracts.V1.Ai;
 /// <param name="MeetingNotes">For <c>assistants</c>: people may have meeting notes written from a transcript (Phase 95).</param>
 /// <param name="SupportHelp">For <c>assistants</c>: people who answer support cases may have texts drafted (Phase 97).</param>
 /// <param name="SupportReports">For <c>assistants</c>: people in support may have the topics of their cases found (Phase 100).</param>
+/// <param name="WebsiteAgent">For <c>assistants</c>: the organization's AI assistant may work in its website chats (Phase 101).</param>
 public sealed record AiCapabilityResponse(
     string Capability,
     string Source,
@@ -40,7 +41,8 @@ public sealed record AiCapabilityResponse(
     bool Recordings = false,
     bool MeetingNotes = false,
     bool SupportHelp = false,
-    bool SupportReports = false);
+    bool SupportReports = false,
+    bool WebsiteAgent = false);
 
 /// <param name="Name">Of the module.</param>
 /// <param name="Purpose">What it uses AI for, in the language of the request.</param>

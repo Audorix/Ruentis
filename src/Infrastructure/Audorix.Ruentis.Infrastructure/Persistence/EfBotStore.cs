@@ -20,8 +20,8 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
     public Task<Bot?> FindByUserAsync(Guid botUserId, CancellationToken cancellationToken) =>
         db.Bots.AsNoTracking().FirstOrDefaultAsync(b => b.UserId == botUserId, cancellationToken);
 
-    public Task<Bot?> FindAssistantAsync(Guid widgetId, string name, CancellationToken cancellationToken) =>
-        db.Bots.AsNoTracking().FirstOrDefaultAsync(b => b.WidgetId == widgetId && b.Name == name, cancellationToken);
+    public Task<Bot?> FindAssistantAsync(Guid widgetId, string name, bool ai, CancellationToken cancellationToken) =>
+        db.Bots.AsNoTracking().FirstOrDefaultAsync(b => b.WidgetId == widgetId && b.Name == name && b.IsAi == ai, cancellationToken);
 
     public Task<bool> MayUseAsync(Guid botUserId, Guid conversationId, CancellationToken cancellationToken) =>
         Usable(botUserId).AnyAsync(u => u.Conversation.Id == conversationId, cancellationToken);
@@ -153,7 +153,7 @@ internal sealed class EfBotStore(RuentisDbContext db) : IBotStore
         join c in db.Conversations.AsNoTracking() on p.ConversationId equals c.Id
         where c.OrganizationId == b.OrganizationId
             && (((c.Type == ConversationType.Group || c.Type == ConversationType.Channel) && Allowed().Any(a => a.BotId == b.Id && a.ConversationId == c.Id)) || (c.Type == ConversationType.Direct && b.DirectChats)
-                || (c.Type == ConversationType.Website && c.AssistantUserId == b.UserId))
+                || (c.Type == ConversationType.Website && (c.AssistantUserId == b.UserId || c.SupervisedAssistantId == b.UserId)))
         select new UsableConversation { Participant = p, Conversation = c };
 
     /// <summary>Groups and channels where a bot may be: an AI assistant only where administrators chose, others everywhere in their organization.</summary>
@@ -198,7 +198,7 @@ internal sealed class BotConfiguration : IEntityTypeConfiguration<Bot>
         builder.Property(b => b.KeyEnding).HasMaxLength(8);
         builder.HasIndex(b => b.KeyHash).IsUnique();
         builder.HasIndex(b => b.UserId).IsUnique();
-        builder.HasIndex(b => new { b.WidgetId, b.Name }).IsUnique();
+        builder.HasIndex(b => new { b.WidgetId, b.Name, b.IsAi }).IsUnique();
         builder.HasIndex(b => b.OrganizationId);
         builder.HasOne<Organization>().WithMany().HasForeignKey(b => b.OrganizationId).OnDelete(DeleteBehavior.Cascade);
     }

@@ -1697,3 +1697,26 @@ See the [Phase 99 record](releases/phase-99-answers-with-sources.md).
 **Consequences:** Every report costs again, also for cases that were sorted before. The numbers of an old report can become smaller.
 
 See the [Phase 100 record](releases/phase-100-support-insights.md).
+
+## ADR-092: Nothing an AI wrote reaches a visitor unchecked
+
+**Context:** An AI assistant shall receive visitors of a website chat, while a person remains responsible for every answer (Phase 101).
+
+**Decision:**
+
+- *Questions are written by people.* While the assistant collects details, the AI only says which of the organization's questions are still open and
+  whether the visitor wants a person. The server sends the next question word for word. So the assistant answers at once, and still says nothing
+  that nobody has read.
+- *Answers wait.* They are not messages but a record of their own, which the visitor's side of the API does not know. Only a person in
+  support can make a message of one. The assistant sends it, labelled as AI, because that is who wrote it; the audit log says who released it.
+- *One proposal for each case.* It answers the visitor's last message. An older one would be wrong in the conversation as it is now.
+- *The case belongs to people after the questions.* It is in the queue like any other, with its response time running. The assistant
+  has no say in when a person is needed.
+- *Writing by hand ends it.* Two voices in one conversation confuse the visitor.
+- *Built on the website assistants of modules ([Phase 176](releases/phase-176-website-assistants.md)).* The same turns, hand-over and failure handling. Its id has a colon, which a module's id cannot have.
+- *A permission of its own.* Everything a visitor writes is sent without anybody asking for it.
+
+**Consequences:** Visitors wait for a person after the questions, also when the knowledge has the answer. Answers without a person would be a different
+decision, and are not possible with these settings.
+
+See the [Phase 101 record](releases/phase-101-website-agent.md).

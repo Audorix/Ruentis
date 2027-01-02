@@ -1203,6 +1203,8 @@ export interface WidgetAssistantOption {
   id: string;
   name: string;
   description: string;
+  /** What the organization's own AI assistant asks (Phase 101); null for assistants of modules. */
+  questions?: string[] | null;
 }
 
 /** Phase 57, install check: reported by the visitor's browser when the chat loads; refreshed every few minutes. */
@@ -1272,6 +1274,8 @@ export interface WidgetConfigResponse {
   opensAtUtc?: string | null;
   /** Phase 176: an assistant with this name answers first, not a person. */
   assistantName?: string | null;
+  /** Phase 101: it is an AI, and a person checks its answers. */
+  assistantSupervised?: boolean;
 }
 
 /** Phase 60: one of a signed-in visitor's cases (customer portal). */
@@ -1300,6 +1304,8 @@ export interface VisitorCaseResponse {
   replyEmail: string | null;
   /** Phase 176: an assistant answers now, not a person. */
   assistantAnswers?: boolean;
+  /** Phase 101: an AI assistant takes part; a person checks its answers. */
+  assistantSupervised?: boolean;
 }
 
 export interface VisitorSessionResponse {
@@ -1476,6 +1482,8 @@ export interface SupportConversationResponse {
   firstResponseDueAtUtc?: string | null;
   /** Phase 176: an assistant answers now; it stops when somebody of the team writes or takes the case. */
   assistantAnswers?: boolean;
+  /** Phase 101: people have the case, and an AI assistant proposes answers to them. */
+  assistantProposes?: boolean;
   /** Phase 61: the case started with an email. */
   viaEmail?: boolean;
 }
@@ -1568,6 +1576,23 @@ export interface AiCapabilityResponse {
   supportHelp?: boolean;
   /** For `assistants`: people in support may have the topics of their cases found (Phase 100). */
   supportReports?: boolean;
+  /** For `assistants`: the organization's AI assistant may work in its website chats (Phase 101). */
+  websiteAgent?: boolean;
+}
+
+/** Phase 101: the answer the AI assistant of a website chat proposes to the team. */
+export interface ProposedAnswers {
+  proposes: boolean;
+  answer: ProposedAnswer | null;
+}
+
+export interface ProposedAnswer {
+  id: string;
+  /** Null: the approved knowledge has no answer. */
+  text: string | null;
+  missing: string | null;
+  sources: AnswerSource[];
+  createdAtUtc: string;
 }
 
 /** Phase 100: topics and trends of support cases, only from cases this person may see. */

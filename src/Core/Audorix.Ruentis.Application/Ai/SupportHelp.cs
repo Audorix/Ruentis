@@ -112,6 +112,19 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
 
         // A reply goes to the customer. What the team wrote only for itself must not find its way into it.
         var notes = kind == SupportHelpKind.Reply ? [] : await ReadNotesAsync(userId, conversationId, cancellationToken).ConfigureAwait(false);
+        return new SupportHelpText(await WriteAsync(supportCase, kind, language, messages, partial, notes, Patience, cancellationToken).ConfigureAwait(false), partial);
+    }
+
+    /// <summary>For the AI assistant of a website chat, when it hands over (Phase 101).</summary>
+    internal async Task<string> SummarizeAsync(Conversation supportCase, string? language, TimeSpan patience, CancellationToken cancellationToken)
+    {
+        var (messages, partial) = await ReadMessagesAsync(supportCase, cancellationToken).ConfigureAwait(false);
+        return await WriteAsync(supportCase, SupportHelpKind.Summary, language, messages, partial, [], patience, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<string> WriteAsync(
+        Conversation supportCase, SupportHelpKind kind, string? language, IReadOnlyList<string> messages, bool partial, IReadOnlyList<string> notes, TimeSpan patience, CancellationToken cancellationToken)
+    {
         var text = new StringBuilder();
         text.Append(JsonSerializer.Serialize(new
         {
@@ -135,16 +148,16 @@ public sealed class SupportHelpService(AiService ai, ConversationService convers
             instructions += $"\n- Write in this language: {CultureInfo.GetCultureInfo(TranslationLanguages.Find(language) ?? "en").EnglishName}.";
         }
 
-        var reply = await ai.AskAsync(organizationId, new AiConversation(instructions, [AiMessage.User(text.ToString())], [], Form), Patience, cancellationToken).ConfigureAwait(false);
+        var reply = await ai.AskAsync(supportCase.OrganizationId!.Value, new AiConversation(instructions, [AiMessage.User(text.ToString())], [], Form), patience, cancellationToken).ConfigureAwait(false);
         var draft = (reply.Answer is { } answer ? answer.GetProperty("text").GetString() : null)?.Replace("\r\n", "\n", StringComparison.Ordinal);
         draft = new string((draft ?? string.Empty).Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray()).Trim();
         return draft.Length == 0
             ? throw new DependencyUnavailableException("ai_response_invalid")
-            : new SupportHelpText(draft.Length > MaxTextLength ? draft[..MaxTextLength].TrimEnd() : draft, partial);
+            : draft.Length > MaxTextLength ? draft[..MaxTextLength].TrimEnd() : draft;
     }
 
     /// <summary>The newest messages that fit, oldest first, each on a line of its own, so that nobody can write one in somebody else's name.</summary>
-    private async Task<(IReadOnlyList<string> Lines, bool Partial)> ReadMessagesAsync(Conversation supportCase, CancellationToken cancellationToken)
+    internal async Task<(IReadOnlyList<string> Lines, bool Partial)> ReadMessagesAsync(Conversation supportCase, CancellationToken cancellationToken)
     {
         var lines = new List<string>();
         var length = 0;

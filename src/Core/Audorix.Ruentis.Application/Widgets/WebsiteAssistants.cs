@@ -53,7 +53,7 @@ public interface IAssistantTurnStore
 /// </summary>
 public sealed class WebsiteAssistantService(
     IConversationStore store, IWidgetStore widgets, IVisitorAccounts accounts, IWebsiteAssistants assistants, ConversationService conversations, MessagingService messaging,
-    IRealtimePublisher publisher, IOptionsSnapshot<WidgetSettings> settings, IOptionsSnapshot<MessagingSettings> messages, TimeProvider time)
+    Ai.WebsiteAgentService agent, IRealtimePublisher publisher, IOptionsSnapshot<WidgetSettings> settings, IOptionsSnapshot<MessagingSettings> messages, TimeProvider time)
 {
     /// <summary>So much of the conversation an assistant gets, newest messages last.</summary>
     public const int MaxMessages = 30;
@@ -65,7 +65,30 @@ public sealed class WebsiteAssistantService(
     {
         ArgumentNullException.ThrowIfNull(turn);
         if (await store.FindAsync(turn.ConversationId, cancellationToken).ConfigureAwait(false) is not
-            { AssistantUserId: { } assistant, OrganizationId: { } organizationId, WidgetId: { } widgetId } conversation)
+            { OrganizationId: { } organizationId, WidgetId: { } widgetId } conversation)
+        {
+            return;
+        }
+
+        // Phase 101: the organization's own AI assistant.
+        if (conversation.SupervisedAssistantId is { } supervised)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var typing = conversation.AssistantUserId is null ? Task.CompletedTask : ShowTypingAsync(conversation.Id, supervised, limit.Token);
+            try
+            {
+                await agent.RunAsync(conversation, turn, limit.CancelAsync, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await limit.CancelAsync().ConfigureAwait(false);
+                await typing.ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        if (conversation.AssistantUserId is not { } assistant)
         {
             return; // People answer already.
         }

@@ -9235,6 +9235,47 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/ai/assistants/website-agent": {
+      "put": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Lets the organization's AI assistant work in the website chats it is chosen for, or not (owners). Off at first: what visitors write there goes to the provider.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWebsiteAgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/ai/assistants": {
       "get": {
         "tags": [
@@ -9656,6 +9697,113 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/proposal": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "The answer the AI assistant proposes to the visitor's last message, if there is one. The visitor does not see it.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposedAnswersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/proposal/{answerId}/approve": {
+      "post": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Releases the answer: the assistant sends it to the visitor, labelled as AI. With text, in the caller's words.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "answerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/support/conversations/{conversationId}/proposal/{answerId}": {
+      "delete": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Throws the proposed answer away. The assistant goes on with the visitor's next message.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "answerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -16258,7 +16406,7 @@
         "tags": [
           "Widgets"
         ],
-        "summary": "Assistants that optional modules of this server bring for the website chat (Phase 176). Empty without such a module.",
+        "summary": "Assistants for the website chat: the organization's own AI assistant when an owner allowed it (Phase 101), and those that optional modules of this server bring (Phase 176).",
         "parameters": [
           {
             "name": "organizationId",
@@ -19268,6 +19416,10 @@
           "supportReports": {
             "type": "boolean",
             "default": false
+          },
+          "websiteAgent": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -19868,6 +20020,20 @@
           },
           "stack": {
             "type": "string"
+          }
+        }
+      },
+      "ApproveAnswerRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26727,6 +26893,66 @@
           }
         }
       },
+      "ProposedAnswerResponse": {
+        "required": [
+          "id",
+          "text",
+          "missing",
+          "sources",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missing": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnswerSourceResponse"
+            }
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProposedAnswersResponse": {
+        "required": [
+          "proposes",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "proposes": {
+            "type": "boolean"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedAnswerResponse"
+              }
+            ]
+          }
+        }
+      },
       "ProtectionItemResponse": {
         "required": [
           "area",
@@ -29419,6 +29645,17 @@
           }
         }
       },
+      "SetWebsiteAgentRequest": {
+        "required": [
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
       "SharedFileResponse": {
         "required": [
           "file",
@@ -29953,6 +30190,10 @@
             "default": false
           },
           "assistantAnswers": {
+            "type": "boolean",
+            "default": false
+          },
+          "assistantProposes": {
             "type": "boolean",
             "default": false
           }
@@ -31947,6 +32188,10 @@
           "assistantAnswers": {
             "type": "boolean",
             "default": false
+          },
+          "assistantSupervised": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -32400,6 +32645,15 @@
           },
           "description": {
             "type": "string"
+          },
+          "questions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -32421,6 +32675,15 @@
               "null",
               "string"
             ]
+          },
+          "questions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -32578,6 +32841,10 @@
               "null",
               "string"
             ]
+          },
+          "assistantSupervised": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

@@ -160,7 +160,7 @@ public sealed partial class MessagingService(
         Guid userId, Guid conversationId, string? clientMessageId, string? body, Guid? replyToId, CancellationToken cancellationToken,
         IReadOnlyList<Guid>? attachmentIds = null, Guid? threadRootId = null, bool alsoInConversation = false, IReadOnlyList<Guid>? mentionUserIds = null,
         Guid? forwardedFromUserId = null, IReadOnlyList<Drives.DocumentReference>? documents = null, IReadOnlyList<LinkedDocument>? copiedDocuments = null,
-        TranslatedReply? translated = null)
+        TranslatedReply? translated = null, bool approved = false)
     {
         var options = settings.Value;
         var linked = copiedDocuments;
@@ -240,12 +240,14 @@ public sealed partial class MessagingService(
                 }
 
                 mentions = await ResolveMentionsAsync(conversation, me, entry, mentionUserIds, cancellationToken).ConfigureAwait(false);
-                if (!me.IsVisitor && !me.IsBot)
+                // Phase 101: what a person released counts as the team's reply, although the assistant says it.
+                var fromTeam = !me.IsVisitor && (!me.IsBot || approved);
+                if (fromTeam)
                 {
                     // Phase 59: the team's first reply to a website case (saved with the message).
                     conversation.RecordFirstResponse(now);
                 }
-                else if (me.IsVisitor && conversation.AssistantUserId is not null)
+                else if (me.IsVisitor && (conversation.AssistantUserId ?? conversation.SupervisedAssistantId) is not null)
                 {
                     await store.QueueAssistantTurnAsync(conversationId, entry.Sequence, cancellationToken).ConfigureAwait(false);
                 }
@@ -267,7 +269,7 @@ public sealed partial class MessagingService(
                 outbox = OutboxMessage.Create(Guid.CreateVersion7(now), entry, OutboxMessage.MessageCreated, now, options.OutboxRetryDelay);
                 store.Add(entry);
                 store.Add(outbox);
-                if (conversation.Type == ConversationType.Website && !me.IsVisitor && !me.IsBot && conversation.ReplyEmail is not null && root is null)
+                if (conversation.Type == ConversationType.Website && fromTeam && conversation.ReplyEmail is not null && root is null)
                 {
                     // Phase 61: the reply is emailed too (if the widget has a support address; checked when sending).
                     store.Add(SupportEmailOutbox.Create(Guid.CreateVersion7(now), entry, now));

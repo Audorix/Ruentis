@@ -111,7 +111,8 @@ public sealed record SupportConversationResponse(
     DateTimeOffset? FirstResponseAtUtc = null,
     DateTimeOffset? FirstResponseDueAtUtc = null,
     bool ViaEmail = false,
-    bool AssistantAnswers = false);
+    bool AssistantAnswers = false,
+    bool AssistantProposes = false);
 
 /// <summary>
 /// Phase 176: what the website says about the customer of a case. Only with <paramref name="Verified"/>

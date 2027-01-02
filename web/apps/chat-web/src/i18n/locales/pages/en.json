@@ -963,7 +963,15 @@
       "openCaseNoNumber": "Open it in the support inbox"
     },
     "inboundEmail": "Support email address (optional)",
-    "inboundEmailHint": "Emails to this address become cases of this chat, and replies to customers who left an email address are emailed with it as the reply address. Your email provider must forward incoming mail to this installation; see the email pilot guide."
+    "inboundEmailHint": "Emails to this address become cases of this chat, and replies to customers who left an email address are emailed with it as the reply address. Your email provider must forward incoming mail to this installation; see the email pilot guide.",
+    "agent": {
+      "option": "AI assistant, checked by your team",
+      "missing": "AI assistant, checked by your team (off now)",
+      "hint": "It asks your questions, then your team gets the case with a summary. It proposes answers from your approved knowledge; the visitor gets one only after somebody of your team has released it. Visitors see that it is an AI and can ask for a person.",
+      "notReady": "An owner switched it off under Settings, AI assistants. Until it is on again, people answer.",
+      "questions": "What it asks, one question in each line",
+      "questionsHint": "Up to {{count}} questions, asked word for word in this order. What the visitor said already is not asked again. Name and questions are the same in all your website chats."
+    }
   },
   "embed": {
     "assistant": {
@@ -1042,7 +1050,14 @@
       "widget_portal_identified_only": "Sign in to the website to see your earlier conversations.",
       "widget_case_not_resumable": "This conversation was resolved too long ago to continue. Start a new one."
     },
-    "translated": "This answer was translated."
+    "translated": "This answer was translated.",
+    "agent": {
+      "subtitle": "AI assistant",
+      "first": "An AI assistant asks you a few questions first. Our team checks its answers before you get them. You can ask for a person at any time.",
+      "asks": "An AI assistant is asking you a few questions for our team.",
+      "proposes": "Our team has your message. An AI assistant helps to answer; a person checks every answer first.",
+      "author": "{{name}} · AI assistant"
+    }
   },
   "channels": {
     "title": "Channels",
@@ -1443,6 +1458,16 @@
       "tagged_one": "Tag added to {{count}} case.",
       "tagged_other": "Tag added to {{count}} cases.",
       "kept": "Only you see this report. It is deleted after 30 days."
+    },
+    "proposal": {
+      "hint": "The AI assistant proposes answers here. The customer gets one only when you release it. When you write to the customer yourself, it stops.",
+      "title": "Proposed answer",
+      "check": "Written by AI. Read it before you send it.",
+      "none": "The assistant found no answer in the approved knowledge.",
+      "text": "Answer to the customer",
+      "send": "Send as the assistant",
+      "discard": "Discard",
+      "waiting": "Sending…"
     }
   },
   "business": {
@@ -2484,6 +2509,16 @@
       "off": "Stop finding topics",
       "confirmTitle": "Allow finding the topics of support cases?",
       "confirmText": "Each time somebody asks, the beginning of up to 500 cases is sent to the provider: what the customers wrote first, with subject and tags, without internal notes. It can contain personal data of your customers: check whether you have to tell them."
+    },
+    "websiteAgent": {
+      "title": "AI assistant in website chats",
+      "hint": "One assistant for your website chats. It asks visitors the questions you wrote, hands the case to your team with a summary, and then proposes answers from your approved knowledge. A person checks every answer before the visitor gets it. Choose it for each website chat under Website chat, Configure.",
+      "isOn": "On: the assistant works in the website chats it was chosen for.",
+      "isOff": "Off: people answer in the website chats.",
+      "on": "Allow the assistant",
+      "off": "Switch the assistant off",
+      "confirmTitle": "Allow the AI assistant in website chats?",
+      "confirmText": "What visitors write in these chats goes to the provider while they wait, without anybody asking for it. It can contain personal data: check whether you have to tell them. Visitors see that it is an AI and can ask for a person."
     }
   },
   "reporting": {
@@ -2746,7 +2781,10 @@
     "knowledge_test_running": "The questions are already being asked.",
     "support_report_empty": "There are no cases in this period that you can see.",
     "support_report_running": "Your report is already being made.",
-    "support_report_not_found": "This report or topic is no longer there."
+    "support_report_not_found": "This report or topic is no longer there.",
+    "website_agent_questions_limit": "There are too many questions.",
+    "website_agent_question_too_long": "One of the questions is too long.",
+    "website_agent_answer_gone": "This answer is no longer there. Somebody released or discarded it, or a newer one took its place."
   },
   "bots": {
     "title": "Bots and AI assistants",

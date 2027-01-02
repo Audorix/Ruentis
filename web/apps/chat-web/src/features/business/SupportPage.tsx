@@ -40,6 +40,7 @@ import { CaseHelpBar, useCaseHelp, type CaseHelp } from './CaseHelp';
 import { CaseTicket } from './CaseTicket';
 import { CaseTags, fillSavedReply, PriorityChip, PrioritySelect, SavedReplies } from './CaseTools';
 import { DueChip, SupportOverview } from './SupportOverview';
+import { ProposedAnswerPanel } from './ProposedAnswerPanel';
 import { SupportTopics } from './SupportTopics';
 
 /** Organizations whose support inbox the user works: support agents and owners/administrators. */
@@ -877,10 +878,11 @@ function SupportConversation({
   }, [id, lastSequence, c.unreadCount, isVisible, onChanged]);
 
   // Newest at the bottom, as in a chat.
-  useEffect(() => {
+  const toNewest = useCallback(() => {
     const box = timeline.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [entries?.length, notes.length]);
+  }, []);
+  useEffect(toNewest, [toNewest, entries?.length, notes.length]);
 
   const lines = useMemo<Line[]>(() => {
     const all: Line[] = [];
@@ -975,6 +977,7 @@ function SupportConversation({
             {c.viaEmail ? <span className="cx-support-email-chip ms-2">{t('support.viaEmail')}</span> : null}
           </p>
           {c.assistantAnswers && <p className="cx-muted small mb-0">{t('support.assistantHint')}</p>}
+          {c.assistantProposes && <p className="cx-muted small mb-0">{t('support.proposal.hint')}</p>}
           {c.replyEmail && (
             <p className="cx-muted small mb-0 cx-support-reply-email">
               {t('support.replyEmail')} <a href={`mailto:${c.replyEmail}`}>{c.replyEmail}</a>
@@ -1112,6 +1115,7 @@ function SupportConversation({
             })}
           </>
         )}
+        {entries !== null && c.assistantProposes && <ProposedAnswerPanel conversationId={id} onShown={toNewest} onSent={() => { onChanged(); void load().catch(onError); }} />}
       </div>
 
       <Composer conversationId={id} organizationId={organizationId} caseNumber={c.caseNumber ?? null} customer={customerFirst} ensureJoined={ensureJoined} help={help}

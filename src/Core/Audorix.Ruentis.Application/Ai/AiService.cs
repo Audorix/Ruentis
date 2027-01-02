@@ -274,7 +274,26 @@ public sealed class AiService(
             new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["supportReports"] = allowed, ["stoppedJobs"] = stopped }, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Phase 101: the AI assistant may work in the website chats it is chosen for. The provider gets what visitors write there.</summary>
+    public async Task SetWebsiteAgentAsync(Guid userId, Guid organizationId, bool allowed, CancellationToken cancellationToken)
+    {
+        await RequireOwnerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        var setting = await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) ?? throw new ConflictException("ai_off");
+        if (setting.WebsiteAgent == allowed)
+        {
+            return;
+        }
+
+        setting.AllowWebsiteAgent(allowed);
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(AuditActions.AiSet, userId, "organization", organizationId.ToString(),
+            new Dictionary<string, object?> { ["capability"] = AiCapability.Assistants.ToString(), ["websiteAgent"] = allowed }, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- Use ---
+
+    public async Task<bool> AllowsWebsiteAgentAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { WebsiteAgent: true };
 
     public async Task<bool> AllowsSupportReportsAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await store.FindSettingAsync(organizationId, AiCapability.Assistants, cancellationToken).ConfigureAwait(false) is { SupportReports: true };

@@ -992,7 +992,8 @@
         "organization_bot_withdrawn": "Bot retirado",
         "organization_knowledge_added": "Conocimiento aprobado añadido",
         "organization_knowledge_changed": "Conocimiento aprobado cambiado",
-        "organization_knowledge_withdrawn": "Conocimiento aprobado retirado"
+        "organization_knowledge_withdrawn": "Conocimiento aprobado retirado",
+        "support_answer_approved": "Respuesta propuesta enviada"
       }
     },
     "searchIndex": {

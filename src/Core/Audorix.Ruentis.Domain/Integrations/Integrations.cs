@@ -312,7 +312,7 @@ public sealed class SupportEventItem
             AssigneeId = conversation.AssignedToUserId,
             MessageId = message?.Id,
             FromCustomer = message is not null && message.ActorUserId == conversation.CreatedByUserId,
-            FromAssistant = message is not null && message.ActorUserId == conversation.AssistantUserId,
+            FromAssistant = message is not null && (message.ActorUserId == conversation.AssistantUserId || message.ActorUserId == conversation.SupervisedAssistantId),
         };
     }
 }

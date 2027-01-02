@@ -230,6 +230,10 @@ its `sources`; `text` is empty when there is no answer. `…/knowledge/tests` ha
 `/api/v1/organizations/{id}/support/report` finds the topics of the support cases the caller may see, and counts them (Phase 100). `POST` starts a
 report in the background; ask for it with `GET` until `state` is not `running`. See the [Phase 100 record](../releases/phase-100-support-insights.md).
 
+`/api/v1/support/conversations/{id}/proposal` is the answer the AI assistant of a website chat proposes to the team (Phase 101). `POST …/{answerId}/approve`
+sends it to the visitor, with `text` in other words; `DELETE …/{answerId}` throws it away. `website_agent_answer_gone` (409): somebody was faster, or there
+is a newer one. See the [Phase 101 record](../releases/phase-101-website-agent.md).
+
 Whoever linked a document can save a copy of it as a file of the same message with
 `POST /api/v1/conversations/{id}/messages/{messageId}/documents/{index}/copy` (Phase 84). The answer can take as long as
 an upload. `documents[].copied` is then `true`.
@@ -771,6 +775,7 @@ These endpoints are for the embedded chat. Most integrations need only the loade
 - `PUT /api/v1/widget/visitor/identity` with `{ identityToken }` brings the details up to date with a newer token of the same person.
 - `POST /api/v1/widget/visitor/person` (Phase 176) asks for a person when an assistant answers. `case.assistantAnswers` says whether it does,
   and `assistantName` in the configuration whether one answers first. Messages of an assistant have an `actor` with `bot: true`.
+  `assistantSupervised` (Phase 101): it is an AI; it asks for details, and a person checks its answers. Asking for a person ends that too.
 - Limits: 20 messages per minute per session; 5 new anonymous sessions per hour per address.
 
 ## Rate limits

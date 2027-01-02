@@ -114,6 +114,9 @@ public interface IConversationStore
     /// <summary>Phase 176: has the assistant answer up to this message. Saved with it by the caller.</summary>
     Task QueueAssistantTurnAsync(Guid conversationId, long sequence, CancellationToken cancellationToken);
 
+    /// <summary>With the next save: what a supervised assistant proposed (Phase 101).</summary>
+    Task RemoveProposedAnswerAsync(Guid conversationId, CancellationToken cancellationToken);
+
     /// <summary>Phase 176: has the people of the conversation notified of this author's newest message. Saved by the caller.</summary>
     Task QueueMessageAlertAsync(Guid conversationId, Guid authorUserId, CancellationToken cancellationToken);
 
@@ -578,7 +581,7 @@ public sealed partial class ConversationService(
     /// </summary>
     public async Task<Conversation> CreateWebsiteConversationAsync(
         Guid organizationId, Guid widgetId, Guid visitorUserId, string visitorName, IReadOnlyCollection<Guid> responderIds, CancellationToken cancellationToken,
-        bool isTest = false, Guid? assistantUserId = null)
+        bool isTest = false, Guid? assistantUserId = null, bool supervised = false)
     {
         var responders = new List<Guid>();
         foreach (var id in responderIds.Distinct())
@@ -607,7 +610,7 @@ public sealed partial class ConversationService(
         store.Add(ConversationParticipant.JoinVisitor(Guid.CreateVersion7(now), conversation.Id, visitorUserId, created.Sequence, now));
         if (assistantUserId is { } assistant)
         {
-            conversation.BeginWithAssistant(assistant);
+            conversation.BeginWithAssistant(assistant, supervised);
             store.Add(ConversationParticipant.JoinBot(Guid.CreateVersion7(now), conversation.Id, assistant, created.Sequence, now));
         }
 

@@ -87,6 +87,7 @@ public static class DependencyInjection
         services.AddScoped<Ai.KnowledgeAnswerService>();
         services.AddScoped<Ai.KnowledgeTestService>();
         services.AddScoped<Ai.SupportReportService>();
+        services.AddScoped<Ai.WebsiteAgentService>();
         services.AddScoped<Translation.MessageTranslationService>();
         services.AddScoped<Translation.SupportTranslationService>();
         services.AddSingleton<PrivateChats.PrivateChatRegistry>();

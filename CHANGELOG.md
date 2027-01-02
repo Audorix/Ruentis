@@ -131,6 +131,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions f
 - **Topics of support cases (Phase 100).** On request, AI names a topic for each case you can see. Ruentis counts them, compares them with the
   period before and shows the newest cases. Topics can be added as tags. Off until an owner allows it.
   See [Phase 100](docs/releases/phase-100-support-insights.md).
+- **AI assistant in website chats, checked by your team (Phase 101).** It asks visitors the questions you wrote, hands the case to your team
+  with a summary, and proposes answers from your approved knowledge. A visitor gets an answer only when somebody of your team releases it, and can
+  always ask for a person. Off until an owner allows it. See [Phase 101](docs/releases/phase-101-website-agent.md).
 
 ### Security
 

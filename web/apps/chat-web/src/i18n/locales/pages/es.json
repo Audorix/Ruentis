@@ -963,7 +963,15 @@
       "openCaseNoNumber": "Abrirla en la bandeja de soporte"
     },
     "inboundEmail": "Dirección de correo de soporte (opcional)",
-    "inboundEmailHint": "Los correos a esta dirección se convierten en casos de este chat, y las respuestas a clientes que dejaron un correo se envían con ella como dirección de respuesta. Tu proveedor de correo debe reenviar el correo entrante a esta instalación; consulta la guía del piloto de correo."
+    "inboundEmailHint": "Los correos a esta dirección se convierten en casos de este chat, y las respuestas a clientes que dejaron un correo se envían con ella como dirección de respuesta. Tu proveedor de correo debe reenviar el correo entrante a esta instalación; consulta la guía del piloto de correo.",
+    "agent": {
+      "option": "Asistente de IA, comprobado por tu equipo",
+      "missing": "Asistente de IA, comprobado por tu equipo (ahora desactivado)",
+      "hint": "Hace tus preguntas y después tu equipo recibe el caso con un resumen. Propone respuestas de tu conocimiento aprobado; el visitante solo recibe una cuando alguien de tu equipo la ha aprobado. Los visitantes ven que es una IA y pueden pedir hablar con una persona.",
+      "notReady": "Un propietario lo desactivó en Ajustes, Asistentes de IA. Mientras tanto responden personas.",
+      "questions": "Qué pregunta, una pregunta en cada línea",
+      "questionsHint": "Hasta {{count}} preguntas, palabra por palabra y en este orden. Lo que el visitante ya dijo no se vuelve a preguntar. El nombre y las preguntas son los mismos en todos tus chats web."
+    }
   },
   "embed": {
     "assistant": {
@@ -1042,7 +1050,14 @@
       "widget_portal_identified_only": "Inicia sesión en el sitio web para ver tus conversaciones anteriores.",
       "widget_case_not_resumable": "Esta conversación se resolvió hace demasiado tiempo para continuarla. Empieza una nueva."
     },
-    "translated": "Esta respuesta se tradujo."
+    "translated": "Esta respuesta se tradujo.",
+    "agent": {
+      "subtitle": "Asistente de IA",
+      "first": "Primero, un asistente de IA te hace algunas preguntas. Nuestro equipo comprueba sus respuestas antes de que las recibas. Puedes pedir hablar con una persona en cualquier momento.",
+      "asks": "Un asistente de IA te hace algunas preguntas para nuestro equipo.",
+      "proposes": "Nuestro equipo tiene tu mensaje. Un asistente de IA ayuda a responder; una persona comprueba antes cada respuesta.",
+      "author": "{{name}} · asistente de IA"
+    }
   },
   "channels": {
     "title": "Canales",
@@ -1443,6 +1458,16 @@
       "tagged_one": "Etiqueta añadida a {{count}} caso.",
       "tagged_other": "Etiqueta añadida a {{count}} casos.",
       "kept": "Solo tú ves este informe. Se elimina después de 30 días."
+    },
+    "proposal": {
+      "hint": "El asistente de IA propone aquí respuestas. El cliente solo recibe una cuando tú la apruebas. Si escribes tú al cliente, el asistente deja de participar.",
+      "title": "Respuesta propuesta",
+      "check": "Escrita por IA. Léela antes de enviarla.",
+      "none": "El asistente no encontró ninguna respuesta en el conocimiento aprobado.",
+      "text": "Respuesta para el cliente",
+      "send": "Enviar como asistente",
+      "discard": "Descartar",
+      "waiting": "Enviando…"
     }
   },
   "business": {
@@ -2484,6 +2509,16 @@
       "off": "Dejar de permitir buscar temas",
       "confirmTitle": "¿Permitir buscar los temas de los casos de soporte?",
       "confirmText": "Cada vez que alguien lo pide, se envía al proveedor el comienzo de hasta 500 casos: lo primero que escribieron los clientes, con el asunto y las etiquetas, sin las notas internas. Puede contener datos personales de sus clientes: compruebe si tiene que informarles."
+    },
+    "websiteAgent": {
+      "title": "Asistente de IA en los chats web",
+      "hint": "Un asistente para sus chats web. Hace a los visitantes las preguntas que usted escribió, pasa el caso a su equipo con un resumen y después propone respuestas de su conocimiento aprobado. Una persona comprueba cada respuesta antes de que la reciba el visitante. Elíjalo para cada chat web en Chat web, Configurar.",
+      "isOn": "Activado: el asistente trabaja en los chats web para los que se eligió.",
+      "isOff": "Desactivado: en los chats web responden personas.",
+      "on": "Permitir el asistente",
+      "off": "Desactivar el asistente",
+      "confirmTitle": "¿Permitir el asistente de IA en los chats web?",
+      "confirmText": "Lo que los visitantes escriben en estos chats se envía al proveedor mientras esperan, sin que nadie lo pida. Puede contener datos personales: compruebe si tiene que informarles. Los visitantes ven que es una IA y pueden pedir hablar con una persona."
     }
   },
   "reporting": {
@@ -2746,7 +2781,10 @@
     "knowledge_test_running": "Las preguntas ya se están haciendo.",
     "support_report_empty": "En este periodo no hay casos que puedas ver.",
     "support_report_running": "Tu informe ya se está preparando.",
-    "support_report_not_found": "Este informe o tema ya no existe."
+    "support_report_not_found": "Este informe o tema ya no existe.",
+    "website_agent_questions_limit": "Hay demasiadas preguntas.",
+    "website_agent_question_too_long": "Una de las preguntas es demasiado larga.",
+    "website_agent_answer_gone": "Esta respuesta ya no está. Alguien la envió o la descartó, o hay una más reciente."
   },
   "bots": {
     "title": "Bots y asistentes de IA",

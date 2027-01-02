@@ -34,10 +34,12 @@ public sealed record WidgetResponse(
 public sealed record WidgetAssistantResponse(string Id, string Name, bool Ready);
 
 /// <summary>Phase 176: an assistant an optional module brings. <paramref name="Name"/> is the module's name.</summary>
-public sealed record WidgetAssistantOptionResponse(string Id, string Name, string Description);
+/// <param name="Questions">What the organization's own AI assistant asks (Phase 101); null for assistants of modules. Its name is empty before it was first chosen.</param>
+public sealed record WidgetAssistantOptionResponse(string Id, string Name, string Description, IReadOnlyList<string>? Questions = null);
 
 /// <summary>Phase 176. An empty <paramref name="Id"/> switches the assistant off for new conversations.</summary>
-public sealed record WidgetAssistantRequest(string? Id, string? Name);
+/// <param name="Questions">For the organization's own AI assistant (Phase 101); null: they stay. They and the name are for all its website chats.</param>
+public sealed record WidgetAssistantRequest(string? Id, string? Name, IReadOnlyList<string>? Questions = null);
 
 /// <summary>Phase 176: a newer token for the person of this session (see <see cref="VisitorSessionRequest"/>).</summary>
 public sealed record VisitorIdentityRequest(string? IdentityToken);
@@ -96,10 +98,11 @@ public sealed record UpdateWidgetRequest(
 /// <param name="Open">Phase 56: inside business hours (always true without them).</param>
 /// <param name="OpensAtUtc">Phase 56: the next opening while closed.</param>
 /// <param name="AssistantName">Phase 176: an assistant with this name answers first, not a person.</param>
+/// <param name="AssistantSupervised">Phase 101: it is an AI, and a person checks its answers.</param>
 /// <param name="BrandingRemoved">A branding removal key covers this installation: hide the copyright notice.</param>
 public sealed record WidgetConfigResponse(
     Guid Id, string Title, string? WelcomeMessage, string AccentColor, string Position, string DefaultLanguage, bool AllowAnonymous, long MaxFileSize,
-    bool Open = true, DateTimeOffset? OpensAtUtc = null, bool BrandingRemoved = false, string? AssistantName = null);
+    bool Open = true, DateTimeOffset? OpensAtUtc = null, bool BrandingRemoved = false, string? AssistantName = null, bool AssistantSupervised = false);
 
 /// <summary>
 /// The visitor's case (Phase 56). <paramref name="CaseNumber"/>: shown as <c>#1042</c>.
@@ -108,7 +111,7 @@ public sealed record WidgetConfigResponse(
 /// visitor asked to be answered by email. <paramref name="AssistantAnswers"/>: an assistant answers now,
 /// until the visitor asks for a person or somebody of the team takes over.
 /// </summary>
-public sealed record VisitorCaseResponse(long? CaseNumber, string Status, UserSummaryResponse? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false);
+public sealed record VisitorCaseResponse(long? CaseNumber, string Status, UserSummaryResponse? AssignedTo, int? QueuePosition, string? ReplyEmail, bool AssistantAnswers = false, bool AssistantSupervised = false);
 
 /// <summary>Phase 56: an address to be answered at by email; null or empty removes it.</summary>
 public sealed record VisitorReplyEmailRequest(string? Email);

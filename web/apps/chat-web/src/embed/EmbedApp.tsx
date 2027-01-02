@@ -365,6 +365,8 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
   const supportCase = thread?.supportCase ?? null;
   // Phase 176: an assistant answers now, or will answer the first message. It is there at any hour.
   const automated = thread?.conversationId ? !!supportCase?.assistantAnswers : !!ready?.assistantName;
+  // Phase 101: an AI asks for the details. Later it only says what a person has checked, and the visitor can still be rid of it.
+  const supervised = thread?.conversationId ? !!supportCase?.assistantSupervised : !!ready?.assistantName && !!ready.assistantSupervised;
   const closed = ready?.open === false && !automated;
   const waiting = !!thread?.conversationId && supportCase?.status === 'open' && !supportCase.assignedTo && !automated;
   // Anonymous visitors are asked where to answer by email while the team is away or busy.
@@ -466,6 +468,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
 
   const style = { '--ruentis-accent': ready.accentColor, '--ruentis-on-accent': textOn(ready.accentColor) } as CSSProperties;
   const canAttach = !!session?.identified && ready.maxFileSize > 0;
+  const people = thread?.responders.filter((r) => !r.bot) ?? []; // An assistant is never named as somebody to talk to.
   const typingNames = thread?.responders.filter((r) => typing.has(r.id)).map((r) => r.displayName) ?? [];
 
   if (!open) {
@@ -487,9 +490,9 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
           <div className="ruentis-header-text">
             <h1 className="ruentis-title">{ready.title}</h1>
             <p className="ruentis-subtitle">
-              {automated ? t('embed.assistant.subtitle') : supportCase?.assignedTo
+              {automated ? t(supervised ? 'embed.agent.subtitle' : 'embed.assistant.subtitle') : supportCase?.assignedTo
                 ? t('embed.assignedTo', { name: supportCase.assignedTo.displayName })
-                : thread?.responders.length ? t('embed.answeredBy', { names: thread.responders.map((r) => r.displayName).join(', ') }) : t('embed.subtitle')}
+                : people.length ? t('embed.answeredBy', { names: people.map((r) => r.displayName).join(', ') }) : t('embed.subtitle')}
             </p>
           </div>
           {session?.identified && !test && (
@@ -499,7 +502,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
             </button>
           )}
           <div className="ruentis-avatars" aria-hidden="true">
-            {thread?.responders.filter((r) => !automated || r.bot).slice(0, 3).map((r) => <span key={r.id} className="ruentis-avatar">{r.avatar.initials}</span>)}
+            {thread?.responders.filter((r) => automated === !!r.bot).slice(0, 3).map((r) => <span key={r.id} className="ruentis-avatar">{r.avatar.initials}</span>)}
           </div>
           <button type="button" className="ruentis-icon-button" onClick={() => setOpen(false)} aria-label={t('embed.close')}>
             <CloseGlyph />
@@ -521,11 +524,11 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
               })().catch((error: unknown) => setProblem(errorText(error)));
             }} />
         ) : (<>
-        {(automated || closed || waiting || supportCase?.caseNumber) && (
+        {(automated || supervised || closed || waiting || supportCase?.caseNumber) && (
           <div className="ruentis-status" role="status">
-            {automated && (
+            {(automated || supervised) && (
               <p className="ruentis-status-line">
-                {thread?.conversationId ? t('embed.assistant.answers') : t('embed.assistant.first')}{' '}
+                {t(supervised ? (!thread?.conversationId ? 'embed.agent.first' : automated ? 'embed.agent.asks' : 'embed.agent.proposes') : thread?.conversationId ? 'embed.assistant.answers' : 'embed.assistant.first')}{' '}
                 {thread?.conversationId && (
                   <button type="button" className="ruentis-link" disabled={busy} onClick={() => void askForPerson()}>{t('embed.assistant.person')}</button>
                 )}
@@ -586,7 +589,7 @@ export function EmbedApp({ widgetId, parentOrigin, language: initialLanguage, la
             const mine = m.actor?.id === thread?.visitorUserId;
             return (
               <div key={m.id} className={`ruentis-row ${mine ? 'ruentis-mine' : 'ruentis-theirs'}`}>
-                {!mine && <span className="ruentis-author">{m.actor?.bot ? t('embed.assistant.author', { name: m.actor.displayName }) : m.actor?.displayName}</span>}
+                {!mine && <span className="ruentis-author">{m.actor?.bot ? t(m.actor.ai ? 'embed.agent.author' : 'embed.assistant.author', { name: m.actor.displayName }) : m.actor?.displayName}</span>}
                 <div className="ruentis-bubble">
                   {m.deletedAtUtc ? <em className="ruentis-deleted">{t('embed.deleted')}</em> : m.body ? <RichText className="ruentis-text" text={m.body} /> : null}
                   {m.attachments?.map((a) => <AttachmentChip key={a.id} attachment={a} token={session?.token ?? ''} />)}

@@ -34,7 +34,8 @@ public sealed record WidgetChanges(
     string? InboundEmail = null, AssistantChange? Assistant = null);
 
 /// <summary>Phase 176. <paramref name="Id"/>: the module, or empty for none. Visitors see <paramref name="Name"/> with a label that it is an assistant.</summary>
-public sealed record AssistantChange(string? Id, string? Name);
+/// <param name="Questions">For the organization's own AI assistant (Phase 101); null: they stay.</param>
+public sealed record AssistantChange(string? Id, string? Name, IReadOnlyList<string>? Questions = null);
 
 /// <summary>Phase 56. <paramref name="Enabled"/> false: the team answers at any time. Days are English weekday names.</summary>
 public sealed record BusinessHoursChange(bool Enabled, string? TimeZone, IReadOnlyList<(string Day, string Opens, string Closes)>? Days);
@@ -52,10 +53,19 @@ public sealed class WidgetService(
     IUserDirectory directory,
     AuditService audit,
     IWebsiteAssistants assistants,
+    Ai.IWebsiteAgentStore agents,
+    Ai.AiService ai,
     Integrations.IBotStore bots,
     IVisitorAccounts accounts,
     TimeProvider time)
 {
+    /// <summary>The organization's own AI assistant (Phase 101), when an owner allowed it. Null for the agent: nobody has set it up yet.</summary>
+    public async Task<(bool Allowed, Domain.Ai.WebsiteAgent? Agent)> FindAgentAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await RequireManagerAsync(userId, organizationId, cancellationToken).ConfigureAwait(false);
+        return (await ai.AllowsWebsiteAgentAsync(organizationId, cancellationToken).ConfigureAwait(false), await agents.FindAsync(organizationId, cancellationToken).ConfigureAwait(false));
+    }
+
     /// <summary>The assistants an owner can choose on this server; none without a module that brings one.</summary>
     public async Task<IReadOnlyList<WebsiteAssistantInfo>> ListAssistantsAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
     {
@@ -119,15 +129,39 @@ public sealed class WidgetService(
 
         // The one chosen already may stay, also while its module does not work.
         var assistant = string.IsNullOrWhiteSpace(changes.Assistant?.Id) ? null : changes.Assistant;
-        if (assistant is not null && assistant.Id != widget.AssistantModule && !assistants.List().Any(a => a.Id == assistant.Id))
+        var supervised = assistant?.Id == Domain.Ai.WebsiteAgent.AssistantId;
+        if (assistant is not null && assistant.Id != widget.AssistantModule && !await IsReadyAsync(organizationId, assistant.Id!, cancellationToken).ConfigureAwait(false))
         {
             throw new ConflictException("widget_assistant_not_available");
         }
 
         // Older answers keep the name they were given under, so another name is another account.
         var newBot = assistant is null ? null
-            : Bot.CreateAssistant(Guid.CreateVersion7(now), organizationId, widgetId, Guid.CreateVersion7(now), assistant.Name, userId, now);
-        var existingBot = newBot is null ? null : await bots.FindAssistantAsync(widgetId, newBot.Name, cancellationToken).ConfigureAwait(false);
+            : Bot.CreateAssistant(Guid.CreateVersion7(now), organizationId, widgetId, Guid.CreateVersion7(now), assistant.Name, userId, now, supervised);
+        var existingBot = newBot is null ? null : await bots.FindAssistantAsync(widgetId, newBot.Name, supervised, cancellationToken).ConfigureAwait(false);
+
+        // One for the whole organization: a new name or other questions are for all its website chats.
+        if (supervised)
+        {
+            var agent = await agents.FindAsync(organizationId, cancellationToken).ConfigureAwait(false);
+            var renamed = agent is not null && agent.Name != newBot!.Name;
+            if (agent is null)
+            {
+                agent = Domain.Ai.WebsiteAgent.Create(organizationId);
+                agents.Add(agent);
+            }
+
+            agent.Change(newBot!.Name, assistant!.Questions, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+            foreach (var other in renamed ? await store.ListForOrganizationAsync(organizationId, cancellationToken).ConfigureAwait(false) : [])
+            {
+                if (other.Id != widgetId && other.AssistantModule == Domain.Ai.WebsiteAgent.AssistantId
+                    && await store.FindAsync(other.Id, cancellationToken).ConfigureAwait(false) is { } tracked)
+                {
+                    await UseBotAsync(tracked, Domain.Ai.WebsiteAgent.AssistantId, await bots.FindAssistantAsync(other.Id, agent.Name, true, cancellationToken).ConfigureAwait(false),
+                        Bot.CreateAssistant(Guid.CreateVersion7(now), organizationId, other.Id, Guid.CreateVersion7(now), agent.Name, userId, now, ai: true), now, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
 
         widget.Update(
             changes.Name ?? widget.Name,
@@ -169,12 +203,7 @@ public sealed class WidgetService(
 
         if (changes.Assistant is not null)
         {
-            widget.SetAssistant(assistant?.Id, (existingBot ?? newBot)?.UserId, now);
-            if (newBot is not null && existingBot is null)
-            {
-                bots.Add(newBot);
-                await accounts.CreateAsync(newBot.UserId, newBot.Name, "en", cancellationToken).ConfigureAwait(false); // Also saves the bot and the widget.
-            }
+            await UseBotAsync(widget, assistant?.Id, existingBot, newBot, now, cancellationToken).ConfigureAwait(false);
         }
 
         if (responders is not null)
@@ -189,6 +218,19 @@ public sealed class WidgetService(
             changes.Assistant is null ? null : new Dictionary<string, object?> { ["assistant"] = widget.AssistantModule }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return await ViewAsync(widget, cancellationToken).ConfigureAwait(false);
     }
+
+    private async Task UseBotAsync(Widget widget, string? assistantId, Bot? existing, Bot? created, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        widget.SetAssistant(assistantId, (existing ?? created)?.UserId, now);
+        if (created is not null && existing is null)
+        {
+            bots.Add(created);
+            await accounts.CreateAsync(created.UserId, created.Name, "en", cancellationToken).ConfigureAwait(false); // Also saves the bot and the widget.
+        }
+    }
+
+    private async Task<bool> IsReadyAsync(Guid organizationId, string assistantId, CancellationToken cancellationToken) =>
+        assistantId == Domain.Ai.WebsiteAgent.AssistantId ? await ai.AllowsWebsiteAgentAsync(organizationId, cancellationToken).ConfigureAwait(false) : assistants.List().Any(a => a.Id == assistantId);
 
     /// <summary>Replaces the signing secret; tokens signed with the old one stop working at once.</summary>
     public async Task<WidgetWithSecret> RotateSecretAsync(Guid userId, Guid organizationId, Guid widgetId, CancellationToken cancellationToken)
@@ -215,7 +257,7 @@ public sealed class WidgetService(
         var installations = await store.ListInstallationsAsync(widget.Id, cancellationToken).ConfigureAwait(false);
         var assistant = widget.AssistantUserId is { } bot ? (await directory.GetSummariesAsync([bot], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(bot) : null;
         return new WidgetView(widget, ids.Where(users.ContainsKey).Select(id => users[id]).OrderBy(u => u.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList(),
-            installations, assistant?.DisplayName, widget.AssistantModule is { } module && assistants.List().Any(a => a.Id == module));
+            installations, assistant?.DisplayName, widget.AssistantModule is { } module && await IsReadyAsync(widget.OrganizationId, module, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task RequireManagerAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken)
@@ -263,6 +305,7 @@ public sealed class VisitorService(
     AttachmentService attachments,
     VisitorRateLimiter limiter,
     IWebsiteAssistants assistants,
+    Ai.AiService ai,
     IUserDirectory directory,
     TimeProvider time,
     IOptionsSnapshot<WidgetSettings> settings)
@@ -366,7 +409,7 @@ public sealed class VisitorService(
 
     /// <summary>The name of the assistant that answers new conversations of this widget first, or null.</summary>
     public async Task<string?> FindAssistantNameAsync(Widget widget, CancellationToken cancellationToken) =>
-        AssistantOf(widget) is { } id ? (await directory.GetSummariesAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id)?.DisplayName : null;
+        await AssistantOfAsync(widget, cancellationToken).ConfigureAwait(false) is { } id ? (await directory.GetSummariesAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id)?.DisplayName : null;
 
     /// <summary>The visitor would rather talk to a person; the assistant does not come back.</summary>
     public async Task<VisitorCaseView> AskForPersonAsync(VisitorPrincipal visitor, CancellationToken cancellationToken)
@@ -377,10 +420,15 @@ public sealed class VisitorService(
     }
 
     /// <summary>A module that is gone or does not work cannot answer: people do from the start.</summary>
-    private Guid? AssistantOf(Widget widget)
+    private async Task<Guid?> AssistantOfAsync(Widget widget, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(widget);
-        return widget.AssistantModule is { } module && assistants.List().Any(a => a.Id == module) ? widget.AssistantUserId : null;
+        return widget.AssistantModule switch
+        {
+            null => null,
+            Domain.Ai.WebsiteAgent.AssistantId => await ai.AllowsWebsiteAgentAsync(widget.OrganizationId, cancellationToken).ConfigureAwait(false) ? widget.AssistantUserId : null,
+            var module => assistants.List().Any(a => a.Id == module) ? widget.AssistantUserId : null,
+        };
     }
 
     private VerifiedIdentity Verify(Widget widget, string? identityToken, DateTimeOffset now)
@@ -593,7 +641,8 @@ public sealed class VisitorService(
         var widget = await RequirePublicWidgetAsync(visitor.WidgetId, cancellationToken).ConfigureAwait(false);
         var responders = await store.ListResponderIdsAsync(widget.Id, cancellationToken).ConfigureAwait(false);
         var conversation = await conversations.CreateWebsiteConversationAsync(widget.OrganizationId, widget.Id, visitor.UserId, visitor.DisplayName, responders, cancellationToken,
-            isTest: visitor.IsTest, assistantUserId: AssistantOf(widget)).ConfigureAwait(false);
+            isTest: visitor.IsTest, assistantUserId: await AssistantOfAsync(widget, cancellationToken).ConfigureAwait(false),
+            supervised: widget.AssistantModule == Domain.Ai.WebsiteAgent.AssistantId).ConfigureAwait(false);
         await store.SetCurrentConversationAsync(visitor.VisitorId, conversation.Id, cancellationToken).ConfigureAwait(false);
         return conversation.Id;
     }

@@ -39,9 +39,12 @@ internal static class WidgetEndpoints
             .WithSummary("The organization's website widgets (owners and administrators).");
 
         widgets.MapGet("/assistants", async (Guid organizationId, HttpContext http, WidgetService service, CancellationToken ct) =>
-            TypedResults.Ok((await service.ListAssistantsAsync(http.User.RequireUserId(), organizationId, ct))
-                .Select(a => new WidgetAssistantOptionResponse(a.Id, a.Name, a.Description)).ToList()))
-            .WithSummary("Assistants that optional modules of this server bring for the website chat (Phase 176). Empty without such a module.");
+        {
+            var (allowed, agent) = await service.FindAgentAsync(http.User.RequireUserId(), organizationId, ct);
+            IEnumerable<WidgetAssistantOptionResponse> own = allowed ? [new(Domain.Ai.WebsiteAgent.AssistantId, agent?.Name ?? string.Empty, string.Empty, agent?.Questions ?? [])] : [];
+            return TypedResults.Ok(own.Concat((await service.ListAssistantsAsync(http.User.RequireUserId(), organizationId, ct))
+                .Select(a => new WidgetAssistantOptionResponse(a.Id, a.Name, a.Description))).ToList());
+        }).WithSummary("Assistants for the website chat: the organization's own AI assistant when an owner allowed it (Phase 101), and those that optional modules of this server bring (Phase 176).");
 
         widgets.MapPost(string.Empty, async (Guid organizationId, CreateWidgetRequest request, HttpContext http, WidgetService service, CancellationToken ct) =>
         {
@@ -61,7 +64,7 @@ internal static class WidgetEndpoints
                 request.BusinessHours is { } hours
                     ? new BusinessHoursChange(hours.Enabled, hours.TimeZone, hours.Days?.Select(d => (d.Day, d.Opens, d.Closes)).ToList())
                     : null,
-                request.InboundEmail, request.Assistant is { } assistant ? new AssistantChange(assistant.Id, assistant.Name) : null);
+                request.InboundEmail, request.Assistant is { } assistant ? new AssistantChange(assistant.Id, assistant.Name, assistant.Questions) : null);
             return TypedResults.Ok(ToResponse(await service.UpdateAsync(http.User.RequireUserId(), organizationId, widgetId, changes, ct)));
         }).WithSummary("Changes a widget. Null fields stay unchanged. Switching it on needs an allowed origin and a responder.");
 
@@ -97,7 +100,7 @@ internal static class WidgetEndpoints
             var now = time.GetUtcNow();
             return TypedResults.Ok(new WidgetConfigResponse(w.Id, w.Title, w.WelcomeMessage, w.AccentColor, PositionName(w.Position), w.DefaultLanguage, w.AllowAnonymous,
                 attachments.Value.Enabled ? attachments.Value.MaxFileSize : 0, w.IsOpenAt(now), w.NextOpeningAfter(now), branding.Evaluate().Removed,
-                await visitors.FindAssistantNameAsync(w, ct)));
+                await visitors.FindAssistantNameAsync(w, ct), w.AssistantModule == Domain.Ai.WebsiteAgent.AssistantId));
         }).WithSummary("Public appearance of an enabled widget. Contains no secrets. With origin (the embedding page), allowed websites are marked as seen for the install check.");
 
         group.MapGet("/{widgetId:guid}/frame-policy", async (Guid widgetId, HttpContext http, IWidgetStore store, IOptionsSnapshot<WidgetSettings> settings, CancellationToken ct) =>
@@ -237,7 +240,7 @@ internal static class WidgetEndpoints
 
     private static VisitorCaseResponse ToResponse(VisitorCaseView view) =>
         new(view.CaseNumber, Endpoints.BusinessEndpoints.StatusName(view.Status), view.AssignedTo is null ? null : OrganizationEndpoints.ToUser(view.AssignedTo),
-            view.QueuePosition, view.ReplyEmail, view.AssistantAnswers);
+            view.QueuePosition, view.ReplyEmail, view.AssistantAnswers, view.AssistantSupervised);
 
     private static string PositionName(WidgetPosition position) => position == WidgetPosition.Left ? "left" : "right";
 

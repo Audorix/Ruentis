@@ -11,19 +11,25 @@ namespace Audorix.Ruentis.Application.Conversations;
 public sealed partial class ConversationService
 {
     /// <summary>Hands the case over to people and tells them. False when no assistant answered it.</summary>
-    public async Task<bool> HandOverToPeopleAsync(Guid conversationId, CancellationToken cancellationToken)
+    /// <param name="keepProposing">A supervised assistant stays and proposes answers to the team (Phase 101).</param>
+    public async Task<bool> HandOverToPeopleAsync(Guid conversationId, CancellationToken cancellationToken, bool keepProposing = false)
     {
         Conversation? updated = null;
         await MutateAsync(async () =>
         {
             updated = null;
-            if (await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) is not { AssistantUserId: not null } tracked)
+            if (await store.FindAsync(conversationId, cancellationToken).ConfigureAwait(false) is not { } tracked
+                || (tracked.AssistantUserId is null && (keepProposing || tracked.SupervisedAssistantId is null)))
             {
                 return;
             }
 
             var now = time.GetUtcNow();
-            await EndAssistantAsync(tracked, now, cancellationToken).ConfigureAwait(false);
+            if (!keepProposing || !tracked.LetAssistantPropose(now))
+            {
+                await EndAssistantAsync(tracked, now, cancellationToken).ConfigureAwait(false);
+            }
+
             if (tracked.SetSupportStatus(SupportStatus.Open))
             {
                 store.Add(ConversationEvent.Record(Guid.CreateVersion7(now), tracked, ConversationEventKind.StatusChanged, tracked.CreatedByUserId, null, "open", now));
@@ -46,9 +52,14 @@ public sealed partial class ConversationService
     /// <summary>The assistant leaves, in the same save as what the caller changes. From then on it can no longer write.</summary>
     internal async Task EndAssistantAsync(Conversation conversation, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (conversation.AssistantUserId is not { } assistant)
+        if ((conversation.AssistantUserId ?? conversation.SupervisedAssistantId) is not { } assistant)
         {
             return;
+        }
+
+        if (conversation.SupervisedAssistantId is not null)
+        {
+            await store.RemoveProposedAnswerAsync(conversation.Id, cancellationToken).ConfigureAwait(false);
         }
 
         conversation.EndAssistant(now);

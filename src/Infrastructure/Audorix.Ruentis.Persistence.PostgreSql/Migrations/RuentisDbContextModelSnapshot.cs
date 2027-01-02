@@ -342,6 +342,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("voice_notes");
 
+                    b.Property<bool>("WebsiteAgent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("website_agent");
+
                     b.HasKey("OrganizationId", "Capability")
                         .HasName("pk_ai_settings");
 
@@ -601,6 +605,53 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                     b.ToTable("knowledge_test_runs", (string)null);
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.ProposedAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<long>("CreatedAtTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_at_ticks");
+
+                    b.Property<string>("Missing")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("missing");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("SourceIds")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_ids");
+
+                    b.Property<string>("Sources")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sources");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proposed_answers");
+
+                    b.HasIndex("ConversationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_proposed_answers_conversation_id");
+
+                    b.ToTable("proposed_answers", (string)null);
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -719,6 +770,35 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasName("pk_support_report_topics");
 
                     b.ToTable("support_report_topics", (string)null);
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.WebsiteAgent", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("questions");
+
+                    b.HasKey("OrganizationId")
+                        .HasName("pk_website_agents");
+
+                    b.ToTable("website_agents", (string)null);
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
@@ -1408,6 +1488,10 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("subject");
+
+                    b.Property<Guid?>("SupervisedAssistantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supervised_assistant_id");
 
                     b.Property<int>("SupportPriority")
                         .ValueGeneratedOnAdd()
@@ -2917,9 +3001,9 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_bots_user_id");
 
-                    b.HasIndex("WidgetId", "Name")
+                    b.HasIndex("WidgetId", "Name", "IsAi")
                         .IsUnique()
-                        .HasDatabaseName("ix_bots_widget_id_name");
+                        .HasDatabaseName("ix_bots_widget_id_name_is_ai");
 
                     b.ToTable("bots", (string)null);
                 });
@@ -6602,6 +6686,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .HasConstraintName("fk_knowledge_test_runs_organizations_organization_id");
                 });
 
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.ProposedAnswer", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposed_answers_conversations_conversation_id");
+                });
+
             modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.SupportReport", b =>
                 {
                     b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
@@ -6637,6 +6731,16 @@ namespace Audorix.Ruentis.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_support_report_topics_support_reports_report_id");
+                });
+
+            modelBuilder.Entity("Audorix.Ruentis.Domain.Ai.WebsiteAgent", b =>
+                {
+                    b.HasOne("Audorix.Ruentis.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_website_agents_organizations_organization_id");
                 });
 
             modelBuilder.Entity("Audorix.Ruentis.Domain.Attachments.Attachment", b =>
